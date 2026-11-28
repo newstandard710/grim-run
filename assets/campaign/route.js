@@ -5,6 +5,10 @@ const opening = [
   [70,'rock'], [143,'branch'], [205,'bramble'], [290,'rock'], [365,'bramble'],
   [445,'branch'], [525,'rock'], [581,'branch'], [766,'gap'], [830,'bramble']
 ];
+const hardOpening=[
+  [70,'rock'],[143,'branch'],[205,'bramble'],[290,'gap'],[331,'branch'],
+  [445,'bramble'],[525,'gap'],[556,'branch'],[766,'gap'],[794,'branch'],[850,'bramble']
+];
 const practice = [
   [[0,'rock'],[50,'branch'],[130,'bramble']],
   [[0,'branch'],[77,'rock'],[125,'bramble']],
@@ -56,7 +60,7 @@ const chapters={
                                   [4640,5100,5380,5660]],gates:[155,868,2150,2390,4250,4510,6230]}
 };
 
-export function forestRoute(seed,origin,unit,chapter='forest',version=3){
+export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=false){
   const final=chapter==='finalRealm',lava=chapter==='lava',ash=chapter==='ashlands',crystal=chapter==='crystals';
   const hills=chapter==='foothills',ice=chapter==='tundra',cave=chapter==='caves',legacyEnd=final?16300:lava?12380:ash?12420:crystal?11420:cave?10000:ice?9050:hills?8100:END;
   const plan=version===3?chapters[chapter]:null;
@@ -75,7 +79,7 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3){
   const lavaOpening=[[58,'gap'],[164,'gap'],[262,'rock'],[352,'gap'],[386,'branch'],
     [484,'bramble'],[575,'gap'],[775,'rock'],[831,'gap'],[868,'bramble']];
   const finalOpening=[[70,'rock'],[260,'branch'],[395,'bramble'],[550,'rock'],[790,'gap']];
-  const beats=(final?finalOpening:lava?lavaOpening:ash?ashOpening:crystal?crystalOpening:cave?caveOpening:ice?iceOpening:hills?foothillsOpening:opening).map(([m,type])=>[m+(m===205?seed%13:m===365?seed%17:0),type]);
+  const beats=(final?finalOpening:lava?lavaOpening:ash?ashOpening:crystal?crystalOpening:cave?caveOpening:ice?iceOpening:hills?foothillsOpening:hard?hardOpening:opening).map(([m,type])=>[m+(m===205?seed%13:m===365?seed%17:0),type]);
   function section(start,count,stride,phrases){
     const anchors=plan?.sections[sectionIndex++];
     let bag=[],last;
@@ -177,6 +181,11 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3){
     section(3440,17,240,ridges);
     finish([7580,'gap'],[7603,'branch'],[7680,'bramble'],[7772,'rock'],
       [7806,'branch'],[7890,'gap'],[7915,'branch'],[7990,'bramble']);
+  }else if(hard){
+    section(940,6,251,terraces);
+    section(2460,10,244,ridges);
+    section(4925,5,255,[[[0,'gap'],[22,'branch'],[69,'bramble'],[150,'rock']]]);
+    finish([6205,'gap'],[6227,'branch'],[6285,'bramble'],[6358,'rock'],[6394,'branch'],[6438,'bramble']);
   }else{
     section(940,6,251,practice);
     section(2460,10,244,combinations);

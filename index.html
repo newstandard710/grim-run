@@ -291,6 +291,9 @@ button {cursor:pointer;}
 #vendor-stats.healing{animation:vendorHealing .6s ease;}
 @keyframes vendorHealing{35%{color:#fff1f1;text-shadow:0 0 16px #e0a2ff;transform:scale(1.06)}}
 @media(max-height:330px){.chest-illustration{height:104px}.chest-eyebrow{font-size:9px}.chest-title{font-size:16px}.chest-caption{font-size:9px}}
+#forest-difficulty {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;color:#e4ede7;font-size:15px}
+#forest-difficulty label {display:inline-flex;align-items:center;gap:4px;min-height:40px;cursor:pointer}
+#forest-difficulty input {accent-color:#a3e1d2}
 #campaign-screen[data-crossbow] .modal::before {
   content:""; display:block; height:min(16vh,110px); margin:0 auto 6px;
   background:url('assets/powers/bone-crossbow.png') center/contain no-repeat;
@@ -382,6 +385,11 @@ button {cursor:pointer;}
     <div class="modal compact">
       <h2 id="campaign-title" tabindex="-1">CAMPAIGN</h2>
       <p id="campaign-detail" role="status"></p>
+      <div id="forest-difficulty" role="group" aria-label="Forest difficulty" class="hidden">
+        <span>Forest difficulty</span>
+        <label><input type="radio" name="forest-tier" value="normal" checked> Normal</label>
+        <label><input id="forest-hard" type="radio" name="forest-tier" value="hard"> Hard<span id="forest-hard-mark"></span></label>
+      </div>
       <button id="campaign-primary" class="primary"></button>
       <button id="campaign-secondary" class="secondary"></button>
       <button id="campaign-tundra" class="secondary hidden">TUNDRA</button>
@@ -2543,7 +2551,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.lastVendorNumber=0;
       this.pendingOffers=[];
       this.ui = new GrimUI({
-        start: () => this.state==='dead'&&this.campaign?.retryForest ? this.campaign.enter() : this.startRun(),
+        start: () => this.state==='dead'&&this.campaign?.retryForest ? this.campaign.enter(this.campaign.chapter,this.campaign.hard) : this.startRun(),
         openCampaign: () => this.openCampaign(),
         campaignBack: () => this.campaign ? this.campaign.back?.() : this.closeCampaignMenu(),
         menu: () => this.goToMenu(), enter:()=>this.enterHome(),
@@ -2668,7 +2676,7 @@ window.GRIM_CONFIG = Object.freeze({
       for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById('campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=9dfadb92a9e1');
+        await import('./assets/campaign/forest.js?v=d677e205bed3');
         if(this.state!=='campaignMenu'||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -3991,7 +3999,7 @@ window.GRIM_CONFIG = Object.freeze({
         this.tipped.add('abyss');
         const x=this.terrain.firstGapX-360;
         const y=this.terrain.anchorAt(x)-150;
-        const hint=route?.biome==='lava'?'JUMP THE SPLIT': ['caves','crystals','ashlands'].includes(route?.biome)?'JUMP THE RAVINE':route?.biome==='tundra'?'JUMP · LAND · SHOOT':route?.pursuit?'JUMP · LAND · SLIDE':'JUMP THE ABYSS ↑';
+        const hint=route?.biome==='lava'?'JUMP THE SPLIT': ['caves','crystals','ashlands'].includes(route?.biome)?'JUMP THE RAVINE':route?.biome==='tundra'?'JUMP · LAND · SHOOT':route?.pursuit||this.campaign?.active&&this.campaign.hard?'JUMP · LAND · SLIDE':'JUMP THE ABYSS ↑';
         const label=this.add.text(x,y,hint,{fontFamily:'system-ui,Arial,sans-serif',
           fontSize:'20px',fontStyle:'900',color:'#b9fff1',stroke:'#061521',strokeThickness:6,align:'center'})
           .setOrigin(.5).setDepth(35);
