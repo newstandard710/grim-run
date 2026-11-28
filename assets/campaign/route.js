@@ -99,6 +99,8 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     [414,'gap'],[451,'wisp'],[557,'bramble'],[790,'branch'],[831,'wisp']];
   const caveOpening=[[65,'spider'],[157,'spider'],[228,'rock'],[305,'branch'],[398,'spider'],[432,'rock'],
     [546,'bramble'],[778,'gap'],[861,'spider'],[897,'rock']];
+  const hardCaveOpening=[[65,'spider'],[112,'rock'],[222,'rock','JUMP · THEN WATCH THE SILK'],[267,'spider'],
+    [390,'spider'],[426,'rock'],[559,'gap'],[687,'rock'],[724,'spider'],[839,'bramble']];
   const crystalOpening=[[52,'low'],[208,'high'],[365,'low'],[463,'rock'],[552,'branch'],
     [766,'gap'],[811,'high'],[918,'bramble']];
   const ashOpening=[[52,'ember'],[168,'ember'],[286,'rock'],[374,'ember'],[474,'branch'],
@@ -106,7 +108,7 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
   const lavaOpening=[[58,'gap'],[164,'gap'],[262,'rock'],[352,'gap'],[386,'branch'],
     [484,'bramble'],[575,'gap'],[775,'rock'],[831,'gap'],[868,'bramble']];
   const finalOpening=[[70,'rock'],[260,'branch'],[395,'bramble'],[550,'rock'],[790,'gap']];
-  const beats=(final?finalOpening:lava?lavaOpening:ash?ashOpening:crystal?crystalOpening:cave?caveOpening:ice?(hard?hardIceOpening:iceOpening):hills?(hard?hardFoothillsOpening:foothillsOpening):hard?hardOpening:opening).map(([m,type,lesson])=>[m+(m===205?seed%13:m===365?seed%17:0),type,lesson]);
+  const beats=(final?finalOpening:lava?lavaOpening:ash?ashOpening:crystal?crystalOpening:cave?(hard?hardCaveOpening:caveOpening):ice?(hard?hardIceOpening:iceOpening):hills?(hard?hardFoothillsOpening:foothillsOpening):hard?hardOpening:opening).map(([m,type,lesson])=>[m+(m===205?seed%13:m===365?seed%17:0),type,lesson]);
   function section(start,count,stride,phrases){
     const anchors=plan?.sections[sectionIndex++];
     let bag=[],last;
@@ -180,6 +182,19 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     ];
     section(1030,15,270,galleries);section(5150,22,265,vaults);
     finish([11060,'gap'],[11089,'low'],[11234,'high']);
+  }else if(cave&&hard){
+    const ledges=[
+      [[0,'spider'],[39,'rock'],[132,'gap']],
+      [[0,'rock'],[40,'spider'],[132,'bramble']],
+      [[0,'gap'],[83,'rock'],[123,'spider']]
+    ];
+    const shafts=[
+      [[0,'spider'],[35,'rock'],[106,'rock'],[142,'spider']],
+      [[0,'rock'],[36,'spider'],[113,'spider'],[148,'rock']],
+      [[0,'gap'],[63,'spider'],[98,'rock'],[138,'spider']]
+    ];
+    section(1010,15,248,ledges);section(4800,19,251,shafts);
+    finish([9680,'rock'],[9717,'spider'],[9810,'spider'],[9846,'rock']);
   }else if(cave){
     const galleries=[
       [[0,'spider'],[39,'rock'],[118,'branch']],
