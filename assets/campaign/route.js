@@ -110,8 +110,10 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     [545,'ember'],[613,'ember'],[770,'gap'],[870,'bramble']];
   const lavaOpening=[[58,'gap'],[164,'gap'],[262,'rock'],[352,'gap'],[386,'branch'],
     [484,'bramble'],[575,'gap'],[775,'rock'],[831,'gap'],[868,'bramble']];
+  const hardLavaOpening=[[58,'gap'],[174,'gap'],[203,'gap'],[312,'rock'],[419,'branch'],
+    [534,'gap'],[563,'gap'],[778,'bramble'],[844,'gap'],[873,'gap']];
   const finalOpening=[[70,'rock'],[260,'branch'],[395,'bramble'],[550,'rock'],[790,'gap']];
-  const beats=(final?finalOpening:lava?lavaOpening:ash?(hard?hardAshOpening:ashOpening):crystal?(hard?hardCrystalOpening:crystalOpening):cave?(hard?hardCaveOpening:caveOpening):ice?(hard?hardIceOpening:iceOpening):hills?(hard?hardFoothillsOpening:foothillsOpening):hard?hardOpening:opening).map(([m,type,lesson])=>[m+(m===205?seed%13:m===365?seed%17:0),type,lesson]);
+  const beats=(final?finalOpening:lava?(hard?hardLavaOpening:lavaOpening):ash?(hard?hardAshOpening:ashOpening):crystal?(hard?hardCrystalOpening:crystalOpening):cave?(hard?hardCaveOpening:caveOpening):ice?(hard?hardIceOpening:iceOpening):hills?(hard?hardFoothillsOpening:foothillsOpening):hard?hardOpening:opening).map(([m,type,lesson])=>[m+(m===205?seed%13:m===365?seed%17:0),type,lesson]);
   function section(start,count,stride,phrases){
     const anchors=plan?.sections[sectionIndex++];
     let bag=[],last;
@@ -140,6 +142,20 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     section(5590,18,260,combinations);
     section(11040,19,260,approach);
     finish([16012,'gap'],[16065,'branch'],[16150,'bramble']);
+  }else if(lava&&hard){
+    // Each pair has a full landing and a second takeoff before the next obstacle.
+    const shelves=[
+      [[0,'gap'],[31,'gap'],[116,'rock']],
+      [[0,'branch'],[68,'gap'],[98,'gap']],
+      [[0,'bramble'],[75,'gap'],[104,'gap']]
+    ];
+    const bridges=[
+      [[0,'gap'],[29,'gap'],[110,'branch']],
+      [[0,'rock'],[61,'gap'],[90,'gap']],
+      [[0,'gap'],[28,'gap'],[112,'bramble']]
+    ];
+    section(1020,16,264,shelves);section(5360,25,260,bridges);
+    finish([12020,'gap'],[12049,'gap'],[12162,'rock'],[12210,'gap'],[12238,'gap']);
   }else if(lava){
     const shelves=[
       [[0,'gap'],[52,'rock'],[146,'branch']],
