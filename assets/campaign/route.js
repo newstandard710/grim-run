@@ -103,12 +103,13 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     [390,'spider'],[426,'rock'],[559,'gap'],[687,'rock'],[724,'spider'],[839,'bramble']];
   const crystalOpening=[[52,'low'],[208,'high'],[365,'low'],[463,'rock'],[552,'branch'],
     [766,'gap'],[811,'high'],[918,'bramble']];
+  const hardCrystalOpening=[[52,'low'],[282,'high'],[512,'rock'],[567,'low'],[808,'gap'],[870,'bramble']];
   const ashOpening=[[52,'ember'],[168,'ember'],[286,'rock'],[374,'ember'],[474,'branch'],
     [566,'bramble'],[776,'gap'],[824,'ember'],[934,'rock']];
   const lavaOpening=[[58,'gap'],[164,'gap'],[262,'rock'],[352,'gap'],[386,'branch'],
     [484,'bramble'],[575,'gap'],[775,'rock'],[831,'gap'],[868,'bramble']];
   const finalOpening=[[70,'rock'],[260,'branch'],[395,'bramble'],[550,'rock'],[790,'gap']];
-  const beats=(final?finalOpening:lava?lavaOpening:ash?ashOpening:crystal?crystalOpening:cave?(hard?hardCaveOpening:caveOpening):ice?(hard?hardIceOpening:iceOpening):hills?(hard?hardFoothillsOpening:foothillsOpening):hard?hardOpening:opening).map(([m,type,lesson])=>[m+(m===205?seed%13:m===365?seed%17:0),type,lesson]);
+  const beats=(final?finalOpening:lava?lavaOpening:ash?ashOpening:crystal?(hard?hardCrystalOpening:crystalOpening):cave?(hard?hardCaveOpening:caveOpening):ice?(hard?hardIceOpening:iceOpening):hills?(hard?hardFoothillsOpening:foothillsOpening):hard?hardOpening:opening).map(([m,type,lesson])=>[m+(m===205?seed%13:m===365?seed%17:0),type,lesson]);
   function section(start,count,stride,phrases){
     const anchors=plan?.sections[sectionIndex++];
     let bag=[],last;
@@ -167,6 +168,21 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     ];
     section(1020,16,265,gullies);section(5330,25,260,kilns);
     finish([12010,'ember'],[12082,'gap'],[12125,'ember'],[12224,'rock'],[12275,'ember']);
+  }else if(crystal&&hard){
+    // Each prism fires a pair. Leave enough clear ground for a missed facet
+    // shot and its extra discharge before another obstacle or vendor.
+    const galleries=[
+      [[0,'low'],[218,'rock']],
+      [[0,'high'],[218,'bramble']],
+      [[0,'gap'],[42,'high']]
+    ];
+    const vaults=[
+      [[0,'low'],[216,'branch']],
+      [[0,'rock'],[38,'high']],
+      [[0,'bramble'],[40,'low']]
+    ];
+    section(1030,15,270,galleries);section(5150,22,265,vaults);
+    finish([11050,'high']);
   }else if(crystal){
     const galleries=[
       [[0,'low'],[115,'rock'],[177,'branch']],

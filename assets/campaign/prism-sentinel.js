@@ -29,6 +29,7 @@ export class PrismSentinel {
     if(!p.prismPhase){
       if(!(p.x>=s.forestRoute.prisms[index]?.x))return;
       p.nextPrism=index+1;p.prismPhase='warning';p.prismMs=0;p.prismRepeat=false;
+      if(this.campaign.hard)p.prismSecond=false;
       p.prismHigh=s.forestRoute.prisms[index].high;
     }
     p.prismMs+=dt;
@@ -36,7 +37,11 @@ export class PrismSentinel {
     p.prismMs-=durations[p.prismPhase];
     switch(p.prismPhase){
       case 'warning':p.prismPhase='beam';this.discharge(p.prismHigh);break;
-      case 'beam':p.prismPhase=p.prismRepeat?null:'open';break;
+      case 'beam':
+        if(this.campaign.hard&&!p.prismSecond){
+          p.prismSecond=true;p.prismHigh=!p.prismHigh;p.prismPhase='warning';
+        }else p.prismPhase=p.prismRepeat?null:'open';
+        break;
       case 'open':p.prismRepeat=true;p.prismPhase='warning';break;
     }
   }
@@ -51,7 +56,11 @@ export class PrismSentinel {
         b.high=b.hp===2||b.hp===1&&b.cycle%2===1;b.second=false;b.phase='warning';break;
       case 'warning':b.phase='beam';this.discharge(b.high);break;
       case 'beam':
-        if(b.hp===1&&!b.second){b.high=!b.high;b.second=true;b.phase='warning';}
+        if(!b.second&&(b.hp===1||(this.campaign.hard&&b.hp===2))){
+          // On the last Hard shell the second beam can hold its height.
+          if(!(this.campaign.hard&&b.hp===1&&b.cycle%2===0))b.high=!b.high;
+          b.second=true;b.phase='warning';
+        }
         else b.phase='open';
         break;
       case 'open':case 'broken':b.cycle++;b.phase='recover';break;

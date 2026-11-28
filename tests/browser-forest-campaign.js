@@ -277,10 +277,11 @@ async function touchSegment(page,stopMeters){
               if(p.nextEmber%2===0&&s.gunCooldownMs<=0)return {shoot:true};
               if(p.ashMs>=1130&&p.grounded&&actedX!==p.nextEmber)return {press:'jump',x:p.nextEmber};
             }
-            if(p.prismPhase==='warning'&&p.prismMs>=1010&&!held&&actedX!==p.nextPrism){
-              return {press:p.prismHigh?'slide':'jump',x:p.nextPrism};
+            const prismCue=p.nextPrism+':'+Boolean(p.prismSecond)+':'+Boolean(p.prismRepeat);
+            if(p.prismPhase==='warning'&&p.prismMs>=1010&&!held&&actedX!==prismCue){
+              return {press:p.prismHigh?'slide':'jump',x:prismCue};
             }
-            if(held==='slide'&&p.prismPhase==='warning'&&actedX===p.nextPrism){s.update(0,1000/60);continue;}
+            if(held==='slide'&&p.prismPhase==='warning'&&actedX===prismCue){s.update(0,1000/60);continue;}
             if(!held&&p.prismPhase==='open'&&s.gunCooldownMs<=0)return {shoot:true};
             if(!held&&p.wispMs!=null&&s.gunCooldownMs<=0)return {shoot:true};
             if(p.spiderX!=null&&!held&&p.spiderX!==actedX&&p.spiderX-x<100){
@@ -475,7 +476,7 @@ async function freshClear(browser,viewport,seed){
         return remove.call(this,k);
       };
     });
-    await advance(page,'frames',70);
+    await advance(page,'frames',crystal?100:70);
     assert.equal(await page.locator('#campaign-title').innerText(),'FOREST CLEAR PENDING');
     assert.equal((await wallet(spectator)).souls,bank.souls+3);
     await spectator.close();await page.close();page=await ctx.newPage();await boot(page);
@@ -1682,7 +1683,7 @@ async function publicGodMode(browser,viewport){
         await tap('campaign-back');
       }else await leaveChapter();
     }
-    for(const chapter of ['foothills','tundra','caves']){
+    for(const chapter of ['foothills','tundra','caves','crystals']){
       await tap('campaign-btn');
       await page.locator('#'+chapter+'-hard').check();
       await page.getByRole('button',{name:'PLAY '+chapter.toUpperCase()+' HARD',exact:true}).tap();
@@ -1724,7 +1725,7 @@ async function publicGodMode(browser,viewport){
 }
 
 async function hardChapter(browser,viewport,seed,chapter){
-  const hills=chapter==='foothills',ice=chapter==='tundra',cave=chapter==='caves',label=chapter.toUpperCase();
+  const hills=chapter==='foothills',ice=chapter==='tundra',cave=chapter==='caves',crystal=chapter==='crystals',label=chapter.toUpperCase();
   const hardRadio='#'+chapter+'-hard';
   const normalKey='grim-run-'+chapter+'-attempt-v1';
   const normalSnapshot=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),normalKey);
@@ -1748,13 +1749,14 @@ async function hardChapter(browser,viewport,seed,chapter){
     await page.evaluate(chapter=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
       forest:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},foothillsUnlocked:true,
       ...(chapter!=='forest'?{foothills:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},tundraUnlocked:true}:{}),
-      ...(['tundra','caves'].includes(chapter)?{tundra:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},cavesUnlocked:true}:{}),
-      ...(chapter==='caves'?{caves:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},crystalsUnlocked:true}:{})
+      ...(['tundra','caves','crystals'].includes(chapter)?{tundra:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},cavesUnlocked:true}:{}),
+      ...(['caves','crystals'].includes(chapter)?{caves:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},crystalsUnlocked:true}:{}),
+      ...(chapter==='crystals'?{crystals:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},ashlandsUnlocked:true}:{})
     })),chapter);
     await page.locator('#campaign-back').tap();
     await page.getByRole('button',{name:'CAMPAIGN',exact:true}).tap();
     await page.getByRole('button',{name:'REPLAY ' + label,exact:true}).tap();
-    if(ice||cave)await page.getByRole('button',{name:'SKIP',exact:true}).tap();
+    if(ice||cave||crystal)await page.getByRole('button',{name:'SKIP',exact:true}).tap();
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
     await advance(page,'meters',35);await page.locator('#pause-btn').tap();
     await page.locator('#campaign-save-menu').tap();
@@ -1776,6 +1778,12 @@ async function hardChapter(browser,viewport,seed,chapter){
       page=await reopenHard(page);
       assert.deepEqual(comparable(await snapshot(page)),comparable(landing));
       await resume(page);
+    }
+    if(crystal){
+      await touchApproach(page,55);
+      // Save the first pair before either beam. The failure trials use this
+      // position to test mistimed jumps and slides on the same geometry.
+      if(seed===17)landingProfile=await ctx.storageState();
     }
     if(ice){
       await advance(page,'meters',48);
@@ -1815,6 +1823,29 @@ async function hardChapter(browser,viewport,seed,chapter){
           await trial.locator(hardRadio).check();
           await trial.getByRole('button',{name:'RESUME ' + label + ' HARD',exact:true}).tap();
           await trial.locator('#resume-btn').tap();
+          if(crystal){
+            for(const [index,action] of ['jump','slide'].entries()){
+              const waitFor=async ms=>trial.evaluate(({index,ms})=>{
+                const s=grimRun.scene.scenes[0],p=s.player;
+                for(let i=0;i<180;i++){
+                  if(p.prismPhase==='warning'&&Boolean(p.prismSecond)===Boolean(index)&&p.prismMs>=ms)return;
+                  s.update(0,1000/60);
+                }
+                throw Error('Missing gallery beam warning');
+              },{index,ms});
+              await waitFor(40);
+              if(timing==='early')await holdControl(trial,action,12);
+              await waitFor(1220);await advance(trial,'frames',5);
+              if(timing==='late')await holdControl(trial,action,5);
+              assert.equal((await snapshot(trial)).world.player.hp,2-index,timing+' '+action);
+            }
+            // Withhold the facet shot. Read the repeated high warning and escape.
+            await advance(trial,'frames',155);
+            await holdControl(trial,'slide',35);
+            assert.equal((await snapshot(trial)).world.player.hp,1);
+            assert.equal((await snapshot(trial)).world.player.prismPhase,null);
+            continue;
+          }
           if(cave){
             if(timing==='early')await trial.locator('#attack-btn').tap();
             await advance(trial,'meters',272);
@@ -1856,7 +1887,26 @@ async function hardChapter(browser,viewport,seed,chapter){
       assert.deepEqual(comparable(await snapshot(page)),comparable(before));
       await resume(page);
     }
-    if(cave){
+    if(crystal){
+      const actions=[['jump'],['slide','jump'],['jump','jump']];
+      for(const [round,pair] of actions.entries()){
+        for(const [index,action] of pair.entries()){
+          const warning=await untilBossPhase(page,'warning',1020);
+          assert.equal(warning.cycle,round);assert.equal(warning.second,index===1);
+          const cue=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.label.text);
+          assert.ok(cue.endsWith(action.toUpperCase()),cue);
+          if(round===1&&index===1)await restoreFight();
+          await holdControl(page,action,31);
+        }
+        await untilBossPhase(page,'open',140);await page.locator('#crossbow-btn').tap();
+        if(round===0){
+          assert.equal((await snapshot(page)).world.bullets.at(-1).kind,'prism');
+          await restoreFight();
+        }
+        await untilBossPhase(page,'broken',440);await page.locator('#attack-btn').tap();
+        await untilBossPhase(page,round===2?'fall':'struck');
+      }
+    }else if(cave){
       const rounds=[['silk'],['rockWarning','silk'],['silk','rockWarning']];
       for(const [round,sequence] of rounds.entries()){
         for(const [index,phase] of sequence.entries()){
@@ -1932,7 +1982,7 @@ async function hardChapter(browser,viewport,seed,chapter){
         };
       },hardKey);
     }
-    await advance(page,'frames',70);
+    await advance(page,'frames',crystal?100:70);
     assert.equal(await page.locator('#campaign-title').innerText(),seed===17?label + ' HARD CLEAR PENDING':label + ' HARD CLEARED');
     await page.close();page=await ctx.newPage();await boot(page);await openChapters(page);
     await page.locator(hardRadio).waitFor();
@@ -1984,7 +2034,7 @@ async function hardChapter(browser,viewport,seed,chapter){
   const browser=await chromium.launch({executablePath:process.env.GRIM_CHROME||undefined,
     args:[...(renderer==='canvas'?['--disable-webgl']:[]),'--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
   try{
-    const chapter=['forest','foothills','tundra','caves'].find(name=>process.argv.includes('--'+name+'-hard'));
+    const chapter=['forest','foothills','tundra','caves','crystals'].find(name=>process.argv.includes('--'+name+'-hard'));
     if(chapter){
       await hardChapter(browser,{width:390,height:844},17,chapter);
       await hardChapter(browser,{width:844,height:390},91,chapter);
