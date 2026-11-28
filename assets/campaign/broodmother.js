@@ -142,16 +142,19 @@ export class Broodmother {
     }
     if(this.scene.state!=='playing'||b.ms<phaseMs[b.phase])return;
     b.ms-=phaseMs[b.phase];b.hit=false;
+    // The first drop teaches the opening. Later Hard rounds alternate the lead.
+    const rockFirst=this.campaign.hard&&b.cycle%2===1;
     switch(b.phase){
-      case 'arrival':case 'recover': b.phase='silk';window.GRIM_ACTION_AUDIO?.play('silk');break;
+      case 'arrival':case 'recover': b.phase=rockFirst?'rockWarning':'silk';break;
       case 'struck': b.cycle++;b.phase='recover';break;
       case 'silk':b.phase='drop';break;
-      case 'drop':b.phase=b.cycle?'rockWarning':'grounded';break;
+      case 'drop':b.phase=b.cycle&&!rockFirst?'rockWarning':'grounded';break;
       case 'rockWarning':b.phase='rock';break;
-      case 'rock':b.phase='grounded';break;
+      case 'rock':b.phase=rockFirst?'silk':'grounded';break;
       case 'grounded':b.cycle++;b.phase='recover';break;
       case 'fall':b.phase='cleared';break;
     }
+    if(b.phase==='silk')window.GRIM_ACTION_AUDIO?.play('silk');
     if(b.phase==='grounded')window.GRIM_ACTION_AUDIO?.play('knot');
   }
   hide(){this.shell?.setVisible(false);this.ink?.setVisible(false);this.label?.setVisible(false);}
