@@ -8,7 +8,7 @@ import {StoneGuardian} from './stone-guardian.js?v=d9725784eb35';
 import {ForestScore} from '../audio/forest-score.js?v=0ad3fe00daea';
 import {ForestGuardian} from './guardian.js?v=b83da4a54e68';
 
-import {forestRoute} from './route.js?v=ffe6b65f6bf9';
+import {forestRoute} from './route.js?v=6fb89bf5d21d';
 
 (function(scope){
   'use strict';

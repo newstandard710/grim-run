@@ -177,8 +177,8 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
       [[0,'gap'],[42,'high']]
     ];
     const vaults=[
-      [[0,'low'],[216,'branch']],
-      [[0,'rock'],[38,'high']],
+      [[0,'low'],[216,'gap']],
+      [[0,'gap'],[38,'high']],
       [[0,'bramble'],[40,'low']]
     ];
     section(1030,15,270,galleries);section(5150,22,265,vaults);

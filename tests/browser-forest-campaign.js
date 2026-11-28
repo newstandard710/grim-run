@@ -1724,6 +1724,31 @@ async function publicGodMode(browser,viewport){
   }finally{await context.close();}
 }
 
+async function checkCrystalRoutes(page){
+  const result=await page.evaluate(async()=>{
+    const {forestRoute}=await import(new URL('assets/campaign/route.js',document.baseURI));
+    const origin=200,unit=GRIM_CONFIG.pxPerMeter;
+    // Two warnings and beams, the full shot window and a missed-shot discharge.
+    const recovery=Math.ceil(5.67*GRIM_CONFIG.maxSpeed/unit);
+    for(let seed=1;seed<=128;seed++){
+      const r=forestRoute(seed,origin,unit,'crystals',3,true);
+      if(r.end!==4300||r.vendorCount!==4||r.gaps.length<5)return {seed,reason:'chapter or Soul layout'};
+      let cursor=0;
+      const gaps=[];r.terrain(to=>cursor=to,()=>cursor,400,gaps);
+      const meters=x=>(x-origin)/unit;
+      const bounds=[...Array.from(r.encounters.keys(),x=>[meters(x),meters(x)+8]),
+        ...gaps.map(g=>[meters(g.startX),meters(g.endX)]),[r.end,r.end]];
+      for(let i=1;i<=r.vendorCount;i++)bounds.push([i*r.vendorInterval-25,i*r.vendorInterval+50]);
+      for(const prism of r.prisms){
+        const start=meters(prism.x);
+        if(bounds.some(([left,right])=>right+6>=start&&left<=start+recovery))return {seed,start,reason:'beam overlap'};
+      }
+    }
+    return null;
+  });
+  assert.equal(result,null,JSON.stringify(result));
+}
+
 async function hardChapter(browser,viewport,seed,chapter){
   const hills=chapter==='foothills',ice=chapter==='tundra',cave=chapter==='caves',crystal=chapter==='crystals',label=chapter.toUpperCase();
   const hardRadio='#'+chapter+'-hard';
@@ -1780,6 +1805,7 @@ async function hardChapter(browser,viewport,seed,chapter){
       await resume(page);
     }
     if(crystal){
+      if(seed===17)await checkCrystalRoutes(page);
       await touchApproach(page,55);
       // Save the first pair before either beam. The failure trials use this
       // position to test mistimed jumps and slides on the same geometry.
