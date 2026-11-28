@@ -106,10 +106,12 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
   const hardCrystalOpening=[[52,'low'],[282,'high'],[512,'rock'],[567,'low'],[808,'gap'],[870,'bramble']];
   const ashOpening=[[52,'ember'],[168,'ember'],[286,'rock'],[374,'ember'],[474,'branch'],
     [566,'bramble'],[776,'gap'],[824,'ember'],[934,'rock']];
+  const hardAshOpening=[[52,'ember'],[172,'ember'],[240,'ember'],[360,'rock'],[470,'gap'],
+    [545,'ember'],[613,'ember'],[770,'gap'],[870,'bramble']];
   const lavaOpening=[[58,'gap'],[164,'gap'],[262,'rock'],[352,'gap'],[386,'branch'],
     [484,'bramble'],[575,'gap'],[775,'rock'],[831,'gap'],[868,'bramble']];
   const finalOpening=[[70,'rock'],[260,'branch'],[395,'bramble'],[550,'rock'],[790,'gap']];
-  const beats=(final?finalOpening:lava?lavaOpening:ash?ashOpening:crystal?(hard?hardCrystalOpening:crystalOpening):cave?(hard?hardCaveOpening:caveOpening):ice?(hard?hardIceOpening:iceOpening):hills?(hard?hardFoothillsOpening:foothillsOpening):hard?hardOpening:opening).map(([m,type,lesson])=>[m+(m===205?seed%13:m===365?seed%17:0),type,lesson]);
+  const beats=(final?finalOpening:lava?lavaOpening:ash?(hard?hardAshOpening:ashOpening):crystal?(hard?hardCrystalOpening:crystalOpening):cave?(hard?hardCaveOpening:caveOpening):ice?(hard?hardIceOpening:iceOpening):hills?(hard?hardFoothillsOpening:foothillsOpening):hard?hardOpening:opening).map(([m,type,lesson])=>[m+(m===205?seed%13:m===365?seed%17:0),type,lesson]);
   function section(start,count,stride,phrases){
     const anchors=plan?.sections[sectionIndex++];
     let bag=[],last;
@@ -153,6 +155,20 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     ];
     section(1020,16,264,shelves);section(5360,25,260,bridges);
     finish([12020,'gap'],[12061,'branch'],[12162,'gap'],[12210,'bramble']);
+  }else if(ash&&hard){
+    // At top speed 68 m gives each ember a full travel, eruption and landing.
+    const gullies=[
+      [[0,'ember'],[68,'ember'],[160,'gap']],
+      [[0,'gap'],[52,'ember'],[120,'ember']],
+      [[0,'branch'],[46,'ember'],[114,'ember']]
+    ];
+    const kilns=[
+      [[0,'ember'],[68,'ember'],[154,'rock']],
+      [[0,'gap'],[44,'ember'],[112,'ember']],
+      [[0,'bramble'],[46,'ember'],[114,'ember']]
+    ];
+    section(1020,16,265,gullies);section(5330,25,260,kilns);
+    finish([12115,'gap'],[12164,'ember'],[12232,'ember'],[12347,'branch']);
   }else if(ash){
     const gullies=[
       [[0,'ember'],[96,'rock'],[153,'branch']],

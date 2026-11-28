@@ -415,6 +415,11 @@ button {cursor:pointer;}
         <label><input id="crystals-hard" type="radio" name="crystals-tier" value="hard"> Hard<span id="crystals-hard-mark"></span></label>
       </div>
       <button id="campaign-crystals" class="secondary hidden">CRYSTALS</button>
+      <div id="ashlands-difficulty" role="group" aria-label="Ashlands difficulty" class="chapter-difficulty hidden">
+        <span>Ashlands difficulty</span>
+        <label><input type="radio" name="ashlands-tier" value="normal" checked> Normal</label>
+        <label><input id="ashlands-hard" type="radio" name="ashlands-tier" value="hard"> Hard<span id="ashlands-hard-mark"></span></label>
+      </div>
       <button id="campaign-ashlands" class="secondary hidden">ASHLANDS</button>
       <button id="campaign-lava" class="secondary hidden">LAVA</button>
       <button id="campaign-final" class="secondary hidden">THE LAST GATE</button>
@@ -2696,7 +2701,7 @@ window.GRIM_CONFIG = Object.freeze({
       for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById('campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=f00d6393c37b');
+        await import('./assets/campaign/forest.js?v=68bd0148a7b2');
         if(this.state!=='campaignMenu'||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');

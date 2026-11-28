@@ -1,7 +1,7 @@
 // Timers use simulation time. The approach stores its marker and phase on the
 // player, and the arena stores its source and destination in the guardian frame.
 const TRAVEL=1380, ERUPT=340, SHORT_OPEN=1050, LONG_OPEN=2150;
-const lengths={arrival:1450,travel:TRAVEL,erupt:ERUPT,open:SHORT_OPEN,stunned:LONG_OPEN,recover:600,struck:700,fall:1400};
+const lengths={arrival:1450,relay:700,travel:TRAVEL,erupt:ERUPT,open:SHORT_OPEN,stunned:LONG_OPEN,recover:600,struck:700,fall:1400};
 const clamp=n=>Math.max(0,Math.min(1,n));
 const mix=(a,b,t)=>a+(b-a)*clamp(t);
 const coal=0x302633,iron=0x66515a,copper=0xba7750,amber=0xffb05c,white=0xffedd0;
@@ -91,38 +91,48 @@ export class CinderKeeper {
     if(b.ms<lengths[b.phase])return;
     b.ms-=lengths[b.phase];
     switch(b.phase){
-      case 'arrival':case 'recover':case 'struck':b.phase='travel';break;
+      case 'arrival':case 'recover':case 'struck':b.second=false;b.phase='travel';break;
+      case 'relay':b.phase='travel';break;
       case 'travel':b.phase='erupt';this.erupt();break;
-      case 'erupt':b.phase='open';break;
+      case 'erupt':this.resolveEmber(b,false);break;
       case 'stunned':case 'open':b.cycle++;b.phase='recover';break;
       case 'fall':b.phase='cleared';break;
     }
+  }
+  resolveEmber(b,intercepted){
+    if(this.campaign.hard&&b.hp<3&&!b.second){
+      b.second=true;b.phase='relay';
+    }else b.phase=intercepted?'stunned':'open';
   }
   vessel(slot){
     const s=this.scene,b=this.campaign.guardian;
     return b.standX+[-Math.min(63,s.width*.14),55,Math.min(174,s.width*.38)][slot];
   }
+  brazierAt(offset){
+    const b=this.campaign.guardian;
+    return this.vessel((b.cycle+(b.second?1:0)+offset)%3);
+  }
   ember(){
     const s=this.scene,b=this.campaign.guardian,p=s.player;
     const t=(b?b.ms:p.ashMs)/TRAVEL;
-    const x=b?mix(this.vessel(b.cycle%3),this.vessel((b.cycle+1)%3),t):
+    const x=b?mix(this.brazierAt(0),this.brazierAt(1),t):
       p.x+mix(Math.min(192,s.width*.44),0,t);
     return {x,y:s.terrain.anchorAt(x)-10-5*Math.sin(Math.PI*clamp(t))};
   }
   target(){
     const b=this.campaign.guardian,p=this.scene.player;
     if((b?.phase??p.ashPhase)!=='travel')return null;
-    return {...this.ember(),kind:'ember',id:b?'brazier-'+b.cycle:'wraith-'+p.nextEmber};
+    return {...this.ember(),kind:'ember',id:b?'brazier-'+b.cycle+(b.second?'-second':''):'wraith-'+p.nextEmber};
   }
   strike(aim){
     if(aim.id!==this.target()?.id)return;
     this.scene.puff(aim.x,aim.y,white,10);window.GRIM_ACTION_AUDIO?.play('knot');
     const b=this.campaign.guardian;
-    if(b){b.emergeX=aim.x;b.phase='stunned';b.ms=0;}
+    if(b){b.emergeX=aim.x;this.resolveEmber(b,true);b.ms=0;}
     else this.scene.player.ashPhase=null;
   }
   keeper(){
-    const b=this.campaign.guardian,source=this.vessel((b.cycle+1)%3);
+    const b=this.campaign.guardian,source=this.brazierAt(1);
     const x=mix(b.phase==='stunned'?b.emergeX:source,b.standX+59,b.ms/220);
     return {x,y:this.scene.terrain.anchorAt(x)-48};
   }
@@ -145,13 +155,13 @@ export class CinderKeeper {
     }
     const g=this.ink.clear().setVisible(true),ms=b?.ms??p.ashMs;
     this.body?.setVisible(false);
-    const floor=s.terrain.anchorAt(p.x),destination=b?this.vessel((b.cycle+1)%3):p.x;
+    const floor=s.terrain.anchorAt(p.x),destination=b?this.brazierAt(1):p.x;
     if(b)for(let i=0;i<3;i++){
       const x=this.vessel(i);
-      brazier(g,x,s.terrain.anchorAt(x),x===destination&&['travel','erupt'].includes(phase));
+      brazier(g,x,s.terrain.anchorAt(x),x===destination&&['relay','travel','erupt'].includes(phase));
     }
     if(phase==='travel'){
-      const {x,y}=this.ember(),dir=b?Math.sign(destination-this.vessel(b.cycle%3)):-1;
+      const {x,y}=this.ember(),dir=b?Math.sign(destination-this.brazierAt(0)):-1;
       for(let i=3;i>0;i--)g.fillStyle(copper,.72-i*.13).fillEllipse(x-dir*i*6,y-i%2,12-i,5);
       g.fillStyle(coal).fillCircle(x,y,9);g.fillStyle(amber).fillCircle(x,y,6);
       g.fillStyle(white).fillCircle(x,y-1,3);
@@ -165,7 +175,7 @@ export class CinderKeeper {
       const pos=this.keeper();
       this.drawWraith(g,pos.x,pos.y+(phase==='fall'?40*clamp(ms/1400):0),1,true);
     }
-    const cue=phase==='arrival'?'THE CINDER KEEPER':phase==='travel'?'SHOOT EMBER · OR JUMP':
+    const cue=phase==='arrival'?'THE CINDER KEEPER':phase==='relay'?'NEXT BRAZIER':phase==='travel'?'SHOOT EMBER · OR JUMP':
       phase==='stunned'?'INTERCEPTED · CUT':phase==='open'?'EXPOSED · CUT':'';
     const x=Math.min(s.cameraX+s.width-91,Math.max(s.cameraX+90,p.x+62));
     const y=Math.max(s.renderCameraY+72,floor-111);
