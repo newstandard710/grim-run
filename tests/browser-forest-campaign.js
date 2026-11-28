@@ -1683,7 +1683,7 @@ async function publicGodMode(browser,viewport){
         await tap('campaign-back');
       }else await leaveChapter();
     }
-    for(const chapter of ['foothills','tundra','caves','crystals','ashlands']){
+    for(const chapter of ['foothills','tundra','caves','crystals','ashlands','lava']){
       await tap('campaign-btn');
       await page.locator('#'+chapter+'-hard').check();
       await page.getByRole('button',{name:'PLAY '+chapter.toUpperCase()+' HARD',exact:true}).tap();
@@ -1762,8 +1762,36 @@ async function checkHardRoutes(page,chapter){
   assert.equal(result,null,JSON.stringify(result));
 }
 
+async function checkLavaPairs(page){
+  const failure=await page.evaluate(async()=>{
+    const {forestRoute}=await import(new URL('assets/campaign/route.js',document.baseURI));
+    const unit=GRIM_CONFIG.pxPerMeter,origin=200;
+    for(let seed=1;seed<=128;seed++){
+      const route=forestRoute(seed,origin,unit,'lava',3,true);
+      if(route.end!==4700||route.vendorCount!==4||route.vendorInterval!==1000)return {seed,reason:'schedule'};
+      let x=0,pairs=0;
+      const gaps=[],obstacles=Array.from(route.encounters.keys());
+      route.terrain(to=>x=to,()=>x,400,gaps);
+      for(let i=0;i<gaps.length;i++){
+        const {startX,endX}=gaps[i],previous=gaps[i-1];
+        if(previous&&startX-previous.startX<=32*unit){
+          pairs++;
+          if(startX-previous.endX<19*unit)return {seed,reason:'short landing'};
+          if(obstacles.some(ob=>ob>previous.startX&&ob<startX))return {seed,reason:'blocked landing'};
+        }
+        const m=(startX-origin)/unit;
+        if(m>route.end-35||obstacles.some(ob=>ob>=startX-20*unit&&ob<=endX+20*unit))return {seed,m,reason:'obstacle clearance'};
+        for(let n=1;n<=4;n++)if(m>=1000*n-45&&m<=1000*n+50)return {seed,m,reason:'vendor clearance'};
+      }
+      if(pairs<12)return {seed,pairs,reason:'missing pairs'};
+    }
+    return null;
+  });
+  assert.equal(failure,null,JSON.stringify(failure));
+}
+
 async function hardChapter(browser,viewport,seed,chapter){
-  const hills=chapter==='foothills',ice=chapter==='tundra',cave=chapter==='caves',crystal=chapter==='crystals',ash=chapter==='ashlands',label=chapter.toUpperCase();
+  const hills=chapter==='foothills',ice=chapter==='tundra',cave=chapter==='caves',crystal=chapter==='crystals',ash=chapter==='ashlands',lava=chapter==='lava',label=chapter.toUpperCase();
   const hardRadio='#'+chapter+'-hard';
   const normalKey='grim-run-'+chapter+'-attempt-v1';
   const normalSnapshot=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),normalKey);
@@ -1787,15 +1815,16 @@ async function hardChapter(browser,viewport,seed,chapter){
     await page.evaluate(chapter=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
       forest:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},foothillsUnlocked:true,
       ...(chapter!=='forest'?{foothills:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},tundraUnlocked:true}:{}),
-      ...(['tundra','caves','crystals','ashlands'].includes(chapter)?{tundra:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},cavesUnlocked:true}:{}),
-      ...(['caves','crystals','ashlands'].includes(chapter)?{caves:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},crystalsUnlocked:true}:{}),
-      ...(['crystals','ashlands'].includes(chapter)?{crystals:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},ashlandsUnlocked:true}:{}),
-      ...(chapter==='ashlands'?{ashlands:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},lavaUnlocked:true}:{})
+      ...(['tundra','caves','crystals','ashlands','lava'].includes(chapter)?{tundra:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},cavesUnlocked:true}:{}),
+      ...(['caves','crystals','ashlands','lava'].includes(chapter)?{caves:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},crystalsUnlocked:true}:{}),
+      ...(['crystals','ashlands','lava'].includes(chapter)?{crystals:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},ashlandsUnlocked:true}:{}),
+      ...(['ashlands','lava'].includes(chapter)?{ashlands:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},lavaUnlocked:true}:{}),
+      ...(chapter==='lava'?{lava:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},finalRealmUnlocked:true}:{})
     })),chapter);
     await page.locator('#campaign-back').tap();
     await page.getByRole('button',{name:'CAMPAIGN',exact:true}).tap();
     await page.getByRole('button',{name:'REPLAY ' + label,exact:true}).tap();
-    if(ice||cave||crystal||ash)await page.getByRole('button',{name:'SKIP',exact:true}).tap();
+    if(ice||cave||crystal||ash||lava)await page.getByRole('button',{name:'SKIP',exact:true}).tap();
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
     await advance(page,'meters',35);await page.locator('#pause-btn').tap();
     await page.locator('#campaign-save-menu').tap();
@@ -1816,6 +1845,24 @@ async function hardChapter(browser,viewport,seed,chapter){
       if(seed===17)landingProfile=await ctx.storageState();
       page=await reopenHard(page);
       assert.deepEqual(comparable(await snapshot(page)),comparable(landing));
+      await resume(page);
+    }
+    if(lava){
+      if(seed===17)await checkLavaPairs(page);
+      await touchApproach(page,181);
+      const landing=await page.evaluate(()=>{
+        const s=grimRun.scene.scenes[0],p=s.player;
+        for(let frame=0;!p.grounded&&frame<90;frame++)s.update(0,1000/60);
+        const next=s.terrain.sequences[2];
+        s.campaign.save();
+        return {grounded:p.grounded,hp:p.hp,lead:next.startX-p.x,visible:next.startX<s.cameraX+s.width};
+      });
+      assert.ok(landing.grounded&&landing.visible&&landing.lead>100&&landing.lead<260,JSON.stringify(landing));
+      assert.equal(landing.hp,3);
+      const before=await snapshot(page);
+      if(seed===17)landingProfile=await ctx.storageState();
+      page=await reopenHard(page);
+      assert.deepEqual(comparable(await snapshot(page)),comparable(before));
       await resume(page);
     }
     if(ash){
@@ -1876,6 +1923,16 @@ async function hardChapter(browser,viewport,seed,chapter){
           await trial.locator(hardRadio).check();
           await trial.getByRole('button',{name:'RESUME ' + label + ' HARD',exact:true}).tap();
           await trial.locator('#resume-btn').tap();
+          if(lava){
+            if(timing==='early')await holdControl(trial,'jump',4);
+            if(timing==='late'){
+              await advance(trial,'meters',206);
+              await trial.locator('#jump-btn').tap();
+            }
+            await advance(trial,'frames',75);
+            assert.equal((await snapshot(trial)).world.player.hp,2,timing+' second fracture');
+            continue;
+          }
           if(ash){
             for(const index of [2,3]){
               await untilRoadEmber(trial,index,70);
@@ -1950,7 +2007,25 @@ async function hardChapter(browser,viewport,seed,chapter){
       assert.deepEqual(comparable(await snapshot(page)),comparable(before));
       await resume(page);
     }
-    if(ash){
+    if(lava){
+      for(let round=0;round<3;round++){
+        for(let jump=0;jump<(round===0?1:2);jump++){
+          const split=await untilBossPhase(page,'split',115);
+          assert.equal(split.followUp,jump===1);
+          await holdControl(page,'jump',32);
+          if(round>0&&jump===0){
+            await untilBossPhase(page,'raise',30);
+            assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.label.text),'FIST RISES AGAIN');
+            await advance(page,'frames',1);
+            if(round===1)await restoreFight();
+          }
+        }
+        await untilBossPhase(page,'exposed',210);
+        if(round===2){await advance(page,'frames',1);await restoreFight();}
+        await page.locator('#attack-btn').tap();
+        await untilBossPhase(page,round===2?'fall':'struck');
+      }
+    }else if(ash){
       for(const [round,counters] of [['shoot'],['jump','jump'],['shoot','shoot']].entries()){
         for(const [i,counter] of counters.entries()){
           const cue=await untilBossPhase(page,'travel',counter==='shoot'?350:1120);
@@ -2067,7 +2142,7 @@ async function hardChapter(browser,viewport,seed,chapter){
         };
       },hardKey);
     }
-    await advance(page,'frames',crystal||ash?100:70);
+    await advance(page,'frames',crystal||ash||lava?100:70);
     assert.equal(await page.locator('#campaign-title').innerText(),seed===17?label + ' HARD CLEAR PENDING':label + ' HARD CLEARED');
     await page.close();page=await ctx.newPage();await boot(page);await openChapters(page);
     await page.locator(hardRadio).waitFor();
@@ -2119,7 +2194,7 @@ async function hardChapter(browser,viewport,seed,chapter){
   const browser=await chromium.launch({executablePath:process.env.GRIM_CHROME||undefined,
     args:[...(renderer==='canvas'?['--disable-webgl']:[]),'--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
   try{
-    const chapter=['forest','foothills','tundra','caves','crystals','ashlands'].find(name=>process.argv.includes('--'+name+'-hard'));
+    const chapter=['forest','foothills','tundra','caves','crystals','ashlands','lava'].find(name=>process.argv.includes('--'+name+'-hard'));
     if(chapter){
       await hardChapter(browser,{width:390,height:844},17,chapter);
       await hardChapter(browser,{width:844,height:390},91,chapter);

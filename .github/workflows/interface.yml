@@ -139,6 +139,8 @@ jobs:
         run: node tests/browser-forest-campaign.js --crystals-hard
       - name: Verify Caves Hard touch clears, reversed attacks and interrupted attempts
         run: node tests/browser-forest-campaign.js --caves-hard
+      - name: Verify Lava Hard paired jumps, touch clears and interrupted attempts
+        run: node tests/browser-forest-campaign.js --lava-hard
       - name: Verify Lava touch clears, fracture timing and reward recovery
         run: node tests/browser-forest-campaign.js --lava
 

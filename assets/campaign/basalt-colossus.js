@@ -51,8 +51,9 @@ export class BasaltColossus {
     for(const tip of s.tips)tip.label.destroy();
     s.tips=[];
   }
-  startStrike(b){
+  startStrike(b,followUp=false){
     const s=this.scene;
+    if(this.campaign.hard)b.followUp=followUp;
     b.phase='raise';b.ms=0;b.missed=false;
     // Once the fist selects a plate, the landing never tracks the player.
     b.left=s.player.x+Math.min(s.width*.57,[170,192,183][3-b.hp]);
@@ -75,7 +76,10 @@ export class BasaltColossus {
             p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;s.takeDamage(1,'broken basalt');
           }
         }
-        if(p.x>b.right&&p.grounded){b.phase=b.missed?'recover':'exposed';b.ms=0;}
+        if(p.x>b.right&&p.grounded){
+          if(this.campaign.hard&&b.hp<3&&!b.missed&&!b.followUp)this.startStrike(b,true);
+          else {b.phase=b.missed?'recover':'exposed';b.ms=0;}
+        }
         break;
       case 'exposed':
         if(b.ms>=1500){b.phase='recover';b.ms=0;}
@@ -113,10 +117,11 @@ export class BasaltColossus {
     this.body?.setVisible(false);
     if(!b){
       this.label.setVisible(false);
+      const warningDistance=this.campaign.hard?260:170;
       for(const gap of s.terrain.sequences){
         if(gap.startX>s.cameraX+s.width+15)break;
         if(gap.endX<s.cameraX-8)continue;
-        fracture(g,gap.startX,gap.endX,gap.initialY,clamp(1-(gap.startX-p.x)/170));
+        fracture(g,gap.startX,gap.endX,gap.initialY,clamp(1-(gap.startX-p.x)/warningDistance));
       }
       return;
     }
@@ -156,7 +161,7 @@ export class BasaltColossus {
       if(phase==='split')g.fillStyle(dark).fillRect(b.left,floor-2,b.right-b.left,19);
       fracture(g,b.left,b.right,floor,phase==='raise'?clamp(b.ms/800)*.4:clamp(.4+b.ms/300));
     }
-    const cue={arrival:'BASALT COLOSSUS',raise:'WATCH THE FIST',split:'JUMP THE SPLIT',exposed:'EXPOSED WRIST · CUT'}[phase];
+    const cue={arrival:'BASALT COLOSSUS',raise:b.followUp?'FIST RISES AGAIN':'WATCH THE FIST',split:'JUMP THE SPLIT',exposed:'EXPOSED WRIST · CUT'}[phase];
     const lx=Math.min(s.cameraX+s.width-85,x-18),ly=Math.max(s.renderCameraY+65,floor-160);
     this.label.setText(cue||'').setPosition(lx,ly).setVisible(!!cue);
     for(let i=0;i<3;i++)g.fillStyle(i<b.hp?hot:basalt).fillRoundedRect(lx-23+i*16,ly+4,12,4,2);
