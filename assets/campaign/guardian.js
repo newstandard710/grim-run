@@ -41,7 +41,24 @@ export class ForestGuardian {
     for(const tip of s.tips)tip.label.destroy();
     s.tips=[];
   }
+  nextPhase(b){
+    if(!this.campaign.hard)return next[b.phase];
+    // Alternate the lead attack after each successful Cut. A missed opening
+    // repeats the same pair so the player can learn it on the next cycle.
+    const reversed=b.round%2===1;
+    switch(b.phase){
+      case 'arrival': case 'recover': case 'struck': return reversed?'bough':'roots';
+      case 'sweep': return reversed?'breath':'exposed';
+      case 'eruption': return reversed?'exposed':'breath';
+      case 'breath': return reversed?'roots':'bough';
+      default:return next[b.phase];
+    }
+  }
   phaseLength(b){
+    if(this.campaign.hard){
+      if(b.phase==='breath')return b.round===0?620:320;
+      if(b.phase==='exposed')return 1120;
+    }
     if(b.phase==='breath'&&b.round>0)return b.round===1?540:300;
     return duration[b.phase]||1;
   }
@@ -65,7 +82,7 @@ export class ForestGuardian {
       }
     }
     const length=this.phaseLength(b);
-    if(b.ms>=length){b.ms-=length;b.phase=next[phase];b.hit=false;}
+    if(b.ms>=length){b.ms-=length;b.phase=this.nextPhase(b);b.hit=false;}
   }
   rootHeight(b){return 9+35*smooth(b.ms/65);}
   boughTip(b){
@@ -81,7 +98,7 @@ export class ForestGuardian {
     switch(b.phase){
       case 'bough': toX=windX;toY=windY;t=smooth(b.ms/duration.bough);break;
       case 'sweep': fromX=windX;fromY=windY;toX=sweepX;toY=sweepY;t=smooth(b.ms/105);break;
-      case 'exposed': fromX=sweepX;fromY=sweepY;toX=knotX;toY=knotY;t=smooth(b.ms/120);break;
+      case 'exposed': fromX=this.campaign.hard&&b.round%2?restX:sweepX;fromY=this.campaign.hard&&b.round%2?restY:sweepY;toX=knotX;toY=knotY;t=smooth(b.ms/120);break;
       case 'struck': case 'recover': fromX=knotX;fromY=knotY;t=smooth(b.ms/360);break;
     }
     return {x:fromX+(toX-fromX)*t,y:fromY+(toY-fromY)*t,baseX,baseY};
@@ -163,6 +180,7 @@ export class ForestGuardian {
     const labelX=Math.max(s.cameraX+86,Math.min(x-7,s.cameraX+s.width-80));
     const labelY=Math.max(s.renderCameraY+76,y-h-2);
     let cue=cues[phase];
+    if(this.campaign.hard&&phase==='arrival')cue='FOREST GUARDIAN · HARD';
     if(phase==='roots'&&b.ms>=600)cue='HOLD JUMP';
     if(phase==='bough'&&b.ms>=600)cue='HOLD SLIDE';
     if(this.label.text!==cue)this.label.setText(cue);

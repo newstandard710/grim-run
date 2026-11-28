@@ -6,15 +6,16 @@ import {Broodmother} from './broodmother.js?v=e635a13845b5';
 import {FrostCrown} from './frost-crown.js?v=ae5176d81a91';
 import {StoneGuardian} from './stone-guardian.js?v=311b7559c68b';
 import {ForestScore} from '../audio/forest-score.js?v=0ad3fe00daea';
-import {ForestGuardian} from './guardian.js?v=7c5c7044c30f';
+import {ForestGuardian} from './guardian.js?v=b83da4a54e68';
 
-import {forestRoute} from './route.js?v=fccb40ffeccf';
+import {forestRoute} from './route.js?v=e9b7d6e7faf5';
 
 (function(scope){
   'use strict';
   const LEGACY_END=900;
   const meta=()=>scope.GRIM_META;
   const slot=chapter=>meta().saveKey('grim-run-'+chapter+'-attempt-v1');
+  const attemptSlot=(chapter,hard)=>slot(hard?'forest-hard':chapter);
   const title=chapter=>chapter==='finalRealm'?'The Last Gate':chapter[0].toUpperCase()+chapter.slice(1);
   const nextChapter={forest:'foothills',foothills:'tundra',tundra:'caves',caves:'crystals',crystals:'ashlands',ashlands:'lava',lava:'finalRealm',finalRealm:null};
   const tracks={forest:['walk','guardian'],foothills:['climb','pursuit'],tundra:['crossing','crown'],caves:['descent','brood'],crystals:['gallery','sentinel'],ashlands:['march','keeper'],lava:['causeway','colossus'],finalRealm:['lastGate','gatekeeper']};
@@ -46,20 +47,22 @@ import {forestRoute} from './route.js?v=fccb40ffeccf';
       throw error;
     }
     if(!record?.forestRecovery)return;
-    const chapter=JSON.parse(record.forestRecovery).chapter;
+    const {chapter,difficulty}=JSON.parse(record.forestRecovery);
     if(!['forest','foothills','tundra','caves','crystals','ashlands','lava','finalRealm'].includes(chapter))throw Error('Invalid Campaign recovery record.');
-    localStorage.setItem(slot(chapter),record.forestRecovery);
+    localStorage.setItem(attemptSlot(chapter,difficulty==='hard'),record.forestRecovery);
     delete record.forestRecovery;
     localStorage.setItem(meta().KEY,JSON.stringify(record));
     try{localStorage.setItem(meta().LEGACY,String(record.souls));}catch(_){}
   }
-  function readAttempt(chapter){
+  function readAttempt(chapter,hard=false){
     recoverWallet();
-    const raw=localStorage.getItem(slot(chapter));
+    const raw=localStorage.getItem(attemptSlot(chapter,hard));
     if(!raw)return null;
     const d=JSON.parse(raw);
     // Completion is authoritative even if cleanup was interrupted during a menu transition.
-    if(typeof d?.id==='string'&&progress()[chapter]?.attempt===d.id)return null;
+    const record=progress()[chapter];
+    if(typeof d?.id==='string'&&(hard?record?.hardAttempt:record?.attempt)===d.id)return null;
+    if((d.difficulty==='hard')!==hard)throw Error('Unexpected difficulty in this save.');
     if((d.routeVersion!==undefined&&![1,2,3].includes(d.routeVersion))||d.version!==1||d.chapter!==chapter||typeof d.id!=='string'||!Number.isInteger(d.seed)||
       !MODES.has(d.mode)||!Number.isFinite(d.world?.player?.x)||!Array.isArray(d.history))
       throw Error('This '+title(chapter)+' save could not be read.');
@@ -86,6 +89,7 @@ import {forestRoute} from './route.js?v=fccb40ffeccf';
       };
       for(const [index,id] of ['campaign-primary','campaign-secondary'].entries())
         listen(el(id),'click',()=>this.actions[index]?.());
+      listen(el('forest-difficulty'),'change',()=>this.selectForestDifficulty());
       listen(el('campaign-final'),'click',()=>this.enter('finalRealm'));
       listen(el('campaign-lava'),'click',()=>this.enter('lava'));
       listen(el('campaign-ashlands'),'click',()=>this.enter('ashlands'));
@@ -187,7 +191,7 @@ import {forestRoute} from './route.js?v=fccb40ffeccf';
       el('campaign-title').textContent=title;el('campaign-detail').textContent=detail;
       visible('campaign-story-replay',false);visible('campaign-tundra',false);visible('campaign-caves',false);visible('campaign-crystals',false);visible('campaign-ashlands',false);visible('campaign-lava',false);visible('campaign-final',false);
       this.actions=[primary[1],secondary?.[1]];
-      this.back=back;
+      this.back=back;visible('forest-difficulty',false);
       el('campaign-primary').textContent=primary[0];
       el('campaign-secondary').textContent=secondary?.[0]||'';
       el('campaign-secondary').disabled=!secondary?.[1];
@@ -214,6 +218,13 @@ import {forestRoute} from './route.js?v=fccb40ffeccf';
         this.screen('CAMPAIGN',detail,[forest,()=>this.enter('forest')],
           foothills?[savedLabel('foothills','START FOOTHILLS','REPLAY FOOTHILLS'),()=>this.enter('foothills')]:
             ['FOOTHILLS · LOCKED',null],()=>this.scene.closeCampaignMenu());
+        if(record.forest?.cleared||meta().testSave){
+          visible('forest-difficulty',true);
+          el('forest-difficulty').querySelector('[value="normal"]').checked=true;
+          el('forest-hard-mark').textContent=record.forest?.hardCleared?' · Cleared':'';
+          this.normalForestLabel=forest;
+          this.selectForestDifficulty();
+        }
         const final=canEnter('finalRealm',record);
         visible('campaign-final',lava||final);
         el('campaign-final').disabled=!final;
@@ -235,6 +246,16 @@ import {forestRoute} from './route.js?v=fccb40ffeccf';
         el('campaign-tundra').textContent=tundra?savedLabel('tundra','START TUNDRA','REPLAY TUNDRA'):'TUNDRA · LOCKED';
         visible('campaign-story-replay',Boolean(forest==='RESUME FOREST'||record.forest?.cleared||record.foothillsUnlocked||this.openingSeen||localStorage.getItem(openingKey('forest'))==='1'));
       }catch(e){this.unreadable(e);}
+    }
+    selectForestDifficulty(){
+      const hard=el('forest-hard').checked;
+      let label=this.normalForestLabel;
+      if(hard){
+        try{label=readAttempt('forest',true)?'RESUME FOREST HARD':'PLAY FOREST HARD';}
+        catch{label='OPEN FOREST HARD SAVE';}
+      }
+      el('campaign-primary').textContent=label;
+      this.actions[0]=()=>this.enter('forest',hard);
     }
     unreadable(error){
       console.warn(title(this.chapter)+' save:',error.message);
@@ -260,21 +281,23 @@ import {forestRoute} from './route.js?v=fccb40ffeccf';
       this.scene.ui.setTeleportChapter(null);
       el('pause-screen').removeAttribute('data-travel-locked');
     }
-    async enter(chapter=this.chapter){
+    async enter(chapter=this.chapter,hard=false){
       if(this.busy||this.active)return;
-      if(!canEnter(chapter,progress()))return;
+      const record=progress();
+      if(!canEnter(chapter,record)||hard&&(chapter!=='forest'||!record.forest?.cleared&&!meta().testSave))return;
+      this.hard=hard;
       this.chapter=chapter;this.encounter=this.encounters[chapter];
-      const name=title(chapter),label=name.toUpperCase();
+      const name=hard?'Forest Hard':title(chapter),label=name.toUpperCase();
       this.busy=true;
       try{
         if(!navigator.locks)throw Error('Exclusive save access is unavailable.');
         await navigator.locks.request(slot('forest'),{ifAvailable:true},async lock=>{
           if(!lock){
             this.screen(label+' IS OPEN','Return to the tab with the active Campaign attempt.',
-              ['TRY AGAIN',()=>this.enter()],['MAIN MENU',()=>this.scene.goToMenu()]);
+              ['TRY AGAIN',()=>this.enter(chapter,hard)],['MAIN MENU',()=>this.scene.goToMenu()]);
             return;
           }
-          const d=readAttempt(chapter),s=this.scene;
+          const d=readAttempt(chapter,hard),s=this.scene;
           if(s.reactionLoadFailed||s.portalArtLoadFailed){s.goToMenu();return;}
           const held=new Promise(resolve=>{this.unlock=resolve;});
           try{
@@ -294,7 +317,7 @@ import {forestRoute} from './route.js?v=fccb40ffeccf';
             if(d){this.openingSeen=true;this.restore(d);this.pause();}
             else if(this.save()){
               if(['tundra','caves','crystals','ashlands','lava','finalRealm'].includes(chapter)&&!localStorage.getItem(openingKey(chapter)))this.chapterOpening();
-              if(chapter==='forest'&&!this.openingSeen&&!progress().forest&&localStorage.getItem(openingKey('forest'))!=='1'){
+              if(chapter==='forest'&&!hard&&!this.openingSeen&&!progress().forest&&localStorage.getItem(openingKey('forest'))!=='1'){
                 this.openingSeen=true;
                 // The attempt is durable at the starting frame before the first image.
                 try{localStorage.setItem(openingKey('forest'),'1');}catch{}
@@ -336,12 +359,12 @@ import {forestRoute} from './route.js?v=fccb40ffeccf';
       this.unlock?.();this.unlock=null;
     }
     endAttempt(keepVictory=false){
-      localStorage.removeItem(slot(this.chapter));
-      for(let i=0;i<256;i++)localStorage.removeItem(slot(this.chapter)+'-rewind-'+i);
+      localStorage.removeItem(attemptSlot(this.chapter,this.hard));
+      for(let i=0;i<256;i++)localStorage.removeItem(attemptSlot(this.chapter,this.hard)+'-rewind-'+i);
       this.release(keepVictory);
     }
     prepareRoute(seed,origin,unit){
-      return this.routeVersion>=2?forestRoute(seed,origin,unit,this.chapter,this.routeVersion):null;
+      return this.routeVersion>=2?forestRoute(seed,origin,unit,this.chapter,this.routeVersion,this.hard):null;
     }
     canTeleport(){return ['playing','countdown'].includes(this.resumeMode)&&!this.requiredArt;}
     get endMeters(){return this.scene.forestRoute?.end??LEGACY_END;}
@@ -377,18 +400,24 @@ import {forestRoute} from './route.js?v=fccb40ffeccf';
     }
     finishChapter(){
       if(!this.active||this.guardian?.phase!=='cleared')return;
-      const chapter=this.chapter,name=title(chapter),label=name.toUpperCase();
+      const chapter=this.chapter,hard=this.hard,name=hard?'Forest Hard':title(chapter),label=name.toUpperCase();
       let bonus,balance;
       try{
         const record=progress();
-        if(record[chapter]?.attempt!==this.id){
+        const previous=record[chapter];
+        if((hard?previous?.hardAttempt:previous?.attempt)!==this.id){
           const prior=record[chapter]?.bonusTotal||0;
-          bonus=prior?1:3;
-          record[chapter]={...record[chapter],cleared:true,attempt:this.id,bonus,bonusTotal:prior+bonus};
-          if(nextChapter[chapter])record[nextChapter[chapter]+'Unlocked']=true;
-          else record[chapter].endingPending=true;
+          const paidNormal=previous?.bonus||(!previous?.hardAttempt&&prior);
+          bonus=hard||paidNormal?1:3;
+          if(hard){
+            record[chapter]={...previous,hardCleared:true,hardAttempt:this.id,bonusTotal:prior+bonus};
+          }else{
+            record[chapter]={...previous,cleared:true,attempt:this.id,bonus,bonusTotal:prior+bonus};
+            if(nextChapter[chapter])record[nextChapter[chapter]+'Unlocked']=true;
+            else record[chapter].endingPending=true;
+          }
           localStorage.setItem(meta().CAMPAIGN_PROGRESS,JSON.stringify(record));
-        }else bonus=record[chapter].bonus;
+        }else bonus=hard?1:record[chapter].bonus;
         // The wallet can derive its balance from the committed chapter record
         // even if the tab closes before the wallet mirror or cleanup finishes.
         this.scene.meta=meta().load();
@@ -407,14 +436,14 @@ import {forestRoute} from './route.js?v=fccb40ffeccf';
         this.playEnding(this.id);
         return;
       }
-      const destination=title(nextChapter[chapter])+' unlocked.';
+      const destination=hard?'Hard clear recorded.':title(nextChapter[chapter])+' unlocked.';
       const victory=()=>{
         this.screen(label+' CLEARED',reward+' · Wallet: '+balance+' Souls. '+destination,
-          ['REPLAY '+label,()=>this.enter(chapter)],['CHAPTERS',()=>this.chapters()],()=>this.scene.goToMenu());
+          ['REPLAY '+label,()=>this.enter(chapter,hard)],['CHAPTERS',()=>this.chapters()],()=>this.scene.goToMenu());
         this.showingVictory=false;
       };
       this.showingVictory=true;
-      if(chapter==='forest'||chapter==='crystals'||chapter==='ashlands'||chapter==='lava')this.playStory(true,victory,chapter);
+      if(!hard&&['forest','crystals','ashlands','lava'].includes(chapter))this.playStory(true,victory,chapter);
       else victory();
     }
     playEnding(attempt){
@@ -483,13 +512,13 @@ import {forestRoute} from './route.js?v=fccb40ffeccf';
       if(this.historyIds.has(frame))return this.historyIds.get(frame);
       // At 10Hz the active Rewind window retains at most 86 frames.
       const id=this.historySerial%256;
-      localStorage.setItem(slot(this.chapter)+'-rewind-'+id,JSON.stringify([frame,this.scene.downhillCamera?.rewindOffsets.get(frame)||0]));
+      localStorage.setItem(attemptSlot(this.chapter,this.hard)+'-rewind-'+id,JSON.stringify([frame,this.scene.downhillCamera?.rewindOffsets.get(frame)||0]));
       this.historySerial++;this.historyIds.set(frame,id);
       return id;
     }
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
-      return {version:1,chapter:this.chapter,routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
+      return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
         width:s.width,height:s.height,world:s.worldSnapshot(),
         run:Object.fromEntries(fields.map(k=>[k,s[k]])),powers:s.powerManager.levels,
         practice:{enabled:s.godMode,time:s.practiceTimeMode,levels:s.practicePowerLevels,
@@ -515,7 +544,7 @@ import {forestRoute} from './route.js?v=fccb40ffeccf';
           localStorage.setItem(meta().KEY,JSON.stringify(record));
           recoverWallet();
           this.walletDirty=false;
-        }else localStorage.setItem(slot(this.chapter),raw);
+        }else localStorage.setItem(attemptSlot(this.chapter,this.hard),raw);
         return true;
       }catch(e){
         if(!this.frozen)this.resumeMode=this.scene.state;
@@ -557,7 +586,7 @@ import {forestRoute} from './route.js?v=fccb40ffeccf';
       const frames=new Map();
       const frame=id=>{
         if(!frames.has(id)){
-          const [value,offset]=JSON.parse(localStorage.getItem(slot(this.chapter)+'-rewind-'+id));
+          const [value,offset]=JSON.parse(localStorage.getItem(attemptSlot(this.chapter,this.hard)+'-rewind-'+id));
           frames.set(id,value);this.historyIds.set(value,id);s.downhillCamera?.rewindOffsets.set(value,offset);
         }
         return frames.get(id);
