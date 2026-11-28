@@ -33,6 +33,22 @@ const foothillsOpening=[
   [58,'rock'],[130,'branch'],[218,'gap'],[236,'branch'],[332,'bramble'],
   [405,'gap'],[431,'branch'],[531,'rock'],[577,'branch'],[780,'gap'],[806,'branch']
 ];
+// Rehearse each order on its own before mixing the two on the ascent.
+const hardFoothillsOpening=[
+  [58,'rock'],[138,'gap'],[166,'branch'],[255,'bramble'],
+  [364,'branch','SLIDE · THEN JUMP'],[393,'gap'],[505,'rock'],[563,'gap'],[587,'branch'],
+  [775,'branch'],[801,'gap'],[868,'bramble']
+];
+const hardTerraces=[
+  [[0,'gap'],[26,'branch'],[107,'branch'],[134,'gap']],
+  [[0,'branch'],[27,'gap'],[104,'gap'],[128,'branch']],
+  [[0,'bramble'],[54,'branch'],[82,'gap'],[155,'rock']]
+];
+const hardRidges=[
+  [[0,'branch'],[25,'gap'],[51,'branch'],[143,'bramble']],
+  [[0,'gap'],[24,'branch'],[50,'gap'],[134,'rock']],
+  [[0,'bramble'],[50,'gap'],[74,'branch'],[101,'gap']]
+];
 const terraces=[
   [[0,'gap'],[26,'branch'],[102,'bramble']],
   [[0,'rock'],[34,'branch'],[119,'gap']],
@@ -79,7 +95,7 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
   const lavaOpening=[[58,'gap'],[164,'gap'],[262,'rock'],[352,'gap'],[386,'branch'],
     [484,'bramble'],[575,'gap'],[775,'rock'],[831,'gap'],[868,'bramble']];
   const finalOpening=[[70,'rock'],[260,'branch'],[395,'bramble'],[550,'rock'],[790,'gap']];
-  const beats=(final?finalOpening:lava?lavaOpening:ash?ashOpening:crystal?crystalOpening:cave?caveOpening:ice?iceOpening:hills?foothillsOpening:hard?hardOpening:opening).map(([m,type])=>[m+(m===205?seed%13:m===365?seed%17:0),type]);
+  const beats=(final?finalOpening:lava?lavaOpening:ash?ashOpening:crystal?crystalOpening:cave?caveOpening:ice?iceOpening:hills?(hard?hardFoothillsOpening:foothillsOpening):hard?hardOpening:opening).map(([m,type,lesson])=>[m+(m===205?seed%13:m===365?seed%17:0),type,lesson]);
   function section(start,count,stride,phrases){
     const anchors=plan?.sections[sectionIndex++];
     let bag=[],last;
@@ -176,6 +192,11 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     ];
     section(955,30,256,floes);
     finish([8720,'gap'],[8756,'wisp'],[8860,'branch'],[8894,'wisp']);
+  }else if(hills&&hard){
+    section(930,10,248,hardTerraces);
+    section(3440,17,240,hardRidges);
+    finish([7580,'branch'],[7606,'gap'],[7680,'bramble'],[7772,'gap'],
+      [7797,'branch'],[7823,'gap'],[7930,'branch'],[7956,'gap']);
   }else if(hills){
     section(930,10,248,terraces);
     section(3440,17,240,ridges);
@@ -193,14 +214,14 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     finish([6205,'gap'],[6242,'branch'],[6285,'bramble'],
       [6358,'rock'],[6394,'branch'],[6438,'bramble']);
   }
-  const entries=beats.map(([m,type])=>({x:origin+m*unit,type}));
+  const entries=beats.map(([m,type,lesson])=>({x:origin+m*unit,type,...(lesson?{lesson}:{})}));
   const obstacles=entries.filter(e=>e.type!=='ember'&&e.type!=='gap'&&e.type!=='wisp'&&e.type!=='spider'&&e.type!=='high'&&e.type!=='low');
   for(const e of entries)if(e.type==='high'||e.type==='low')prisms.push({x:e.x,high:e.type==='high'});
   for(const e of entries)if(e.type==='ember')embers.push(e.x);
   for(const e of entries)if(e.type==='wisp')wisps.push(e.x);
   for(const e of entries)if(e.type==='spider')spiders.push(e.x);
   const gaps=entries.filter(e=>e.type==='gap');
-  const encounters=new Map(obstacles.map((ob,i)=>[ob.x,{type:ob.type,
+  const encounters=new Map(obstacles.map((ob,i)=>[ob.x,{type:ob.type,...(ob.lesson?{lesson:ob.lesson}:{}),
     nextX:obstacles[i+1]?.x??origin+(end+500)*unit}]));
   return {
     end, vendorInterval:plan?vendorInterval:666, vendorCount:plan?Math.floor(end/vendorInterval):1, biome:final?'boss':chapter,
