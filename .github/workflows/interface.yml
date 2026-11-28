@@ -101,6 +101,8 @@ jobs:
         run: node tests/browser-forest-campaign.js --public-god-mode
       - name: Verify Forest Hard touch clears, separate saves and reward recovery
         run: node tests/browser-forest-campaign.js --forest-hard
+      - name: Verify Foothills Hard touch clears, pursuit order and save recovery
+        run: node tests/browser-forest-campaign.js --foothills-hard
       - name: Verify Crystals touch clears, beam timing and interrupted rewards
         run: node tests/browser-forest-campaign.js --crystals
 

@@ -55,7 +55,13 @@ export class StoneGuardian {
         if(s.state!=='playing')return;
       }
     }
-    if(b.ms>=this.length(b)){b.ms-=this.length(b);b.phase=next[b.phase];b.hit=false;}
+    if(b.ms>=this.length(b)){
+      b.ms-=this.length(b);
+      // After the first wrist hit, wind up another sweep. Its wrist opens
+      // before the ridge returns, whether the player lands the second Cut or misses.
+      const sweepFirst=this.campaign.hard&&b.phase==='struck'&&b.round===1;
+      b.phase=sweepFirst?'draw':next[b.phase];b.hit=false;
+    }
   }
   cut(hits){
     const b=this.campaign.guardian;

@@ -853,6 +853,7 @@ async function foothillsClear(browser,viewport,seed,earnUnlock){
     assert.equal((await wallet(page)).souls,balance+3);
     await boot(page);await openChapters(page);
     await page.getByRole('button',{name:'REPLAY FOOTHILLS'}).waitFor();
+    assert.equal(await page.locator('#foothills-hard').isVisible(),true);
     await page.getByRole('button',{name:'START TUNDRA'}).waitFor();
     assert.match(await page.locator('#campaign-detail').innerText(),/Tundra is unlocked/);
     assert.equal(await attempt(page),null);
@@ -1681,6 +1682,12 @@ async function publicGodMode(browser,viewport){
         await tap('campaign-back');
       }else await leaveChapter();
     }
+    await tap('campaign-btn');
+    await page.locator('#foothills-hard').check();
+    await page.getByRole('button',{name:'PLAY FOOTHILLS HARD',exact:true}).tap();
+    await playing();
+    assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.hard),true);
+    await leaveChapter();
     assert.deepEqual(await normalRecords(),before);
     await page.reload();
     await home.waitFor();
@@ -1712,38 +1719,43 @@ async function publicGodMode(browser,viewport){
   }finally{await context.close();}
 }
 
-async function forestHard(browser,viewport,seed){
+async function hardChapter(browser,viewport,seed,chapter){
+  const hills=chapter==='foothills',label=chapter.toUpperCase();
+  const hardRadio='#'+chapter+'-hard';
+  const normalKey='grim-run-'+chapter+'-attempt-v1';
+  const normalSnapshot=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),normalKey);
   url.searchParams.set('seed',String(seed));
   const ctx=await browser.newContext({viewport,hasTouch:true,ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
-  const hardKey='grim-run-forest-hard-attempt-v1';
+  const hardKey='grim-run-'+chapter+'-hard-attempt-v1';
   const snapshot=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),hardKey);
   async function reopenHard(page){
     await page.close();
     page=await ctx.newPage();await boot(page);await openChapters(page);
-    await page.locator('#forest-hard').check();
-    await page.getByRole('button',{name:'RESUME FOREST HARD',exact:true}).tap();
+    await page.locator(hardRadio).check();
+    await page.getByRole('button',{name:'RESUME ' + label + ' HARD',exact:true}).tap();
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='paused');
     return page;
   }
   try{
     let page=await ctx.newPage();await boot(page);await openChapters(page);
     await page.getByRole('button',{name:'START FOREST',exact:true}).waitFor();
-    assert.equal(await page.locator('#forest-difficulty').isVisible(),false);
+    assert.equal(await page.locator('#'+chapter+'-difficulty').isVisible(),false);
     // An older profile with a normal clear and an interrupted Normal replay.
-    await page.evaluate(()=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
-      forest:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},foothillsUnlocked:true
-    })));
+    await page.evaluate(chapter=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
+      forest:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},foothillsUnlocked:true,
+      ...(chapter==='foothills'?{foothills:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},tundraUnlocked:true}:{})
+    })),chapter);
     await page.locator('#campaign-back').tap();
     await page.getByRole('button',{name:'CAMPAIGN',exact:true}).tap();
-    await page.getByRole('button',{name:'REPLAY FOREST',exact:true}).tap();
+    await page.getByRole('button',{name:'REPLAY ' + label,exact:true}).tap();
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
     await advance(page,'meters',35);await page.locator('#pause-btn').tap();
     await page.locator('#campaign-save-menu').tap();
-    const normal=await saved(page);
+    const normal=await normalSnapshot(page);
     await page.getByRole('button',{name:'CAMPAIGN',exact:true}).tap();
-    await page.getByRole('button',{name:'RESUME FOREST',exact:true}).waitFor();
-    await page.locator('#forest-hard').check();
-    await page.getByRole('button',{name:'PLAY FOREST HARD',exact:true}).tap();
+    await page.getByRole('button',{name:'RESUME ' + label,exact:true}).waitFor();
+    await page.locator(hardRadio).check();
+    await page.getByRole('button',{name:'PLAY ' + label + ' HARD',exact:true}).tap();
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
     await touchApproach(page);
     await page.locator('#vendor-intro-skip').tap();
@@ -1761,46 +1773,65 @@ async function forestHard(browser,viewport,seed){
         const fork=await browser.newContext({viewport,hasTouch:true,storageState,ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
         try{
           const trial=await fork.newPage();await boot(trial);await openChapters(trial);
-          await trial.locator('#forest-hard').check();
-          await trial.getByRole('button',{name:'RESUME FOREST HARD',exact:true}).tap();
+          await trial.locator(hardRadio).check();
+          await trial.getByRole('button',{name:'RESUME ' + label + ' HARD',exact:true}).tap();
           await trial.locator('#resume-btn').tap();
           if(timing==='early'){
-            await untilBossPhase(trial,'roots',10);await holdControl(trial,'jump',12);
+            await untilBossPhase(trial,hills?'ridge':'roots',10);await holdControl(trial,'jump',12);
           }else if(timing==='late'){
-            await untilBossPhase(trial,'eruption',160);await trial.locator('#jump-btn').tap();
+            await untilBossPhase(trial,hills?'break':'eruption',160);await trial.locator('#jump-btn').tap();
           }
-          await untilBossPhase(trial,'bough',800);await holdControl(trial,'slide','exposed');
+          await untilBossPhase(trial,hills?'draw':'bough',810);await holdControl(trial,'slide',hills?'drag':'exposed');
           assert.equal((await snapshot(trial)).world.player.hp,2,timing+' first response costs only one hit');
-          await untilBossPhase(trial,'exposed',220);await trial.locator('#attack-btn').tap();
+          await untilBossPhase(trial,hills?'drag':'exposed',280);await trial.locator('#attack-btn').tap();
           assert.equal((await untilBossPhase(trial,'struck')).hp,2);
         }finally{await fork.close();}
       }
       await page.bringToFront();
       if(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.frozen))await resume(page);
     }
-    for(let round=0;round<3;round++){
-      const pair=round===1?['bough','roots']:['roots','bough'];
-      for(const [i,phase] of pair.entries()){
-        const warning=await untilBossPhase(page,phase,phase==='roots'?700:800);
-        assert.equal(warning.playerHp,3);
-        if(round===1&&i===1){
-          const before=await snapshot(page);
-          page=await reopenHard(page);
-          assert.deepEqual(comparable(await snapshot(page)),comparable(before));
-          await resume(page);
+    async function restoreFight(){
+      const before=await snapshot(page);
+      page=await reopenHard(page);
+      assert.deepEqual(comparable(await snapshot(page)),comparable(before));
+      await resume(page);
+    }
+    if(hills){
+      for(let round=0;round<3;round++){
+        if(round!==1){
+          await untilBossPhase(page,'ridge',820);
+          if(round===2)await restoreFight();
+          await holdControl(page,'jump',33);
         }
-        if(phase==='roots')await holdControl(page,'jump',30);
-        else await holdControl(page,'slide',i===0?'breath':'exposed');
+        const sweep=await untilBossPhase(page,'draw',810);
+        assert.equal(sweep.playerHp,3,'Read the sweep before taking damage');
+        if(round===1)await restoreFight();
+        await holdControl(page,'slide','drag');
+        await untilBossPhase(page,'drag',280);await page.locator('#attack-btn').tap();
+        await untilBossPhase(page,round===2?'fall':'struck');
       }
-      await untilBossPhase(page,'exposed',220);await page.locator('#attack-btn').tap();
-      await untilBossPhase(page,round===2?'fall':'struck');
+    }else{
+      for(let round=0;round<3;round++){
+        const pair=round===1?['bough','roots']:['roots','bough'];
+        for(const [i,phase] of pair.entries()){
+          const warning=await untilBossPhase(page,phase,phase==='roots'?700:800);
+          assert.equal(warning.playerHp,3);
+          if(round===1&&i===1){
+            await restoreFight();
+          }
+          if(phase==='roots')await holdControl(page,'jump',30);
+          else await holdControl(page,'slide',i===0?'breath':'exposed');
+        }
+        await untilBossPhase(page,'exposed',220);await page.locator('#attack-btn').tap();
+        await untilBossPhase(page,round===2?'fall':'struck');
+      }
     }
     assert.equal((await snapshot(page)).world.player.hp,3);
     if(seed===17){
-      await page.evaluate(()=>{
+      await page.evaluate(hardKey=>{
         const remove=Storage.prototype.removeItem;
         Storage.prototype.removeItem=function(k){
-          if(k==='grim-run-forest-hard-attempt-v1')throw Error('Interrupt Hard attempt cleanup');
+          if(k===hardKey)throw Error('Interrupt Hard attempt cleanup');
           return remove.call(this,k);
         };
         const write=Storage.prototype.setItem;
@@ -1808,26 +1839,26 @@ async function forestHard(browser,viewport,seed){
           if(k===GRIM_META.KEY)throw Error('Interrupt wallet mirror after clear');
           return write.call(this,k,v);
         };
-      });
+      },hardKey);
     }
     await advance(page,'frames',70);
-    assert.equal(await page.locator('#campaign-title').innerText(),seed===17?'FOREST HARD CLEAR PENDING':'FOREST HARD CLEARED');
+    assert.equal(await page.locator('#campaign-title').innerText(),seed===17?label + ' HARD CLEAR PENDING':label + ' HARD CLEARED');
     await page.close();page=await ctx.newPage();await boot(page);await openChapters(page);
-    await page.locator('#forest-hard').waitFor();
-    assert.equal(await page.locator('#forest-hard').isChecked(),false);
-    assert.match(await page.locator('#forest-hard-mark').innerText(),/Cleared/);
-    await page.locator('#forest-hard').check();
-    await page.getByRole('button',{name:'PLAY FOREST HARD',exact:true}).waitFor();
+    await page.locator(hardRadio).waitFor();
+    assert.equal(await page.locator(hardRadio).isChecked(),false);
+    assert.match(await page.locator(hardRadio+'-mark').innerText(),/Cleared/);
+    await page.locator(hardRadio).check();
+    await page.getByRole('button',{name:'PLAY ' + label + ' HARD',exact:true}).waitFor();
     assert.equal((await wallet(page)).souls,initialBank.souls+1);
-    assert.deepEqual(await saved(page),normal);
+    assert.deepEqual(await normalSnapshot(page),normal);
     const record=await page.evaluate(()=>JSON.parse(localStorage.getItem(GRIM_META.CAMPAIGN_PROGRESS)));
-    assert.equal(record.forest.attempt,'normal-clear');assert.equal(record.forest.hardAttempt,arrival.id);
-    assert.equal(record.forest.bonusTotal,4);
+    assert.equal(record[chapter].attempt,'normal-clear');assert.equal(record[chapter].hardAttempt,arrival.id);
+    assert.equal(record[chapter].bonusTotal,4);
     if(seed===91){
       await page.evaluate(()=>{
         const m=GRIM_META.load();m.levels.deathDenied=1;m.equipped.push('deathDenied');GRIM_META.save(m);
       });
-      await page.getByRole('button',{name:'PLAY FOREST HARD',exact:true}).tap();
+      await page.getByRole('button',{name:'PLAY ' + label + ' HARD',exact:true}).tap();
       await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
       const fresh=await snapshot(page);
       const lethal=()=>page.evaluate(()=>{
@@ -1844,13 +1875,13 @@ async function forestHard(browser,viewport,seed){
       assert.equal((await snapshot(page)).id,fresh.id);
       await resume(page);await finishRevival(page);await lethal();await advance(page,'frames',180);
       assert.equal(await snapshot(page),null);
-      await page.getByRole('button',{name:'RETRY FOREST HARD',exact:true}).tap();
+      await page.getByRole('button',{name:'RETRY ' + label + ' HARD',exact:true}).tap();
       await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
       const retry=await snapshot(page);
       assert.equal(retry.world.distance,0);assert.equal(retry.difficulty,'hard');assert.notEqual(retry.id,fresh.id);
-      assert.deepEqual(await saved(page),normal);
+      assert.deepEqual(await normalSnapshot(page),normal);
     }
-    console.log('Forest Hard touch clear',seed,viewport,'HP 3/3, +1 Soul, exact boss resume and separate Normal replay');
+    console.log(label+' Hard touch clear',seed,viewport,'HP 3/3, +1 Soul, exact boss resume and separate Normal replay');
   }finally{await ctx.close();}
 }
 
@@ -1862,9 +1893,10 @@ async function forestHard(browser,viewport,seed){
   const browser=await chromium.launch({executablePath:process.env.GRIM_CHROME||undefined,
     args:[...(renderer==='canvas'?['--disable-webgl']:[]),'--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
   try{
-    if(process.argv.includes('--forest-hard')){
-      await forestHard(browser,{width:390,height:844},17);
-      await forestHard(browser,{width:844,height:390},91);
+    if(process.argv.includes('--forest-hard')||process.argv.includes('--foothills-hard')){
+      const chapter=process.argv.includes('--foothills-hard')?'foothills':'forest';
+      await hardChapter(browser,{width:390,height:844},17,chapter);
+      await hardChapter(browser,{width:844,height:390},91,chapter);
       return;
     }
     if(process.argv.includes('--public-god-mode')){

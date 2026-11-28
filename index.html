@@ -291,9 +291,9 @@ button {cursor:pointer;}
 #vendor-stats.healing{animation:vendorHealing .6s ease;}
 @keyframes vendorHealing{35%{color:#fff1f1;text-shadow:0 0 16px #e0a2ff;transform:scale(1.06)}}
 @media(max-height:330px){.chest-illustration{height:104px}.chest-eyebrow{font-size:9px}.chest-title{font-size:16px}.chest-caption{font-size:9px}}
-#forest-difficulty {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;color:#e4ede7;font-size:15px}
-#forest-difficulty label {display:inline-flex;align-items:center;gap:4px;min-height:40px;cursor:pointer}
-#forest-difficulty input {accent-color:#a3e1d2}
+.chapter-difficulty {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;color:#e4ede7;font-size:15px}
+.chapter-difficulty label {display:inline-flex;align-items:center;gap:4px;min-height:40px;cursor:pointer}
+.chapter-difficulty input {accent-color:#a3e1d2}
 #campaign-screen[data-crossbow] .modal::before {
   content:""; display:block; height:min(16vh,110px); margin:0 auto 6px;
   background:url('assets/powers/bone-crossbow.png') center/contain no-repeat;
@@ -385,12 +385,17 @@ button {cursor:pointer;}
     <div class="modal compact">
       <h2 id="campaign-title" tabindex="-1">CAMPAIGN</h2>
       <p id="campaign-detail" role="status"></p>
-      <div id="forest-difficulty" role="group" aria-label="Forest difficulty" class="hidden">
+      <div id="forest-difficulty" role="group" aria-label="Forest difficulty" class="chapter-difficulty hidden">
         <span>Forest difficulty</span>
         <label><input type="radio" name="forest-tier" value="normal" checked> Normal</label>
         <label><input id="forest-hard" type="radio" name="forest-tier" value="hard"> Hard<span id="forest-hard-mark"></span></label>
       </div>
       <button id="campaign-primary" class="primary"></button>
+      <div id="foothills-difficulty" role="group" aria-label="Foothills difficulty" class="chapter-difficulty hidden">
+        <span>Foothills difficulty</span>
+        <label><input type="radio" name="foothills-tier" value="normal" checked> Normal</label>
+        <label><input id="foothills-hard" type="radio" name="foothills-tier" value="hard"> Hard<span id="foothills-hard-mark"></span></label>
+      </div>
       <button id="campaign-secondary" class="secondary"></button>
       <button id="campaign-tundra" class="secondary hidden">TUNDRA</button>
       <button id="campaign-caves" class="secondary hidden">CAVES</button>
@@ -2676,7 +2681,7 @@ window.GRIM_CONFIG = Object.freeze({
       for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById('campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=d677e205bed3');
+        await import('./assets/campaign/forest.js?v=cf773d443df2');
         if(this.state!=='campaignMenu'||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -3724,9 +3729,11 @@ window.GRIM_CONFIG = Object.freeze({
       }
     }
     makeTip(type,ob) {
-      if (this.tipped.has(type)) return;
-      this.tipped.add(type);
-      const title={rock:'JUMP ↑',fire:'JUMP FIRE ↑',branch:'SLIDE ↓',bramble:'CUT ⚔',
+      const lesson=this.forestRoute?.encounters.get(ob.x)?.lesson;
+      const tipKey=lesson||type;
+      if (this.tipped.has(tipKey)) return;
+      this.tipped.add(tipKey);
+      const title=lesson||{rock:'JUMP ↑',fire:'JUMP FIRE ↑',branch:'SLIDE ↓',bramble:'CUT ⚔',
         tuckGate:'JUMP + SLIDE',airBramble:'JUMP + CUT',snappingBramble:'CUT OR JUMP AS JAWS OPEN'}[type];
       if(!title) return;
       const label=this.add.text(ob.x+ob.width/2,this.terrain.anchorAt(ob.x)-145,title,{

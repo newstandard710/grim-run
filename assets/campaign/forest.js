@@ -4,19 +4,21 @@ import {CinderKeeper} from './cinder-keeper.js?v=fde6937bc070';
 import {PrismSentinel} from './prism-sentinel.js?v=8d6ca4290ea8';
 import {Broodmother} from './broodmother.js?v=e635a13845b5';
 import {FrostCrown} from './frost-crown.js?v=ae5176d81a91';
-import {StoneGuardian} from './stone-guardian.js?v=311b7559c68b';
+import {StoneGuardian} from './stone-guardian.js?v=d9725784eb35';
 import {ForestScore} from '../audio/forest-score.js?v=0ad3fe00daea';
 import {ForestGuardian} from './guardian.js?v=b83da4a54e68';
 
-import {forestRoute} from './route.js?v=e9b7d6e7faf5';
+import {forestRoute} from './route.js?v=01e6c1c7f1ce';
 
 (function(scope){
   'use strict';
   const LEGACY_END=900;
   const meta=()=>scope.GRIM_META;
   const slot=chapter=>meta().saveKey('grim-run-'+chapter+'-attempt-v1');
-  const attemptSlot=(chapter,hard)=>slot(hard?'forest-hard':chapter);
+  const attemptSlot=(chapter,hard)=>slot(hard?chapter+'-hard':chapter);
   const title=chapter=>chapter==='finalRealm'?'The Last Gate':chapter[0].toUpperCase()+chapter.slice(1);
+  const difficultyButtons={forest:'campaign-primary',foothills:'campaign-secondary'};
+  const supportsHard=chapter=>Object.hasOwn(difficultyButtons,chapter);
   const nextChapter={forest:'foothills',foothills:'tundra',tundra:'caves',caves:'crystals',crystals:'ashlands',ashlands:'lava',lava:'finalRealm',finalRealm:null};
   const tracks={forest:['walk','guardian'],foothills:['climb','pursuit'],tundra:['crossing','crown'],caves:['descent','brood'],crystals:['gallery','sentinel'],ashlands:['march','keeper'],lava:['causeway','colossus'],finalRealm:['lastGate','gatekeeper']};
   const openingKey=chapter=>meta().saveKey(chapter==='forest'?'grim-run-forest-opening-seen-v1':'grim-run-'+chapter+'-intro-seen');
@@ -89,7 +91,8 @@ import {forestRoute} from './route.js?v=e9b7d6e7faf5';
       };
       for(const [index,id] of ['campaign-primary','campaign-secondary'].entries())
         listen(el(id),'click',()=>this.actions[index]?.());
-      listen(el('forest-difficulty'),'change',()=>this.selectForestDifficulty());
+      for(const chapter of Object.keys(difficultyButtons))
+        listen(el(chapter+'-difficulty'),'change',()=>this.selectDifficulty(chapter));
       listen(el('campaign-final'),'click',()=>this.enter('finalRealm'));
       listen(el('campaign-lava'),'click',()=>this.enter('lava'));
       listen(el('campaign-ashlands'),'click',()=>this.enter('ashlands'));
@@ -191,7 +194,8 @@ import {forestRoute} from './route.js?v=e9b7d6e7faf5';
       el('campaign-title').textContent=title;el('campaign-detail').textContent=detail;
       visible('campaign-story-replay',false);visible('campaign-tundra',false);visible('campaign-caves',false);visible('campaign-crystals',false);visible('campaign-ashlands',false);visible('campaign-lava',false);visible('campaign-final',false);
       this.actions=[primary[1],secondary?.[1]];
-      this.back=back;visible('forest-difficulty',false);
+      this.back=back;
+      for(const chapter of Object.keys(difficultyButtons))visible(chapter+'-difficulty',false);
       el('campaign-primary').textContent=primary[0];
       el('campaign-secondary').textContent=secondary?.[0]||'';
       el('campaign-secondary').disabled=!secondary?.[1];
@@ -218,12 +222,13 @@ import {forestRoute} from './route.js?v=e9b7d6e7faf5';
         this.screen('CAMPAIGN',detail,[forest,()=>this.enter('forest')],
           foothills?[savedLabel('foothills','START FOOTHILLS','REPLAY FOOTHILLS'),()=>this.enter('foothills')]:
             ['FOOTHILLS · LOCKED',null],()=>this.scene.closeCampaignMenu());
-        if(record.forest?.cleared||meta().testSave){
-          visible('forest-difficulty',true);
-          el('forest-difficulty').querySelector('[value="normal"]').checked=true;
-          el('forest-hard-mark').textContent=record.forest?.hardCleared?' · Cleared':'';
-          this.normalForestLabel=forest;
-          this.selectForestDifficulty();
+        this.normalLabels={forest,foothills:el('campaign-secondary').textContent};
+        for(const chapter of Object.keys(difficultyButtons)){
+          if(!record[chapter]?.cleared&&!meta().testSave)continue;
+          visible(chapter+'-difficulty',true);
+          el(chapter+'-difficulty').querySelector('[value="normal"]').checked=true;
+          el(chapter+'-hard-mark').textContent=record[chapter]?.hardCleared?' · Cleared':'';
+          this.selectDifficulty(chapter);
         }
         const final=canEnter('finalRealm',record);
         visible('campaign-final',lava||final);
@@ -247,15 +252,17 @@ import {forestRoute} from './route.js?v=e9b7d6e7faf5';
         visible('campaign-story-replay',Boolean(forest==='RESUME FOREST'||record.forest?.cleared||record.foothillsUnlocked||this.openingSeen||localStorage.getItem(openingKey('forest'))==='1'));
       }catch(e){this.unreadable(e);}
     }
-    selectForestDifficulty(){
-      const hard=el('forest-hard').checked;
-      let label=this.normalForestLabel;
+    selectDifficulty(chapter){
+      const hard=el(chapter+'-hard').checked;
+      let label=this.normalLabels[chapter];
       if(hard){
-        try{label=readAttempt('forest',true)?'RESUME FOREST HARD':'PLAY FOREST HARD';}
-        catch{label='OPEN FOREST HARD SAVE';}
+        const name=title(chapter).toUpperCase()+' HARD';
+        try{label=(readAttempt(chapter,true)?'RESUME ':'PLAY ')+name;}
+        catch{label='OPEN '+name+' SAVE';}
       }
-      el('campaign-primary').textContent=label;
-      this.actions[0]=()=>this.enter('forest',hard);
+      const button=difficultyButtons[chapter];
+      el(button).textContent=label;
+      this.actions[button==='campaign-primary'?0:1]=()=>this.enter(chapter,hard);
     }
     unreadable(error){
       console.warn(title(this.chapter)+' save:',error.message);
@@ -284,10 +291,10 @@ import {forestRoute} from './route.js?v=e9b7d6e7faf5';
     async enter(chapter=this.chapter,hard=false){
       if(this.busy||this.active)return;
       const record=progress();
-      if(!canEnter(chapter,record)||hard&&(chapter!=='forest'||!record.forest?.cleared&&!meta().testSave))return;
+      if(!canEnter(chapter,record)||hard&&(!supportsHard(chapter)||!record[chapter]?.cleared&&!meta().testSave))return;
       this.hard=hard;
       this.chapter=chapter;this.encounter=this.encounters[chapter];
-      const name=hard?'Forest Hard':title(chapter),label=name.toUpperCase();
+      const name=title(chapter)+(hard?' Hard':''),label=name.toUpperCase();
       this.busy=true;
       try{
         if(!navigator.locks)throw Error('Exclusive save access is unavailable.');
@@ -400,7 +407,7 @@ import {forestRoute} from './route.js?v=e9b7d6e7faf5';
     }
     finishChapter(){
       if(!this.active||this.guardian?.phase!=='cleared')return;
-      const chapter=this.chapter,hard=this.hard,name=hard?'Forest Hard':title(chapter),label=name.toUpperCase();
+      const chapter=this.chapter,hard=this.hard,name=title(chapter)+(hard?' Hard':''),label=name.toUpperCase();
       let bonus,balance;
       try{
         const record=progress();
