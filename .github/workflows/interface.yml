@@ -158,5 +158,7 @@ jobs:
           npx playwright install chromium
       - name: Verify Ashlands Hard ember pairs, touch clears and interrupted attempts
         run: node tests/browser-forest-campaign.js --ashlands-hard
+      - name: Verify Last Gate Hard sweep sequences, touch clears and interrupted rewards
+        run: node tests/browser-forest-campaign.js --last-gate-hard
       - name: Verify Last Gate touch clears, finale recovery and Campaign completion
         run: node tests/browser-forest-campaign.js --last-gate

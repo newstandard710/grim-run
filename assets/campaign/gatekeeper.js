@@ -21,8 +21,11 @@ export class Gatekeeper {
   }
   newGate(x,index,boss=false){
     const s=this.scene,reach=Math.min(138,s.width*.32);
+    // Both lead heights appear on the approach before the last gate adds a third sweep.
+    let sweeps=boss?(index===2?2:1):(index>=5?2:1);
+    if(this.campaign.hard)sweeps=boss?index+1:[1,1,2,2,2,2,3][index];
     return {phase:'arrival',ms:0,index,high:boss?index===1:index%2===1,
-      second:false,double:boss?index===2:index>=5,anchor:x+reach,standX:x,cycle:0};
+      sweepIndex:0,sweeps,anchor:x+reach,standX:x,cycle:0};
   }
   enter(){
     const s=this.scene;
@@ -58,7 +61,7 @@ export class Gatekeeper {
         Object.assign(g,this.newGate(p.x,3-g.hp,true));
         break;
       case 'arrival':case 'recover':
-        g.phase='warning';g.high=g.index%2===1;g.second=false;g.cycle++;break;
+        g.phase='warning';g.high=g.index%2===1;g.sweepIndex=0;g.cycle++;break;
       case 'warning':{
         g.phase='sweep';
         const lane=s.terrain.anchorAt(p.x)-(g.high?55:14);
@@ -70,11 +73,14 @@ export class Gatekeeper {
         }
         break;
       }
-      case 'sweep':
+      case 'sweep':{
+        // Older interrupted Normal attempts stored a double/second pair.
+        const index=g.sweepIndex??Number(!!g.second),count=g.sweeps??(g.double?2:1);
         if(g.missed)g.phase='recover';
-        else if(g.double&&!g.second){g.high=!g.high;g.second=true;g.phase='warning';}
+        else if(index+1<count){g.high=!g.high;g.sweepIndex=index+1;g.phase='warning';}
         else g.phase='seal';
         break;
+      }
       case 'seal':g.phase='recover';break;
       case 'exposed':
         // The Keeper retreats to the *next* gate. Another opening can be earned.

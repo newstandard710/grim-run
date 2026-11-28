@@ -268,7 +268,7 @@ async function touchSegment(page,stopMeters){
             if(s.state!=='playing'||s.campaign.guardian||s.distance>=stopMeters)return {done:true};
             const p=s.player,x=p.x;
             if(p.gate?.phase==='warning'&&p.gate.ms>=1030&&!held){
-              const id=p.gate.anchor+':'+p.gate.cycle+':'+p.gate.second;
+              const id=p.gate.anchor+':'+p.gate.cycle+':'+(p.gate.sweepIndex??Number(!!p.gate.second));
               if(actedX!==id)return {press:p.gate.high?'slide':'jump',x:id};
             }
             if(held==='slide'&&p.gate?.phase==='warning'){s.update(0,1000/60);continue;}
@@ -1465,16 +1465,48 @@ async function lavaClear(browser,viewport,seed){
   }finally{url.searchParams.set('seed','33');await ctx.close();}
 }
 
-async function lastGateClear(browser,viewport,seed){
+async function checkLastGateSpacing(page){
+  await page.evaluate(async()=>{
+    const {forestRoute}=await import(new URL('assets/campaign/route.js',document.baseURI));
+    const origin=200,unit=GRIM_CONFIG.pxPerMeter;
+    for(let seed=1;seed<=128;seed++){
+      const route=forestRoute(seed,origin,unit,'finalRealm',3,true);
+      let cursor=0;
+      const gaps=[];
+      route.terrain(x=>cursor=x,()=>cursor,400,gaps);
+      const blocked=[...route.encounters.keys()].map(x=>[x-8*unit,x+8*unit]);
+      for(const gap of gaps)blocked.push([gap.startX,gap.endX]);
+      for(let n=1;n<=route.vendorCount;n++){
+        const x=origin+n*route.vendorInterval*unit;
+        blocked.push([x-25*unit,x+50*unit]);
+      }
+      if(route.end!==6666||route.vendorCount!==6||route.gates.length!==7)throw Error('Last Gate schedule');
+      for(const x of route.gates){
+        if(blocked.some(([left,right])=>right>=x-6*unit&&left<=x+25*unit)
+          ||x+25*unit>=origin+route.end*unit)throw Error('Blocked gate at '+(x-origin)/unit+' on seed '+seed);
+      }
+    }
+  });
+}
+
+async function lastGateClear(browser,viewport,seed,hard=false){
   const ctx=await browser.newContext({viewport,hasTouch:true,ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
   const portrait=viewport.height>viewport.width,errors=[];
   ctx.on('weberror',e=>errors.push(e.error().message));
   let page=await ctx.newPage();
-  const attempt=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('grim-run-finalRealm-attempt-v1')));
+  const label='THE LAST GATE'+(hard?' HARD':'');
+  const key='grim-run-finalRealm'+(hard?'-hard':'')+'-attempt-v1';
+  const attempt=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+  const normalAttempt=()=>page.evaluate(()=>localStorage.getItem('grim-run-finalRealm-attempt-v1'));
+  let savedNormal;
+  async function select(action){
+    if(hard)await page.locator('#finalRealm-hard').check();
+    await page.getByRole('button',{name:action+' '+label,exact:true}).tap();
+  }
   async function restore(){
     const before=await attempt();
     await page.close();page=await ctx.newPage();await boot(page);await openChapters(page);
-    await page.getByRole('button',{name:'RESUME THE LAST GATE'}).tap();
+    await select('RESUME');
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='paused');
     assert.deepEqual(comparable(await attempt()),comparable(before));await resume(page);
   }
@@ -1484,8 +1516,11 @@ async function lastGateClear(browser,viewport,seed){
   }
   async function fight(interrupt){
     for(let i=0;i<3;i++){
-      for(let j=0;j<(i===2?2:1);j++){
+      const count=hard?i+1:(i===2?2:1);
+      for(let j=0;j<count;j++){
         const b=await untilBossPhase(page,'warning',1030);
+        assert.equal(b.high,(i+j)%2===1);
+        if(hard&&interrupt&&i===2&&j===2){await restore();}
         await holdControl(page,b.high?'slide':'jump',33);
       }
       await untilBossPhase(page,'seal',180);
@@ -1506,8 +1541,24 @@ async function lastGateClear(browser,viewport,seed){
     await openChapters(page);assert.ok(await page.getByRole('button',{name:'THE LAST GATE · LOCKED'}).isDisabled());
     await page.evaluate(flag=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,
       JSON.stringify(flag?{finalRealmUnlocked:true}:{lava:{cleared:true}})),portrait);
-    await boot(page);await openChapters(page);await page.getByRole('button',{name:'START THE LAST GATE'}).tap();
-    await page.getByRole('button',{name:'SKIP',exact:true}).tap();
+    await boot(page);await openChapters(page);
+    assert.equal(await page.locator('#finalRealm-difficulty').isVisible(),false);
+    if(hard){
+      await page.evaluate(()=>{
+        const record=JSON.parse(localStorage.getItem(GRIM_META.CAMPAIGN_PROGRESS));
+        record.finalRealm={cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3};
+        localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify(record));
+      });
+      await boot(page);await openChapters(page);
+      await page.getByRole('button',{name:'REPLAY THE LAST GATE',exact:true}).tap();
+      await page.getByRole('button',{name:'SKIP',exact:true}).tap();
+      await advance(page,'meters',35);await page.locator('#pause-btn').tap();
+      await page.locator('#campaign-save-menu').tap();savedNormal=await normalAttempt();
+      await page.getByRole('button',{name:'CAMPAIGN',exact:true}).tap();
+      await select('PLAY');
+      if(portrait)await checkLastGateSpacing(page);
+    }else await select('START');
+    if(!hard)await page.getByRole('button',{name:'SKIP',exact:true}).tap();
     await expectScore(page,'lastGate');assert.ok(await audibleMusic(page));
     await touchApproach(page,156);assert.ok((await attempt()).world.player.gate);await restore();
     if(!portrait){
@@ -1524,13 +1575,17 @@ async function lastGateClear(browser,viewport,seed){
     await fight(true);
     const win=await attempt(),before=(await wallet(page)).souls;
     assert.equal(win.world.player.hp,3);assert.ok(win.world.elapsed>=238&&win.world.elapsed<=360,String(win.world.elapsed));
-    console.log('Last Gate touch clear',viewport,seed,'seconds',win.world.elapsed.toFixed(2),'HP',win.world.player.hp);
+    console.log(label+' touch clear',viewport,seed,'seconds',win.world.elapsed.toFixed(2),'HP',win.world.player.hp);
     await advance(page,'frames',100);await playingStory(page,'souls-crossing.webm');
-    assert.equal((await wallet(page)).souls,before+3);
+    assert.equal((await wallet(page)).souls,before+(hard?1:3));
     if(portrait){await boot(page);await openChapters(page);}
     await page.locator('#forest-story-skip').tap();
-    assert.match(await page.locator('#campaign-detail').innerText(),/Campaign Complete.*3 Souls/);
-    await page.getByRole('button',{name:'REPLAY THE LAST GATE'}).tap();
+    assert.match(await page.locator('#campaign-detail').innerText(),hard?/Hard cleared.*1 Soul/:/Campaign Complete.*3 Souls/);
+    if(hard){
+      assert.match(await page.locator('#finalRealm-hard-mark').innerText(),/Cleared/);
+      assert.equal(await normalAttempt(),savedNormal);
+    }
+    await select(hard?'PLAY':'REPLAY');
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
     await touchApproach(page,155);
     // An early jump lands before the sweep. A late press cannot refund its damage.
@@ -1548,25 +1603,26 @@ async function lastGateClear(browser,viewport,seed){
       await untilBossPhase(page,'warning',1030);await holdControl(page,'jump',33);
       await untilBossPhase(page,'seal');await untilBossPhase(page,'recover');
       await fight(false);const beforeRepeat=(await wallet(page)).souls;
-      await page.evaluate(()=>{
+      await page.evaluate(key=>{
         const remove=Storage.prototype.removeItem;
-        Storage.prototype.removeItem=function(k){if(k==='grim-run-finalRealm-attempt-v1')throw Error('interrupted cleanup');return remove.call(this,k);};
-      });
-      await advance(page,'frames',100);await page.getByText('THE LAST GATE CLEAR PENDING',{exact:true}).waitFor();
+        Storage.prototype.removeItem=function(k){if(k===key)throw Error('interrupted cleanup');return remove.call(this,k);};
+      },key);
+      await advance(page,'frames',100);await page.getByText(label+' CLEAR PENDING',{exact:true}).waitFor();
       await boot(page);await openChapters(page);await playingStory(page,'souls-crossing.webm');
       await page.locator('#forest-story-skip').tap();
-      assert.match(await page.locator('#campaign-detail').innerText(),/Replay clear.*1 Soul/);
+      assert.match(await page.locator('#campaign-detail').innerText(),hard?/Hard cleared.*1 Soul/:/Replay clear.*1 Soul/);
       assert.equal((await wallet(page)).souls,beforeRepeat+1);await boot(page);
       assert.equal((await wallet(page)).souls,beforeRepeat+1);
     }else{
       await page.evaluate(()=>{const m=GRIM_META.load();m.levels.deathDenied=1;m.equipped=['deathDenied'];GRIM_META.save(m);});
       await page.locator('#revive-no-btn').tap();assert.equal(await attempt(),null);
-      await page.getByRole('button',{name:'RETRY THE LAST GATE'}).tap();
+      await page.getByRole('button',{name:'RETRY '+label}).tap();
       await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
       const fresh=await attempt();assert.equal(fresh.world.distance,0);
       await page.evaluate(()=>{const s=grimRun.scene.scenes[0];s.takeDamage(s.player.hp,'gate sweep');});
       await advance(page,'frames',175);assert.ok((await attempt()).run.freeLifeUsed);await restore();
     }
+    if(hard)assert.equal(await normalAttempt(),savedNormal);
     assert.deepEqual(errors,[]);
   }finally{url.searchParams.set('seed','33');await ctx.close();}
 }
@@ -1683,10 +1739,10 @@ async function publicGodMode(browser,viewport){
         await tap('campaign-back');
       }else await leaveChapter();
     }
-    for(const chapter of ['foothills','tundra','caves','crystals','ashlands','lava']){
+    for(const chapter of ['forest','foothills','tundra','caves','crystals','ashlands','lava','finalRealm']){
       await tap('campaign-btn');
       await page.locator('#'+chapter+'-hard').check();
-      await page.getByRole('button',{name:'PLAY '+chapter.toUpperCase()+' HARD',exact:true}).tap();
+      await page.getByRole('button',{name:'PLAY '+(chapter==='finalRealm'?'THE LAST GATE':chapter.toUpperCase())+' HARD',exact:true}).tap();
       await playing();
       assert.deepEqual(await page.evaluate(()=>{
         const c=grimRun.scene.scenes[0].campaign;return [c.chapter,c.hard];
@@ -2205,9 +2261,10 @@ async function hardChapter(browser,viewport,seed,chapter){
       for(const viewport of [{width:390,height:844},{width:844,height:390}])await publicGodMode(browser,viewport);
       return;
     }
-    if(process.argv.includes('--last-gate')){
-      await lastGateClear(browser,{width:390,height:844},17);
-      await lastGateClear(browser,{width:844,height:390},91);
+    const lastGateHard=process.argv.includes('--last-gate-hard');
+    if(lastGateHard||process.argv.includes('--last-gate')){
+      await lastGateClear(browser,{width:390,height:844},17,lastGateHard);
+      await lastGateClear(browser,{width:844,height:390},91,lastGateHard);
       return;
     }
     if(process.argv.includes('--lava')){
