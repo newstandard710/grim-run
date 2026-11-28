@@ -3,12 +3,12 @@ import {BasaltColossus} from './basalt-colossus.js?v=1fa2ef9a706d';
 import {CinderKeeper} from './cinder-keeper.js?v=fde6937bc070';
 import {PrismSentinel} from './prism-sentinel.js?v=8d6ca4290ea8';
 import {Broodmother} from './broodmother.js?v=e635a13845b5';
-import {FrostCrown} from './frost-crown.js?v=ae5176d81a91';
+import {FrostCrown} from './frost-crown.js?v=3085c2aac924';
 import {StoneGuardian} from './stone-guardian.js?v=d9725784eb35';
 import {ForestScore} from '../audio/forest-score.js?v=0ad3fe00daea';
 import {ForestGuardian} from './guardian.js?v=b83da4a54e68';
 
-import {forestRoute} from './route.js?v=01e6c1c7f1ce';
+import {forestRoute} from './route.js?v=f51b0552edeb';
 
 (function(scope){
   'use strict';
@@ -17,7 +17,7 @@ import {forestRoute} from './route.js?v=01e6c1c7f1ce';
   const slot=chapter=>meta().saveKey('grim-run-'+chapter+'-attempt-v1');
   const attemptSlot=(chapter,hard)=>slot(hard?chapter+'-hard':chapter);
   const title=chapter=>chapter==='finalRealm'?'The Last Gate':chapter[0].toUpperCase()+chapter.slice(1);
-  const difficultyButtons={forest:'campaign-primary',foothills:'campaign-secondary'};
+  const difficultyButtons={forest:'campaign-primary',foothills:'campaign-secondary',tundra:'campaign-tundra'};
   const supportsHard=chapter=>Object.hasOwn(difficultyButtons,chapter);
   const nextChapter={forest:'foothills',foothills:'tundra',tundra:'caves',caves:'crystals',crystals:'ashlands',ashlands:'lava',lava:'finalRealm',finalRealm:null};
   const tracks={forest:['walk','guardian'],foothills:['climb','pursuit'],tundra:['crossing','crown'],caves:['descent','brood'],crystals:['gallery','sentinel'],ashlands:['march','keeper'],lava:['causeway','colossus'],finalRealm:['lastGate','gatekeeper']};
@@ -89,7 +89,7 @@ import {forestRoute} from './route.js?v=01e6c1c7f1ce';
         node.addEventListener(event,fn,options);
         scene.events.once('shutdown',()=>node.removeEventListener(event,fn,options));
       };
-      for(const [index,id] of ['campaign-primary','campaign-secondary'].entries())
+      for(const [index,id] of Object.values(difficultyButtons).entries())
         listen(el(id),'click',()=>this.actions[index]?.());
       for(const chapter of Object.keys(difficultyButtons))
         listen(el(chapter+'-difficulty'),'change',()=>this.selectDifficulty(chapter));
@@ -98,7 +98,6 @@ import {forestRoute} from './route.js?v=01e6c1c7f1ce';
       listen(el('campaign-ashlands'),'click',()=>this.enter('ashlands'));
       listen(el('campaign-crystals'),'click',()=>this.enter('crystals'));
       listen(el('campaign-caves'),'click',()=>this.enter('caves'));
-      listen(el('campaign-tundra'),'click',()=>this.enter('tundra'));
       listen(el('campaign-save-menu'),'click',()=>{
         if(!this.active||!this.save())return;
         this.release();
@@ -222,14 +221,6 @@ import {forestRoute} from './route.js?v=01e6c1c7f1ce';
         this.screen('CAMPAIGN',detail,[forest,()=>this.enter('forest')],
           foothills?[savedLabel('foothills','START FOOTHILLS','REPLAY FOOTHILLS'),()=>this.enter('foothills')]:
             ['FOOTHILLS · LOCKED',null],()=>this.scene.closeCampaignMenu());
-        this.normalLabels={forest,foothills:el('campaign-secondary').textContent};
-        for(const chapter of Object.keys(difficultyButtons)){
-          if(!record[chapter]?.cleared&&!meta().testSave)continue;
-          visible(chapter+'-difficulty',true);
-          el(chapter+'-difficulty').querySelector('[value="normal"]').checked=true;
-          el(chapter+'-hard-mark').textContent=record[chapter]?.hardCleared?' · Cleared':'';
-          this.selectDifficulty(chapter);
-        }
         const final=canEnter('finalRealm',record);
         visible('campaign-final',lava||final);
         el('campaign-final').disabled=!final;
@@ -249,6 +240,15 @@ import {forestRoute} from './route.js?v=01e6c1c7f1ce';
         visible('campaign-tundra',foothills);
         el('campaign-tundra').disabled=!tundra;
         el('campaign-tundra').textContent=tundra?savedLabel('tundra','START TUNDRA','REPLAY TUNDRA'):'TUNDRA · LOCKED';
+        this.normalLabels={forest,foothills:el('campaign-secondary').textContent,tundra:el('campaign-tundra').textContent};
+        this.actions[2]=()=>this.enter('tundra');
+        for(const chapter of Object.keys(difficultyButtons)){
+          if(!record[chapter]?.cleared&&!meta().testSave)continue;
+          visible(chapter+'-difficulty',true);
+          el(chapter+'-difficulty').querySelector('[value="normal"]').checked=true;
+          el(chapter+'-hard-mark').textContent=record[chapter]?.hardCleared?' · Cleared':'';
+          this.selectDifficulty(chapter);
+        }
         visible('campaign-story-replay',Boolean(forest==='RESUME FOREST'||record.forest?.cleared||record.foothillsUnlocked||this.openingSeen||localStorage.getItem(openingKey('forest'))==='1'));
       }catch(e){this.unreadable(e);}
     }
@@ -262,7 +262,7 @@ import {forestRoute} from './route.js?v=01e6c1c7f1ce';
       }
       const button=difficultyButtons[chapter];
       el(button).textContent=label;
-      this.actions[button==='campaign-primary'?0:1]=()=>this.enter(chapter,hard);
+      this.actions[Object.values(difficultyButtons).indexOf(button)]=()=>this.enter(chapter,hard);
     }
     unreadable(error){
       console.warn(title(this.chapter)+' save:',error.message);
