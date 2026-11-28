@@ -27,7 +27,7 @@ export class FrostCrown {
     }
     if(p.wispMs==null)return;
     p.wispMs+=dt;
-    if(p.wispMs>=1440&&p.wispMs<1780&&p.nextWisp>1&&!p.wispHit){
+    if(p.wispMs>=1440&&p.wispMs<1780&&(this.campaign.hard||p.nextWisp>1)&&!p.wispHit){
       const dart=this.dart(),box=window.GRIM_CORE.collisionBox(p.x,p.y,s.lowProfile);
       if(window.GRIM_CORE.overlaps(box,{x:dart.x-11,y:dart.y-7,width:22,height:14})){
         p.wispHit=true;
@@ -41,7 +41,7 @@ export class FrostCrown {
   dart(){
     const s=this.scene,p=s.player,center=this.center(),t=fraction((p.wispMs-1440)/300);
     return {x:center.x+(p.x-54-center.x)*t,
-      y:s.terrain.anchorAt(p.x)-(p.nextWisp===1?107:p.nextWisp%2?16:57)};
+      y:s.terrain.anchorAt(p.x)-(p.nextWisp===1&&!this.campaign.hard?107:p.nextWisp%2?16:57)};
   }
   enter(){
     const s=this.scene;
@@ -87,17 +87,25 @@ export class FrostCrown {
     switch(b.phase){
       case 'arrival':b.phase='warning';break;
       case 'warning':b.phase='cast';b.hit=false;break;
-      case 'cast':b.phase='open';break;
+      case 'cast':
+        if(this.campaign.hard&&b.cycle>0&&!b.secondWave){
+          b.secondWave=true;
+          b.phase='warning';
+        }else b.phase='open';
+        break;
       case 'open':b.phase='recover';break;
-      case 'recover':case 'struck':b.cycle++;b.phase='warning';break;
+      case 'recover':case 'struck':if(this.campaign.hard)b.secondWave=false;b.cycle++;b.phase='warning';break;
       case 'fall':b.phase='cleared';break;
     }
+  }
+  highWave(b){
+    return Boolean(b.cycle%2)!==Boolean(b.secondWave);
   }
   wave(b){
     const s=this.scene,p=s.player,start=this.center().x;
     const travel=b.phase==='cast'?fraction(b.ms/300):0;
     const x=start+(p.x-54-start)*travel;
-    return {x,y:s.terrain.anchorAt(p.x)-(b.cycle%2?57:16)};
+    return {x,y:s.terrain.anchorAt(p.x)-(this.highWave(b)?57:16)};
   }
   hide(){this.carving?.setVisible(false);this.ink?.setVisible(false);this.label?.setVisible(false);}
   render(){
@@ -140,12 +148,14 @@ export class FrostCrown {
     const charge=b?pulse:fraction(p.wispMs/1480);
     g.fillStyle(open?signal:0x6a97ba,fade).fillCircle(x,y,radius*(open?.72+.2*charge:.7));
     if(open)g.lineStyle(2,white,.6+.4*charge).strokeCircle(x,y,radius+4+4*charge);
-    let cue=b?({arrival:'THE FROST CROWN',open:'EXPOSED CORE · SHOOT',warning:b.cycle%2?'HIGH SWEEP · SLIDE':'LOW WAVE · JUMP'}[b.phase]||''):'FROST WISP · SHOOT';
+    let cue=b?({arrival:'THE FROST CROWN',open:'EXPOSED CORE · SHOOT',warning:this.highWave(b)?'HIGH SWEEP · SLIDE':'LOW WAVE · JUMP'}[b.phase]||''):'FROST WISP · SHOOT';
     if(!b){
       const dart=this.dart(),charging=p.wispMs<1440;
       g.lineStyle(charging?1.5:3,ice,charging?.65:1).lineBetween(s.player.x-18,dart.y,dart.x,dart.y);
       shard(dart.x,dart.y+6,9,14,-7,white);
-      if(!charging)cue=p.nextWisp===1?'':p.nextWisp%2?'LOW WAVE · JUMP':'HIGH SWEEP · SLIDE';
+      const counter=p.nextWisp%2?'JUMP':'SLIDE';
+      if(this.campaign.hard)cue=charging?'SHOOT OR '+counter:counter;
+      else if(!charging)cue=p.nextWisp===1?'':p.nextWisp%2?'LOW WAVE · JUMP':'HIGH SWEEP · SLIDE';
     }
     if(b&&['warning','cast'].includes(b.phase)){
       const wave=this.wave(b);

@@ -49,6 +49,17 @@ const hardRidges=[
   [[0,'gap'],[24,'branch'],[50,'gap'],[134,'rock']],
   [[0,'bramble'],[50,'gap'],[74,'branch'],[101,'gap']]
 ];
+// A charging wisp before a gap leaves time to dodge a missed shot and land.
+// Shelf exits introduce the other order before the two lessons share a phrase.
+const hardIceOpening=[
+  [45,'wisp'],[121,'gap'],[223,'branch','SLIDE · THEN SHOOT'],[246,'wisp'],
+  [376,'wisp'],[447,'gap'],[559,'rock'],[745,'branch'],[765,'wisp'],[846,'gap']
+];
+const hardFloes=[
+  [[0,'wisp'],[72,'gap'],[137,'branch'],[158,'wisp']],
+  [[0,'branch'],[22,'wisp'],[97,'gap'],[159,'rock']],
+  [[0,'rock'],[44,'wisp'],[117,'gap'],[168,'bramble']]
+];
 const terraces=[
   [[0,'gap'],[26,'branch'],[102,'bramble']],
   [[0,'rock'],[34,'branch'],[119,'gap']],
@@ -95,7 +106,7 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
   const lavaOpening=[[58,'gap'],[164,'gap'],[262,'rock'],[352,'gap'],[386,'branch'],
     [484,'bramble'],[575,'gap'],[775,'rock'],[831,'gap'],[868,'bramble']];
   const finalOpening=[[70,'rock'],[260,'branch'],[395,'bramble'],[550,'rock'],[790,'gap']];
-  const beats=(final?finalOpening:lava?lavaOpening:ash?ashOpening:crystal?crystalOpening:cave?caveOpening:ice?iceOpening:hills?(hard?hardFoothillsOpening:foothillsOpening):hard?hardOpening:opening).map(([m,type,lesson])=>[m+(m===205?seed%13:m===365?seed%17:0),type,lesson]);
+  const beats=(final?finalOpening:lava?lavaOpening:ash?ashOpening:crystal?crystalOpening:cave?caveOpening:ice?(hard?hardIceOpening:iceOpening):hills?(hard?hardFoothillsOpening:foothillsOpening):hard?hardOpening:opening).map(([m,type,lesson])=>[m+(m===205?seed%13:m===365?seed%17:0),type,lesson]);
   function section(start,count,stride,phrases){
     const anchors=plan?.sections[sectionIndex++];
     let bag=[],last;
@@ -183,6 +194,9 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     ];
     section(1010,15,248,galleries);section(4800,19,251,shafts);
     finish([9660,'gap'],[9720,'spider'],[9752,'rock'],[9830,'spider'],[9862,'rock']);
+  }else if(ice&&hard){
+    section(955,30,256,hardFloes);
+    finish([8720,'branch'],[8741,'wisp'],[8812,'gap'],[8888,'wisp'],[8960,'gap']);
   }else if(ice){
     const floes=[
       [[0,'gap'],[36,'wisp'],[125,'branch']],

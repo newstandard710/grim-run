@@ -397,6 +397,11 @@ button {cursor:pointer;}
         <label><input id="foothills-hard" type="radio" name="foothills-tier" value="hard"> Hard<span id="foothills-hard-mark"></span></label>
       </div>
       <button id="campaign-secondary" class="secondary"></button>
+      <div id="tundra-difficulty" role="group" aria-label="Tundra difficulty" class="chapter-difficulty hidden">
+        <span>Tundra difficulty</span>
+        <label><input type="radio" name="tundra-tier" value="normal" checked> Normal</label>
+        <label><input id="tundra-hard" type="radio" name="tundra-tier" value="hard"> Hard<span id="tundra-hard-mark"></span></label>
+      </div>
       <button id="campaign-tundra" class="secondary hidden">TUNDRA</button>
       <button id="campaign-caves" class="secondary hidden">CAVES</button>
       <button id="campaign-crystals" class="secondary hidden">CRYSTALS</button>
@@ -2681,7 +2686,7 @@ window.GRIM_CONFIG = Object.freeze({
       for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById('campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=cf773d443df2');
+        await import('./assets/campaign/forest.js?v=045407452fcd');
         if(this.state!=='campaignMenu'||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -4006,7 +4011,7 @@ window.GRIM_CONFIG = Object.freeze({
         this.tipped.add('abyss');
         const x=this.terrain.firstGapX-360;
         const y=this.terrain.anchorAt(x)-150;
-        const hint=route?.biome==='lava'?'JUMP THE SPLIT': ['caves','crystals','ashlands'].includes(route?.biome)?'JUMP THE RAVINE':route?.biome==='tundra'?'JUMP · LAND · SHOOT':route?.pursuit||this.campaign?.active&&this.campaign.hard?'JUMP · LAND · SLIDE':'JUMP THE ABYSS ↑';
+        const hint=route?.biome==='lava'?'JUMP THE SPLIT': ['caves','crystals','ashlands'].includes(route?.biome)?'JUMP THE RAVINE':route?.biome==='tundra'?(this.campaign.hard?'JUMP THE GAP':'JUMP · LAND · SHOOT'):route?.pursuit||this.campaign?.active&&this.campaign.hard?'JUMP · LAND · SLIDE':'JUMP THE ABYSS ↑';
         const label=this.add.text(x,y,hint,{fontFamily:'system-ui,Arial,sans-serif',
           fontSize:'20px',fontStyle:'900',color:'#b9fff1',stroke:'#061521',strokeThickness:6,align:'center'})
           .setOrigin(.5).setDepth(35);
