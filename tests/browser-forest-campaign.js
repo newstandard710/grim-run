@@ -476,7 +476,7 @@ async function freshClear(browser,viewport,seed){
         return remove.call(this,k);
       };
     });
-    await advance(page,'frames',crystal?100:70);
+    await advance(page,'frames',70);
     assert.equal(await page.locator('#campaign-title').innerText(),'FOREST CLEAR PENDING');
     assert.equal((await wallet(spectator)).souls,bank.souls+3);
     await spectator.close();await page.close();page=await ctx.newPage();await boot(page);
