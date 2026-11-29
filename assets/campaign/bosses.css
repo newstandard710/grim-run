@@ -1,0 +1,40 @@
+#menu .menu-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:410px;margin:12px auto}
+#menu .menu-choices button {min-width:0;margin:0;padding-inline:6px}
+#boss-screen .modal {box-sizing:border-box;width:min(760px,96vw);max-height:calc(100% - 2px);padding:clamp(16px,3.5vh,30px)}
+#boss-title {margin-bottom:14px}
+#boss-title:focus {outline:none}
+#boss-screen [hidden] {display:none}
+#boss-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#boss-grid button,#boss-figure {background:radial-gradient(ellipse at 50% 40%,#586163 0,#333e45 48%,#1a222a 85%);border:1px solid #827257;color:var(--ivory)}
+#boss-grid button {display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-width:0;padding:4px 3px 8px}
+#boss-grid strong {font:600 clamp(12px,2.4vh,17px)/1.2 var(--heading)}
+.boss-portrait {display:block;aspect-ratio:1;width:100%;background-image:url('boss-portraits.webp?v=ebbe16da94f7');background-size:400% 200%;background-repeat:no-repeat}
+.boss-portrait.silhouette {filter:brightness(0) drop-shadow(0 1px 2px #c5c4aa70)}
+#boss-detail {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:clamp(12px,3vw,28px);text-align:left}
+#boss-copy {min-width:0}
+#boss-copy p {margin:7px 0 12px;line-height:1.43}
+#boss-copy p:empty {display:none}
+#boss-figure {padding:8px}
+.boss-totals {display:flex;gap:22px;color:var(--ivory);font-size:15px}
+.boss-totals strong {font:600 24px var(--heading)}
+.boss-record {display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:7px 0 9px;color:var(--muted)}
+.boss-record dd {margin:0}
+.boss-difficulty {display:inline-flex;min-height:44px;align-items:center;gap:6px}
+.boss-difficulty input {width:20px;height:20px;accent-color:var(--cyan)}
+#boss-battle {margin:3px 10px}
+#boss-copy #boss-hint,#boss-copy #boss-earlier {font-size:14px}
+#boss-copy #boss-result {color:var(--cyan);font-weight:700}
+#boss-back {margin-top:16px}
+#boss-battle:disabled {opacity:.45}
+@media(max-width:540px) {
+  #boss-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #boss-grid .boss-portrait {width:min(100%,13vh)}
+  #boss-detail {grid-template-columns:1fr}
+  #boss-figure {width:min(48vw,24vh);justify-self:center}
+}
+@media(orientation:landscape) and (max-height:500px) {
+  #boss-grid .boss-portrait {width:min(100%,17vh)}
+  #boss-title {margin-bottom:7px}
+  #boss-figure {width:min(23vw,42vh);justify-self:center}
+  #boss-back {margin-top:8px}
+}

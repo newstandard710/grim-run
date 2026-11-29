@@ -321,13 +321,14 @@ button {cursor:pointer;}
     #menu-test-save {margin-top:4px}
     .test-rank {grid-column:1/-1;width:100%;min-width:0;margin-top:auto}
   </style>
+  <link rel="stylesheet" href="assets/campaign/bosses.css?v=dfb3ad6596de">
   <link rel="preload" as="script" href="assets/vendor/phaser-3.90.0/phaser.min.js">
 </head>
 <body>
   <div id="frontispiece" class="frontispiece" aria-hidden="true"><canvas id="canopy-art"></canvas><canvas id="title-art"></canvas><div class="title-mist"></div></div>
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
-    <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>God Mode · Off</button>
+    <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
     <div class="home-edition">GRIM RUN · v0.19.23</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
@@ -368,13 +369,37 @@ button {cursor:pointer;}
       <p>Reclaim the lost Souls.<br>Cross the Underworld. Reach the final gate.</p>
       <p id="reaction-load-error" role="alert" class="hidden">Reaper animation failed to load. Refresh to retry.</p>
       <p id="portal-art-load-error" role="alert" class="hidden">Portal and mist artwork failed to load. Refresh to retry.</p>
-      <button id="campaign-btn" class="primary">CAMPAIGN</button>
-      <button id="start-btn" class="secondary">ENDLESS</button>
-      <button id="reliquary-btn" class="secondary">RELIQUARY ✦</button>
-      <div><button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>God Mode · Off</button></div>
+      <div class="menu-choices">
+        <button id="campaign-btn" class="primary">CAMPAIGN</button>
+        <button id="start-btn" class="secondary">ENDLESS</button>
+        <button id="reliquary-btn" class="secondary">RELIQUARY ✦</button>
+        <button id="bosses-btn" class="secondary">BOSSES</button>
+      </div>
+      <div><button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button></div>
       <div class="mini">v0.19.23</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
+    </div>
+  </div>
+  <div id="boss-screen" class="modal-wrap hidden" role="dialog" aria-modal="true" aria-labelledby="boss-title">
+    <div class="modal">
+      <h2 id="boss-title" tabindex="-1">Bosses</h2>
+      <div id="boss-grid"></div>
+      <div id="boss-detail" hidden>
+        <div id="boss-figure"></div>
+        <div id="boss-copy">
+          <div id="boss-realm" class="eyebrow"></div>
+          <p id="boss-lore"></p>
+          <p id="boss-result" role="status"></p>
+          <div class="boss-totals"><span><strong id="boss-wins"></strong> Wins</span><span><strong id="boss-losses"></strong> Losses</span></div>
+          <dl class="boss-record"><dt>Normal</dt><dd id="boss-normal-record"></dd><dt>Hard</dt><dd id="boss-hard-record"></dd></dl>
+          <p id="boss-earlier"></p>
+          <label class="boss-difficulty"><input id="boss-hard" type="checkbox"> Hard Mode</label>
+          <button id="boss-battle" class="primary">Battle</button>
+          <p id="boss-hint"></p>
+        </div>
+      </div>
+      <button id="boss-back" class="secondary">Main menu</button>
     </div>
   </div>
   <div id="forest-story" class="hidden" role="dialog" aria-modal="true" aria-label="Forest passage">
@@ -1648,7 +1673,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.bindAction('practice-slow-btn','practiceSlow',()=>actions.togglePracticeSlow());
       this.bindAction('jump-btn', 'jump');
       this.bindAction('slide-btn', 'slide');
-      for(const id of ['campaign-btn','start-btn']){
+      for(const id of ['campaign-btn','start-btn','bosses-btn']){
         const button=el(id);
         button.addEventListener('pointerdown',event=>{
           if(scope.GRIM_HOME_ENTRY?.blocksStart(event))event.preventDefault();
@@ -1664,6 +1689,7 @@ window.GRIM_CONFIG = Object.freeze({
         });
       }
       this.showTestSave();
+      el('boss-back').addEventListener('click',()=>actions.bossBack());
       el('campaign-back').addEventListener('click',()=>actions.campaignBack());
       el('reliquary-btn').addEventListener('click', () => actions.openReliquary());
       el('reliquary-back-btn').addEventListener('click', () => actions.closeReliquary());
@@ -1692,6 +1718,10 @@ window.GRIM_CONFIG = Object.freeze({
       el('teleport-confirm-yes').addEventListener('click',()=>actions.confirmTeleport());
       document.addEventListener('keydown', event => {
         if(this.abilitiesLauncher||this.mode==='forestStory'||event.target?.tagName==='SELECT')return;
+        if(this.mode==='bossMenu'){
+          if(event.code==='Escape'&&!event.repeat){event.preventDefault();actions.bossBack();}
+          return;
+        }
         const home=!el('home-screen').classList.contains('hidden');
         const menu=!el('menu').classList.contains('hidden');
         const gameOver=!el('game-over').classList.contains('hidden');
@@ -1787,7 +1817,7 @@ window.GRIM_CONFIG = Object.freeze({
     requestMenuStart(event,id='campaign-btn'){
       if(el('menu').classList.contains('hidden')||el(id).disabled||
         scope.GRIM_HOME_ENTRY?.blocksStart(event))return;
-      if(id==='campaign-btn')this.actions.openCampaign();
+      if(id==='campaign-btn'||id==='bosses-btn')this.actions.openCampaign(id==='bosses-btn');
       else this.actions.start();
     }
     pressHold(action,source) {
@@ -1841,6 +1871,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(mode!=='portal')show('portal-overlay',false);
       show('menu', mode === 'menu');
       show('campaign-screen',mode==='campaignMenu');
+      show('boss-screen',mode==='bossMenu');
       show('forest-story',mode==='forestStory');
       show('reliquary-screen',mode==='reliquary'||mode==='refundConfirm');
       show('reliquary-reset-confirm',mode==='refundConfirm');
@@ -1876,7 +1907,7 @@ window.GRIM_CONFIG = Object.freeze({
       for(const id of ['home-test-save','menu-test-save']){
         const button=el(id);
         button.setAttribute('aria-pressed',String(on));
-        button.textContent=on?'God Mode · On · Test save':'God Mode · Off';
+        button.textContent=on?'Admin Mode · On · Test save':'Admin Mode · Off';
       }
     }
     showGodMode(on) {
@@ -2587,7 +2618,11 @@ window.GRIM_CONFIG = Object.freeze({
       this.pendingOffers=[];
       this.ui = new GrimUI({
         start: () => this.state==='dead'&&this.campaign?.retryForest ? this.campaign.enter(this.campaign.chapter,this.campaign.hard) : this.startRun(),
-        openCampaign: () => this.openCampaign(),
+        openCampaign: bosses => this.openCampaign(bosses),
+        bossBack: () => {
+          if(this.campaign)this.campaign.gallery.back();
+          else {this.goToMenu();document.getElementById('bosses-btn').focus();}
+        },
         campaignBack: () => this.campaign ? this.campaign.back?.() : this.closeCampaignMenu(),
         menu: () => this.goToMenu(), enter:()=>this.enterHome(),
         attack: () => this.attack(), jump: () => this.jump(), jumpEnd: () => this.jumpEnd(),
@@ -2676,6 +2711,7 @@ window.GRIM_CONFIG = Object.freeze({
         document.getElementById('reaction-load-error').classList.remove('hidden');
         document.getElementById('start-btn').disabled=true;
         document.getElementById('campaign-btn').disabled=true;
+        document.getElementById('bosses-btn').disabled=true;
         if(!this.reactionArt)console.error('Grim Run: Reaper reaction script failed to load');
       }
       this.reaperFormation=scope.GRIM_REAPER_FORMATION?new scope.GRIM_REAPER_FORMATION.ReaperFormation(this):null;
@@ -2685,6 +2721,7 @@ window.GRIM_CONFIG = Object.freeze({
         document.getElementById('portal-art-load-error').classList.remove('hidden');
         document.getElementById('start-btn').disabled=true;
         document.getElementById('campaign-btn').disabled=true;
+        document.getElementById('bosses-btn').disabled=true;
       }
       const disconnectHome=scope.GRIM_HOME_ENTRY?.connect(()=>this.enterHome());
       if(disconnectHome)this.events.once('shutdown',disconnectHome);
@@ -2702,22 +2739,24 @@ window.GRIM_CONFIG = Object.freeze({
       document.getElementById('menu-title')?.focus?.({preventScroll:true});
       return true;
     }
-    async openCampaign(){
+    async openCampaign(bosses=false){
       if(this.state!=='menu')return;
-      if(this.campaign){this.campaign.chapters();return;}
-      this.state='campaignMenu';this.ui.setMode('campaignMenu');
-      const detail=document.getElementById('campaign-detail');
-      detail.textContent='Loading chapters…';
-      for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
-      document.getElementById('campaign-title').focus({preventScroll:true});
+      const open=()=>bosses?this.campaign.gallery.open():this.campaign.chapters();
+      if(this.campaign){open();return;}
+      const mode=bosses?'bossMenu':'campaignMenu';
+      this.state=mode;this.ui.setMode(mode);
+      const detail=document.getElementById(bosses?'boss-title':'campaign-detail');
+      detail.textContent=bosses?'Loading bosses…':'Loading chapters…';
+      if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
+      document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=d7eec7dd3b64');
-        if(this.state!=='campaignMenu'||this.campaign)return;
+        await import('./assets/campaign/forest.js?v=bf73b38cee8d');
+        if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
-        this.campaign.chapters();
+        open();
       }catch(error){
-        detail.textContent='Campaign could not load. Refresh to try again.';
+        detail.textContent='Could not load. Refresh to try again.';
         console.error('Campaign load failed',error);
       }
     }
@@ -2797,6 +2836,7 @@ window.GRIM_CONFIG = Object.freeze({
     }
     confirmAbandon(){
       if(this.state!=='abandonConfirm')return;
+      if(this.campaign?.rematch){this.campaign.leaveRematch();return;}
       if(this.campaign?.active)this.campaign.endAttempt();
       this.goToMenu();
     }
@@ -2841,6 +2881,9 @@ window.GRIM_CONFIG = Object.freeze({
       if(!this.godMode||this.state!=='teleportConfirm')return false;
       const d=Number(meters);
       if(!this.validTeleport(d))return false;
+      return this.moveToDistance(d);
+    }
+    moveToDistance(d){
       const wanted=this.startX+d*C.pxPerMeter;
       // Procedural terrain is generated deterministically for the whole world.
       // At exactly 5000m the canonical portal destination begins at portalExitX.
@@ -2869,7 +2912,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.snowTread?.clear();
       this.surfaceDressing?.clear();
       this.downhillCamera?.reset();
-      this.teleportUsed=true;
+      this.teleportUsed=!campaign?.rematch;
       if(!campaign&&d>C.finishMeters)this.godModePastFinish=true;
       this.resetRewindHistory();
       this.rewindTerrainBase=new Map();
@@ -3688,6 +3731,7 @@ window.GRIM_CONFIG = Object.freeze({
         this.meta.brambleSouls<C.brambleSoulLimit;
     }
     collectSoul(kind){
+      if(this.campaign?.rematch)return false;
       if(this.campaign?.active&&!this.campaign.walletDirty)this.meta=Meta.load();
       if(kind===true)kind='opening'; // Older callers pass an opening-pickup flag.
       if(kind==='bramble'){
@@ -4972,7 +5016,7 @@ window.GRIM_CONFIG = Object.freeze({
       // The wallet is banked immediately on collection; keep the specific
       // current-run allocation for accounting while making just one durable debit.
       const spentFromRun=Math.min(3,this.runSoulsAvailable);
-      if(!Meta.spendSouls(this.meta,3,!this.campaign?.active))return false;
+      if(!Meta.spendSouls(this.meta,3,!this.campaign?.active||this.campaign.rematch))return false;
       if(this.campaign?.active)this.campaign.walletDirty=true;
       this.runSoulsAvailable-=spentFromRun;
       this.lastRevivePayment={currentRun:spentFromRun,priorRuns:3-spentFromRun};
@@ -5025,7 +5069,11 @@ window.GRIM_CONFIG = Object.freeze({
     }
     finishDeath(){
       const forest=this.campaign?.active;
-      if(forest)this.campaign.endAttempt();
+      if(forest){
+        if(this.campaign.guardian&&!this.campaign.saveBossOutcome(false))return;
+        if(this.campaign.rematch){this.campaign.leaveRematch('Defeat');return;}
+        this.campaign.endAttempt();
+      }
       this.state='dead';this.countdownMs=0;this.goFlashMs=0;
       this.ui.hideCountdown();this.ui.showTimeSlow(false);this.ui.showFallNotice(false);
       this.points=Core.score(this.distance,this.soulCount,C.soulScore,this.goldCollected,C.coinScore);
@@ -5228,7 +5276,7 @@ window.GRIM_CONFIG = Object.freeze({
       if (!this.bg||this.vendorArt?.holdingFrame()) return;
       // The opaque opening/menu has its own animated canvas. Do not draw a
       // second complete world and fog stack behind it on every display frame.
-      if(scope.GRIM_FRONTEND&&['home','menu'].includes(this.state)){
+      if(scope.GRIM_FRONTEND&&['home','menu','bossMenu'].includes(this.state)){
         this.boneBridges?.clear();
         this.forestMidground?.hide();
         this.biomeMidground?.hide(true);

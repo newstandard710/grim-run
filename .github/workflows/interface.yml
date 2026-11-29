@@ -99,6 +99,8 @@ jobs:
           npx playwright install chromium
       - name: Verify public God Mode, free ranks and isolated saves
         run: node tests/browser-forest-campaign.js --public-god-mode
+      - name: Verify boss gallery and rematches on touch screens
+        run: node tests/browser-forest-campaign.js --bosses
       - name: Verify Forest Hard touch clears, separate saves and reward recovery
         run: node tests/browser-forest-campaign.js --forest-hard
       - name: Verify Foothills Hard touch clears, pursuit order and save recovery
