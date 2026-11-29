@@ -405,6 +405,26 @@ async function audibleMusic(page){
   });
 }
 
+async function readOpeningCues(page){
+  const lessons=await page.evaluate(()=>{
+    const s=grimRun.scene.scenes[0];
+    return [...s.forestRoute.encounters.keys()].slice(0,3).map(x=>(x-s.startX)/GRIM_CONFIG.pxPerMeter);
+  });
+  const labels=['JUMP ↑','SLIDE ↓','CUT ⚔'];
+  for(const [i,meters] of lessons.entries()){
+    // About 1.1 seconds before reaching the hazard at Forest opening speed.
+    await touchApproach(page,meters-28);
+    const cue=await page.evaluate(title=>{
+      const s=grimRun.scene.scenes[0],tip=s.tips.find(t=>t.label.text===title);
+      const box=tip.label.getBounds();
+      return {visible:box.left>=s.cameraX&&box.right<=s.cameraX+s.width&&
+        box.top>=s.cameraY&&box.bottom<=s.cameraY+s.height&&tip.label.alpha>.9,
+        seconds:(tip.atX-s.player.x)/s.speed};
+    },labels[i]);
+    assert.ok(cue.visible&&cue.seconds>1,labels[i]+' must be readable before its input window');
+  }
+}
+
 async function freshClear(browser,viewport,seed){
   const ctx=await browser.newContext({viewport,hasTouch:true});
   try{
@@ -418,6 +438,7 @@ async function freshClear(browser,viewport,seed){
     if(seed===91)await page.locator('#mute-music').check();
     await resume(page);
     await expectScore(page,seed===91?null:'walk');
+    await readOpeningCues(page);
     await touchApproach(page);
     assert.equal((await saved(page)).mode,'vendorIntro');
     await expectScore(page,null);
@@ -483,7 +504,8 @@ async function freshClear(browser,viewport,seed){
     await spectator.close();await page.close();page=await ctx.newPage();await boot(page);
     await openChapters(page);
     await page.getByRole('button',{name:'REPLAY FOREST'}).waitFor();
-    assert.match(await page.locator('#campaign-detail').innerText(),/Foothills is unlocked/);
+    assert.match(await page.locator('#campaign-detail').innerText(),/Foothills is unlocked.*Forest Hard/);
+    assert.ok(await page.locator('#forest-hard').isVisible());
     await page.getByRole('button',{name:'REPLAY FOREST'}).tap();
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
     const replay=await saved(page);
@@ -583,7 +605,8 @@ async function originalAttempt(browser){
     await page.getByRole('button',{name:'RETRY SAVE'}).tap();
     assert.equal((await wallet(page)).souls,bank.souls+3);
     await page.getByRole('heading',{name:'FOREST CLEARED'}).waitFor();
-    assert.match(await page.locator('#campaign-detail').innerText(),/First Forest clear · \+3 Souls/);
+    assert.equal(await page.locator('#campaign-primary').innerText(),'CHAPTERS');
+    assert.match(await page.locator('#campaign-detail').innerText(),/First Forest clear · \+3 Souls.*Foothills and Forest Hard/);
     await page.getByRole('button',{name:'REPLAY FOREST'}).tap();
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
     const replay=await saved(page);assert.equal(replay.routeVersion,3);

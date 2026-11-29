@@ -2750,7 +2750,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=bf73b38cee8d');
+        await import('./assets/campaign/forest.js?v=1dcfc36b8c4b');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -4323,7 +4323,18 @@ window.GRIM_CONFIG = Object.freeze({
         this.souls = this.souls.filter(s => !s.taken && s.x > p.x-this.width);
         this.coins = this.coins.filter(s => !s.taken && s.x > p.x-this.width);
         for(const tip of this.tips){
-          tip.label.y=tip.baseY+Math.sin(this.elapsed*4)*3;
+          const label=tip.label;
+          if(this.forestRoute?.biome==='forest'&&!this.campaign.hard&&tip.atX<=this.startX+225*C.pxPerMeter){
+            // On narrow screens, bring the first three labels into view at the
+            // right edge. As each obstacle arrives, its label tracks it normally.
+            const visibleAhead=this.width*(1-C.reaperXRatio)-8;
+            const rightEdge=label.x+label.width/2;
+            const maxShift=Math.max(0,rightEdge-tip.atX+1.2*this.speed-visibleAhead);
+            const shift=clamp(rightEdge-p.x-visibleAhead,0,maxShift);
+            const origin=.5+shift/label.width;
+            if(label.originX!==origin)label.setOrigin(origin,.5);
+          }
+          label.y=tip.baseY+Math.sin(this.elapsed*4)*3;
           tip.label.setAlpha(clamp((tip.atX-p.x+95)/140,0,1));
           if (tip.atX < p.x-180) tip.label.destroy();
         }
