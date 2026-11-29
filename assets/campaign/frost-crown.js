@@ -1,7 +1,10 @@
+import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
 // Wisp timing lives on the runner. The ordinary world snapshot consequently
 // restores the warning, shot and next scheduled encounter together.
 const duration={arrival:1450,warning:1120,cast:380,open:1750,recover:720,struck:740,fall:1150};
 const ice=0xa4def5,white=0xf5ffff,shadow=0x304568,signal=0xffce79;
+// The shard's opaque outer triangle is shared by painting and impact.
+function shardOutline(x,y,w,h,lean){return [x-w,y+4,x+lean,y-h,x+w,y];}
 const fraction=t=>Math.max(0,Math.min(1,t));
 
 export class FrostCrown {
@@ -29,7 +32,8 @@ export class FrostCrown {
     p.wispMs+=dt;
     if(p.wispMs>=1440&&p.wispMs<1780&&(this.campaign.hard||p.nextWisp>1)&&!p.wispHit){
       const dart=this.dart(),box=window.GRIM_CORE.collisionBox(p.x,p.y,s.lowProfile);
-      if(window.GRIM_CORE.overlaps(box,{x:dart.x-11,y:dart.y-7,width:22,height:14})){
+      const high=p.nextWisp%2===0;
+      if(!(high&&s.clearingOverhead)&&touchesOutline(box,shardOutline(dart.x,dart.y+6,9,14,-7))){
         p.wispHit=true;
         if(!s.graveRush&&p.invulMs<=0){
           p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;s.takeDamage(1,'frost wisp');
@@ -41,7 +45,7 @@ export class FrostCrown {
   dart(){
     const s=this.scene,p=s.player,center=this.center(),t=fraction((p.wispMs-1440)/300);
     return {x:center.x+(p.x-54-center.x)*t,
-      y:s.terrain.anchorAt(p.x)-(p.nextWisp===1&&!this.campaign.hard?107:p.nextWisp%2?16:57)};
+      y:s.terrain.anchorAt(p.x)-(p.nextWisp===1&&!this.campaign.hard?107:p.nextWisp%2?16:87)};
   }
   enter(){
     const s=this.scene;
@@ -74,7 +78,7 @@ export class FrostCrown {
     if(b.phase==='cast'&&!b.hit){
       const wave=this.wave(b),p=s.player;
       const box=window.GRIM_CORE.collisionBox(p.x,p.y,s.lowProfile);
-      if(window.GRIM_CORE.overlaps(box,{x:wave.x-13,y:wave.y-9,width:26,height:18})){
+      if(!(this.highWave(b)&&s.clearingOverhead)&&touchesOutline(box,shardOutline(wave.x,wave.y+8,13,19,-9))){
         b.hit=true;
         if(p.invulMs<=0){
           p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;s.takeDamage(1,'ice wave');
@@ -105,7 +109,7 @@ export class FrostCrown {
     const s=this.scene,p=s.player,start=this.center().x;
     const travel=b.phase==='cast'?fraction(b.ms/300):0;
     const x=start+(p.x-54-start)*travel;
-    return {x,y:s.terrain.anchorAt(p.x)-(this.highWave(b)?57:16)};
+    return {x,y:s.terrain.anchorAt(p.x)-(this.highWave(b)?89:16)};
   }
   hide(){this.carving?.setVisible(false);this.ink?.setVisible(false);this.label?.setVisible(false);}
   render(){
@@ -122,7 +126,7 @@ export class FrostCrown {
     const radius=b?15:6,pulse=.5+.5*Math.sin(s.elapsed*(open?8:3));
     // Split facets and dark edges keep the white crystal readable against snow.
     function shard(cx,cy,w,h,lean,tint){
-      g.fillStyle(shadow,fade).fillTriangle(cx-w,cy+4,cx+lean,cy-h,cx+w,cy);
+      g.fillStyle(shadow,fade).fillTriangle(...shardOutline(cx,cy,w,h,lean));
       g.fillStyle(tint,fade).fillTriangle(cx-w+2,cy+1,cx+lean,cy-h+3,cx,cy-2);
       g.lineStyle(1.5,white,.8*fade).lineBetween(cx+lean,cy-h+2,cx+w-1,cy);
     }

@@ -57,7 +57,7 @@ assert.ok(html.includes('const ABYSS_OPENING_LIP_MAX=13')&&
 assert.ok(!fs.existsSync(path.join(__dirname,'..','assets','visuals','terrain','abyss-canyon-v1.webp'))&&
  !fs.existsSync(path.join(__dirname,'..','assets','visuals','terrain','abyss-lava-v1.webp')),
  'The previous tiled canyon and lava assets are removed from the release');
-assert.ok(html.includes('slideClearancePx: 76'),'Raised slide opening stays below the 79px standing collider');
+
 assert.ok(html.includes('else this.visuals.beginReviewV2()'),'Twelve-pose Reaper motion art is the main-game default');
 assert.ok(html.includes("artMode==='illustrated'"),'Previous illustrated art remains available for comparison');
 assert.ok(html.includes("artMode==='procedural'"),'v0.10.3 procedural art remains an explicit fallback');
@@ -177,7 +177,8 @@ scope.GrimUI=scope.window.GrimUI; // Node VM global binding for the game's const
 const CoreApi=scope.window.GRIM_CORE,CombatApi=scope.window.GRIM_COMBAT,
  slideClearance=scope.window.GRIM_CONFIG.slideClearancePx;
 const testBranch=CoreApi.obstacle('branch',180,300,0,slideClearance,430);
-assert.equal(testBranch.y+testBranch.height,300-slideClearance,'Raised branch is positioned 76px above ground');
+assert.ok(slideClearance>=77&&slideClearance<79,'Opening clears the tallest 73px slide entry and still catches standing');
+assert.equal(testBranch.y+testBranch.height,300-slideClearance,'Raised branch is positioned at its configured clearance');
 assert.equal(CoreApi.branchHits(CoreApi.collisionBox(200,300,false),testBranch,()=>300,slideClearance,false),true,
  'Standing Reaper still collides with the raised branch');
 assert.equal(CoreApi.branchHits(CoreApi.collisionBox(200,300,true),testBranch,()=>300,slideClearance,true),false,

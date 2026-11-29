@@ -1,3 +1,4 @@
+import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
 // A Forest-only encounter. All coordinates that survive a save are world X
 // positions; Y is sampled from the seeded terrain after a rotation or restore.
 const duration={arrival:1300,roots:900,eruption:230,breath:950,bough:900,sweep:240,
@@ -72,10 +73,11 @@ export class ForestGuardian {
     const strike=phase==='eruption'||phase==='sweep';
     if(strike&&!b.hit&&p.invulMs<=0){
       const floor=s.terrain.groundAt(p.x);
-      const shape=phase==='eruption'
-        ? {x:b.standX-24,y:floor-this.rootHeight(b),width:48,height:this.rootHeight(b)}
-        : {x:this.boughTip(b).x-7,y:floor-87,width:86,height:42};
-      if(window.GRIM_CORE.overlaps(window.GRIM_CORE.collisionBox(p.x,p.y,s.lowProfile),shape)){
+      const box=window.GRIM_CORE.collisionBox(p.x,p.y,s.lowProfile);
+      const contact=phase==='eruption'
+        ? window.GRIM_CORE.overlaps(box,{x:b.standX-24,y:floor-this.rootHeight(b),width:48,height:this.rootHeight(b)})
+        : !s.clearingOverhead&&touchesOutline(box,this.boughOutline(this.boughTip(b)));
+      if(contact){
         b.hit=true;p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
         s.takeDamage(1,phase==='eruption'?'guardian roots':'guardian bough');
         if(s.state!=='playing')return;
@@ -89,10 +91,10 @@ export class ForestGuardian {
     const s=this.scene,span=Math.min(198,Math.max(110,s.width*.40));
     const x=b.standX+span,y=s.terrain.anchorAt(x),floor=s.terrain.anchorAt(b.standX);
     const h=192*Math.min(1,Math.max(.7,s.height/350));
-    const baseX=x-22,baseY=y-h*.42;
+    const baseX=x-22,baseY=Math.min(y-h*.42,floor-90);
     const restX=x-54,restY=baseY+25;
     const windX=x-45,windY=baseY-36;
-    const sweepX=b.standX-30,sweepY=floor-53;
+    const sweepX=b.standX-30,sweepY=floor-82;
     const k=this.knot(),knotX=k.x+k.width/2,knotY=k.y+k.height/2;
     let fromX=restX,fromY=restY,toX=restX,toY=restY,t=0;
     switch(b.phase){
@@ -102,6 +104,11 @@ export class ForestGuardian {
       case 'struck': case 'recover': fromX=knotX;fromY=knotY;t=smooth(b.ms/360);break;
     }
     return {x:fromX+(toX-fromX)*t,y:fromY+(toY-fromY)*t,baseX,baseY};
+  }
+  boughOutline({baseX:bx,baseY:by,x:tx,y:ty}){
+    const ex=bx+(tx-bx)*.48+4,ey=by+(ty-by)*.42-12;
+    return [bx+6,by-12,ex+5,ey-9,ex-5,ey-25,ex-2,ey-5,tx+7,ty-6,
+      tx-10,ty-18,tx-7,ty-4,tx-17,ty+1,tx-3,ty+5,ex,ey+8,bx+8,by+13];
   }
   knot(){
     const b=this.campaign.guardian;
@@ -157,8 +164,7 @@ export class ForestGuardian {
       for(let i=2;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);
       g.closePath().fillPath();
     };
-    shape(0x243432,[bx+6,by-12,ex+5,ey-9,ex-5,ey-25,ex-2,ey-5,tx+7,ty-6,
-      tx-10,ty-18,tx-7,ty-4,tx-17,ty+1,tx-3,ty+5,ex,ey+8,bx+8,by+13]);
+    shape(0x243432,this.boughOutline(tip));
     shape(0x665c48,[bx,by-7,ex,ey-7,tx+5,ty-4,tx-10,ty+1,tx,ty+2,ex+1,ey+3,bx+4,by+4]);
     shape(0xb8a278,[bx-4,by-7,ex+4,ey-7,ex-1,ey-4,tx+4,ty-3,ex,ey-1]);
     shape(0x3c4a3b,[bx+3,by-12,bx-12,by-8,bx-6,by-3,bx-18,by+1,bx-5,by+6,bx+7,by-1]);

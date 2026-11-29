@@ -64,9 +64,9 @@ export class Gatekeeper {
         g.phase='warning';g.high=g.index%2===1;g.sweepIndex=0;g.cycle++;break;
       case 'warning':{
         g.phase='sweep';
-        const lane=s.terrain.anchorAt(p.x)-(g.high?55:14);
+        const lane=s.terrain.anchorAt(p.x)-(g.high?82:14);
         const hit=window.GRIM_CORE.collisionBox(p.x,s.feetY,s.lowProfile);
-        g.missed=hit.y<lane+4&&hit.y+hit.height>lane-4;
+        g.missed=!(g.high&&s.clearingOverhead)&&hit.y<lane+5&&hit.y+hit.height>lane-5;
         if(g.missed&&p.invulMs<=0&&!s.graveRush){
           p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
           s.takeDamage(1,'gate sweep');
@@ -161,7 +161,7 @@ export class Gatekeeper {
     this.body?.setVisible(false);this.shield?.setVisible(false);
     if(b)this.drawKeeper(g,x+83,s.terrain.anchorAt(x+83),phase,ms);
     if(phase==='warning'||phase==='sweep'){
-      const y=s.terrain.anchorAt(s.player.x)-(high?55:14),left=s.cameraX;
+      const y=s.terrain.anchorAt(s.player.x)-(high?82:14),left=s.cameraX;
       if(phase==='warning'){
         for(let at=left;at<x;at+=20)g.lineStyle(2,gold,.8).lineBetween(at,y,Math.min(x,at+10),y);
         const direction=high?1:-1,ax=s.player.x+40;

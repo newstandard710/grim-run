@@ -67,7 +67,7 @@ export class Broodmother {
     const s=this.scene,p=s.player,x=p.spiderX,floor=s.terrain.anchorAt(x);
     const perch=Math.max(floor-212,Math.min(floor-138,s.renderCameraY+50));
     const drop=smooth((p.silkMs-365)/330);
-    return {x,y:perch+(floor-65-perch)*drop};
+    return {x,y:perch+(floor-96-perch)*drop};
   }
   damage(shape,cause){
     const s=this.scene,p=s.player;
@@ -81,7 +81,7 @@ export class Broodmother {
     const p=this.scene.player;
     if(p.spiderHit)return;
     const a=this.spider();
-    if(this.damage(body(a.x,a.y,32,24),'cave spider'))p.spiderHit=true;
+    if(!this.scene.clearingOverhead&&this.damage(body(a.x,a.y+8,32,22),'cave spider'))p.spiderHit=true;
   }
   enter(){
     const s=this.scene;
@@ -95,7 +95,7 @@ export class Broodmother {
     const perch={x:x+Math.min(160,s.width*.34),y:ground-176},low={x:x+62,y:ground-47};
     if(b.phase==='drop'){
       const t=smooth(b.ms/300);
-      return {x:perch.x+(x-perch.x)*t,y:perch.y+(ground-68-perch.y)*t};
+      return {x:perch.x+(x-perch.x)*t,y:perch.y+(ground-125-perch.y)*t};
     }
     if(b.phase==='rock'||b.phase==='rockWarning')return low;
     if(['grounded','struck','fall'].includes(b.phase))return low;
@@ -127,7 +127,7 @@ export class Broodmother {
       if(aim&&hits(body(aim.x,aim.y,41,39)))this.strike(aim);
     }else{
       const a=this.spider();
-      if(!hits(body(a.x,a.y,32,24)))return;
+      if(!hits(body(a.x,a.y,80,42)))return;
       this.scene.player.spiderX=null;this.scene.puff(a.x,a.y,amber,8);window.GRIM_ACTION_AUDIO?.play('defeat');
     }
   }
@@ -136,7 +136,12 @@ export class Broodmother {
     if(b.phase==='cleared')return;
     b.ms+=dt;
     if(!b.hit&&b.phase==='drop'){
-      const pos=this.queen();b.hit=this.damage(body(pos.x,pos.y,40,25),'Broodmother drop');
+      const pos=this.queen();
+      // Both painted fangs reach 48 units below the shell center.
+      if(!this.scene.clearingOverhead){
+        const shapes=[body(pos.x,pos.y,42,68),...[-10,10].map(dx=>body(pos.x+dx,pos.y+35,6,26))];
+        b.hit=shapes.some(shape=>this.damage(shape,'Broodmother drop'));
+      }
     }else if(!b.hit&&b.phase==='rock'){
       const pos=this.rock();b.hit=this.damage(body(pos.x,pos.y,28,26),'cave rock');
     }
@@ -186,6 +191,9 @@ export class Broodmother {
       this.shell.setFrame(exposed?'open':'closed').setPosition(pos.x,pos.y)
         .setDisplaySize(147,147).setVisible(true).setAlpha(g.alpha);
     }else this.shell?.setVisible(false);
+    if(b?.phase==='drop'&&!painted){
+      for(const dx of [-10,10])g.fillStyle(amber).fillTriangle(pos.x+dx-4,pos.y+22,pos.x+dx+4,pos.y+22,pos.x+dx,pos.y+48);
+    }
     paintSpider(g,pos.x,pos.y,b?2.15:1,b?.phase==='silk'?.8:!b?1-smooth(t/620):0,t,Boolean(b),exposed,painted);
     if(b?.phase==='rockWarning'||b?.phase==='rock'){
       const a=b.phase==='rock'?this.rock():{x:b.standX+Math.min(182,s.width*.40),y:floor-14};

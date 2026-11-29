@@ -633,7 +633,7 @@ window.GRIM_CONFIG = Object.freeze({
   attackCooldownMs: 405,
   slideMaxMs: 850,
   slideMinMs: 150,
-  slideClearancePx: 76,          // raised branch opening: still below the 79px standing collider
+  slideClearancePx: 77,          // raised branch opening: still below the 79px standing collider
   damageInvulnerabilityMs: 1100,
   startingHP: 3,
   coinScore: 5,
@@ -688,7 +688,7 @@ window.GRIM_CONFIG = Object.freeze({
     const progress=Math.max(0,Math.min(config.accelerationEndMeters,Number(meters)||0));
     return Math.min(config.maxSpeed,config.initialSpeed+progress*config.speedGainPerMeter);
   }
-  function obstacle(type, x, groundY, variant = 0, clearance = 76, viewHeight = 440) {
+  function obstacle(type, x, groundY, variant = 0, clearance = 77, viewHeight = 440) {
     // Hanging branches extend above the camera. Their AABB is a coarse
     // container only: the actual underside and hit detection follow the hill.
     // Other obstacle types retain their normal axis-aligned hitboxes.
@@ -705,7 +705,7 @@ window.GRIM_CONFIG = Object.freeze({
   // at its left edge. The higher neighboring surface is used to allow room
   // for the Reaper's 56px-wide sliding body at hill crests and sharp climbs.
   // Rendering and gameplay both use this SAME contour function.
-  function slideCeilingBottomAt(groundAt, x, clearance = 76) {
+  function slideCeilingBottomAt(groundAt, x, clearance = 77) {
     let highest = Infinity;
     for (let offset = -32; offset <= 32; offset += 8) {
       const ground = groundAt(x + offset);
@@ -713,7 +713,7 @@ window.GRIM_CONFIG = Object.freeze({
     }
     return Number.isFinite(highest) ? highest - clearance : null;
   }
-  function branchHits(box, ob, groundAt, clearance = 76, groundedSlide = false) {
+  function branchHits(box, ob, groundAt, clearance = 77, groundedSlide = false) {
     const left = Math.max(box.x, ob.x), right = Math.min(box.x + box.width, ob.x + ob.width);
     if (!(left < right) || box.y + box.height <= ob.y) return false;
     // Sliding along solid ground is the explicit safe counter to a branch.
@@ -2751,7 +2751,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=1dcfc36b8c4b');
+        await import('./assets/campaign/forest.js?v=db0268f49d2c');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -2925,7 +2925,7 @@ window.GRIM_CONFIG = Object.freeze({
       p.jumpHeld=false;p.holdSlide=false;p.slideConsumed=false;p.sliding=false;
       p.airTuck=false;p.hovering=false;p.hoverHoldMs=0;p.hoverPressKind='none';
       this.refillFlightHover();
-      p.slideMs=0;p.slideReleaseBufferMs=0;p.attackMs=0;p.attackCooldownMs=0;
+      p.slideMs=0;p.slideRiseMs=0;p.slideReleaseBufferMs=0;p.attackMs=0;p.attackCooldownMs=0;
       p.invulMs=Math.max(p.invulMs,1400);p.visualLandingMs=0;p.previousAttackMs=0;
       this.distance=(x-this.startX)/C.pxPerMeter;
       this.speed=Core.runSpeed(this.forestRoute?Math.min(800,this.distance):this.distance);
@@ -3017,6 +3017,7 @@ window.GRIM_CONFIG = Object.freeze({
     }
     get feetY(){return this.player.y;}
     get onGround(){return this.player.grounded;}
+    get clearingOverhead(){return this.player.grounded && this.player.slideRiseMs>0;}
     get lowProfile(){return this.player.sliding || (!this.onGround&&(this.player.holdSlide||this.player.airTuck));}
     refillFlightHover(){
       const p=this.player;
@@ -4272,9 +4273,15 @@ window.GRIM_CONFIG = Object.freeze({
           this.rescueFromAbyss();
           if(this.state!=='playing'){this.drawScene();return;}
         }
+        p.slideRiseMs=Math.max(0,(p.slideRiseMs||0)-frameMs);
         if (p.sliding) {
           p.slideMs += frameMs;
-          if (p.slideMs >= Meta.slideDuration(C.slideMaxMs,this.runLoadout) || (!p.holdSlide && p.slideMs >= C.slideMinMs)) p.sliding=false;
+          if (p.slideMs >= Meta.slideDuration(C.slideMaxMs,this.runLoadout) || (!p.holdSlide && p.slideMs >= C.slideMinMs)) {
+            p.sliding=false;
+            // The first recovery drawing is still low for 22ms. Overhead attacks
+            // make contact when the hood starts to rise on the following pose.
+            p.slideRiseMs=22;
+          }
         }
         // The summit shrine precedes the portal and is an irreversible reward boundary.
         if(!this.forestRoute&&!this.shrineClaimed&&this.distance>=4900&&!this.hasTeleported){
@@ -4299,6 +4306,7 @@ window.GRIM_CONFIG = Object.freeze({
           const target=this.nextVendorNumber++;
           this.triggerVendor(target);this.drawScene();return;
         }
+        if(!this.forestRoute)this.updateTuckGates(frameMs);
         if(this.campaign?.guardian)this.campaign.encounter.step(frameMs*worldFactor);
         else {
           this.spawnAhead();
@@ -4832,6 +4840,33 @@ window.GRIM_CONFIG = Object.freeze({
       if(this.player.hp<=0)this.die(kind,lipX,impactStart);
       return true;
     }
+    updateTuckGates(frameMs){
+      const p=this.player;
+      for(const gate of this.obstacles){
+        if(gate.type!=='tuckGate'||gate.x-p.x>300||p.x>gate.x+gate.width+100)continue;
+        // Draw the chain bar up as a tucked jumper approaches. Its painted
+        // underside and solid edge move together, including during Rewind.
+        const open=!p.grounded&&this.lowProfile;
+        const target=open?1375:1433;
+        const delta=target-gate.height;
+        gate.height+=Math.sign(delta)*Math.min(Math.abs(delta),frameMs*.6);
+      }
+    }
+    tuckGateHits(box,gate){
+      const p=this.player;
+      if(p.grounded)return Core.overlaps(box,gate);
+      // A tucked painting gathers the legs beneath the hood. Register this
+      // overhead edge to the hood rather than the general-purpose body box.
+      const age=p.visualTuckMs||0;
+      let height=83;
+      if(this.lowProfile){
+        const joining=!p.airTuck&&age<40;
+        // The atlas has two entry joins and three repeating tuck poses.
+        height=joining?119:age<75?83:age<140||Math.floor(age/125)%2===0?82:86;
+      }
+      return box.x<gate.x+gate.width&&box.x+box.width>gate.x&&
+        p.y-height<gate.y+gate.height&&p.y>gate.y;
+    }
     checkHazards() {
       const p=this.player;
       if(p.invulMs>0&&!this.godMode)return;
@@ -4846,7 +4881,8 @@ window.GRIM_CONFIG = Object.freeze({
           (p.grounded || (localSlideGround!==null &&
             p.y>=localSlideGround-14 && p.y<=localSlideGround+24));
         const hit=ob.type==='branch'
-          ? Core.branchHits(box,ob,this.terrain.groundAt.bind(this.terrain),C.slideClearancePx,nearGroundSlide)
+          ? Core.branchHits(box,ob,this.terrain.groundAt.bind(this.terrain),C.slideClearancePx,nearGroundSlide||this.clearingOverhead)
+          : ob.type==='tuckGate'?this.tuckGateHits(box,ob)
           : ob.type==='snappingBramble'?this.plantHits(box,ob):Core.overlaps(box,ob);
         if(!hit)continue;
         ob.dealtDamage=true;
@@ -6874,7 +6910,7 @@ window.GRIM_CONFIG = Object.freeze({
         }
         const ash=skin.biome==='ashlands';
         image.setOrigin(.5,ash?586/720:339/720)
-          .setPosition(o.x+o.width/2,base-210)
+          .setPosition(o.x+o.width/2,o.y+o.height-43)
           .setDisplaySize(ash?176:191,ash?180:286).setTint(0xc8c3bb).setAlpha(.95);
       }
       image.setVisible(true);
@@ -7055,8 +7091,14 @@ window.GRIM_CONFIG = Object.freeze({
             map?.get(o)?.destroy();map?.delete(o);
           }
           // Missing paint still cues the same low shelf and Slide counter.
-          g.fillStyle(0x3b4652,.98);g.fillRoundedRect(x,underside-20,o.width,20,5);
-          g.lineStyle(3,0x91a4ae,.9);g.lineBetween(x,underside-18,x+o.width,underside-18);
+          const rim=[];
+          for(let i=0;i<=12;i++){
+            const at=x+o.width*i/12;
+            rim.push({x:at,y:Core.slideCeilingBottomAt(this.terrain.groundAt,at,C.slideClearancePx)??underside});
+          }
+          const top=rim.map(p=>({x:p.x,y:p.y-20}));
+          g.fillStyle(0x3b4652,.98).fillPoints([...top,...rim.reverse()],true);
+          g.lineStyle(3,0x91a4ae,.9).strokePoints(top);
         }
         return;
       }

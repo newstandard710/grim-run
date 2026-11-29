@@ -99,6 +99,40 @@ const server=http.createServer((req,res)=>{
       await page.locator('#game canvas').screenshot({path:path.join(dir,filename)});
       console.log(type+' screenshot',view.biome,view.front.key,view.support.key);
     }
+    await page.addScriptTag({path:path.join(root,'tests/obstacle-review-scene.js')});
+    for(const [id,x] of [['ashlands_air-tuck_basalt-tuck-gate',89696.6902453087],
+                         ['lava_air-tuck_molten-chain-tuck-gate',97658.58771006875]]){
+      for(const tuck of [true,false]){
+        const result=await page.evaluate(({id,x,tuck})=>{
+          obstacleReview.prepare({id,x,seed:33});
+          const s=grimRun.scene.scenes[0],gate=s.obstacles[0];
+          let gap=Infinity,firstHit=null,oldHP=s.player.hp;
+          for(let frame=0;frame<140&&s.player.x<gate.x+gate.width+40;frame++){
+            obstacleReview.step(tuck);
+            const p=s.player;
+            if(p.hp<oldHP&&firstHit===null)firstHit=frame;
+            if(p.x<gate.x-16||p.x>gate.x+gate.width+16||!p.airTuck)continue;
+            const pose=s.motionArt.body[0];
+            if(!pose.visible||pose.texture.key!=='motion-reaper-jump-deliberate')continue;
+            // Read the opaque hood pixels from the rendered atlas frame.
+            const f=pose.frame,canvas=document.createElement('canvas');
+            canvas.width=f.width;canvas.height=f.height;
+            const ctx=canvas.getContext('2d');
+            ctx.drawImage(pose.texture.getSourceImage(),f.cutX,f.cutY,f.cutWidth,f.cutHeight,0,0,f.width,f.height);
+            const data=ctx.getImageData(0,0,f.width,f.height).data;
+            let hood=f.height;
+            for(let x=115;x<146;x++)for(let y=0;y<hood;y++)if(data[(y*f.width+x)*4+3]>=80){hood=y;break;}
+            gap=Math.min(gap,pose.y+(hood-pose.displayOriginY)*pose.scaleY-(gate.y+gate.height));
+          }
+          return {...obstacleReview.result,gap,firstHit};
+        },{id,x,tuck});
+        console.log(id,tuck?'tucked':'upright',result);
+        assert.ok(result.passed,id+' crossed');
+        if(tuck){
+          assert.equal(result.firstHit,null);assert.ok(Number.isFinite(result.gap)&&result.gap>=4,id+' painted hood clearance');
+        }else assert.notEqual(result.firstHit,null,id+' upright jump hits');
+      }
+    }
     assert.deepEqual(errors,[],'no page errors in airborne encounter render');
   }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});

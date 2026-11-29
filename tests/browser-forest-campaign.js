@@ -2279,6 +2279,35 @@ async function hardChapter(browser,viewport,seed,chapter){
   }finally{await ctx.close();}
 }
 
+// Exercise the actual damage window at a stationary world position. The raised
+// slide box probes the four pixels above the tallest decoded entry pose.
+async function checkOverhead(page,chapter){
+  const warning={forest:['bough',880],foothills:['draw',960],tundra:['warning',1100],
+    caves:['silk',1180],crystals:['warning',1230],finalRealm:['warning',1260]}[chapter];
+  if(!warning)return;
+  const trials=await page.evaluate(({chapter,warning})=>{
+    const s=grimRun.scene.scenes[0],c=s.campaign,p=s.player;
+    const saved={...p},guardian=c.guardian,damage=s.takeDamage;
+    const results={};
+    try{
+      for(const trial of ['standing','entry clearance','held','rising']){
+        const b=c.guardian={...guardian,phase:warning[0],ms:warning[1],high:true,cycle:1};
+        const x=b.standX??saved.x,floor=s.terrain.anchorAt(x);
+        Object.assign(p,saved,{x,y:floor,grounded:true,sliding:trial==='held'||trial==='entry clearance',
+          slideRiseMs:trial==='rising'?22:0,invulMs:0});
+        if(trial==='entry clearance')p.y-=47.99; // Probe just inside the 77px opening.
+        let first=null;
+        s.takeDamage=()=>{if(first===null)first=b.ms;};
+        for(let ms=0;ms<432;ms+=4)c.encounter.step(4);
+        results[trial]=first;
+      }
+    }finally{Object.assign(p,saved);p.slideRiseMs=saved.slideRiseMs;c.guardian=guardian;s.takeDamage=damage;}
+    return results;
+  },{chapter,warning});
+  assert.ok(trials.standing!==null,chapter+' standing hit');
+  for(const name of ['entry clearance','held','rising'])assert.equal(trials[name],null,chapter+' '+name);
+}
+
 async function bossGallery(browser, viewport){
   const ctx=await browser.newContext({viewport,hasTouch:true});
   const page=await ctx.newPage();
@@ -2367,6 +2396,7 @@ async function bossGallery(browser, viewport){
           return [c.chapter,c.hard,c.guardian?.phase,s.distance,s.player.hp===s.player.maxHp,s.godMode];
         });
         assert.deepEqual(fight,[chapter,hard,'arrival',bossMeters[chapter],true,false]);
+        await checkOverhead(page,chapter);
         await advance(page,'frames',6);await leave();
       }
       await tap('boss-back');
