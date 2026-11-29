@@ -1,4 +1,4 @@
-import {Gatekeeper} from './gatekeeper.js?v=16e5331064c8';
+import {Gatekeeper} from './gatekeeper.js?v=48a97d26db9d';
 import {BasaltColossus} from './basalt-colossus.js?v=1d4adb8c0747';
 import {CinderKeeper} from './cinder-keeper.js?v=35043a90934a';
 import {PrismSentinel} from './prism-sentinel.js?v=ffa7e2fc11f5';
@@ -17,7 +17,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
   const slot=chapter=>meta().saveKey('grim-run-'+chapter+'-attempt-v1');
   const attemptSlot=(chapter,hard)=>slot(hard?chapter+'-hard':chapter);
   const title=chapter=>chapter==='finalRealm'?'The Last Gate':chapter[0].toUpperCase()+chapter.slice(1);
-  const difficultyButtons={forest:'campaign-primary',foothills:'campaign-secondary',tundra:'campaign-tundra',caves:'campaign-caves',crystals:'campaign-crystals',ashlands:'campaign-ashlands',lava:'campaign-lava'};
+  const difficultyButtons={forest:'campaign-primary',foothills:'campaign-secondary',tundra:'campaign-tundra',caves:'campaign-caves',crystals:'campaign-crystals',ashlands:'campaign-ashlands',lava:'campaign-lava',finalRealm:'campaign-final'};
   const supportsHard=chapter=>Object.hasOwn(difficultyButtons,chapter);
   const nextChapter={forest:'foothills',foothills:'tundra',tundra:'caves',caves:'crystals',crystals:'ashlands',ashlands:'lava',lava:'finalRealm',finalRealm:null};
   const tracks={forest:['walk','guardian'],foothills:['climb','pursuit'],tundra:['crossing','crown'],caves:['descent','brood'],crystals:['gallery','sentinel'],ashlands:['march','keeper'],lava:['causeway','colossus'],finalRealm:['lastGate','gatekeeper']};
@@ -93,7 +93,6 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
         listen(el(id),'click',()=>this.actions[index]?.());
       for(const chapter of Object.keys(difficultyButtons))
         listen(el(chapter+'-difficulty'),'change',()=>this.selectDifficulty(chapter));
-      listen(el('campaign-final'),'click',()=>this.enter('finalRealm'));
       listen(el('campaign-save-menu'),'click',()=>{
         if(!this.active||!this.save())return;
         this.release();
@@ -201,7 +200,8 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       try{
         const record=progress(),foothills=canEnter('foothills',record);
         if(record.finalRealm?.endingPending){
-          this.playEnding(record.finalRealm.attempt);
+          const hard=record.finalRealm.endingPending==='hard';
+          this.playEnding(hard?record.finalRealm.hardAttempt:record.finalRealm.attempt,hard);
           return;
         }
         const savedLabel=(chapter,fresh,replay)=>{
@@ -236,12 +236,13 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
         visible('campaign-tundra',foothills);
         el('campaign-tundra').disabled=!tundra;
         el('campaign-tundra').textContent=tundra?savedLabel('tundra','START TUNDRA','REPLAY TUNDRA'):'TUNDRA · LOCKED';
-        this.normalLabels={forest,foothills:el('campaign-secondary').textContent,tundra:el('campaign-tundra').textContent,caves:el('campaign-caves').textContent,crystals:el('campaign-crystals').textContent,ashlands:el('campaign-ashlands').textContent,lava:el('campaign-lava').textContent};
+        this.normalLabels={forest,foothills:el('campaign-secondary').textContent,tundra:el('campaign-tundra').textContent,caves:el('campaign-caves').textContent,crystals:el('campaign-crystals').textContent,ashlands:el('campaign-ashlands').textContent,lava:el('campaign-lava').textContent,finalRealm:el('campaign-final').textContent};
         this.actions[2]=()=>this.enter('tundra');
         this.actions[3]=()=>this.enter('caves');
         this.actions[4]=()=>this.enter('crystals');
         this.actions[5]=()=>this.enter('ashlands');
         this.actions[6]=()=>this.enter('lava');
+        this.actions[7]=()=>this.enter('finalRealm');
         for(const chapter of Object.keys(difficultyButtons)){
           if(!record[chapter]?.cleared&&!meta().testSave)continue;
           visible(chapter+'-difficulty',true);
@@ -421,8 +422,8 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
           }else{
             record[chapter]={...previous,cleared:true,attempt:this.id,bonus,bonusTotal:prior+bonus};
             if(nextChapter[chapter])record[nextChapter[chapter]+'Unlocked']=true;
-            else record[chapter].endingPending=true;
           }
+          if(chapter==='finalRealm')record[chapter].endingPending=hard?'hard':true;
           localStorage.setItem(meta().CAMPAIGN_PROGRESS,JSON.stringify(record));
         }else bonus=hard?1:record[chapter].bonus;
         // The wallet can derive its balance from the committed chapter record
@@ -440,7 +441,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       }
       const reward=bonus===3?'First '+name+' clear · +3 Souls':name+' cleared · +1 Soul';
       if(chapter==='finalRealm'){
-        this.playEnding(this.id);
+        this.playEnding(this.id,hard);
         return;
       }
       const destination=hard?'Hard clear recorded.':title(nextChapter[chapter])+' unlocked.';
@@ -453,23 +454,24 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       if(!hard&&['forest','crystals','ashlands','lava'].includes(chapter))this.playStory(true,victory,chapter);
       else victory();
     }
-    playEnding(attempt){
+    playEnding(attempt,hard){
       this.showingVictory=true;
       this.playStory(true,()=>{
         // A tab closed during the film can replay it, with the reward already settled.
         const record=progress(),clear=record.finalRealm;
-        if(clear?.attempt===attempt&&clear.endingPending){
+        const matchingClear=(hard?clear?.hardAttempt:clear?.attempt)===attempt;
+        if(matchingClear&&clear.endingPending===(hard?'hard':true)){
           delete clear.endingPending;
           try{localStorage.setItem(meta().CAMPAIGN_PROGRESS,JSON.stringify(record));}
           catch{
             this.screen('ENDING SAVE PENDING','Your clear is recorded. Retry to return to Chapters.',
-              ['RETRY',()=>this.playEnding(attempt)]);
+              ['RETRY',()=>this.playEnding(attempt,hard)]);
             return;
           }
         }
         this.showingVictory=false;
         this.chapters();
-        if(clear?.attempt===attempt)el('campaign-detail').textContent='Campaign Complete · The Souls have crossed. '+(clear.bonus===3?'First clear · +3 Souls.':'Replay clear · +1 Soul.');
+        if(matchingClear)el('campaign-detail').textContent='Campaign Complete · The Souls have crossed. '+(hard?'The Last Gate Hard cleared · +1 Soul.':clear.bonus===3?'First clear · +3 Souls.':'Replay clear · +1 Soul.');
       },'finalRealm');
     }
     togglePause(){
