@@ -35,8 +35,8 @@ export class StoneGuardian {
     const body=x+span+(b.phase==='arrival'?(1-ease(t))*130:0);
     let fist=body-32,high=72;
     if(b.phase==='draw'){fist+=ease(t)*38;high+=ease(t)*24;}
-    if(b.phase==='sweep'){const swing=ease(b.ms/185);fist=body+6-(span+31)*swing;high=96-42*swing;}
-    if(b.phase==='drag'){const drag=ease(b.ms/200);fist=x-25+91*drag;high=54-15*drag;}
+    if(b.phase==='sweep'){const swing=ease(b.ms/185);fist=body+6-(span+31)*swing;high=96-3*swing;}
+    if(b.phase==='drag'){const drag=ease(b.ms/200);fist=x-25+91*drag;high=93-54*drag;}
     if(b.phase==='recover'||b.phase==='struck'){const pull=ease(t);fist=x+66+(span-98)*pull;high=39+33*pull;}
     const ridge=x+(b.phase==='ridge'?85*(1-ease(t)): -35*ease(t));
     return {body,y,fist,high,ridge};
@@ -48,8 +48,8 @@ export class StoneGuardian {
     if(!b.hit&&p.invulMs<=0&&(b.phase==='break'||b.phase==='sweep')){
       const {ridge,y,fist,high}=this.geometry(b);
       const box=b.phase==='break'?{x:ridge-16,y:y-35,width:32,height:35}
-        :{x:fist-20,y:y-high-12,width:40,height:24};
-      if(window.GRIM_CORE.overlaps(window.GRIM_CORE.collisionBox(p.x,p.y,s.lowProfile),box)){
+        :{x:fist-16,y:y-high-12,width:32,height:28};
+      if((b.phase!=='sweep'||!s.clearingOverhead)&&window.GRIM_CORE.overlaps(window.GRIM_CORE.collisionBox(p.x,p.y,s.lowProfile),box)){
         b.hit=true;p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
         s.takeDamage(1,b.phase==='break'?'scree ridge':'stone arm');
         if(s.state!=='playing')return;

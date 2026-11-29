@@ -18,8 +18,8 @@ export class PrismSentinel {
   discharge(high){
     const s=this.scene,p=s.player,floor=s.terrain.anchorAt(p.x);
     const box=window.GRIM_CORE.collisionBox(p.x,s.feetY,s.lowProfile);
-    const y=floor-(high?55:14);
-    if(p.invulMs<=0&&!s.graveRush&&box.y<y+4&&box.y+box.height>y-4){
+    const y=floor-(high?82:14);
+    if(p.invulMs<=0&&!s.graveRush&&!(high&&s.clearingOverhead)&&box.y<y+4.5&&box.y+box.height>y-4.5){
       p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
       s.takeDamage(1,'prism beam');
     }
@@ -154,7 +154,7 @@ export class PrismSentinel {
     if(open||broken)g.lineStyle(2,light,.85).strokeCircle(0,0,r+6);
     g.restore();
     if(phase==='warning'||phase==='beam'){
-      const lane=s.terrain.anchorAt(p.x)-(high?55:14),left=s.cameraX-5;
+      const lane=s.terrain.anchorAt(p.x)-(high?82:14),left=s.cameraX-5;
       g.lineStyle(2,teal,.7).lineBetween(x,y,x,lane);
       if(phase==='warning'){
         for(let at=left;at<x;at+=18)g.lineStyle(2,light,.8).lineBetween(at,lane,Math.min(x,at+9),lane);

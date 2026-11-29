@@ -1,13 +1,13 @@
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=6750296aa93a';
-import {Gatekeeper} from './gatekeeper.js?v=48a97d26db9d';
+import {Gatekeeper} from './gatekeeper.js?v=fba963bbc8c8';
 import {BasaltColossus} from './basalt-colossus.js?v=1d4adb8c0747';
 import {CinderKeeper} from './cinder-keeper.js?v=35043a90934a';
-import {PrismSentinel} from './prism-sentinel.js?v=ffa7e2fc11f5';
-import {Broodmother} from './broodmother.js?v=b7de5df131c9';
-import {FrostCrown} from './frost-crown.js?v=3085c2aac924';
-import {StoneGuardian} from './stone-guardian.js?v=d9725784eb35';
+import {PrismSentinel} from './prism-sentinel.js?v=6238f106ddc2';
+import {Broodmother} from './broodmother.js?v=5cdd9a60cca5';
+import {FrostCrown} from './frost-crown.js?v=9aca821f6121';
+import {StoneGuardian} from './stone-guardian.js?v=877aed9ff3db';
 import {ForestScore} from '../audio/forest-score.js?v=0ad3fe00daea';
-import {ForestGuardian} from './guardian.js?v=b83da4a54e68';
+import {ForestGuardian} from './guardian.js?v=52e906009899';
 
 import {forestRoute} from './route.js?v=ef10d6aa75ab';
 
