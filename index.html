@@ -7096,6 +7096,18 @@ window.GRIM_CONFIG = Object.freeze({
             const at=x+o.width*i/12;
             rim.push({x:at,y:Core.slideCeilingBottomAt(this.terrain.groundAt,at,C.slideClearancePx)??underside});
           }
+          const slope=(rim.at(-1).y-rim[0].y)/o.width;
+          if(rim.every(p=>Math.abs(p.y-(underside+slope*(p.x-center)))<.25)){
+            // Keep the rounded timber on flat or uniformly sloping ground.
+            // Stretch along its own axis so the lip still spans the collider.
+            const angle=Math.atan(slope);
+            g.save().translateCanvas(center,underside).rotateCanvas(angle)
+              .scaleCanvas(1/Math.cos(angle),1).translateCanvas(-center,-underside);
+            g.fillStyle(0x3b4652,.98).fillRoundedRect(x,underside-20,o.width,20,5);
+            g.lineStyle(3,0x91a4ae,.9).lineBetween(x,underside-18,x+o.width,underside-18);
+            g.restore();
+            return;
+          }
           const top=rim.map(p=>({x:p.x,y:p.y-20}));
           g.fillStyle(0x3b4652,.98).fillPoints([...top,...rim.reverse()],true);
           g.lineStyle(3,0x91a4ae,.9).strokePoints(top);
