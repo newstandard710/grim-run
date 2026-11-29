@@ -55,15 +55,49 @@ p{font-size:clamp(13px,2.9vh,17px);color:#d3d0c6;line-height:1.35;margin:7px aut
 .vendor-actions{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:calc(8px*1.15);margin-top:14px}.vendor-actions .primary,.vendor-actions .secondary{margin:0;font-size:clamp(10px,2.7vh,14px);padding:11.5px 17px}.reward-foot{font-size:clamp(9px,2.1vh,12px);margin-top:10px}.vendor-empty{color:#d8d1c0;font-size:clamp(14px,3.4vh,20px);padding:24px 12px;grid-column:1/-1}.vendor-purchased::before{content:'✦';display:block;color:#d3bd82;font-size:35px;margin-bottom:8px}
 .devil .reward-modal,.devil .reward-card{border-color:#ab6653}.devil .reward-modal h2,.devil .eyebrow{color:#e4b59e}.devil .reward-card{background:linear-gradient(140deg,#3a2024ba,#14151eea),var(--stone) center/cover}.devil .reward-price{color:#edb6a4}.devil .reward-subtitle{color:#d9c3b5}
 .results{gap:12px;margin:17px 0}.results small{font-family:var(--heading);font-size:clamp(9px,2.1vh,12px);letter-spacing:.04em;color:#c1b393}.results strong{font-family:var(--heading);font-size:clamp(21px,5.5vh,36px);color:#ebdfc6}.end-build{font-size:clamp(11px,2.5vh,14px);color:#cac9bc}.best-label{color:#d8c392}.revive-modal{border-color:#aa809d}.revive-modal h2{color:#ead6df}.revive-cost{color:#d6c3a6}.revive-wallet{color:#bedbd1}.god-mode-setting{font:600 clamp(12px,2.7vh,15px) var(--body);letter-spacing:.02em;color:#e7dfc9}.god-teleport-panel{border:1px solid #8c785b66;border-radius:2px;background:#0d152199}.teleport-controls{gap:9px}.teleport-controls .secondary{margin:0;padding:9px 13px;font-size:11px}.god-mode-desc{font-size:clamp(11px,2.5vh,14px);line-height:1.25;max-width:420px}.revive-hearts{color:#dba7b1}
-/* 1.15× dimensions and 1.15× separation; movement left, weapons right. */
+/* Gameplay buttons use the existing orientation-specific dimensions as their baseline. */
+#controls{
+  --action-size:calc(clamp(70px,21vh,91px) * 1.15 * 1.2);
+  --control-gap:calc(26px * 1.15 * 1.3);
+}
 .right-buttons{left:var(--edge-left);right:auto;width:var(--action-size);height:calc(var(--action-size)*2 + var(--control-gap) + var(--right-bottom));bottom:0}.right-buttons .action{left:0;right:auto}
 .jump{bottom:calc(var(--right-bottom) + var(--action-size) + var(--control-gap))}.slide{bottom:var(--right-bottom)}
 .attack{left:auto;right:var(--edge-right);bottom:var(--right-bottom)}.crossbow{left:auto;right:var(--edge-right);bottom:calc(var(--right-bottom) + var(--action-size) + var(--control-gap))}
 .action{width:var(--action-size);height:var(--action-size);border:1px solid #b79b6dba;border-radius:8px;background:linear-gradient(140deg,#31404ad1,#111a25e8),var(--stone) center/cover;color:#eddfc2;box-shadow:inset 0 0 0 3px #0c131bcc,inset 0 0 0 4px #ac8b533d,0 3px 13px #0008;font-family:var(--heading);font-size:clamp(10px,2.45vh,14px);letter-spacing:.065em;gap:3px;backdrop-filter:blur(3px)}
 .action .symbol{display:flex;align-items:center;justify-content:center;width:54%;height:51%;font-size:36px;line-height:1}.action .symbol svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px #0009)}.action.pressed{transform:scale(.96);background:linear-gradient(140deg,#6d6853e8,#2c444ce8),var(--stone) center/cover;border-color:#ead3a1;box-shadow:inset 0 0 0 3px #131b22,0 0 17px #adcaaf30}
-.rewind{left:calc(var(--edge-left) + var(--action-size) + var(--control-gap));right:auto;top:auto;bottom:var(--right-bottom);width:calc(var(--action-size)*.72);height:calc(var(--action-size)*.72);font-size:clamp(9px,2vh,11px);border-color:#b7a2ca}.rewind .symbol{font-size:25px}.practice-slow{left:50%;right:auto;bottom:var(--right-bottom);width:calc(var(--action-size)*.83);height:calc(var(--action-size)*.72);font-size:clamp(8px,1.9vh,11px);background:linear-gradient(140deg,#243b40df,#131b26ed),var(--stone) center/cover}.practice-slow .symbol{font-size:25px}.crossbow-cd,.rewind-cd{font:700 clamp(13px,3.5vh,20px) var(--body);text-shadow:0 2px 5px #000}.action.recharging{border-color:#77776c;filter:saturate(.35)}
-.top-pause{border:1px solid #b29a75;border-radius:3px;background:linear-gradient(140deg,#24303add,#111923ee),var(--stone) center/cover;color:#edddbe;width:48.3px;height:44.85px;top:max(env(safe-area-inset-top),10px);right:max(env(safe-area-inset-right),18px)}
-#hud{font-family:var(--body);color:#e4dfce}.top-left{color:#e2aab5}.top-center{font-family:var(--heading);letter-spacing:.035em}.top-right{right:max(env(safe-area-inset-right),85px);font-family:var(--body)}.power-strip{font-family:var(--body);letter-spacing:.025em;color:#d1daca}.time-status{font-family:var(--body)}
+/* Optional actions wrap toward the top between the two fixed thumb stacks. */
+.ability-buttons{
+  position:absolute;
+  left:calc(var(--edge-left) + var(--action-size) + var(--control-gap));
+  right:calc(var(--edge-right) + var(--action-size) + var(--control-gap));
+  bottom:var(--right-bottom);
+  display:flex;
+  flex-flow:row wrap-reverse;
+  align-items:flex-end;
+  gap:var(--control-gap);
+}
+.ability-buttons .action{
+  position:relative;
+  inset:auto;
+  flex:none;
+  width:max(52.8px,calc(var(--action-size) * .72));
+  height:max(52.8px,calc(var(--action-size) * .72));
+}
+.ability-buttons .rewind{font-size:clamp(9px,2vh,11px);border-color:#b7a2ca}
+.ability-buttons .practice-slow{
+  margin-inline:auto;
+  transform:none;
+  width:max(52.8px,calc(var(--action-size) * .83));
+  font-size:clamp(8px,1.9vh,11px);
+  background:linear-gradient(140deg,#243b40df,#131b26ed),var(--stone) center/cover;
+}
+.ability-buttons .practice-slow.pressed{transform:scale(.96)}
+.ability-buttons #rush-btn{margin-left:auto}
+.ability-buttons .practice-slow:has(+ #rush-btn:not(.hidden)){margin-right:0}
+.ability-buttons .symbol{font-size:25px}
+.crossbow-cd,.rewind-cd{font:700 clamp(13px,3.5vh,20px) var(--body);text-shadow:0 2px 5px #000}.action.recharging{border-color:#77776c;filter:saturate(.35)}
+.top-pause{border:1px solid #b29a75;border-radius:3px;background:linear-gradient(140deg,#24303add,#111923ee),var(--stone) center/cover;color:#edddbe;width:var(--pause-width);height:calc(44.85px * 1.2);top:max(env(safe-area-inset-top),10px);right:var(--pause-edge)}
+#hud{--pause-edge:max(env(safe-area-inset-right),18px);--pause-width:calc(48.3px * 1.2);font-family:var(--body);color:#e4dfce}.top-left{color:#e2aab5}.top-center{font-family:var(--heading);letter-spacing:.035em}.top-right{right:calc(var(--pause-edge) + var(--pause-width) + 18.7px);font-family:var(--body)}.power-strip{font-family:var(--body);letter-spacing:.025em;color:#d1daca}.time-status{font-family:var(--body)}
 .portal-rune{color:#c8d8c2}.portal-title{color:#e8dfc9}.countdown-number{font-family:var(--heading);color:#f1e7d1}.countdown-caption{color:#d0bc93}.chest-continue-btn{font-family:var(--heading)}
 @keyframes homeReveal{from{opacity:0}to{opacity:1}}
 @keyframes titleMist{from{transform:translate(-2%,3%) scale(1.06)}to{transform:translate(4%,-2%) scale(1.12)}}
@@ -73,14 +107,13 @@ p{font-size:clamp(13px,2.9vh,17px);color:#d3d0c6;line-height:1.35;margin:7px aut
   /* Two thumb rows fit below the runner. Keep space for HUD values to wrap
      independently of the fixed Pause button as the score and wallet grow. */
   #controls{
-    --action-size:clamp(44px,8vh,72px);
-    --control-gap:8px;
+    --action-size:calc(clamp(44px,8vh,72px) * 1.2);
+    --control-gap:10.4px;
     --right-bottom:max(env(safe-area-inset-bottom),10px);
   }
-  #controls .rewind,#controls .practice-slow{min-width:44px;min-height:44px}
   #hud{
     display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;column-gap:14px;
-    padding:max(env(safe-area-inset-top),10px) calc(max(env(safe-area-inset-right),18px) + 58px) 0 max(env(safe-area-inset-left),14px);
+    padding:max(env(safe-area-inset-top),10px) calc(var(--pause-edge) + var(--pause-width) + 10px) 0 max(env(safe-area-inset-left),14px);
     font-size:clamp(14px,4vw,20px);
   }
   #hud .top-left,#hud .top-center,#hud .top-right{position:static;transform:none}
@@ -89,6 +122,10 @@ p{font-size:clamp(13px,2.9vh,17px);color:#d3d0c6;line-height:1.35;margin:7px aut
   #frontispiece[data-mode="home"]{background-position-x:var(--home-forest-x,78%)}
   .home-copy{top:var(--home-copy-y,30%);width:var(--home-copy-width,min(86vw,360px))}
   .game-wordmark{font-size:clamp(42px,calc(var(--home-safe-width,92vw) * .15),76px)}
+}
+/* In shallow landscape, the upper weapon reaches the usual Pause corner. */
+@media(orientation:landscape) and (max-height:340px){
+  #hud{--pause-edge:calc(var(--edge-right) + var(--action-size) * 1.2 + 12px)}
 }
 @media(prefers-reduced-motion:reduce){.veil-enter,.title-mist,.home-copy{animation:none}.action,.primary,.secondary{transition:none}}
 

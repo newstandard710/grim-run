@@ -67,7 +67,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,deco
    assert.equal(await page.locator('.reward-spent').count(),3);assert.equal(await page.locator('.reward-acquired').count(),1);await shot('angel-gift-and-heal');await page.getByRole('button',{name:'HEAL 1 HP · 8 GOLD',exact:true}).click();
    assert.deepEqual(await page.evaluate(()=>{const s=window.grimRun.scene.scenes[0];return {hp:s.player.hp,gold:s.coinCount,state:s.state};}),{hp:3,gold:0,state:'upgrade'});
    await page.getByRole('button',{name:'CONTINUE RUN ▶',exact:true}).click();
-   await page.evaluate(()=>{const s=window.grimRun.scene.scenes[0];s.ui.showGun(true);s.gunUnlocked=true;s.setGodMode(true);s.powerArt.reset();s.worldPolish.reset();s.drawScene();});await shot('controls');
+   await page.evaluate(()=>{const s=window.grimRun.scene.scenes[0];s.ui.showGun(true);s.gunUnlocked=true;s.setGodMode(true);s.ui.showRush(true,0,'');s.powerArt.reset();s.worldPolish.reset();s.drawScene();});await shot('controls');
    if(viewport.width<viewport.height){
     const wallet=await page.locator('.top-right').boundingBox();
     const score=await page.locator('.score-inline').boundingBox();
@@ -78,11 +78,23 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,deco
     for(const b of boxes){assert(b.x>=0&&b.y>=0&&b.x+b.w<=viewport.width+1&&b.y+b.h<=viewport.height+1,label+' '+b.id+' inside viewport');}
     for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];assert(!(a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y),label+' '+a.id+' overlaps '+b.id);}
     const jump=boxes.find(b=>b.id==='jump-btn'),slide=boxes.find(b=>b.id==='slide-btn'),cut=boxes.find(b=>b.id==='attack-btn'),shoot=boxes.find(b=>b.id==='crossbow-btn');
-    if(viewport.width>viewport.height){
-     assert(Math.abs(slide.w-Math.min(91,Math.max(70,viewport.height*.21))*1.15)<.1);assert(Math.abs(slide.y-(jump.y+jump.h)-26*1.15)<.1);
-    }else{
-     assert(jump.w>=44&&jump.y+jump.h<slide.y, label+' stacked portrait movement targets');
+    const portrait=viewport.height>=viewport.width;
+    const previousSize=portrait?Math.min(72,Math.max(44,viewport.height*.08)):Math.min(91,Math.max(70,viewport.height*.21))*1.15;
+    const gap=(portrait?8:26*1.15)*1.3;
+    for(const b of [jump,slide,cut,shoot]){
+      assert(Math.abs(b.w-previousSize*1.2)<.1 && Math.abs(b.h-previousSize*1.2)<.1,label+' '+b.id+' size');
     }
+    for(const [upper,lower] of [[jump,slide],[shoot,cut]]){
+      assert(Math.abs(lower.y-upper.y-upper.h-gap)<.1,label+' '+upper.id+' gap');
+    }
+    for(const id of ['rewind-btn','rush-btn','practice-slow-btn']){
+      const b=boxes.find(button=>button.id===id);
+      const previousWidth=Math.max(44,previousSize*(id==='practice-slow-btn'?.83:.72));
+      assert(b && Math.abs(b.w-previousWidth*1.2)<.1,label+' '+id+' width');
+      assert(Math.abs(b.h-Math.max(44,previousSize*.72)*1.2)<.1,label+' '+id+' height');
+    }
+    const pause=await page.locator('#pause-btn').boundingBox();
+    assert(Math.abs(pause.width-48.3*1.2)<.1 && Math.abs(pause.height-44.85*1.2)<.1,label+' Pause size');
     assert(jump.x<viewport.width/2&&cut.x>viewport.width/2&&shoot.x>viewport.width/2);
     const session=await context.newCDPSession(page);
     const point=b=>({x:b.x+b.w/2,y:b.y+b.h/2});const j=point(jump),c=point(cut);

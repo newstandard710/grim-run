@@ -143,7 +143,11 @@ const server=http.createServer((req,res)=>{
           x:Math.round(v.x-s.cameraX),y:Math.round(s.groundFogSurfaceAt(v.x)-s.cameraY)}));
       });
       await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-      const pixels=PNG.sync.read(await page.locator('#game canvas').screenshot());
+      // Element screenshots include DOM overlays. Sample only the isolated fog
+      // here; the phone screenshot above still records the complete gameplay HUD.
+      const pixels=PNG.sync.read(await page.locator('#game canvas').screenshot({
+        style:'#controls, #hud { visibility: hidden !important; }'
+      }));
       let floorHits=0;
       for(const p of probes){
         let foot=0,high=0;
