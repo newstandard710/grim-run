@@ -2290,7 +2290,7 @@ async function checkOverhead(page,chapter){
     const saved={...p},guardian=c.guardian,damage=s.takeDamage;
     const results={};
     try{
-      for(const trial of ['standing','entry clearance','held','rising']){
+      for(const trial of ['standing','standing at 30fps','entry clearance','held','rising']){
         const b=c.guardian={...guardian,phase:warning[0],ms:warning[1],high:true,cycle:1};
         const x=b.standX??saved.x,floor=s.terrain.anchorAt(x);
         Object.assign(p,saved,{x,y:floor,grounded:true,sliding:trial==='held'||trial==='entry clearance',
@@ -2298,13 +2298,14 @@ async function checkOverhead(page,chapter){
         if(trial==='entry clearance')p.y-=47.99; // Probe just inside the 77px opening.
         let first=null;
         s.takeDamage=()=>{if(first===null)first=b.ms;};
-        for(let ms=0;ms<432;ms+=4)c.encounter.step(4);
+        const step=trial==='standing at 30fps'?1000/30:1000/60;
+        for(let ms=0;ms<432;ms+=step)c.encounter.step(step);
         results[trial]=first;
       }
     }finally{Object.assign(p,saved);p.slideRiseMs=saved.slideRiseMs;c.guardian=guardian;s.takeDamage=damage;}
     return results;
   },{chapter,warning});
-  assert.ok(trials.standing!==null,chapter+' standing hit');
+  assert.ok(trials.standing!==null&&trials['standing at 30fps']!==null,chapter+' standing hit at 60 and 30fps');
   for(const name of ['entry clearance','held','rising'])assert.equal(trials[name],null,chapter+' '+name);
 }
 

@@ -94,7 +94,7 @@ export class ForestGuardian {
     const baseX=x-22,baseY=Math.min(y-h*.42,floor-90);
     const restX=x-54,restY=baseY+25;
     const windX=x-45,windY=baseY-36;
-    const sweepX=b.standX-30,sweepY=floor-82;
+    const sweepX=b.standX-12,sweepY=floor-82;
     const k=this.knot(),knotX=k.x+k.width/2,knotY=k.y+k.height/2;
     let fromX=restX,fromY=restY,toX=restX,toY=restY,t=0;
     switch(b.phase){
