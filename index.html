@@ -321,7 +321,7 @@ button {cursor:pointer;}
     #menu-test-save {margin-top:4px}
     .test-rank {grid-column:1/-1;width:100%;min-width:0;margin-top:auto}
   </style>
-  <link rel="stylesheet" href="assets/campaign/bosses.css?v=333927f08a68">
+  <link rel="stylesheet" href="assets/campaign/bosses.css?v=dfb3ad6596de">
   <link rel="preload" as="script" href="assets/vendor/phaser-3.90.0/phaser.min.js">
 </head>
 <body>
@@ -369,10 +369,12 @@ button {cursor:pointer;}
       <p>Reclaim the lost Souls.<br>Cross the Underworld. Reach the final gate.</p>
       <p id="reaction-load-error" role="alert" class="hidden">Reaper animation failed to load. Refresh to retry.</p>
       <p id="portal-art-load-error" role="alert" class="hidden">Portal and mist artwork failed to load. Refresh to retry.</p>
-      <button id="campaign-btn" class="primary">CAMPAIGN</button>
-      <button id="start-btn" class="secondary">ENDLESS</button>
-      <button id="reliquary-btn" class="secondary">RELIQUARY ✦</button>
-      <button id="bosses-btn" class="secondary">BOSSES</button>
+      <div class="menu-choices">
+        <button id="campaign-btn" class="primary">CAMPAIGN</button>
+        <button id="start-btn" class="secondary">ENDLESS</button>
+        <button id="reliquary-btn" class="secondary">RELIQUARY ✦</button>
+        <button id="bosses-btn" class="secondary">BOSSES</button>
+      </div>
       <div><button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button></div>
       <div class="mini">v0.19.23</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>

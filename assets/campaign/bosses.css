@@ -1,3 +1,5 @@
+#menu .menu-choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:410px;margin:12px auto}
+#menu .menu-choices button {min-width:0;margin:0;padding-inline:6px}
 #boss-screen .modal {box-sizing:border-box;width:min(760px,96vw);max-height:calc(100% - 2px);padding:clamp(16px,3.5vh,30px)}
 #boss-title {margin-bottom:14px}
 #boss-title:focus {outline:none}
