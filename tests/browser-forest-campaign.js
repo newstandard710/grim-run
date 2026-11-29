@@ -358,9 +358,10 @@ async function defeatGuardian(page){
     await page.locator('#attack-btn').tap();
     await untilBossPhase(page,round===2?'fall':'struck');
   }
-  const final=await saved(page);
-  assert.equal(final.world.guardian.hp,0);
-  assert.equal(final.world.player.hp,start.playerHp,'Each visible attack can be avoided');
+  const final=await page.evaluate(()=>{
+    const s=grimRun.scene.scenes[0];return [s.campaign.guardian.hp,s.player.hp];
+  });
+  assert.deepEqual(final,[0,start.playerHp],'Each visible attack can be avoided');
 
 }
 async function reachGuardian(page){
@@ -623,7 +624,10 @@ async function guardianRevivals(browser){
     d=await saved(page);assert.equal(d.world.guardian.hp,2);assert.equal(d.run.reviveUsed,true);
     await resume(page);await waitFor('dead');
     assert.equal(await saved(page),null);
-    assert.equal(await page.evaluate(()=>localStorage.getItem('grim-run-campaign-progress-v1')),null);
+    const record=await page.evaluate(()=>JSON.parse(localStorage.getItem(GRIM_META.CAMPAIGN_PROGRESS)));
+    assert.equal(record.forest.bossStats.normalLosses,1);
+    assert.equal(record.forest.cleared,undefined);
+    assert.equal(record.foothillsUnlocked,undefined);
     await page.locator('#retry-btn').tap();
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
     assert.equal((await saved(page)).world.distance,0);
@@ -2211,6 +2215,16 @@ async function hardChapter(browser,viewport,seed,chapter){
     const record=await page.evaluate(()=>JSON.parse(localStorage.getItem(GRIM_META.CAMPAIGN_PROGRESS)));
     assert.equal(record[chapter].attempt,'normal-clear');assert.equal(record[chapter].hardAttempt,arrival.id);
     assert.equal(record[chapter].bonusTotal,4);
+    assert.equal(record[chapter].bossStats.normalWins,1);
+    assert.equal(record[chapter].bossStats.hardWins,1);
+    if(seed===17){
+      await page.locator('#campaign-back').tap();await page.locator('#bosses-btn').tap();
+      await page.locator('#boss-grid [data-chapter="'+chapter+'"]').tap();
+      assert.equal(await page.locator('#boss-wins').innerText(),'2');
+      await page.locator('#boss-hard').check();await page.locator('#boss-battle').tap();
+      await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian);
+      assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.hard),true);
+    }
     if(seed===91){
       await page.evaluate(()=>{
         const m=GRIM_META.load();m.levels.deathDenied=1;m.equipped.push('deathDenied');GRIM_META.save(m);
@@ -2242,6 +2256,98 @@ async function hardChapter(browser,viewport,seed,chapter){
   }finally{await ctx.close();}
 }
 
+async function bossGallery(browser, viewport){
+  const ctx=await browser.newContext({viewport,hasTouch:true});
+  const page=await ctx.newPage();
+  const tap=id=>page.locator('#'+id).tap();
+  const detail=chapter=>page.locator('#boss-grid [data-chapter="'+chapter+'"]').tap();
+  async function battle(){
+    await tap('boss-battle');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian);
+  }
+  const text=id=>page.locator('#'+id).innerText();
+  const chapterKeys=Object.keys(bossMeters);
+  const records=()=>page.evaluate(()=>Object.fromEntries(Object.entries(localStorage)
+    .filter(([k])=>k.includes('-attempt-v1'))));
+  async function leave(){
+    await tap('pause-btn');await tap('campaign-save-menu');
+    assert.equal(await page.locator('#boss-detail').isVisible(),true);
+  }
+  try{
+    await boot(page);
+    assert.match(await text('home-test-save'),/Admin Mode/);
+    await tap('home-enter-btn');await tap('bosses-btn');
+    await page.locator('#boss-grid button').first().waitFor();
+    assert.equal(await page.locator('#boss-grid .silhouette').count(),8);
+    await detail('forest');assert.equal(await text('boss-title'),'???');
+    assert(await page.locator('#boss-battle').isDisabled());
+    await tap('boss-back');await tap('boss-back');
+
+    // Create a genuine suspended run, then supply older chapter records.
+    await tap('campaign-btn');await tap('campaign-primary');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
+    await advance(page,'frames',8);
+    await tap('pause-btn');await tap('campaign-save-menu');
+    const before=await records();
+    const progress=await page.evaluate(()=>{
+      const record={forest:{cleared:true,bonus:1,bonusTotal:4},foothills:{cleared:true,bonus:3,bonusTotal:3},
+        tundra:{cleared:true,hardCleared:true,bonus:1,bonusTotal:6}};
+      localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify(record));
+      return record;
+    });
+    await tap('bosses-btn');await detail('foothills');
+    assert.equal(await text('boss-wins'),'1');assert.match(await text('boss-lore'),/cairns/);
+    assert(await page.locator('#boss-battle').isDisabled());
+    await tap('boss-back');await detail('tundra');
+    assert.equal(await text('boss-wins'),'4');assert.match(await text('boss-earlier'),/2$/);
+    assert.equal(await page.locator('#boss-hard').isEnabled(),true);
+    await tap('boss-back');await detail('forest');
+    assert.equal(await text('boss-wins'),'2');
+    assert(await page.locator('#boss-hard').isDisabled());
+    await battle();await defeatGuardian(page);await advance(page,'frames',75);
+    assert.equal(await text('boss-result'),'Normal · Victory');assert.equal(await text('boss-wins'),'3');
+    assert(await page.locator('#boss-hard').isDisabled());
+    assert.deepEqual(await records(),before);
+    const bank=(await wallet(page)).souls;
+    await battle();
+    await page.evaluate(()=>{const s=grimRun.scene.scenes[0];s.player.hp=1;s.player.invulMs=0;s.takeDamage(1,'boss');});
+    await advance(page,'frames',160);await tap('revive-no-btn');
+    assert.equal(await text('boss-result'),'Normal · Defeat');assert.equal(await text('boss-losses'),'1');
+    assert.deepEqual(await records(),before);assert.equal((await wallet(page)).souls,bank);
+    const normal=await page.evaluate(()=>JSON.parse(localStorage.getItem(GRIM_META.CAMPAIGN_PROGRESS)));
+    const {bossStats,...legacy}=normal.forest;
+    assert.deepEqual({...normal,forest:legacy},progress);
+    await page.reload();await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='home');
+    await page.evaluate(()=>{grimRun.scene.scenes[0].sys.sceneUpdate=()=>{};});
+    await tap('home-test-save');await tap('home-enter-btn');await tap('bosses-btn');
+    await page.locator('#boss-grid button').first().waitFor();
+    assert.equal(await page.locator('#boss-grid .silhouette').count(),0);
+    for(const chapter of chapterKeys){
+      await detail(chapter);
+      assert.equal(await text('boss-wins'),'0');assert(await page.locator('#boss-hard').isEnabled());
+      for(const hard of [false,true]){
+        if(hard)await tap('boss-hard');
+        await battle();
+        const fight=await page.evaluate(()=>{
+          const s=grimRun.scene.scenes[0],c=s.campaign;
+          return [c.chapter,c.hard,c.guardian?.phase,s.distance,s.player.hp===s.player.maxHp,s.godMode];
+        });
+        assert.deepEqual(fight,[chapter,hard,'arrival',bossMeters[chapter],true,false]);
+        await advance(page,'frames',6);await leave();
+      }
+      await tap('boss-back');
+    }
+    await tap('boss-back');await tap('menu-test-save');await tap('bosses-btn');await detail('forest');
+    assert.equal(await text('boss-wins'),'3');assert.equal(await text('boss-losses'),'1');
+    assert(await page.locator('#boss-hard').isDisabled());
+    assert.deepEqual(await records(),before);
+    await tap('boss-back');await tap('boss-back');await tap('campaign-btn');await tap('campaign-primary');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='paused');
+    assert.deepEqual(comparable(await saved(page)),comparable(JSON.parse(before[key])));
+    console.log('Boss gallery: silhouettes, legacy records, gates, win/loss, 16 direct fights, Admin isolation and Campaign resume passed.',viewport);
+  }finally{await ctx.close();}
+}
+
 (async()=>{
   if(!process.env.GRIM_BASE_URL){
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -2254,6 +2360,10 @@ async function hardChapter(browser,viewport,seed,chapter){
     if(chapter){
       await hardChapter(browser,{width:390,height:844},17,chapter);
       await hardChapter(browser,{width:844,height:390},91,chapter);
+      return;
+    }
+    if(process.argv.includes('--bosses')){
+      for(const viewport of [{width:390,height:844},{width:844,height:390}])await bossGallery(browser,viewport);
       return;
     }
     if(process.argv.includes('--public-god-mode')){

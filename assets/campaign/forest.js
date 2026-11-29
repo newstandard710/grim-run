@@ -1,3 +1,4 @@
+import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=85a4f76956fc';
 import {Gatekeeper} from './gatekeeper.js?v=48a97d26db9d';
 import {BasaltColossus} from './basalt-colossus.js?v=1d4adb8c0747';
 import {CinderKeeper} from './cinder-keeper.js?v=35043a90934a';
@@ -63,7 +64,8 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
     const d=JSON.parse(raw);
     // Completion is authoritative even if cleanup was interrupted during a menu transition.
     const record=progress()[chapter];
-    if(typeof d?.id==='string'&&(hard?record?.hardAttempt:record?.attempt)===d.id)return null;
+    if(typeof d?.id==='string'&&[hard?record?.hardAttempt:record?.attempt,
+      record?.bossStats?.[hard?'hardCampaignLoss':'normalCampaignLoss']].includes(d.id))return null;
     if((d.difficulty==='hard')!==hard)throw Error('Unexpected difficulty in this save.');
     if((d.routeVersion!==undefined&&![1,2,3].includes(d.routeVersion))||d.version!==1||d.chapter!==chapter||typeof d.id!=='string'||!Number.isInteger(d.seed)||
       !MODES.has(d.mode)||!Number.isFinite(d.world?.player?.x)||!Array.isArray(d.history))
@@ -89,11 +91,13 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
         node.addEventListener(event,fn,options);
         scene.events.once('shutdown',()=>node.removeEventListener(event,fn,options));
       };
+      this.gallery=new BossGallery(this,progress,listen);
       for(const [index,id] of Object.values(difficultyButtons).entries())
         listen(el(id),'click',()=>this.actions[index]?.());
       for(const chapter of Object.keys(difficultyButtons))
         listen(el(chapter+'-difficulty'),'change',()=>this.selectDifficulty(chapter));
       listen(el('campaign-save-menu'),'click',()=>{
+        if(this.rematch){this.leaveRematch();return;}
         if(!this.active||!this.save())return;
         this.release();
         scene.goToMenu();
@@ -283,16 +287,19 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
     }
     resetMenu(){
       this.retryForest=false;
+      el('campaign-save-menu').textContent='SAVE & RETURN TO MENU';
       visible('music-settings',false);
       el('retry-btn').textContent='RUN AGAIN ↻';
       visible('campaign-save-menu',false);el('resume-btn').disabled=false;
       this.scene.ui.setTeleportChapter(null);
       el('pause-screen').removeAttribute('data-travel-locked');
     }
-    async enter(chapter=this.chapter,hard=false){
+    async enter(chapter=this.chapter,hard=false,rematch=false){
       if(this.busy||this.active)return;
       const record=progress();
-      if(!canEnter(chapter,record)||hard&&(!supportsHard(chapter)||!record[chapter]?.cleared&&!meta().testSave))return;
+      const allowed=rematch?canBattle(record[chapter],hard,meta().testSave)
+        :canEnter(chapter,record)&&(!hard||supportsHard(chapter)&&(record[chapter]?.cleared||meta().testSave));
+      if(!Object.hasOwn(this.encounters,chapter)||!allowed)return;
       this.hard=hard;
       this.chapter=chapter;this.encounter=this.encounters[chapter];
       const name=title(chapter)+(hard?' Hard':''),label=name.toUpperCase();
@@ -302,16 +309,17 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
         await navigator.locks.request(slot('forest'),{ifAvailable:true},async lock=>{
           if(!lock){
             this.screen(label+' IS OPEN','Return to the tab with the active Campaign attempt.',
-              ['TRY AGAIN',()=>this.enter(chapter,hard)],['MAIN MENU',()=>this.scene.goToMenu()]);
+              ['TRY AGAIN',()=>this.enter(chapter,hard,rematch)],['MAIN MENU',()=>this.scene.goToMenu()]);
             return;
           }
-          const d=readAttempt(chapter,hard),s=this.scene;
+          if(rematch&&!canBattle(progress()[chapter],hard,meta().testSave)){this.gallery.detail(chapter);return;}
+          const d=rematch?null:readAttempt(chapter,hard),s=this.scene;
           if(s.reactionLoadFailed||s.portalArtLoadFailed){s.goToMenu();return;}
           const held=new Promise(resolve=>{this.unlock=resolve;});
           try{
             s.meta=meta().load();
             this.id=d?.id||crypto.randomUUID();
-            this.active=true;this.frozen=false;this.walletDirty=false;this.retryForest=true;
+            this.active=true;this.rematch=rematch;this.frozen=false;this.walletDirty=false;this.retryForest=!rematch;
             this.encounter.prepare?.();
             s.frame=0;s.lastRevivePayment=null;s.lastResurrection=null;
             this.routeVersion=d?(d.routeVersion??1):3;
@@ -322,7 +330,10 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
             el('retry-btn').textContent='RETRY '+label;
             visible('campaign-save-menu',true);visible('music-settings',true);
             s.ui.setTeleportChapter(this.endMeters);
-            if(d){this.openingSeen=true;this.restore(d);this.pause();}
+            if(rematch){
+              el('campaign-save-menu').textContent='RETURN TO BOSS';
+              if(!s.moveToDistance(this.endMeters)||!this.guardian)throw Error('Boss entrance unavailable.');
+            }else if(d){this.openingSeen=true;this.restore(d);this.pause();}
             else if(this.save()){
               if(['tundra','caves','crystals','ashlands','lava','finalRealm'].includes(chapter)&&!localStorage.getItem(openingKey(chapter)))this.chapterOpening();
               if(chapter==='forest'&&!hard&&!this.openingSeen&&!progress().forest&&localStorage.getItem(openingKey('forest'))!=='1'){
@@ -339,8 +350,11 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
             await held;
           }catch(e){this.release();throw e;}
         });
-      }catch(e){this.unreadable(e);}
-      finally{this.busy=false;}
+      }catch(e){
+        if(rematch){
+          this.screen('BATTLE UNAVAILABLE',e.message,['BACK TO BOSS',()=>this.gallery.detail(chapter)]);
+        }else this.unreadable(e);
+      }finally{this.busy=false;}
     }
     chapterOpening(){
       const s=this.scene;
@@ -361,10 +375,30 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
     release(keepVictory=false){
       if(!keepVictory)this.score.select(null);
       this.finalePrepared=false;
-      this.active=false;this.frozen=false;this.walletDirty=false;this.reconnect=null;
+      this.active=false;this.rematch=false;this.frozen=false;this.walletDirty=false;this.reconnect=null;
       this.guardian=null;this.encounter.hide();
       this.requiredArt=null;cancelAnimationFrame(this.artWait);
       this.unlock?.();this.unlock=null;
+    }
+    leaveRematch(result=''){
+      const chapter=this.chapter,difficulty=this.hard?'Hard':'Normal';
+      this.release();
+      this.scene.goToMenu();
+      this.gallery.detail(chapter,result?difficulty+' · '+result:'');
+    }
+    saveBossOutcome(won){
+      try{
+        const record=progress(),chapter=recordBossResult(record[this.chapter],this.hard,won,this.id);
+        if(!won&&!this.rematch)chapter.bossStats[this.hard?'hardCampaignLoss':'normalCampaignLoss']=this.id;
+        record[this.chapter]=chapter;
+        localStorage.setItem(meta().CAMPAIGN_PROGRESS,JSON.stringify(record));
+        return true;
+      }catch{
+        this.frozen=true;
+        this.screen('BOSS RECORD PENDING','Free some browser storage to record this result.',
+          ['RETRY SAVE',()=>won?this.finishChapter():this.scene.finishDeath()]);
+        return false;
+      }
     }
     endAttempt(keepVictory=false){
       localStorage.removeItem(attemptSlot(this.chapter,this.hard));
@@ -374,7 +408,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
     prepareRoute(seed,origin,unit){
       return this.routeVersion>=2?forestRoute(seed,origin,unit,this.chapter,this.routeVersion,this.hard):null;
     }
-    canTeleport(){return ['playing','countdown'].includes(this.resumeMode)&&!this.requiredArt;}
+    canTeleport(){return !this.rematch&&['playing','countdown'].includes(this.resumeMode)&&!this.requiredArt;}
     get endMeters(){return this.scene.forestRoute?.end??LEGACY_END;}
     get entranceX(){return this.scene.startX+this.endMeters*scope.GRIM_CONFIG.pxPerMeter;}
     resumeAtTeleport(x){
@@ -408,6 +442,10 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
     }
     finishChapter(){
       if(!this.active||this.guardian?.phase!=='cleared')return;
+      if(this.rematch){
+        if(this.saveBossOutcome(true))this.leaveRematch('Victory');
+        return;
+      }
       const chapter=this.chapter,hard=this.hard,name=title(chapter)+(hard?' Hard':''),label=name.toUpperCase();
       let bonus,balance;
       try{
@@ -417,10 +455,11 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
           const prior=record[chapter]?.bonusTotal||0;
           const paidNormal=previous?.bonus||(!previous?.hardAttempt&&prior);
           bonus=hard||paidNormal?1:3;
+          const result=recordBossResult(previous,hard,true,this.id);
           if(hard){
-            record[chapter]={...previous,hardCleared:true,hardAttempt:this.id,bonusTotal:prior+bonus};
+            record[chapter]={...result,hardCleared:true,hardAttempt:this.id,bonusTotal:prior+bonus};
           }else{
-            record[chapter]={...previous,cleared:true,attempt:this.id,bonus,bonusTotal:prior+bonus};
+            record[chapter]={...result,cleared:true,attempt:this.id,bonus,bonusTotal:prior+bonus};
             if(nextChapter[chapter])record[nextChapter[chapter]+'Unlocked']=true;
           }
           if(chapter==='finalRealm')record[chapter].endingPending=hard?'hard':true;
@@ -544,6 +583,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
         nextHistory:this.historySerial};
     }
     save(){
+      if(this.rematch)return true;
       if(!this.active||this.guardian?.phase==='cleared')return false;
       try{
         const raw=JSON.stringify(this.snapshot());
