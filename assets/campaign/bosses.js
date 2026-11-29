@@ -19,9 +19,11 @@ export function bossStats(chapter = {}) {
   let normalWins = Number(Boolean(chapter.cleared));
   let hardWins = Number(Boolean(chapter.hardCleared));
   const normalPremium = normalWins ? 2 : 0;
+  // The last Normal payout also distinguishes first clears from replays.
+  if (normalWins && chapter.bonus === 1) normalWins = 2;
   const wins = Math.max(normalWins + hardWins, (chapter.bonusTotal || 0) - normalPremium);
   if (!hardWins) normalWins = wins;
-  else if (!normalWins) hardWins = wins;
+  else if (!normalWins || chapter.bonus === 3) hardWins = wins - normalWins;
   return { normalWins, hardWins, earlierWins: wins - normalWins - hardWins, normalLosses: 0, hardLosses: 0 };
 }
 function wins(stats) {
@@ -39,6 +41,9 @@ export function recordBossResult(chapter, hard, won, attempt) {
     stats[marker] = attempt;
   }
   return { ...chapter, bossStats: stats };
+}
+function recordLine(wins, losses) {
+  return wins + (wins === 1 ? ' win · ' : ' wins · ') + losses + (losses === 1 ? ' loss' : ' losses');
 }
 function portrait(chapter, revealed) {
   const frame = chapters.indexOf(chapter);
@@ -113,8 +118,8 @@ export class BossGallery {
     el('boss-lore').textContent = revealed ? lore : 'Defeat this boss to uncover its story.';
     el('boss-wins').textContent = count;
     el('boss-losses').textContent = stats.normalLosses + stats.hardLosses;
-    el('boss-normal-record').textContent = stats.normalWins + ' wins · ' + stats.normalLosses + ' losses';
-    el('boss-hard-record').textContent = stats.hardWins + ' wins · ' + stats.hardLosses + ' losses';
+    el('boss-normal-record').textContent = recordLine(stats.normalWins, stats.normalLosses);
+    el('boss-hard-record').textContent = recordLine(stats.hardWins, stats.hardLosses);
     el('boss-earlier').textContent = stats.earlierWins ? 'Earlier wins of unrecorded difficulty · ' + stats.earlierWins : '';
     el('boss-result').textContent = result;
     el('boss-battle').disabled = !canBattle(record, false, admin);

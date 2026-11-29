@@ -2299,7 +2299,8 @@ async function bossGallery(browser, viewport){
     assert.equal(await text('boss-wins'),'1');assert.match(await text('boss-lore'),/cairns/);
     assert(await page.locator('#boss-battle').isDisabled());
     await tap('boss-back');await detail('tundra');
-    assert.equal(await text('boss-wins'),'4');assert.match(await text('boss-earlier'),/2$/);
+    assert.equal(await text('boss-wins'),'4');assert.match(await text('boss-earlier'),/1$/);
+    assert.equal(await text('boss-normal-record'),'2 wins · 0 losses');
     assert.equal(await page.locator('#boss-hard').isEnabled(),true);
     await tap('boss-back');await detail('forest');
     assert.equal(await text('boss-wins'),'2');
@@ -2309,11 +2310,21 @@ async function bossGallery(browser, viewport){
     assert(await page.locator('#boss-hard').isDisabled());
     assert.deepEqual(await records(),before);
     const bank=(await wallet(page)).souls;
+    // Simulate interruption between the atomic wallet write and its Campaign
+    // slot mirror, then buy a revival from a separate gallery fight.
+    await page.evaluate(key=>{
+      GRIM_META.save(GRIM_META.load());
+      const wallet=JSON.parse(localStorage.getItem(GRIM_META.KEY));
+      wallet.forestRecovery=localStorage.getItem(key);
+      localStorage.setItem(GRIM_META.KEY,JSON.stringify(wallet));localStorage.removeItem(key);
+    },key);
     await battle();
-    await page.evaluate(()=>{const s=grimRun.scene.scenes[0];s.player.hp=1;s.player.invulMs=0;s.takeDamage(1,'boss');});
-    await advance(page,'frames',160);await tap('revive-no-btn');
+    const lethal=()=>page.evaluate(()=>{const s=grimRun.scene.scenes[0];s.player.hp=1;s.player.invulMs=0;s.takeDamage(1,'boss');});
+    await lethal();await advance(page,'frames',160);await tap('revive-yes-btn');await finishRevival(page);
+    assert.equal((await wallet(page)).souls,bank-3);
+    await lethal();await advance(page,'frames',160);
     assert.equal(await text('boss-result'),'Normal · Defeat');assert.equal(await text('boss-losses'),'1');
-    assert.deepEqual(await records(),before);assert.equal((await wallet(page)).souls,bank);
+    assert.deepEqual(await records(),before);assert.equal((await wallet(page)).souls,bank-3);
     const normal=await page.evaluate(()=>JSON.parse(localStorage.getItem(GRIM_META.CAMPAIGN_PROGRESS)));
     const {bossStats,...legacy}=normal.forest;
     assert.deepEqual({...normal,forest:legacy},progress);

@@ -1,4 +1,4 @@
-import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=85a4f76956fc';
+import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=6750296aa93a';
 import {Gatekeeper} from './gatekeeper.js?v=48a97d26db9d';
 import {BasaltColossus} from './basalt-colossus.js?v=1d4adb8c0747';
 import {CinderKeeper} from './cinder-keeper.js?v=35043a90934a';
@@ -313,6 +313,9 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
             return;
           }
           if(rematch&&!canBattle(progress()[chapter],hard,meta().testSave)){this.gallery.detail(chapter);return;}
+          // Fold an interrupted Campaign wallet transaction into its own slot
+          // before a paid rematch revival can write to the same wallet.
+          if(rematch)recoverWallet();
           const d=rematch?null:readAttempt(chapter,hard),s=this.scene;
           if(s.reactionLoadFailed||s.portalArtLoadFailed){s.goToMenu();return;}
           const held=new Promise(resolve=>{this.unlock=resolve;});
