@@ -217,7 +217,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
         const caves=canEnter('caves',record);
         const crystals=canEnter('crystals',record),ashlands=canEnter('ashlands',record),lava=canEnter('lava',record);
         const detail=meta().testSave?'Test save · Choose any playable chapter.':record.finalRealm?.cleared?'Campaign Complete · The Souls have crossed. Replay any unlocked chapter.':canEnter('finalRealm',record)?'Lava cleared. The Last Gate is unlocked.':lava?'Ashlands cleared. Lava is unlocked. Cross the cooling basalt.':ashlands?'Crystals cleared. Ashlands is unlocked. Follow the embers.':crystals?'Caves cleared. Crystals is unlocked. Follow the light.':caves?'Tundra cleared. Caves is unlocked. Follow the silk underground.':tundra?'Foothills cleared. Tundra is unlocked. Cross the ice field.':
-          foothills?'Forest cleared. Foothills is unlocked. Follow the Souls up the ridge.':'A guardian keeps watch at the edge of the woods.';
+          foothills?'Foothills is unlocked. '+(record.forest?.cleared?'Forest Hard is available for replay.':'Follow the Souls up the ridge.'):'A guardian keeps watch at the edge of the woods.';
         this.screen('CAMPAIGN',detail,[forest,()=>this.enter('forest')],
           foothills?[savedLabel('foothills','START FOOTHILLS','REPLAY FOOTHILLS'),()=>this.enter('foothills')]:
             ['FOOTHILLS · LOCKED',null],()=>this.scene.closeCampaignMenu());
@@ -486,10 +486,14 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
         this.playEnding(this.id,hard);
         return;
       }
-      const destination=hard?'Hard clear recorded.':title(nextChapter[chapter])+' unlocked.';
+      let destination=hard?'Hard clear recorded.':title(nextChapter[chapter])+' unlocked.';
+      const firstForest=chapter==='forest'&&bonus===3;
+      if(firstForest)destination='Foothills and Forest Hard are available in Chapters.';
       const victory=()=>{
+        const chapters=['CHAPTERS',()=>this.chapters()];
+        const replay=['REPLAY '+label,()=>this.enter(chapter,hard)];
         this.screen(label+' CLEARED',reward+' · Wallet: '+balance+' Souls. '+destination,
-          ['REPLAY '+label,()=>this.enter(chapter,hard)],['CHAPTERS',()=>this.chapters()],()=>this.scene.goToMenu());
+          firstForest?chapters:replay,firstForest?replay:chapters,()=>this.scene.goToMenu());
         this.showingVictory=false;
       };
       this.showingVictory=true;
