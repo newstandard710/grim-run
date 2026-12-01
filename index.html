@@ -311,7 +311,7 @@ button {cursor:pointer;}
   #forest-story-film { height:auto; aspect-ratio:1.34; object-fit:cover; object-position:50% center; }
 }
 </style>
-  <link rel="stylesheet" href="assets/ui/v0160/interface.css?v=1a589be4f2c7">
+  <link rel="stylesheet" href="assets/ui/v0160/interface.css?v=b36d46b3b1de">
   <style>
     .test-save,.test-rank {font:600 14px var(--body,system-ui);color:#e4dac7;background:#131b22;border:1px solid #907b5a;border-radius:3px;min-height:44px;padding:6px 14px}
     .test-save {cursor:pointer}
@@ -357,6 +357,10 @@ button {cursor:pointer;}
       <button id="rewind-btn" class="action rewind hidden" aria-label="Rewind Time"><span class="symbol">↶</span><span>REWIND</span><span id="rewind-cd" class="rewind-cd hidden"></span></button>
       <button id="practice-slow-btn" class="action practice-slow hidden" aria-label="Time controls: normal speed" aria-pressed="false"><span class="symbol">◷</span><span id="practice-time-label">1× SPEED</span></button>
       <button id="rush-btn" class="action hidden" aria-label="Grave Rush" title="Grave Rush (D)"><span class="symbol" aria-hidden="true">➟</span><span>RUSH</span><span id="rush-status" class="rewind-cd hidden" aria-live="off"></span></button>
+    </div>
+    <div class="arena-directions">
+      <button id="left-btn" class="action" aria-label="Move left"><span class="symbol">←</span><span>LEFT</span></button>
+      <button id="right-btn" class="action" aria-label="Move right"><span class="symbol">→</span><span>RIGHT</span></button>
     </div>
     <div class="right-buttons">
       <button id="jump-btn" class="action jump" aria-label="Jump"><span class="symbol">↑</span><span>JUMP</span></button>
@@ -1661,7 +1665,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.activePointers = new Map();
       this.heldKeys = new Set();
       this.deathActivationKeys = new Set();
-      this.holdSources = {jump:new Set(),slide:new Set()};
+      this.holdSources = {jump:new Set(),slide:new Set(),left:new Set(),right:new Set()};
       this.holdActions = {
         jump:[actions.jump,actions.jumpEnd],
         slide:[actions.slideStart,actions.slideEnd]
@@ -1672,6 +1676,8 @@ window.GRIM_CONFIG = Object.freeze({
       this.bindAction('rush-btn','rush',()=>actions.rush());
       this.bindAction('rewind-btn','rewind',()=>actions.rewind());
       this.bindAction('practice-slow-btn','practiceSlow',()=>actions.togglePracticeSlow());
+      this.bindAction('left-btn','left');
+      this.bindAction('right-btn','right');
       this.bindAction('jump-btn', 'jump');
       this.bindAction('slide-btn', 'slide');
       for(const id of ['campaign-btn','start-btn','bosses-btn']){
@@ -1758,8 +1764,9 @@ window.GRIM_CONFIG = Object.freeze({
           if(event.code==='Enter'||event.code==='Space')actions.enter();
           return;
         }
-        const action=heldAction(event.code);
+        const action=this.directionKey(event.code)||heldAction(event.code);
         if(action){
+          event.preventDefault();
           if(!el('controls').classList.contains('hidden'))this.pressHold(action,event.code);
           return;
         }
@@ -1777,6 +1784,7 @@ window.GRIM_CONFIG = Object.freeze({
         if(this.vendorSkipKeys.delete(event.code)){event.preventDefault();return;}
         const action=heldAction(event.code);
         if(action)this.releaseHold(action,event.code);
+        else if(event.code==='ArrowLeft'||event.code==='ArrowRight')this.releaseHold(event.code==='ArrowLeft'?'left':'right',event.code);
       });
       window.addEventListener('blur', () => {
         if(actions.suspendCampaign?.())return;
@@ -1821,14 +1829,29 @@ window.GRIM_CONFIG = Object.freeze({
       if(id==='campaign-btn'||id==='bosses-btn')this.actions.openCampaign(id==='bosses-btn');
       else this.actions.start();
     }
+    directionKey(code){
+      if(!this.arenaActive||this.mode!=='playing')return null;
+      if(code==='ArrowLeft')return 'left';
+      if(code==='ArrowRight')return 'right';
+      return null;
+    }
+    get arenaDirection(){
+      return Number(this.holdSources.right.size>0)-Number(this.holdSources.left.size>0);
+    }
+    setArena(active){
+      if(Boolean(this.arenaActive)===active)return;
+      this.arenaActive=active;
+      el('controls').toggleAttribute('data-arena',active);
+      this.holdSources.left.clear();this.holdSources.right.clear();
+    }
     pressHold(action,source) {
       const sources=this.holdSources[action],start=sources.size===0;
       sources.add(source);
-      if(start)this.holdActions[action][0]();
+      if(start)this.holdActions[action]?.[0]();
     }
     releaseHold(action,source) {
       const sources=this.holdSources[action];
-      if(sources.delete(source)&&sources.size===0)this.holdActions[action][1]();
+      if(sources.delete(source)&&sources.size===0)this.holdActions[action]?.[1]();
     }
     bindAction(id, name, downAction) {
       const node = el(id);
@@ -1851,8 +1874,8 @@ window.GRIM_CONFIG = Object.freeze({
     }
     releaseAll() {
       this.activePointers.clear(); this.heldKeys.clear();
-      this.holdSources.jump.clear();this.holdSources.slide.clear();
-      for (const id of ['attack-btn','crossbow-btn','rush-btn','rewind-btn','practice-slow-btn','jump-btn','slide-btn']) el(id).classList.remove('pressed');
+      for(const sources of Object.values(this.holdSources))sources.clear();
+      for (const id of ['attack-btn','crossbow-btn','rush-btn','rewind-btn','practice-slow-btn','jump-btn','slide-btn','left-btn','right-btn']) el(id).classList.remove('pressed');
     }
     setMode(mode) {
       this.actions.syncCampaignScore?.(mode);
@@ -2335,7 +2358,7 @@ window.GRIM_CONFIG = Object.freeze({
   <script src="assets/motion/v0194/animation-data.js?v=3"></script>
   <script src="assets/motion/v0200/animation-data.js?v=run-drag2"></script>
   <script src="assets/motion/v0200/rising-cut-data.js?v=continuous1"></script>
-  <script src="assets/visuals/rising-cut.js?v=7cfa518c963f"></script>
+  <script src="assets/visuals/rising-cut.js?v=a82bb2d5ba96"></script>
   <script src="assets/visuals/motion-animations.js?v=c1a918ce0f7e"></script>
   <script src="assets/motion/landing/poses.js?v=1"></script>
   <script src="assets/visuals/landing-motion.js?v=1"></script>
@@ -2347,7 +2370,7 @@ window.GRIM_CONFIG = Object.freeze({
   <script src="assets/visuals/combat-animations.js?v=character-motion1"></script>
   <script src="assets/combat/v0201/animation-data.js?v=1"></script>
   <script src="assets/visuals/reaper-reaction.js?v=rear-carry1"></script>
-  <script src="assets/ui/v0160/frontispiece.js?v=home1"></script>
+  <script src="assets/ui/v0160/frontispiece.js?v=bc05d4623d4e"></script>
   <script src="assets/visuals/visual-system.js?v=da703a4f290e"></script>
   <script src="assets/visuals/obstacle-catalog.js?v=landforms-2"></script>
   <script src="assets/visuals/obstacle-mount-data.js?v=landforms-1"></script>
@@ -2751,7 +2774,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=8dd00f6d27ac');
+        await import('./assets/campaign/forest.js?v=9477faf7332b');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -2992,6 +3015,7 @@ window.GRIM_CONFIG = Object.freeze({
         this.respawnCamera.fromY+=dy;this.respawnCamera.toY=this.player.y-this.groundY;
         this.respawnCamera.toX=this.player.x-this.width*C.reaperXRatio;
       }
+      if(this.campaign?.guardian?.arena){this.cameraX=this.campaign.encounter.cameraX();this.syncWorldScroll();}
       this.resizeObstacles(this.obstacles,dy);
       for(const obj of [...this.coins,...this.souls])obj.baseY+=dy;
       if(this.soulPlatform)for(const plat of this.soulPlatform)plat.y+=dy;
@@ -3012,6 +3036,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.cameras.main.setScroll(this.cameraX,this.cameraY+this.appliedDownhillOffset);
     }
     get guardianStance(){
+      if(this.campaign?.guardian?.arena)return !this.ui.arenaDirection;
       const gate=this.campaign?.guardian||this.player?.gate;
       return Boolean(gate&&!gate.pursuit&&this.player.x>=gate.standX-.5);
     }
@@ -4174,6 +4199,7 @@ window.GRIM_CONFIG = Object.freeze({
         let snowLanding=false;
         const rushing=Boolean(this.graveRush);
         if(rushing)this.advanceGraveRush(frameMs);
+        else if(this.campaign?.guardian?.arena)this.campaign.encounter.move(dt);
         else if(this.campaign?.guardian&&!this.campaign.guardian.pursuit){
           const remaining=this.campaign.guardian.standX-p.x;
           p.x+=Math.min(Math.max(0,remaining),this.speed*dt*worldFactor,Math.max(0,remaining)*dt*5+dt*10);
@@ -4193,7 +4219,7 @@ window.GRIM_CONFIG = Object.freeze({
           this.goFlashMs=Math.max(0,this.goFlashMs-frameMs);
           if(this.goFlashMs===0)this.ui.hideCountdown();
         }
-        this.distance = (p.x-this.startX)/C.pxPerMeter;
+        this.distance = ((this.campaign?.guardian?.arena?this.campaign.guardian.standX:p.x)-this.startX)/C.pxPerMeter;
         if(this.godMode&&this.distance>=C.finishMeters)this.godModePastFinish=true;
         this.speed = Core.runSpeed(this.forestRoute?Math.min(800,this.distance):this.distance);
         p.invulMs = Math.max(0,p.invulMs-frameMs);
@@ -4364,11 +4390,13 @@ window.GRIM_CONFIG = Object.freeze({
         if(this.fallFeedbackMs===0)this.ui.showFallNotice(false);
       }
       this.frame++;
-      this.cameraX = this.player.x - this.width*C.reaperXRatio;
-      const anchor=this.terrain.anchorAt(this.player.x);
+      this.cameraX = this.campaign?.guardian?.arena ? this.campaign.encounter.cameraX() : this.player.x - this.width*C.reaperXRatio;
+      const anchor=this.terrain.anchorAt(this.campaign?.guardian?.arena ? this.campaign.guardian.standX : this.player.x);
       // Full vertical tracking is essential: a 1,500px climb must visibly leave
       // the treeline behind. A small dead zone avoids camera jitter on short hills.
-      const target=anchor-this.groundY;
+      const arena=this.campaign?.guardian?.arena;
+      const floorOnScreen=arena&&this.height>this.width?this.height*.68:this.groundY;
+      const target=anchor-floorOnScreen;
       const delta=target-this.cameraY;
       if(Math.abs(delta)>8){
         const referenceEase=this.state==='portal'?.28:.115;
@@ -5102,8 +5130,8 @@ window.GRIM_CONFIG = Object.freeze({
       this.tips=this.tips.filter(t=>t.atX<left-80||t.atX>right);
       this.distance=(p.x-this.startX)/C.pxPerMeter;
       this.speed=Core.runSpeed(this.forestRoute?Math.min(800,this.distance):this.distance);
-      this.cameraX=p.x-this.width*C.reaperXRatio;
-      this.cameraY=p.y-this.groundY;
+      this.cameraX=this.campaign?.guardian?.arena?this.campaign.encounter.cameraX():p.x-this.width*C.reaperXRatio;
+      if(!this.campaign?.guardian?.arena)this.cameraY=p.y-this.groundY;
       this.refreshHud();
       this.state='respawning';this.respawnMs=1500;this.respawnNextMode='countdown';
       this.respawnCamera=null;this.damageFlashMs=0;this.fallFeedbackMs=0;
@@ -5320,6 +5348,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.lavafallDetail?.sync(this.biomeBackdrops.lava,weights.lava||0);
     }
     drawScene() {
+      this.ui?.setArena?.(Boolean(this.campaign?.guardian?.arena));
       if(this.state==='forestStory')return;
       if (!this.bg||this.vendorArt?.holdingFrame()) return;
       // The opaque opening/menu has its own animated canvas. Do not draw a
