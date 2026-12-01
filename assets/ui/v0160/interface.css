@@ -156,7 +156,7 @@ body:has(#controls[data-arena]) #game::after{content:none}
   bottom:calc(var(--right-bottom) + var(--action-size) + var(--control-gap));
   justify-content:flex-end;
 }
-@media(orientation:landscape) and (min-width:680px){
+@media(orientation:landscape) and (min-width:840px){
   #controls[data-arena] .arena-directions{flex-direction:row}
   #controls[data-arena] .ability-buttons{left:calc(var(--edge-left) + 2 * (var(--action-size) + var(--control-gap)))}
 }

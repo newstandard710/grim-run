@@ -2337,6 +2337,12 @@ async function arenaInputs(page){
   try{
     await untilBossPhase(page,'roots',10);
     const start=await pose();
+    const markVisible=await page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0],x=s.campaign.guardian.rootX;
+      const elem=document.elementFromPoint(x-s.cameraX,s.terrain.anchorAt(x)-s.renderCameraY-4);
+      return !elem?.closest('button');
+    });
+    assert.ok(markVisible,'The first root marker is clear of the touch buttons');
     await send('touchStart','right');await advance(page,'frames',8);
     await send('touchStart','right','jump');await advance(page,'frames',2);
     assert.ok((await pose()).jump);

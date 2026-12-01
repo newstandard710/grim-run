@@ -68,7 +68,11 @@ export class ForestGuardian {
     s.tips=[];
   }
   cameraX(b=this.campaign.guardian,width=this.scene.width){
-    const target=b.standX+(arenaWidth-width)/2;
+    // On compact landscape screens the two right-hand action columns take
+    // more space than the left travel column. Center play in the clear lane.
+    const compact=width>this.scene.height&&width<840;
+    const laneShift=compact?Math.min(60,Math.max(0,(width-arenaWidth)/2-118)):0;
+    const target=b.standX+(arenaWidth-width)/2+laneShift;
     if(b.phase!=='arrival')return target;
     const entry=b.standX-width*window.GRIM_CONFIG.reaperXRatio;
     return entry+(target-entry)*smooth(b.ms/520);
