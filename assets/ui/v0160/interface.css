@@ -140,3 +140,23 @@ p{font-size:clamp(13px,2.9vh,17px);color:#d3d0c6;line-height:1.35;margin:7px aut
 .reward-spent .reward-cross{display:flex}.reward-card.reward-spent:disabled{opacity:.62;filter:saturate(.35)}
 .reward-card.reward-acquired:disabled{opacity:.82;border-color:#e6d6ad}.reward-acquired .reward-cross{color:#e7d5ad66}
 .reward-state{position:absolute;bottom:5px;left:4px;right:4px;font-size:10px;letter-spacing:.1em;color:#ead9b6;line-height:1.1}
+
+/* Arena travel belongs to the left thumb. Jump, Slide and Cut are all
+   reachable by the right thumb while a direction is held. */
+body:has(#controls[data-arena]) #game::after{content:none}
+.arena-directions{display:none}
+#controls[data-arena] .arena-directions{
+  display:flex;position:absolute;left:var(--edge-left);bottom:var(--right-bottom);
+  flex-direction:column;gap:var(--control-gap);
+}
+.arena-directions .action{position:relative;inset:auto}
+#controls[data-arena] .right-buttons{left:auto;right:var(--edge-right)}
+#controls[data-arena] .attack{right:calc(var(--edge-right) + var(--action-size) + var(--control-gap))}
+#controls[data-arena] .ability-buttons{
+  bottom:calc(var(--right-bottom) + var(--action-size) + var(--control-gap));
+  justify-content:flex-end;
+}
+@media(orientation:landscape) and (min-width:680px){
+  #controls[data-arena] .arena-directions{flex-direction:row}
+  #controls[data-arena] .ability-buttons{left:calc(var(--edge-left) + 2 * (var(--action-size) + var(--control-gap)))}
+}

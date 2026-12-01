@@ -571,7 +571,7 @@
     sprite.destroy();ink.destroy();s.textures.remove('motion-rising-reaper');
     body.close?.();
   }
-  return {acceptCut,acceptSlide,acceptBow,wantsContactTest,contactTest,compactFrame,clear,upright,renderUpright,renderHandoff,destroy,sprite};
+  return {acceptCut,acceptSlide,acceptBow,wantsContactTest,contactTest,compactFrame,clear,upright,renderUpright,renderHandoff,destroy,sprite,ink};
   }
   scope.GRIM_RISING_CUT={preload};
 })(typeof window!=='undefined'?window:globalThis);

@@ -348,12 +348,22 @@ async function holdControl(page,name,frames){
   }finally{await touch.detach();}
 }
 async function defeatGuardian(page){
-  const start=await untilBossPhase(page,'roots',700);
+  const start=await untilBossPhase(page,'roots');
+  async function moveTo(offset){
+    const dx=await page.evaluate(offset=>{
+      const s=grimRun.scene.scenes[0];return s.campaign.guardian.standX+offset-s.player.x;
+    },offset);
+    const frames=Math.round(Math.abs(dx)/3.6);
+    if(frames)await holdControl(page,dx>0?'right':'left',frames);
+  }
   for(let round=0;round<3;round++){
-    if(round)await untilBossPhase(page,'roots',700);
-    await holdControl(page,'jump',30);
-    await untilBossPhase(page,'bough',800);
+    const mark=await untilBossPhase(page,'roots');
+    await moveTo(mark.rootX-mark.standX>95?40:100);
+    const warning=await page.evaluate(()=>{const c=grimRun.scene.scenes[0].campaign;return c.hard?440:730;});
+    await untilBossPhase(page,'bough',warning);
     await holdControl(page,'slide','exposed');
+    if(round===1){await moveTo(218);await moveTo(205);}
+    else {await moveTo(92);await moveTo(106);}
     await untilBossPhase(page,'exposed',220);
     await page.locator('#attack-btn').tap();
     await untilBossPhase(page,round===2?'fall':'struck');
@@ -628,7 +638,7 @@ async function guardianRevivals(browser){
     await untilBossPhase(page,'exposed',150); // No Slide: a second hit. Early Cut cannot damage bark.
     const missed=await saved(page);
     assert.equal(missed.world.guardian.hp,3);assert.equal(missed.world.player.hp,1);
-    await page.locator('#attack-btn').tap();await untilBossPhase(page,'struck');
+    await holdControl(page,'right',30);await page.locator('#attack-btn').tap();await untilBossPhase(page,'struck');
     await untilBossPhase(page,'roots',800);await advance(page,'frames',185);
     assert.equal((await saved(page)).run.freeLifeUsed,true);
     page=await reopen(ctx,page);await resume(page);await advance(page,'frames',390);
@@ -2075,9 +2085,11 @@ async function hardChapter(browser,viewport,seed,chapter){
           }else if(timing==='late'){
             await untilBossPhase(trial,hills?'break':'eruption',160);await trial.locator('#jump-btn').tap();
           }
-          await untilBossPhase(trial,hills?'draw':'bough',810);await holdControl(trial,'slide',hills?'drag':'exposed');
+          await untilBossPhase(trial,hills?'draw':'bough',hills?810:400);await holdControl(trial,'slide',hills?'drag':'exposed');
           assert.equal((await snapshot(trial)).world.player.hp,2,timing+' first response costs only one hit');
-          await untilBossPhase(trial,hills?'drag':'exposed',280);await trial.locator('#attack-btn').tap();
+          await untilBossPhase(trial,hills?'drag':'exposed',280);
+          if(!hills)await holdControl(trial,'right',30);
+          await trial.locator('#attack-btn').tap();
           assert.equal((await untilBossPhase(trial,'struck')).hp,2);
         }finally{await fork.close();}
       }
@@ -2195,20 +2207,9 @@ async function hardChapter(browser,viewport,seed,chapter){
         await untilBossPhase(page,round===2?'fall':'struck');
       }
     }else{
-      for(let round=0;round<3;round++){
-        const pair=round===1?['bough','roots']:['roots','bough'];
-        for(const [i,phase] of pair.entries()){
-          const warning=await untilBossPhase(page,phase,phase==='roots'?700:800);
-          assert.equal(warning.playerHp,3);
-          if(round===1&&i===1){
-            await restoreFight();
-          }
-          if(phase==='roots')await holdControl(page,'jump',30);
-          else await holdControl(page,'slide',i===0?'breath':'exposed');
-        }
-        await untilBossPhase(page,'exposed',220);await page.locator('#attack-btn').tap();
-        await untilBossPhase(page,round===2?'fall':'struck');
-      }
+      await untilBossPhase(page,'roots',180);
+      await restoreFight();
+      await defeatGuardian(page);
     }
     assert.equal((await snapshot(page)).world.player.hp,3);
     if(seed===17){
@@ -2247,6 +2248,12 @@ async function hardChapter(browser,viewport,seed,chapter){
       await page.locator('#boss-hard').check();await page.locator('#boss-battle').tap();
       await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian);
       assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.hard),true);
+      if(chapter==='forest'){
+        const bank=(await wallet(page)).souls;
+        await defeatGuardian(page);await advance(page,'frames',70);
+        assert.equal(await page.locator('#boss-result').innerText(),'Hard · Victory');
+        assert.equal((await wallet(page)).souls,bank);
+      }
     }
     if(seed===91){
       await page.evaluate(()=>{
@@ -2282,7 +2289,7 @@ async function hardChapter(browser,viewport,seed,chapter){
 // Exercise the actual damage window at a stationary world position. The raised
 // slide box probes the four pixels above the tallest decoded entry pose.
 async function checkOverhead(page,chapter){
-  const warning={forest:['bough',880],foothills:['draw',960],tundra:['warning',1100],
+  const warning={forest:['bough',600],foothills:['draw',960],tundra:['warning',1100],
     caves:['silk',1180],crystals:['warning',1230],finalRealm:['warning',1260]}[chapter];
   if(!warning)return;
   const trials=await page.evaluate(({chapter,warning})=>{
@@ -2298,8 +2305,12 @@ async function checkOverhead(page,chapter){
         if(trial==='entry clearance')p.y-=47.99; // Probe just inside the 77px opening.
         let first=null;
         s.takeDamage=()=>{if(first===null)first=b.ms;};
+        if(chapter==='forest'){
+          b.ms=c.encounter.phaseLength(b)-20;
+          b.rootX=x+180; // Probe the bough away from Hard's lingering roots.
+        }
         const step=trial==='standing at 30fps'?1000/30:1000/60;
-        for(let ms=0;ms<432;ms+=step)c.encounter.step(step);
+        for(let ms=0;ms<(chapter==='forest'?620:432);ms+=step)c.encounter.step(step);
         results[trial]=first;
       }
     }finally{Object.assign(p,saved);p.slideRiseMs=saved.slideRiseMs;c.guardian=guardian;s.takeDamage=damage;}
@@ -2307,6 +2318,51 @@ async function checkOverhead(page,chapter){
   },{chapter,warning});
   assert.ok(trials.standing!==null&&trials['standing at 30fps']!==null,chapter+' standing hit at 60 and 30fps');
   for(const name of ['entry clearance','held','rising'])assert.equal(trials[name],null,chapter+' '+name);
+}
+
+async function arenaInputs(page){
+  const touch=await page.context().newCDPSession(page);
+  const points={};
+  for(const [i,name] of ['left','right','jump','slide','attack'].entries()){
+    const r=await page.locator('#'+name+'-btn').boundingBox();
+    points[name]={id:i+1,x:r.x+r.width/2,y:r.y+r.height/2};
+    assert.equal(await page.evaluate(p=>document.elementFromPoint(p.x,p.y)?.closest('button')?.id,points[name]),name+'-btn');
+  }
+  const send=(type,...names)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:names.map(n=>points[n])});
+  const pose=()=>page.evaluate(()=>{
+    const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
+    return {x:s.player.x,cam:s.cameraX,dir:s.ui.arenaDirection,mark:b.rootX,hp:s.player.hp,
+      slide:s.player.sliding,jump:!s.player.grounded,cut:s.player.attackMs>0};
+  });
+  try{
+    await untilBossPhase(page,'roots',10);
+    const start=await pose();
+    await send('touchStart','right');await advance(page,'frames',8);
+    await send('touchStart','right','jump');await advance(page,'frames',2);
+    assert.ok((await pose()).jump);
+    await send('touchEnd','jump');await advance(page,'frames',32);
+    const moved=await pose();assert.ok(moved.x>start.x+80);
+    assert.equal(moved.mark,start.mark);assert.equal(moved.cam,start.cam);
+    await send('touchStart','right','left');assert.equal((await pose()).dir,0);
+    await send('touchEnd','left');assert.equal((await pose()).dir,1);
+    await send('touchStart','right','slide');await advance(page,'frames',2);
+    assert.ok((await pose()).slide);
+    await send('touchEnd','slide');
+    await send('touchStart','right','attack');assert.ok((await pose()).cut);
+    await send('touchCancel');assert.equal((await pose()).dir,0);
+    await page.keyboard.down('ArrowLeft');await advance(page,'frames',3);
+    await page.locator('#pause-btn').tap();await page.keyboard.up('ArrowLeft');
+    await resume(page);const stopped=await pose();await advance(page,'frames',4);
+    assert.equal((await pose()).x,stopped.x);
+    assert.equal((await pose()).hp,start.hp);
+    const view=page.viewportSize();
+    await page.setViewportSize({width:view.height,height:view.width});
+    await page.waitForFunction(w=>grimRun.scene.scenes[0].width===w,view.height);
+    assert.equal((await pose()).mark,start.mark);
+    assert.equal((await pose()).x,stopped.x);
+    await page.setViewportSize(view);
+    await page.waitForFunction(w=>grimRun.scene.scenes[0].width===w,view.width);
+  }finally{await touch.detach();}
 }
 
 async function bossGallery(browser, viewport){
@@ -2398,6 +2454,7 @@ async function bossGallery(browser, viewport){
         });
         assert.deepEqual(fight,[chapter,hard,'arrival',bossMeters[chapter],true,false]);
         await checkOverhead(page,chapter);
+        if(chapter==='forest')await arenaInputs(page);
         await advance(page,'frames',6);await leave();
       }
       await tap('boss-back');
@@ -2425,6 +2482,19 @@ async function bossGallery(browser, viewport){
     if(chapter){
       await hardChapter(browser,{width:390,height:844},17,chapter);
       await hardChapter(browser,{width:844,height:390},91,chapter);
+      return;
+    }
+    if(process.argv.includes('--forest-arena')){
+      for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320}]){
+        const ctx=await browser.newContext({viewport,hasTouch:true});
+        try{
+          const page=await ctx.newPage();await boot(page);
+          await page.locator('#home-test-save').tap();await page.locator('#home-enter-btn').tap();
+          await page.locator('#bosses-btn').tap();await page.locator('#boss-grid [data-chapter="forest"]').tap();
+          await page.locator('#boss-battle').tap();await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian);
+          await arenaInputs(page);
+        }finally{await ctx.close();}
+      }
       return;
     }
     if(process.argv.includes('--bosses')){

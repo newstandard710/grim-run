@@ -7,7 +7,7 @@ import {Broodmother} from './broodmother.js?v=5cdd9a60cca5';
 import {FrostCrown} from './frost-crown.js?v=9aca821f6121';
 import {StoneGuardian} from './stone-guardian.js?v=877aed9ff3db';
 import {ForestScore} from '../audio/forest-score.js?v=0ad3fe00daea';
-import {ForestGuardian} from './guardian.js?v=52e906009899';
+import {ForestGuardian} from './guardian.js?v=9aa2624900f9';
 
 import {forestRoute} from './route.js?v=ef10d6aa75ab';
 
@@ -554,7 +554,9 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       const s=this.scene,dx=widthDelta*scope.GRIM_CONFIG.reaperXRatio;
       for(const f of new Set([...s.rewindFrames,...(s.rewindPlayback?.frames||[])])){
         this.historyIds.delete(f);
-        f.player.y+=dy;f.cameraY+=dy;f.cameraX-=dx;
+        f.player.y+=dy;f.cameraY+=dy;
+        if(f.guardian?.arena)f.cameraX=this.encounters.forest.cameraX(f.guardian,s.width);
+        else f.cameraX-=dx;
         for(const e of f.enemies){e.y+=dy;e.homeY+=dy;}
         for(const b of [...f.bullets,...f.fireballs,...f.combatViews])b.y+=dy;
         for(const item of [...f.coins,...f.souls])item.baseY+=dy;
