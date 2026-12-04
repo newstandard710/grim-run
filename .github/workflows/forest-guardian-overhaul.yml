@@ -1,0 +1,44 @@
+name: Forest Guardian Overhaul
+on:
+  pull_request:
+    paths:
+      - 'assets/campaign/guardian.js'
+      - 'assets/campaign/forest.js'
+      - 'assets/audio/**'
+      - 'index.html'
+      - 'tests/browser-forest-campaign.js'
+      - 'tests/forest-guardian-overhaul*'
+      - '.github/workflows/forest-guardian-overhaul.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guardian:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        renderer: [canvas, webgl]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Controller checks
+        run: node tests/forest-guardian-overhaul.cjs
+      - name: Install browser runner
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Actual touch and Scythe-only browser pilot
+        env:
+          GRIM_RENDERER: ${{ matrix.renderer }}
+        run: node tests/browser-forest-campaign.js --guardian-overhaul
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guardian-${{ matrix.renderer }}
+          path: test-results/guardian-overhaul
