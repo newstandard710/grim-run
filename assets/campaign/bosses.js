@@ -50,7 +50,8 @@ function portrait(chapter, revealed) {
   const art = document.createElement('span');
   art.className = 'boss-portrait' + (revealed ? '' : ' silhouette');
   art.setAttribute('aria-hidden', 'true');
-  art.style.backgroundPosition = (frame % 4 * 100 / 3) + '% ' + (frame < 4 ? '0%' : '100%');
+  if (chapter === 'foothills') art.classList.add('foothills-portrait');
+  else art.style.backgroundPosition = (frame % 4 * 100 / 3) + '% ' + (frame < 4 ? '0%' : '100%');
   return art;
 }
 

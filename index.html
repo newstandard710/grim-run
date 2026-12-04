@@ -320,7 +320,7 @@ button {cursor:pointer;}
     #menu-test-save {margin-top:4px}
     .test-rank {grid-column:1/-1;width:100%;min-width:0;margin-top:auto}
   </style>
-  <link rel="stylesheet" href="assets/campaign/bosses.css?v=90b41df1618c">
+  <link rel="stylesheet" href="assets/campaign/bosses.css?v=2fca4379f87f">
   <link rel="preload" as="script" href="assets/vendor/phaser-3.90.0/phaser.min.js">
 </head>
 <body>
@@ -2774,7 +2774,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=2464a5886c58');
+        await import('./assets/campaign/forest.js?v=daea70223c60');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');

@@ -1,11 +1,11 @@
-import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=6750296aa93a';
+import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=9ad1173a4b41';
 import {Gatekeeper} from './gatekeeper.js?v=fba963bbc8c8';
 import {BasaltColossus} from './basalt-colossus.js?v=1d4adb8c0747';
 import {CinderKeeper} from './cinder-keeper.js?v=35043a90934a';
 import {PrismSentinel} from './prism-sentinel.js?v=6238f106ddc2';
 import {Broodmother} from './broodmother.js?v=5cdd9a60cca5';
 import {FrostCrown} from './frost-crown.js?v=9aca821f6121';
-import {StoneGuardian} from './stone-pursuit.js?v=de7a54bdefda';
+import {StoneGuardian} from './stone-pursuit.js?v=5042eebca583';
 import {ForestScore} from '../audio/forest-score.js?v=9c983d924db9';
 import {ForestGuardian} from './guardian.js?v=48f3f61c07b8';
 

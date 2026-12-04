@@ -654,6 +654,8 @@ async function guardianRevivals(browser){
         const s=grimRun.scene.scenes[0],b=s.campaign.guardian,p=s.player;
         b.phase='rest';b.ms=0;p.x=b.bossX-50;p.y=s.terrain.anchorAt(p.x);b.facing=1;p.grounded=true;
       });
+      // Finish the Reaper's hurt animation before testing the recovery Cut.
+      await advance(page,'frames',22);
       await page.locator('#attack-btn').tap();await advance(page,'frames',18);
       const wounded=(await saved(page)).world.guardian.hp;
       assert.ok(wounded<arrival.world.guardian.hp,'recovery strike lands');
@@ -875,7 +877,7 @@ async function saveRecovery(browser){
 }
 // The first two solo passes teach the tells. The second Cut on a planted
 // wrist and the sliding Cut both go through the real touch and blade paths.
-async function defeatStoneGuardian(page){
+async function defeatStoneGuardian(page,keyboard=false){
   const hp=()=>page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian.hp);
   const touch=await page.context().newCDPSession(page);
   const buttons={};
@@ -884,30 +886,36 @@ async function defeatStoneGuardian(page){
     buttons[name]={id:id+1,x:r.x+r.width/2,y:r.y+r.height/2};
   }
   const send=(type,...keys)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:keys.map(k=>buttons[k])});
+  const cut=()=>keyboard?page.keyboard.press('a'):page.locator('#attack-btn').tap();
+  const slideDown=()=>keyboard?page.keyboard.down('ArrowDown'):send('touchStart','slide');
+  const slideUp=()=>keyboard?page.keyboard.up('ArrowDown'):send('touchEnd');
   const initial=await hp(); let strikes=0,linked=0;
   try{
     while(await hp()>0 && strikes++<16){
       const b=await untilBossPhase(page,'strike');
       if(b.linked)linked++;
       if(b.attack==='ridge'){
-        await holdControl(page,'jump',25);
+        if(keyboard){
+          await page.keyboard.down('ArrowUp');await advance(page,'frames',25);await page.keyboard.up('ArrowUp');
+        }else await holdControl(page,'jump',25);
         if(b.follow){await untilBossPhase(page,'link');continue;}
         await untilBossPhase(page,'open',235);
         for(let i=0;i<2&&await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian.phase==='open');i++){
           const before=await hp();
-          await page.locator('#attack-btn').tap();await advance(page,'frames',25);
+          await cut();await advance(page,'frames',25);
           assert.equal(await hp(),before-1,'A distinct grounded blade stroke lands on the raised wrist');
         }
       }else{
-        await send('touchStart','slide');
+        await slideDown();
         await untilBossPhase(page,b.follow?'link':'open');
         if(!b.follow){
           const before=await hp();
-          await send('touchStart','slide','attack');
-          await send('touchEnd','slide');await advance(page,'frames',13);
+          if(keyboard)await cut();
+          else{await send('touchStart','slide','attack');await send('touchEnd','slide');}
+          await advance(page,'frames',13);
           assert.equal(await hp(),before-1,'The sliding blade reaches the low wrist');
         }
-        await send('touchEnd');
+        await slideUp();
       }
     }
     assert.equal(await hp(),0,'Scythe-only pursuit clear');
@@ -944,7 +952,7 @@ async function stoneRematches(browser,viewport){
       await tap('boss-battle');await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.ridgeVersion===2);
       await page.waitForFunction(()=>grimRun.scene.scenes[0].textures.exists('stone-pursuit'));
       await checkOverhead(page,'foothills');
-      await defeatStoneGuardian(page);
+      await defeatStoneGuardian(page,viewport.width>=1000);
       assert.deepEqual(await page.evaluate(()=>{
         const s=grimRun.scene.scenes[0];return [s.player.hp,s.gunUnlocked,s.forestPracticeUsed,s.campaign.guardian.phase];
       }),[3,false,false,'fall']);

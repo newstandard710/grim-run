@@ -105,6 +105,10 @@ jobs:
         run: node tests/browser-forest-campaign.js --forest-hard
       - name: Verify Foothills Hard touch clears, pursuit order and save recovery
         run: node tests/browser-forest-campaign.js --foothills-hard
+      - name: Verify Stone Guardian touch and keyboard rematches on WebGL
+        env:
+          GRIM_RENDERER: webgl
+        run: node tests/browser-forest-campaign.js --stone-rematches
       - name: Verify Crystals touch clears, beam timing and interrupted rewards
         run: node tests/browser-forest-campaign.js --crystals
 

@@ -15,7 +15,7 @@ export function pursuitPose(s,b,t) {
   const x=s.player.x, floor=s.terrain.anchorAt(x), ridge=b.attack==='ridge';
   const stride=Math.sin((s.elapsed-b.musicStart)*5.8);
   const shoulderDistance=Math.min(204,s.width*.413);
-  const waveStart=Math.min(136,s.width*.30);
+  const waveStart=108;
   const ready=arm(shoulderDistance-35,89+stride*6,shoulderDistance+10,122);
   const cocked=ridge ? arm(waveStart,21,shoulderDistance-1,85)
     : arm(shoulderDistance+10,145,shoulderDistance-34,174);
@@ -42,7 +42,11 @@ export function pursuitPose(s,b,t) {
         const travel=ease(t/.55);
         active=blend(cocked,extended,travel);
         // Drop to the lintel height before the fist reaches the runner.
-        active.hand.y=mix(cocked.hand.y,extended.hand.y,ease(t/.28));
+        // Across a rotation the damaging passage uses the same world-space
+        // path. Only the safe windup and the distant shoulder reframe.
+        const level=ease(t/.28);
+        active.hand.y=mix(cocked.hand.y,extended.hand.y,level);
+        active.hand.x=t<.28?mix(cocked.hand.x,96,level):mix(96,extended.hand.x,ease((t-.28)/.29));
         lean=mix(6,-9,travel);
         if(t>.62) {
           const retract=ease((t-.62)/.21);
