@@ -14,7 +14,7 @@ const arenaTiming={arrival:1900,roots:1150,eruption:310,breath:500,bough:950,swe
   exposed:2050,recover:580,struck:650,fall:950};
 const artKey='forest-guardian-trunk';
 
-export class ForestGuardian {
+class LegacyForestGuardian {
   constructor(campaign){
     this.campaign=campaign;
     this.scene=campaign.scene;
@@ -308,5 +308,271 @@ export class ForestGuardian {
     for(let i=0;i<3;i++){
       g.fillStyle(i<b.hp?0xf3c984:0x555649,alpha).fillRoundedRect(labelX-24+i*17,labelY+4,13,4,2);
     }
+  }
+}
+
+// New encounters use the responsive combat controller. Legacy saved encounters
+// retain their original phase machine and rewards.
+const cap=(v,a,z)=>Math.max(a,Math.min(z,v));
+const mix=(a,z,t)=>a+(z-a)*t;
+const moves={
+  sweep:{wind:850,live:480,rest:1450},
+  roots:{wind:1000,live:1250,rest:1100},
+  slam:{wind:1050,live:700,rest:1550},
+  canopy:{wind:1100,live:1050,rest:1300},
+  advance:{wind:550,live:850,rest:850},
+  lash:{wind:790,live:390,rest:1300}
+};
+export class ForestGuardian extends LegacyForestGuardian {
+  bounds(b,width=this.scene.width){
+    return {left:b.standX-24,right:b.standX+Math.max(120,width-72)};
+  }
+  enter(){
+    super.enter();
+    const b=this.campaign.guardian;
+    if(!b)return;
+    const {left,right}=this.bounds(b);
+    Object.assign(b,{overhaul:1,hp:24,maxHp:24,bossX:mix(left,right,.68),
+      bossFacing:-1,phase:'arrival',ms:0,attack:'',lastAttack:'',serial:0,
+      seed:((b.standX*1000)|0)^0x235813,stagger:0,lastSwing:-1,vx:0,
+      impact:0,damageFlash:0,lockX:b.standX,originX:b.standX,attackDir:-1,
+      hit:false,hit2:false,round:0});
+    this.scene.cameraX=this.cameraX();this.scene.syncWorldScroll();
+  }
+  cameraX(b=this.campaign.guardian,width=this.scene.width){
+    if(!b.overhaul)return super.cameraX(b,width);
+    const target=b.standX-48;
+    const entry=b.standX-width*window.GRIM_CONFIG.reaperXRatio;
+    return b.phase==='arrival'?mix(entry,target,smooth(b.ms/500)):target;
+  }
+  move(dt){
+    const b=this.campaign.guardian;
+    if(!b.overhaul)return super.move(dt);
+    if(['fall','cleared'].includes(b.phase))return;
+    const s=this.scene,p=s.player,{left,right}=this.bounds(b);
+    const d=s.ui.arenaDirection;
+    if(d)b.facing=d;
+    const target=d*cap(s.width*.68,245,500);
+    b.vx=mix(b.vx,target,Math.min(1,dt*(d?22:32)));
+    p.x=cap(p.x+b.vx*dt,left,right);
+    if(p.x===left||p.x===right)b.vx=0;
+    b.bossX=cap(b.bossX,left+35,right-35);
+  }
+  tier(b){return b.hp/b.maxHp>.65?0:b.hp/b.maxHp>.30?1:2;}
+  random(b){
+    b.seed=(Math.imul(b.seed,1664525)+1013904223)|0;
+    return (b.seed>>>0)/4294967296;
+  }
+  choose(b){
+    const s=this.scene,p=s.player,tier=this.tier(b),distance=Math.abs(p.x-b.bossX);
+    const weights={sweep:distance<180?6:1,roots:distance>160?6:3,
+      slam:distance<125?5:2,canopy:tier?3:1,
+      advance:distance>Math.min(220,s.width*.48)?7:0,
+      lash:tier?distance<190?4:1:0};
+    if(this.campaign.hard)weights.lash+=2;
+    weights[b.lastAttack]=0;
+    const entries=Object.entries(weights).filter(([,w])=>w>0);
+    let pick=this.random(b)*entries.reduce((sum,[,w])=>sum+w,0);
+    const name=(entries.find(([,w])=>(pick-=w)<0)||entries.at(-1))[0];
+    b.attack=name;b.lastAttack=name;b.phase='wind';b.ms=0;b.serial++;
+    b.originX=b.bossX;b.lockX=p.x;b.attackDir=Math.sign(p.x-b.bossX)||b.bossFacing;
+    b.bossFacing=b.attackDir;b.hit=false;b.hit2=false;
+    window.GRIM_ACTION_AUDIO?.play(name==='canopy'?'knot':'imp');
+  }
+  length(b){
+    if(b.phase==='arrival')return 1500;
+    if(b.phase==='stagger')return this.campaign.hard?1700:2300;
+    if(b.phase==='fall')return 1550;
+    if(b.phase==='intro')return 800;
+    const base=moves[b.attack]?.[b.phase]||600;
+    const tier=this.tier(b),hard=this.campaign.hard;
+    return Math.max(b.phase==='wind'?560:250,base*(b.phase==='live'?1:1-tier*.10-(hard?.16:0)));
+  }
+  // Every hazard is expressed in ground-relative geometry. The same records
+  // are used by the renderer and by contact detection.
+  hazards(b,preview=false){
+    const s=this.scene,{left,right}=this.bounds(b);
+    const t=preview?0:clamp(b.ms/this.length(b));
+    const floor=x=>s.terrain.anchorAt(x);
+    const rect=(x,w,h,offset=0,kind='root')=>({x:x-w/2,y:floor(x)-offset-h,width:w,height:h,kind});
+    const origin=cap(b.originX,left+35,right-35),locked=cap(b.lockX,left,right),d=b.attackDir;
+    if(b.attack==='sweep'||b.attack==='lash'){
+      const range=b.attack==='lash'?145:180;
+      const reach=preview?range:mix(36,range,Math.sin(Math.PI*t*.83));
+      const x=origin+d*reach*.5;
+      // Overhead edge stays above the full-size slide pose.
+      return [rect(x,reach,20,78,'branch')];
+    }
+    if(b.attack==='roots'){
+      const span=Math.min(280,right-left),start=cap(locked-d*span*.32,left,right);
+      return Array.from({length:5},(_,i)=>({x:cap(start+d*i*span/4,left,right),at:i*.14}))
+        .filter(q=>preview||(t>=q.at&&t<=q.at+.29))
+        .map(q=>rect(q.x,33,44,0,'root'));
+    }
+    if(b.attack==='slam'){
+      const x=cap(origin+d*85,left,right),wave=cap(x+d*(t*210),left,right);
+      return preview?[rect(x,90,74,0,'slam')]:
+        [...(t<.29?[rect(x,90,74,0,'slam')]:[]),rect(wave,35,27,0,'wave')];
+    }
+    if(b.attack==='canopy'){
+      const centers=[locked,cap(locked-d*110,left,right),cap(locked+d*110,left,right)];
+      return centers.map((x,i)=>({x,at:i*.16})).filter(q=>preview||(t>=q.at&&t<=q.at+.55))
+        .map(q=>{const u=clamp((t-q.at)/.55);return rect(q.x,38,42,preview?0:mix(180,0,u*u),'debris');});
+    }
+    return [];
+  }
+  step(dt){
+    const b=this.campaign.guardian;
+    if(!b.overhaul)return super.step(dt);
+    if(b.phase==='cleared')return;
+    const s=this.scene,p=s.player,{left,right}=this.bounds(b);
+    b.damageFlash=Math.max(0,b.damageFlash-dt);
+    b.impact=Math.max(0,b.impact-dt);
+    b.bossX=cap(b.bossX,left+35,right-35);
+    b.ms+=dt;
+    if(b.phase==='live'){
+      if(b.attack==='advance'){
+        const target=cap(b.lockX-b.attackDir*75,left+35,right-35);
+        b.bossX=mix(cap(b.originX,left+35,right-35),target,smooth(b.ms/this.length(b)));
+      }else if(!b.hit&&p.invulMs<=0){
+        const body=window.GRIM_CORE.collisionBox(p.x,p.y,s.lowProfile);
+        const contact=this.hazards(b).find(h=>!(h.kind==='branch'&&s.clearingOverhead)&&window.GRIM_CORE.overlaps(body,h));
+        if(contact){
+          b.hit=true;p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
+          s.takeDamage(1,'guardian '+b.attack);
+          if(s.state!=='playing')return;
+        }
+      }
+    }
+    if(b.ms<this.length(b))return;
+    b.ms=0;
+    switch(b.phase){
+      case 'arrival': case 'intro': case 'rest': case 'stagger': this.choose(b);break;
+      case 'wind':
+        b.phase='live';b.impact=180;
+        if(b.attack==='slam')s.puff(cap(b.originX+b.attackDir*85,left,right),s.terrain.anchorAt(b.bossX)-8,0xbaa17a,16);
+        window.GRIM_ACTION_AUDIO?.play('impact');
+        break;
+      case 'live': b.phase='rest';break;
+      case 'fall': b.phase='cleared';break;
+    }
+  }
+  knot(){
+    const b=this.campaign.guardian;
+    if(!b.overhaul)return super.knot();
+    const x=b.bossX,y=this.scene.terrain.anchorAt(x);
+    return {x:x-25,y:y-76,width:50,height:62};
+  }
+  damage(amount){
+    const b=this.campaign.guardian,s=this.scene;
+    if(!b.overhaul||['arrival','intro','fall','cleared'].includes(b.phase))return false;
+    const oldTier=this.tier(b);
+    b.hp=Math.max(0,b.hp-amount);b.stagger+=amount;b.damageFlash=170;
+    const k=this.knot();
+    s.puff(k.x+k.width/2,k.y+k.height/2,0xe5bd70,8);
+    window.GRIM_ACTION_AUDIO?.play(b.hp?'impact':'defeat');
+    if(!b.hp){b.phase='fall';b.ms=0;return true;}
+    if(this.tier(b)!==oldTier){b.phase='intro';b.ms=0;b.stagger=0;return true;}
+    if(b.stagger>= (this.campaign.hard?9:7)&&b.phase!=='stagger'){
+      b.phase='stagger';b.ms=0;b.stagger=0;
+      window.GRIM_ACTION_AUDIO?.play('knot');
+    }
+    return true;
+  }
+  cut(hits){
+    const b=this.campaign.guardian,s=this.scene;
+    if(!b.overhaul)return super.cut(hits);
+    if(b.lastSwing===s.swingSequence||['arrival','intro','fall','cleared'].includes(b.phase))return;
+    const k=this.knot(),x=s.player.x;
+    const target=b.facing===-1?{...k,x:2*x-k.x-k.width}:k;
+    if(!hits(target))return;
+    b.lastSwing=s.swingSequence;
+    this.damage(['rest','stagger'].includes(b.phase)?2:1);
+  }
+  target(){
+    const b=this.campaign.guardian;
+    if(!b?.overhaul||['arrival','intro','fall','cleared'].includes(b.phase))return null;
+    const k=this.knot();
+    return {id:'forest-guardian',kind:'brood',x:k.x+k.width/2,y:k.y+k.height/2};
+  }
+  strike(aim){
+    if(aim?.id==='forest-guardian')this.damage(1);
+  }
+  render(){
+    const b=this.campaign.guardian;
+    if(!b?.overhaul)return super.render();
+    const s=this.scene;
+    if(!this.limbs){
+      this.limbs=s.add.graphics().setDepth(7.5);
+      this.label=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontStyle:'bold',fontSize:'15px',
+        color:'#fff1c4',stroke:'#111e23',strokeThickness:4,align:'center'}).setOrigin(.5,1).setDepth(12);
+    }
+    const g=this.limbs;g.setVisible(true).clear();
+    const x=b.bossX,y=s.terrain.anchorAt(x),t=clamp(b.ms/this.length(b)),tier=this.tier(b);
+    const fall=b.phase==='fall'?smooth(t):b.phase==='cleared'?1:0;
+    const h=this.bodyHeight(b),d=b.bossFacing,wind=b.phase==='wind'?smooth(t):0;
+    const moving=b.phase==='live'&&b.attack==='advance';
+    const bob=moving?Math.sin(t*Math.PI*5)*5:Math.sin((s.elapsed||0)*2.4)*2;
+    if(!this.body&&s.textures.exists(artKey))this.body=s.add.image(0,0,artKey).setOrigin(.5,.95).setDepth(7);
+    if(this.body){
+      this.body.setVisible(true).setPosition(x,y+6+bob+fall*24)
+        .setScale(h/this.body.height).setAngle(d*(moving?7:wind*-5)+fall*d*25)
+        .setAlpha(1-fall).setFlipX(d>0);
+      if(b.damageFlash>0)this.body.setTint(0xffd2a1);else this.body.clearTint();
+    }else g.fillStyle(0x243b3b,1-fall).fillTriangle(x-48,y,x,y-h,x+48,y);
+    const alpha=1-fall;
+    if(moving){
+      for(const side of [-1,1]){
+        const foot=x+side*35+Math.sin(t*Math.PI*5+side)*20;
+        g.lineStyle(10,0x524b35,alpha).lineBetween(x+side*15,y-36,foot,y);
+      }
+    }
+    const bx=x+d*12,by=y-h*.48,restX=x+d*49,restY=by+26;
+    let tx=restX,ty=restY;
+    if(b.phase==='wind'){tx=mix(restX,x-d*62,wind);ty=mix(restY,by-60,wind);}
+    if(b.phase==='live'&&['sweep','lash','slam'].includes(b.attack)){
+      const h=this.hazards(b)[0];
+      if(h){tx=h.x+(d>0?h.width:0);ty=h.y+h.height/2;}
+    }
+    if(b.phase==='rest'){tx=mix(x+d*100,restX,smooth(t));ty=mix(y-65,restY,smooth(t));}
+    const tip={x:tx,y:ty,baseX:bx,baseY:by};
+    const points=this.boughOutline(tip);
+    g.fillStyle(0x524b35,alpha).beginPath().moveTo(points[0],points[1]);
+    for(let i=2;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);
+    g.closePath().fillPath();
+    g.lineStyle(3,0xa08b62,alpha).lineBetween(bx,by,tx,ty);
+    if(b.phase==='wind'){
+      for(const h of this.hazards(b,true)){
+        const floor=s.terrain.anchorAt(h.x+h.width/2);
+        g.fillStyle(0xe6aa52,.12+wind*.20).fillRect(h.x,floor-5,h.width,5);
+        g.lineStyle(2,0xf5c778,.55+wind*.4).lineBetween(h.x,floor-2,h.x+h.width,floor-2);
+        if(h.kind==='branch')g.lineStyle(2,0xf5c778,.45).strokeRect(h.x,h.y,h.width,h.height);
+      }
+    }
+    if(b.phase==='live'){
+      for(const h of this.hazards(b)){
+        if(h.kind==='root'){
+          g.fillStyle(0x524b35,1).fillTriangle(h.x,h.y+h.height,h.x+h.width*.45,h.y,h.x+h.width,h.y+h.height);
+          g.lineStyle(3,0xbea77d,1).lineBetween(h.x+h.width*.45,h.y,h.x+h.width*.55,h.y+h.height);
+        }else if(h.kind==='branch') {
+          g.fillStyle(0x786b4d,1).fillRoundedRect(h.x,h.y,h.width,h.height,7);
+          g.lineStyle(2,0xb9a37a,1).lineBetween(h.x,h.y+3,h.x+h.width,h.y+3);
+        }else{
+          g.fillStyle(h.kind==='wave'?0xc8aa72:0x806846,.9).fillRoundedRect(h.x,h.y,h.width,h.height,5);
+          g.lineStyle(2,0xe0c48f,1).strokeRoundedRect(h.x,h.y,h.width,h.height,5);
+        }
+      }
+    }
+    const k=this.knot(),open=['rest','stagger'].includes(b.phase);
+    g.fillStyle(open?0xffce76:0x8d6944,alpha).fillEllipse(k.x+k.width/2,k.y+k.height/2,open?29:17,open?33:22);
+    if(tier>0)for(let i=0;i<tier+1;i++)g.lineStyle(3,0xc9975f,alpha).lineBetween(x-14+i*13,y-h*.6,x-4+i*13,y-h*.32);
+    const width=Math.min(260,s.width-44),left=s.cameraX+(s.width-width)/2,top=s.renderCameraY+80;
+    g.fillStyle(0x1b2220,.94).fillRoundedRect(left-2,top-2,width+4,14,5);
+    g.fillStyle(tier===2?0xb75542:0xc5a565,1).fillRoundedRect(left,top,width*clamp(b.hp/b.maxHp),10,4);
+    for(const mark of [.30,.65])g.lineStyle(1,0x292a24,1).lineBetween(left+width*mark,top,left+width*mark,top+10);
+    const cue=b.phase==='intro'?['AWAKENING','WRATH','ANCIENT FURY'][tier]:
+      b.phase==='stagger'?'STAGGERED':this.campaign.hard?'FOREST GUARDIAN · HARD':'FOREST GUARDIAN';
+    if(this.label.text!==cue)this.label.setText(cue);
+    this.label.setPosition(s.cameraX+s.width/2,top-4).setVisible(b.phase!=='cleared');
   }
 }
