@@ -65,7 +65,7 @@ button {cursor:pointer;}
 .results strong {font-size:clamp(19px,5.1vh,35px);color:#f4ffff;}
 .best-label {min-height:17px;font-size:12px;font-weight:700;color:var(--cyan);}
 @media (max-height:340px) { :root { --action-size: 67px; } .modal {padding:10px 22px}.instructions {display:none}.top-left {font-size:20px} .results {margin:6px 3px} }
-@media (orientation:portrait) {#game::after {content:'ROTATE YOUR PHONE FOR THE BEST EXPERIENCE';position:absolute;left:10%;right:10%;top:50%;text-align:center;color:#cdece9;font-size:12px;pointer-events:none;opacity:.8;}}
+@media (orientation:portrait) {#game:not(.stone-pursuit)::after {content:'ROTATE YOUR PHONE FOR THE BEST EXPERIENCE';position:absolute;left:10%;right:10%;top:50%;text-align:center;color:#cdece9;font-size:12px;pointer-events:none;opacity:.8;}}
 
 /* v0.3 — compact roguelike reward overlay and acquired-power strip. */
 .power-strip{font-size:clamp(9px,1.85vh,12px);font-weight:800;letter-spacing:.065em;color:#d3ffe9;margin-top:3px;text-shadow:0 2px 5px #020b17;max-width:58vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -2774,7 +2774,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=5489eb13edde');
+        await import('./assets/campaign/forest.js?v=ef4eb0a8e9c8');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -4398,8 +4398,10 @@ window.GRIM_CONFIG = Object.freeze({
       // Full vertical tracking is essential: a 1,500px climb must visibly leave
       // the treeline behind. A small dead zone avoids camera jitter on short hills.
       const arena=this.campaign?.guardian?.arena;
-      const raisedFloor=arena||this.campaign?.guardian?.ridgeVersion===2;
-      const floorOnScreen=raisedFloor&&this.height>this.width?this.height*.68:this.groundY;
+      const pursuit=this.campaign?.guardian?.ridgeVersion===2;
+      let floorOnScreen=this.groundY;
+      if((arena||pursuit)&&this.height>this.width)floorOnScreen=this.height*.68;
+      else if(pursuit)floorOnScreen=Math.max(this.groundY,Math.min(this.height*.90,454));
       const target=anchor-floorOnScreen;
       const delta=target-this.cameraY;
       if(Math.abs(delta)>8){

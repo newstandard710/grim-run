@@ -923,6 +923,89 @@ async function defeatStoneGuardian(page,keyboard=false){
   }finally{await touch.detach();}
 }
 
+// Drive from the painted joints. The pilot cannot read the attack name, phase,
+// timer, queued action or caption. Inputs go through the public touch/keyboard UI.
+async function defeatStoneBySight(page,keyboard=false){
+  const touch=await page.context().newCDPSession(page),points={};
+  const keys={jump:'ArrowUp',slide:'ArrowDown',attack:'a'},held=new Set();
+  if(!keyboard){
+    for(const [id,name] of Object.keys(keys).entries()){
+      const box=await page.locator('#'+name+'-btn').boundingBox();
+      points[name]={id:id+1,x:box.x+box.width/2,y:box.y+box.height/2};
+    }
+  }
+  async function press(name,down){
+    if(held.has(name)===down)return;
+    if(down)held.add(name);else held.delete(name);
+    if(keyboard)await page.keyboard[down?'down':'up'](keys[name]);
+    else await touch.send('Input.dispatchTouchEvent',{type:down?'touchStart':'touchEnd',touchPoints:[...held].map(k=>points[k])});
+  }
+  try{
+    // Silence the test page and blank the entrance title as well.
+    await page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0];s.sound.mute=true;s.campaign.encounter.art.label.setText('');
+      if(getComputedStyle(document.getElementById('game'),'::after').content.includes('ROTATE'))
+        throw Error('The portrait prompt covers the fight');
+    });
+    const low=new Map(),high=new Set(),used=new Set();
+    let releaseJump=0,releaseSlide=0,nextCut=0;
+    for(let frame=0;frame<2400;frame+=3){
+      const view=await page.evaluate(()=>{
+        const s=grimRun.scene.scenes[0],art=s.campaign.encounter.art;
+        for(let i=0;i<3&&s.campaign.guardian.hp>0;i++)s.update(0,1000/60);
+        if(!s.campaign.guardian.hp)return {won:true};
+        if(s.state!=='playing')throw Error('Stopped during the visual-input fight: '+s.state);
+        const pieces=art.pieces,torso=pieces.get('torso'),floor=s.terrain.anchorAt(s.player.x);
+        const hands=[['hand','fore'],['farHand','farFore']].map(([slot,bracer])=>{
+          const hand=pieces.get(slot),fore=pieces.get(bracer),above=floor-hand.y;
+          const gap=Math.hypot(hand.x-fore.x,hand.y-fore.y)-fore.displayWidth/2;
+          const scraping=above<hand.displayHeight*.5+2&&hand.x-s.player.x>85;
+          const lifted=above>torso.displayHeight*1.27;
+          if(scraping||lifted){
+            const camera=s.cameras.main,screen=s.game.canvas.getBoundingClientRect();
+            const cx=screen.left+(hand.x-camera.scrollX)*screen.width/s.width;
+            const cy=screen.top+(hand.y-camera.scrollY)*screen.height/s.height;
+            const el=document.elementFromPoint(cx,cy);
+            if(!el||el.closest('button'))throw Error('The warning fist is offscreen or under a control');
+          }
+          return {slot,above,
+            scraping,lifted,
+            descending:above<torso.displayHeight*1.14,
+            exposed:gap>hand.displayWidth*.34&&hand.x-s.player.x<83};
+        });
+        return {hands,hp:s.player.hp};
+      });
+      if(view.won){
+        assert.deepEqual([...used].sort(),['farHand','hand'],'Both arms delivered a readable attack');
+        return;
+      }
+      assert.equal(view.hp,3,'A visible tell gave enough time to avoid damage at frame '+frame);
+      if(held.has('jump')&&frame>=releaseJump)await press('jump',false);
+      if(held.has('slide')&&frame>=releaseSlide)await press('slide',false);
+      for(const hand of view.hands){
+        if(hand.lifted)high.add(hand.slot);
+        else if(high.has(hand.slot)&&hand.descending){
+          high.delete(hand.slot);await press('slide',true);
+          releaseSlide=frame+39;used.add(hand.slot);
+        }
+        if(hand.scraping){
+          low.set(hand.slot,hand.above);await press('slide',false);
+        }else if(low.has(hand.slot)&&hand.above>low.get(hand.slot)+18){
+          low.delete(hand.slot);await press('slide',false);await press('jump',true);
+          releaseJump=frame+24;used.add(hand.slot);
+        }
+        if(hand.exposed&&frame>=nextCut){
+          await press('attack',true);await press('attack',false);nextCut=frame+27;
+        }
+      }
+    }
+    throw Error('The visual-input pilot did not finish the Stone Guardian');
+  }finally{
+    for(const name of [...held])await press(name,false);
+    await touch.detach();
+  }
+}
+
 async function stoneRematches(browser,viewport){
   const ctx=await browser.newContext({viewport,hasTouch:true,ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
   const page=await ctx.newPage(),errors=[];
@@ -952,12 +1035,13 @@ async function stoneRematches(browser,viewport){
       await tap('boss-battle');await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.ridgeVersion===2);
       await page.waitForFunction(()=>grimRun.scene.scenes[0].textures.exists('stone-pursuit'));
       await checkOverhead(page,'foothills');
-      await defeatStoneGuardian(page,viewport.width>=1000);
+      await defeatStoneBySight(page,viewport.width>=1000);
       assert.deepEqual(await page.evaluate(()=>{
         const s=grimRun.scene.scenes[0];return [s.player.hp,s.gunUnlocked,s.forestPracticeUsed,s.campaign.guardian.phase];
       }),[3,false,false,'fall']);
       await advance(page,'frames',70);
       assert.match(await page.locator('#boss-result').innerText(),/Victory/);
+      assert.equal(await page.locator('#game.stone-pursuit').count(),0);
       assert.deepEqual(await snapshot(),before);
       assert.equal((await wallet(page)).souls,bank);
     }

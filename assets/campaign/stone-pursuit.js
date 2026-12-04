@@ -1,6 +1,6 @@
 import {StoneGuardian as OriginalPursuit} from './stone-guardian.js?v=877aed9ff3db';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=a008a31836b1';
+import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=5434b2f10e96';
 
 const opposite = action => action === 'ridge' ? 'sweep' : 'ridge';
 const sound = cue => window.GRIM_ACTION_AUDIO?.play('guardian-stone-' + cue);
@@ -119,13 +119,13 @@ export class StoneGuardian {
     if (!b.ridgeVersion) return this.original.cut(hits);
     const s = this.scene;
     if (b.phase !== 'open' || b.lastSwing === s.swingSequence) return;
-    const {fist} = pursuitPose(s,b,b.ms / this.duration(b));
-    // The gold fault crosses the wrist plate. Ask the equipped Scythe's
-    // actual moving blade for contact, including the compact sliding stroke.
-    if (!hits({x:fist.x-18, y:fist.y-17, width:38, height:35})) return;
+    const {wrist} = pursuitPose(s,b,b.ms / this.duration(b));
+    // The fist has dropped away from this bearing. Both standing and sliding
+    // cuts must reach it with the equipped Scythe's actual moving blade.
+    if (!hits({x:wrist.x-18, y:wrist.y-17, width:38, height:35})) return;
     b.lastSwing = s.swingSequence;
     b.hp--; b.cuts++; b.flash = 230;
-    s.puff(fist.x,fist.y,0xffd98c,9);
+    s.puff(wrist.x,wrist.y,0xffd98c,9);
     const fractures = b.hp === 2 && !b.split;
     sound(!b.hp || fractures ? 'break' : 'crack');
     if (fractures) {
