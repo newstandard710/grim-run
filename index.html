@@ -2774,7 +2774,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=9477faf7332b');
+        await import('./assets/campaign/forest.js?v=844b7bf2a0fc');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -4550,7 +4550,8 @@ window.GRIM_CONFIG = Object.freeze({
       return true;
     }
     fireSoulcaster(target){
-      const p=this.player,origin=scope.GRIM_COMBAT_ART?.muzzle(this)||{x:p.x+29,y:p.y-58},originX=origin.x,originY=origin.y;
+      const p=this.player,origin=scope.GRIM_COMBAT_ART?.muzzle(this)||{x:p.x+29,y:p.y-58};
+      const originX=this.campaign?.guardian?.overhaul&&this.campaign.guardian.facing===-1?2*p.x-origin.x:origin.x,originY=origin.y;
       this.bullets.push({x:originX,y:originY,
         ref:target?target.ref:null,kind:target?target.kind:'free',
         flame:this.hasFlameBolts(),damage:Combat.powerShotDamage(this.powerManager.level('powerShot')),ageMs:0,dead:false});
