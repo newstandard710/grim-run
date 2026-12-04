@@ -19,7 +19,7 @@
   try { muted = localStorage.getItem(key) === '1'; } catch {}
   const toggle = document.getElementById('mute-actions');
   toggle.checked = muted;
-  let context, output, bladeSwing, playing = false;
+  let context, output, bladeSwing, guardianSounds, playing = false;
   const active = new Set();
   // Bake a mono swish once on audio unlock. The passing blade pushes air first,
   // then its edge hisses and rings briefly as it reaches the active cut.
@@ -45,6 +45,38 @@
     }
     return buffer;
   }
+
+  const guardianSpecs={
+    'sweep-wind':[.52,85,185,.12,.25], 'sweep-strike':[.38,115,43,.6,.47],
+    'lash-wind':[.34,140,220,.2,.26], 'lash-strike':[.26,190,66,.72,.38],
+    'roots-wind':[.58,47,91,.36,.27], 'roots-strike':[.44,96,39,.65,.48],
+    'slam-wind':[.66,61,133,.18,.29], 'slam-strike':[.65,65,27,.74,.58],
+    'canopy-wind':[.64,185,91,.6,.25], 'canopy-strike':[.72,108,37,.83,.44],
+    'advance-wind':[.38,70,53,.33,.20], 'advance-strike':[.30,56,34,.42,.27],
+    'step':[.23,72,31,.55,.32], 'bark':[.19,173,63,.86,.34],
+    'stagger':[.55,114,36,.74,.38], 'phase':[.88,49,114,.44,.4],
+    'fall':[1.15,65,24,.82,.52]
+  };
+  function makeGuardianSound(audio,name){
+    const [seconds,start,end,roughness,amp]=guardianSpecs[name],rate=24000;
+    const buffer=audio.createBuffer(1,Math.ceil(rate*seconds),rate),samples=buffer.getChannelData(0);
+    let seed=0x739dc1,low=0,mid=0,phase=0;
+    const rising=name.endsWith('-wind');
+    for(let i=0;i<samples.length;i++){
+      const t=i/rate,u=t/seconds;
+      seed=(Math.imul(seed,1664525)+1013904223)|0;
+      const noise=(seed>>>0)/2147483648-1;
+      low+=.06*(noise-low);mid+=.24*(noise-mid);
+      const freq=start*Math.pow(end/start,u);phase+=2*Math.PI*freq/rate;
+      const attack=Math.min(1,t/(rising?.09:.012));
+      const env=attack*(rising?(.2+.8*u)*Math.min(1,(1-u)*9):Math.exp(-4.6*u))*Math.min(1,(1-u)*20);
+      const crack=(mid-low)*(name==='bark'?1.6:1)+low*1.5;
+      const body=Math.sin(phase)+.27*Math.sin(phase*1.97)+.13*Math.sin(phase*3.06);
+      samples[i]=amp*env*(body*(1-roughness)*.54+crack*roughness*1.7);
+    }
+    return buffer;
+  }
+
   function track(source, envelope) {
     active.add(source);
     source.onended = () => {
@@ -69,6 +101,7 @@
         output.gain.value = .68;
         output.connect(context.destination);
         bladeSwing = makeBladeSwing(context);
+        guardianSounds = new Map();
       }
       if (context.state !== 'running') context.resume().catch(() => {});
     } catch { /* Gameplay can continue when device audio is unavailable. */ }
@@ -97,6 +130,14 @@
         blade.start();
         return;
       }
+      if(name.startsWith('guardian-')){
+        const key=name.slice(9);
+        if(!guardianSpecs[key])return;
+        if(!guardianSounds.has(key))guardianSounds.set(key,makeGuardianSound(context,key));
+        const source=context.createBufferSource();
+        source.buffer=guardianSounds.get(key);source.connect(output);track(source);source.start();return;
+      }
+      if(!voices[name])return;
       const [type, start, end, length, volume] = voices[name];
       const oscillator = context.createOscillator(), envelope = context.createGain();
       const now = context.currentTime;
