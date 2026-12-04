@@ -348,6 +348,14 @@ async function holdControl(page,name,frames){
   }finally{await touch.detach();}
 }
 async function defeatGuardian(page){
+  const overhaul=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul===1);
+  if(overhaul){
+    const result=await pilotGuardian(page,true);
+    assert.equal(result.remaining,0,'Scythe-only clear: '+JSON.stringify(result));
+    assert.equal(result.state,'playing','Stop before reward settlement');
+    assert.equal(result.playerHp,result.starting.hp,'All attacks have avoidable counterplay');
+    return;
+  }
   const start=await untilBossPhase(page,'roots');
   async function moveTo(offset){
     const dx=await page.evaluate(offset=>{
@@ -487,7 +495,7 @@ async function freshClear(browser,viewport,seed){
     await expectScore(page,seed===91?null:'victory');
     const finished=await saved(page);
     const total=finished.world.elapsed+.95;
-    assert.ok(total>=127&&total<=188,'Active clear took '+total+' seconds');
+    assert.ok(total>=arrival.world.elapsed&&total<=arrival.world.elapsed+151,'Active clear took '+total+' seconds');
     console.log('Fresh Forest touch clear',seed,viewport,'approach',arrival.world.elapsed.toFixed(2),
       'fight',(total-arrival.world.elapsed).toFixed(2),'total',total.toFixed(2),'seconds');
     // A competing Campaign tab must see one credit from the winning tab.
@@ -630,6 +638,48 @@ async function guardianRevivals(browser){
     let page=await ctx.newPage();await boot(page);
     await page.evaluate(()=>GRIM_META.save(GRIM_META.normalize({souls:5,levels:{deathDenied:1}})));
     const arrival=await reachGuardian(page);
+    const overhaul=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul===1);
+    if(overhaul){
+      // Fixed contact fixture exercises the real combat path, not a direct HP edit.
+      const contact=async()=>page.evaluate(()=>{
+        const s=grimRun.scene.scenes[0],e=s.campaign.encounter,b=s.campaign.guardian,p=s.player;
+        Object.assign(b,{phase:'live',attack:'roots',ms:0,originX:b.bossX,lockX:p.x,attackDir:1,hit:false});
+        const h=e.hazards(b)[0];p.x=h.x+h.width/2;p.y=s.terrain.anchorAt(p.x);
+        p.grounded=true;p.invulMs=0;e.step(1);s.campaign.save();
+      });
+      await contact();assert.equal((await saved(page)).world.player.hp,arrival.world.player.hp-1);
+      await contact();assert.equal((await saved(page)).world.player.hp,1);
+      // A genuine Scythe swing during recovery changes the durable boss HP.
+      await page.evaluate(()=>{
+        const s=grimRun.scene.scenes[0],b=s.campaign.guardian,p=s.player;
+        b.phase='rest';b.ms=0;p.x=b.bossX-50;p.y=s.terrain.anchorAt(p.x);b.facing=1;p.grounded=true;
+      });
+      await page.locator('#attack-btn').tap();await advance(page,'frames',18);
+      const wounded=(await saved(page)).world.guardian.hp;
+      assert.ok(wounded<arrival.world.guardian.hp,'recovery strike lands');
+      await contact();await advance(page,'frames',185);
+      assert.equal((await saved(page)).run.freeLifeUsed,true);
+      page=await reopen(ctx,page);await resume(page);await advance(page,'frames',30);
+      let d=await saved(page);assert.equal(d.id,arrival.id);assert.equal(d.world.guardian.hp,wounded);
+      const forceMode=async mode=>{
+        for(let i=0;i<8;i++){
+          if(await page.evaluate(mode=>grimRun.scene.scenes[0].state===mode,mode))return;
+          if(await page.evaluate(()=>grimRun.scene.scenes[0].state==='playing'))await contact();
+          await advance(page,'frames',180);
+        }
+        assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].state),mode);
+      };
+      await forceMode('revive');const bank=await wallet(page);
+      page=await reopen(ctx,page);await resume(page);await page.locator('#revive-yes-btn').tap();
+      page=await reopen(ctx,page);assert.equal((await wallet(page)).souls,bank.souls-3);
+      d=await saved(page);assert.equal(d.world.guardian.hp,wounded);assert.equal(d.run.reviveUsed,true);
+      await resume(page);await forceMode('dead');assert.equal(await saved(page),null);
+      const record=await page.evaluate(()=>JSON.parse(localStorage.getItem(GRIM_META.CAMPAIGN_PROGRESS)));
+      assert.equal(record.forest.bossStats.normalLosses,1);assert.equal(record.forest.cleared,undefined);
+      assert.equal(record.foothillsUnlocked,undefined);
+      await page.locator('#retry-btn').tap();await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
+      assert.equal((await saved(page)).world.distance,0);return;
+    }
     await untilBossPhase(page,'roots',10);
     await holdControl(page,'jump',15); // Too early: lands before roots erupt.
     await untilBossPhase(page,'breath');
@@ -716,7 +766,7 @@ async function merchantAndInterruption(browser){
     assert.equal((await saved(other)).id,beforeCrash.id);await other.close();
     await resume(page);
     await runForest(page);
-    const inFight=await untilBossPhase(page,'roots',340);
+    const inFight=await untilBossPhase(page,'wind',340);
     await expectScore(page,'guardian');
     page=await reopen(ctx,page);
     await expectScore(page,null);
@@ -2080,6 +2130,18 @@ async function hardChapter(browser,viewport,seed,chapter){
             assert.equal(missed.world.player.hp,2);
             continue;
           }
+          if(!hills&&await trial.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul)){
+            const result=await trial.evaluate(timing=>{
+              const s=grimRun.scene.scenes[0],e=s.campaign.encounter,b=s.campaign.guardian,p=s.player;
+              Object.assign(b,{phase:'live',attack:'sweep',ms:200,originX:b.bossX,attackDir:-1,hit:false});
+              const h=e.hazards(b)[0];p.x=h.x+h.width/2;p.y=s.terrain.anchorAt(p.x);
+              p.grounded=true;p.sliding=timing==='early';p.slideRiseMs=0;p.invulMs=0;
+              const hp=p.hp;e.step(1);
+              return {lost:hp-p.hp,boss:b.hp,max:b.maxHp};
+            },timing);
+            assert.equal(result.lost,timing==='early'?0:1,timing+' sweep contact');
+            assert.equal(result.boss,result.max,'failed counter cannot damage boss');continue;
+          }
           if(timing==='early'){
             await untilBossPhase(trial,hills?'ridge':'roots',10);await holdControl(trial,'jump',12);
           }else if(timing==='late'){
@@ -2207,7 +2269,7 @@ async function hardChapter(browser,viewport,seed,chapter){
         await untilBossPhase(page,round===2?'fall':'struck');
       }
     }else{
-      await untilBossPhase(page,'roots',180);
+      await untilBossPhase(page,'wind',180);
       await restoreFight();
       await defeatGuardian(page);
     }
@@ -2292,6 +2354,25 @@ async function checkOverhead(page,chapter){
   const warning={forest:['bough',600],foothills:['draw',960],tundra:['warning',1100],
     caves:['silk',1180],crystals:['warning',1230],finalRealm:['warning',1260]}[chapter];
   if(!warning)return;
+  if(chapter==='forest'&&await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul)){
+    const hits=await page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0],c=s.campaign,e=c.encounter,p=s.player;
+      const original=c.guardian,saved={...p},damage=s.takeDamage,results={};
+      try{
+        for(const pose of ['standing','held','rising','entry']){
+          const b=c.guardian={...original,phase:'live',attack:'sweep',ms:200,originX:original.bossX,attackDir:-1,hit:false};
+          const h=e.hazards(b)[0],x=h.x+h.width/2,floor=s.terrain.anchorAt(x);
+          Object.assign(p,saved,{x,y:floor-(pose==='entry'?47.99:0),grounded:true,invulMs:0,
+            sliding:pose==='held'||pose==='entry',slideRiseMs:pose==='rising'?22:0});
+          results[pose]=0;s.takeDamage=()=>results[pose]++;
+          e.step(1);
+        }
+      }finally{c.guardian=original;Object.assign(p,saved);s.takeDamage=damage;}
+      return results;
+    });
+    assert.deepEqual(hits,{standing:1,held:0,rising:0,entry:0},'new overhead contact and full-sized slide clearance');
+    return;
+  }
   const trials=await page.evaluate(({chapter,warning})=>{
     const s=grimRun.scene.scenes[0],c=s.campaign,p=s.player;
     const saved={...p},guardian=c.guardian,damage=s.takeDamage;
@@ -2331,24 +2412,26 @@ async function arenaInputs(page){
   const send=(type,...names)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:names.map(n=>points[n])});
   const pose=()=>page.evaluate(()=>{
     const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
-    return {x:s.player.x,cam:s.cameraX,dir:s.ui.arenaDirection,mark:b.rootX,hp:s.player.hp,
+    return {x:s.player.x,cam:s.cameraX,dir:s.ui.arenaDirection,mark:b.overhaul?b.lockX:b.rootX,hp:s.player.hp,
       slide:s.player.sliding,jump:!s.player.grounded,cut:s.player.attackMs>0};
   });
   try{
-    await untilBossPhase(page,'roots',10);
+    const overhaul=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul===1);
+    await untilBossPhase(page,overhaul?'wind':'roots',10);
+    if(overhaul)await page.evaluate(()=>{grimRun.scene.scenes[0].player.invulMs=10000;});
     const start=await pose();
     const markVisible=await page.evaluate(()=>{
-      const s=grimRun.scene.scenes[0],x=s.campaign.guardian.rootX;
+      const s=grimRun.scene.scenes[0],b=s.campaign.guardian,x=b.overhaul?b.lockX:b.rootX;
       const elem=document.elementFromPoint(x-s.cameraX,s.terrain.anchorAt(x)-s.renderCameraY-4);
       return !elem?.closest('button');
     });
-    assert.ok(markVisible,'The first root marker is clear of the touch buttons');
+    if(!overhaul)assert.ok(markVisible,'The first root marker is clear of the touch buttons');
     await send('touchStart','right');await advance(page,'frames',8);
     await send('touchStart','right','jump');await advance(page,'frames',2);
     assert.ok((await pose()).jump);
     await send('touchEnd','jump');await advance(page,'frames',32);
     const moved=await pose();assert.ok(moved.x>start.x+80);
-    assert.equal(moved.mark,start.mark);assert.equal(moved.cam,start.cam);
+    if(!overhaul)assert.equal(moved.mark,start.mark);assert.equal(moved.cam,start.cam);
     await send('touchStart','right','left');assert.equal((await pose()).dir,0);
     await send('touchEnd','left');assert.equal((await pose()).dir,1);
     await send('touchStart','right','slide');await advance(page,'frames',2);
@@ -2364,11 +2447,171 @@ async function arenaInputs(page){
     const view=page.viewportSize();
     await page.setViewportSize({width:view.height,height:view.width});
     await page.waitForFunction(w=>grimRun.scene.scenes[0].width===w,view.height);
-    assert.equal((await pose()).mark,start.mark);
-    assert.equal((await pose()).x,stopped.x);
+    if(!overhaul){assert.equal((await pose()).mark,start.mark);assert.equal((await pose()).x,stopped.x);}
+    else assert.ok(await page.evaluate(()=>{const s=grimRun.scene.scenes[0],b=s.campaign.encounter.bounds(s.campaign.guardian);return s.player.x>=b.left&&s.player.x<=b.right;}),'rotation leaves player within resized arena');
     await page.setViewportSize(view);
     await page.waitForFunction(w=>grimRun.scene.scenes[0].width===w,view.width);
   }finally{await touch.detach();}
+}
+
+
+async function pilotGuardian(page,stopAtFall=false){
+  return page.evaluate(stopAtFall=>{
+      const s=grimRun.scene.scenes[0],e=s.campaign.encounter,p=s.player;
+      const log=[],draw=s.drawScene,frames=60*150;
+      const holds=new Set();
+      function hold(action,on){
+        if(on&&!holds.has(action)){holds.add(action);s.ui.pressHold(action,'guardian-pilot');}
+        if(!on&&holds.delete(action))s.ui.releaseHold(action,'guardian-pilot');
+      }
+      const starting={hp:p.hp,invul:p.invulMs,god:s.godMode,loadout:s.runLoadout};
+      let previous='',lastX=p.x,lastHp=p.hp,goal=p.x,lastSerial=-1,lastPhase='',minHp=s.campaign.guardian.hp;
+      try{
+        s.drawScene=()=>{};
+        for(let i=0;i<frames&&s.state==='playing';i++){
+          const b=s.campaign.guardian;
+          if(!b)break;
+          minHp=Math.min(minHp,b.hp);
+          const event=b.phase+':'+b.attack+':'+b.serial;
+          if(event!==previous){log.push([i,b.phase,b.attack,b.hp,p.hp]);previous=event;}
+          if(b.phase==='fall'||b.phase==='cleared'){
+            if(stopAtFall)break;
+            for(const action of [...holds])hold(action,false);
+            s.update(0,1000/60);continue;
+          }
+          const {left,right}=e.bounds(b);
+          const dist=Math.abs(p.x-b.bossX);
+          const tier=e.tier(b);
+          const danger=['wind','live'].includes(b.phase)&&b.attack!=='advance';
+          // Determine a reachable refuge from the committed, future geometry,
+          // not from a collision bypass. All actual damage still goes through
+          // the same game loop, ordinary player movement and weapon animation.
+          if(lastSerial!==b.serial||lastPhase!==b.phase){
+            const candidates=[];
+            for(let x=left;x<=right;x+=8)candidates.push(x);
+            candidates.push(right);
+            const guard=b.phase==='wind'||b.phase==='live';
+            const threat=[];
+            if(guard&&b.attack!=='advance'){
+              const live={...b,phase:'live'};
+              for(let j=0;j<=20;j++){
+                live.ms=e.length(live)*j/20;
+                if(b.phase==='live'&&live.ms<b.ms)continue;
+                for(const h of e.hazards(live))threat.push(h);
+              }
+            }
+            const safe=x=>!threat.some(h=>x+24>h.x&&x-24<h.x+h.width);
+            const cost=x=>Math.abs(Math.abs(x-b.bossX)-50)+Math.abs(x-p.x)*.36;
+            const safePositions=candidates.filter(safe).sort((a,z)=>cost(a)-cost(z));
+            goal=safePositions[0]??candidates.sort((a,z)=>cost(a)-cost(z))[0];
+            lastSerial=b.serial;lastPhase=b.phase;
+          }
+          if(!danger){
+            const side=Math.sign(p.x-b.bossX)||-1;
+            goal=Math.max(left,Math.min(right,b.bossX+side*50));
+          }
+          const delta=goal-p.x;
+          hold('left',delta< -10);hold('right',delta>10);
+          const overhead=danger&&['sweep','lash'].includes(b.attack);
+          const low=danger&&['roots','slam'].includes(b.attack);
+          const imminent=b.phase==='live'||(b.phase==='wind'&&e.length(b)-b.ms<220);
+          hold('slide',overhead&&imminent);
+          const nearGroundThreat=low&&imminent&&e.hazards({...b,phase:'live',ms:b.phase==='live'?b.ms:0})
+            .some(h=>p.x+30>h.x&&p.x-30<h.x+h.width);
+          if(p.grounded&&!nearGroundThreat)hold('jump',false);
+          if(nearGroundThreat&&p.grounded&&!holds.has('slide'))hold('jump',true);
+          // Get the face direction from movement, including an occasional step
+          // back toward the boss if the safe refuge has turned the Reaper away.
+          const facing=Math.sign(b.bossX-p.x)||b.facing;
+          if(!danger&&dist<95&&dist>22&&b.facing!==facing){
+            hold('left',facing<0);hold('right',facing>0);
+          }
+          if(dist<105&&dist>12&&b.facing===facing&&p.attackCooldownMs<=0)s.attack();
+          s.update(0,1000/60);
+          lastX=p.x;lastHp=p.hp;
+        }
+      }finally{
+        for(const action of [...holds])hold(action,false);
+        s.drawScene=draw;s.drawScene();
+      }
+      return {starting,remaining:s.campaign.guardian?.hp??0,minHp,playerHp:p.hp,state:s.state,
+        elapsedFrames:log.at(-1)?.[0],events:log.slice(-80)};
+    },stopAtFall);
+}
+
+async function guardianOverhaul(browser,viewport,hard){
+  const ctx=await browser.newContext({viewport,hasTouch:true});
+  const page=await ctx.newPage();
+  const errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  const tap=id=>page.locator('#'+id).tap();
+  const capture=async name=>{
+    const dir=path.join(root,'test-results','guardian-overhaul');
+    fs.mkdirSync(dir,{recursive:true});
+    await page.screenshot({path:path.join(dir,viewport.width+'x'+viewport.height+'-'+(hard?'hard':'normal')+'-'+name+'.png')});
+  };
+  try{
+    await boot(page);await tap('home-test-save');await tap('home-enter-btn');await tap('bosses-btn');
+    await page.locator('#boss-grid [data-chapter="forest"]').tap();
+    if(hard)await tap('boss-hard');
+    await tap('boss-battle');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.overhaul===1);
+    const start=await page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
+      return {hp:b.hp,maxHp:b.maxHp,hard:s.campaign.hard,god:s.godMode,width:s.width,playerHp:s.player.hp};
+    });
+    assert.equal(start.hard,hard);assert.equal(start.god,false);assert.equal(start.hp,start.maxHp);
+    // Touch coverage uses temporary invulnerability to isolate input from combat.
+    // A separate fresh rematch below runs without invulnerability.
+    await page.evaluate(()=>{grimRun.scene.scenes[0].player.invulMs=20000;});
+    await holdControl(page,'right',180);
+    const right=await page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
+      return {x:s.player.x,bound:s.campaign.encounter.bounds(b).right,screen:s.player.x-s.cameraX};
+    });
+    assert.ok(Math.abs(right.x-right.bound)<1,'right edge reached by touch');
+    await holdControl(page,'left',180);
+    const left=await page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
+      return {x:s.player.x,bound:s.campaign.encounter.bounds(b).left,screen:s.player.x-s.cameraX,dir:s.ui.arenaDirection};
+    });
+    assert.ok(Math.abs(left.x-left.bound)<1,'left edge reached by touch');
+    assert.ok(right.screen-left.screen>=start.width-50,'full-width movement');
+    assert.equal(left.dir,0);
+    await capture('arena');
+    const touch=await ctx.newCDPSession(page);
+    const points={};
+    for(const [i,name] of ['right','jump','slide','attack'].entries()){
+      const box=await page.locator('#'+name+'-btn').boundingBox();
+      assert.ok(box,name+' visible');
+      points[name]={id:i+1,x:box.x+box.width/2,y:box.y+box.height/2};
+    }
+    const send=(type,...names)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:names.map(n=>points[n])});
+    try{
+      await send('touchStart','right');await advance(page,'frames',5);
+      await send('touchStart','right','jump');await advance(page,'frames',2);
+      assert.ok(await page.evaluate(()=>!grimRun.scene.scenes[0].player.grounded),'moving jump');
+      await send('touchStart','right','jump','attack');await advance(page,'frames',4);
+      assert.ok(await page.evaluate(()=>grimRun.scene.scenes[0].player.attackMs>0),'moving cut');
+      await send('touchCancel');assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].ui.arenaDirection),0);
+    }finally{await touch.detach();}
+    await tap('pause-btn');
+    await tap('campaign-save-menu');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='bossMenu');
+    // Re-enter, then exercise the actual game loop and weapon from default health.
+    await tap('boss-battle');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.overhaul===1);
+    const result=await pilotGuardian(page);
+    await capture('pilot');
+    console.log('Guardian pilot',viewport,hard,JSON.stringify(result));
+    assert.equal(result.starting.god,false);
+    assert.equal(result.starting.hp,start.playerHp);
+    assert.ok(result.minHp<start.hp,'real Scythe contact reduced boss health');
+    assert.equal(result.remaining,0,'Scythe-only pilot completed the boss');
+    assert.equal(result.state,'bossMenu','ordinary victory returned to Bosses');
+    assert.match(await page.locator('#boss-result').innerText(),/Victory/);
+    assert.deepEqual(errors,[],'no uncaught browser errors');
+  }finally{await ctx.close();}
 }
 
 async function bossGallery(browser, viewport){
@@ -2488,6 +2731,11 @@ async function bossGallery(browser, viewport){
     if(chapter){
       await hardChapter(browser,{width:390,height:844},17,chapter);
       await hardChapter(browser,{width:844,height:390},91,chapter);
+      return;
+    }
+    if(process.argv.includes('--guardian-overhaul')){
+      for(const viewport of [{width:390,height:844},{width:844,height:390}])
+        for(const hard of [false,true])await guardianOverhaul(browser,viewport,hard);
       return;
     }
     if(process.argv.includes('--forest-arena')){

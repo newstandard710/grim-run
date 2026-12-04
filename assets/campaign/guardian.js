@@ -14,7 +14,7 @@ const arenaTiming={arrival:1900,roots:1150,eruption:310,breath:500,bough:950,swe
   exposed:2050,recover:580,struck:650,fall:950};
 const artKey='forest-guardian-trunk';
 
-export class ForestGuardian {
+class LegacyForestGuardian {
   constructor(campaign){
     this.campaign=campaign;
     this.scene=campaign.scene;
@@ -308,5 +308,338 @@ export class ForestGuardian {
     for(let i=0;i<3;i++){
       g.fillStyle(i<b.hp?0xf3c984:0x555649,alpha).fillRoundedRect(labelX-24+i*17,labelY+4,13,4,2);
     }
+  }
+}
+
+// New encounters use the responsive combat controller. Legacy saved encounters
+// retain their original phase machine and rewards.
+const cap=(v,a,z)=>Math.max(a,Math.min(z,v));
+const mix=(a,z,t)=>a+(z-a)*t;
+const moves={
+  sweep:{wind:850,live:480,rest:1450},
+  roots:{wind:1000,live:1250,rest:1100},
+  slam:{wind:1050,live:700,rest:1550},
+  canopy:{wind:1100,live:1050,rest:1300},
+  advance:{wind:550,live:850,rest:850},
+  lash:{wind:790,live:390,rest:1300}
+};
+export class ForestGuardian extends LegacyForestGuardian {
+  bounds(b,width=this.scene.width){
+    return {left:b.standX-24,right:b.standX+Math.max(120,width-72)};
+  }
+  enter(){
+    super.enter();
+    const b=this.campaign.guardian;
+    if(!b)return;
+    const {left,right}=this.bounds(b);
+    Object.assign(b,{overhaul:1,hp:24,maxHp:24,bossX:mix(left,right,.68),
+      bossFacing:-1,phase:'arrival',ms:0,attack:'',lastAttack:'',serial:0,
+      seed:((b.standX*1000)|0)^0x235813,stagger:0,lastSwing:-1,vx:0,
+      impact:0,damageFlash:0,lockX:b.standX,originX:b.standX,attackDir:-1,
+      chainLeft:0,linked:false,lastStep:-1,guardMs:0,
+      hit:false,hit2:false,round:0});
+    this.scene.cameraX=this.cameraX();this.scene.syncWorldScroll();
+  }
+  cameraX(b=this.campaign.guardian,width=this.scene.width){
+    if(!b.overhaul)return super.cameraX(b,width);
+    const target=b.standX-48;
+    const entry=b.standX-width*window.GRIM_CONFIG.reaperXRatio;
+    return b.phase==='arrival'?mix(entry,target,smooth(b.ms/500)):target;
+  }
+  move(dt){
+    const b=this.campaign.guardian;
+    if(!b.overhaul)return super.move(dt);
+    if(['fall','cleared'].includes(b.phase))return;
+    const s=this.scene,p=s.player,{left,right}=this.bounds(b);
+    const d=s.ui.arenaDirection;
+    if(d)b.facing=d;
+    const target=d*cap(s.width*.68,245,500);
+    b.vx=d?mix(b.vx,target,Math.min(1,dt*22)):0;
+    p.x=cap(p.x+b.vx*dt,left,right);
+    if(p.x===left||p.x===right)b.vx=0;
+    b.bossX=cap(b.bossX,left+35,right-35);
+  }
+  tier(b){return b.hp/b.maxHp>.65?0:b.hp/b.maxHp>.30?1:2;}
+  resizeArena(b,p,previousWidth,width){
+    if(!b?.overhaul||previousWidth===width)return;
+    const old=this.bounds(b,previousWidth),next=this.bounds(b,width);
+    const mapped=x=>mix(next.left,next.right,clamp((x-old.left)/(old.right-old.left)));
+    p.x=mapped(p.x);b.bossX=cap(mapped(b.bossX),next.left+35,next.right-35);
+    b.originX=mapped(b.originX);b.lockX=mapped(b.lockX);b.vx=0;
+    // A rotation must never move an already-active hazard onto the player.
+    if(b.phase==='live'){b.phase='wind';b.ms=0;b.hit=false;b.hit2=false;b.originX=b.bossX;}
+  }
+  random(b){
+    b.seed=(Math.imul(b.seed,1664525)+1013904223)|0;
+    return (b.seed>>>0)/4294967296;
+  }
+  choose(b,follow=false){
+    const s=this.scene,p=s.player,tier=this.tier(b),distance=Math.abs(p.x-b.bossX);
+    if(!follow){
+      b.chainLeft=tier===2?(this.campaign.hard?2:1):tier===1&&this.campaign.hard?1:0;
+      b.linked=false;
+    }else{b.chainLeft=Math.max(0,(b.chainLeft||0)-1);b.linked=true;}
+    const weights={sweep:distance<180?6:1,roots:distance>160?6:3,
+      slam:distance<125?5:2,canopy:tier?4:0,
+      advance:distance>Math.min(220,s.width*.48)?7:0,
+      lash:tier?distance<190?4:1:0};
+    if(this.campaign.hard)weights.lash+=2;
+    if(follow){
+      weights.advance=0;
+      // Follow a jump/space attack with a low-profile attack, or the
+      // reverse. The new windup always starts after the prior threat ends.
+      if(['roots','slam','canopy'].includes(b.lastAttack)){
+        weights.sweep+=5;weights.lash+=5;
+      }else{weights.roots+=5;weights.slam+=4;}
+    }
+    weights[b.lastAttack]=0;
+    const entries=Object.entries(weights).filter(([,w])=>w>0);
+    let pick=this.random(b)*entries.reduce((sum,[,w])=>sum+w,0);
+    const name=(entries.find(([,w])=>(pick-=w)<0)||entries.at(-1))[0];
+    b.attack=name;b.lastAttack=name;b.phase='wind';b.ms=0;b.serial++;
+    b.originX=b.bossX;b.lockX=p.x;b.attackDir=Math.sign(p.x-b.bossX)||b.bossFacing;
+    b.bossFacing=b.attackDir;b.hit=false;b.hit2=false;
+    window.GRIM_ACTION_AUDIO?.play('guardian-'+name+'-wind');
+  }
+  length(b){
+    if(b.phase==='arrival')return 1500;
+    if(b.phase==='stagger')return this.campaign.hard?1700:2300;
+    if(b.phase==='fall')return 1050;
+    if(b.phase==='intro')return 1150;
+    if(b.phase==='link')return this.campaign.hard?430:620;
+    const base=moves[b.attack]?.[b.phase]||600;
+    const tier=this.tier(b),hard=this.campaign.hard;
+    return Math.max(b.phase==='wind'?680:350,base*(b.phase==='live'?1:1-tier*.08-(hard?.12:0)));
+  }
+  // Every hazard is expressed in ground-relative geometry. The same records
+  // are used by the renderer and by contact detection.
+  hazards(b,preview=false){
+    const s=this.scene,{left,right}=this.bounds(b);
+    const t=preview?0:clamp(b.ms/this.length(b));
+    const floor=x=>s.terrain.anchorAt(x);
+    const rect=(x,w,h,offset=0,kind='root')=>{
+      w=Math.min(w,right-left);
+      x=cap(x,left+w/2,right-w/2);
+      return {x:x-w/2,y:floor(x)-offset-h,width:w,height:h,kind};
+    };
+    const origin=cap(b.originX,left+35,right-35),locked=cap(b.lockX,left,right),d=b.attackDir;
+    if(b.attack==='sweep'||b.attack==='lash'){
+      const range=b.attack==='lash'?145:180;
+      const reach=preview?range:mix(36,range,Math.sin(Math.PI*t*.83));
+      const x=origin+d*reach*.5;
+      // Overhead edge stays above the full-size slide pose.
+      return [rect(x,reach,23,77,'branch')];
+    }
+    if(b.attack==='roots'){
+      const span=Math.min(280,right-left),start=cap(locked-d*span*.32,left,right);
+      return Array.from({length:5},(_,i)=>({x:cap(start+d*i*span/4,left,right),at:i*.14}))
+        .filter(q=>preview||(t>=q.at&&t<=q.at+.29))
+        .map(q=>rect(q.x,33,44,0,'root'));
+    }
+    if(b.attack==='slam'){
+      const x=cap(origin+d*85,left,right),wave=x+d*(t*210);
+      return preview?[rect(x,90,74,0,'slam')]:
+        [...(t<.29?[rect(x,90,74,0,'slam')]:[]),...(wave>=left&&wave<=right?[rect(wave,35,27,0,'wave')]:[])];
+    }
+    if(b.attack==='canopy'){
+      const centers=[locked,cap(locked-d*110,left,right),cap(locked+d*110,left,right)];
+      return centers.map((x,i)=>({x,at:i*.16})).filter(q=>preview||(t>=q.at&&t<=q.at+.55))
+        .map(q=>{const u=clamp((t-q.at)/.55);return rect(q.x,38,42,preview?0:mix(180,0,u*u),'debris');});
+    }
+    return [];
+  }
+  step(dt){
+    const b=this.campaign.guardian;
+    if(!b.overhaul)return super.step(dt);
+    if(b.phase==='cleared')return;
+    const s=this.scene,p=s.player,{left,right}=this.bounds(b);
+    b.damageFlash=Math.max(0,b.damageFlash-dt);
+    b.impact=Math.max(0,b.impact-dt);
+    b.guardMs=Math.max(0,(b.guardMs||0)-dt);
+    b.bossX=cap(b.bossX,left+35,right-35);
+    b.ms+=dt;
+    if(b.phase==='live'){
+      if(b.attack==='advance'){
+        const target=cap(b.lockX-b.attackDir*75,left+35,right-35);
+        b.bossX=mix(cap(b.originX,left+35,right-35),target,smooth(b.ms/this.length(b)));
+        const foot=Math.floor(b.ms/210);
+        if(foot!==b.lastStep){
+          b.lastStep=foot;s.puff(b.bossX,s.terrain.anchorAt(b.bossX)-3,0xb39a68,6);
+          window.GRIM_ACTION_AUDIO?.play('guardian-step');
+        }
+      }else if(!b.hit&&p.invulMs<=0){
+        const body=window.GRIM_CORE.collisionBox(p.x,p.y,s.lowProfile);
+        const contact=this.hazards(b).find(h=>!(h.kind==='branch'&&s.clearingOverhead)&&window.GRIM_CORE.overlaps(body,h));
+        if(contact){
+          b.hit=true;p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
+          s.takeDamage(1,'guardian '+b.attack);
+          if(s.state!=='playing')return;
+        }
+      }
+    }
+    if(b.ms<this.length(b))return;
+    b.ms=0;
+    switch(b.phase){
+      case 'arrival': case 'intro': case 'rest': case 'stagger': this.choose(b);break;
+      case 'link': this.choose(b,true);break;
+      case 'wind':
+        b.phase='live';b.impact=180;b.lastStep=-1;
+        if(b.attack==='slam')s.puff(cap(b.originX+b.attackDir*85,left,right),s.terrain.anchorAt(b.bossX)-8,0xbaa17a,16);
+        window.GRIM_ACTION_AUDIO?.play('guardian-'+b.attack+'-strike');
+        break;
+      case 'live': b.phase=b.chainLeft>0&&b.attack!=='advance'?'link':'rest';break;
+      case 'fall': b.phase='cleared';break;
+    }
+  }
+  knot(){
+    const b=this.campaign.guardian;
+    if(!b.overhaul)return super.knot();
+    const x=b.bossX,y=this.scene.terrain.anchorAt(x);
+    return {x:x-25,y:y-76,width:50,height:62};
+  }
+  damage(amount){
+    const b=this.campaign.guardian,s=this.scene;
+    if(!b.overhaul||['arrival','intro','fall','cleared'].includes(b.phase))return false;
+    const oldTier=this.tier(b);
+    const guarded=!['rest','stagger'].includes(b.phase);
+    if(guarded&&(b.guardMs||0)>0)return false;
+    if(guarded)b.guardMs=550;
+    b.hp=Math.max(0,b.hp-amount);b.stagger+=amount;b.damageFlash=170;
+    const k=this.knot();
+    s.puff(k.x+k.width/2,k.y+k.height/2,0xe5bd70,8);
+    window.GRIM_ACTION_AUDIO?.play(b.hp?'guardian-bark':'guardian-fall');
+    if(!b.hp){b.phase='fall';b.ms=0;return true;}
+    if(this.tier(b)!==oldTier){b.phase='intro';b.ms=0;b.stagger=0;b.chainLeft=0;
+      s.puff(b.bossX,s.terrain.anchorAt(b.bossX)-65,0xd2aa68,20);
+      window.GRIM_ACTION_AUDIO?.play('guardian-phase');return true;}
+    if(b.stagger>= (this.campaign.hard?9:7)&&b.phase!=='stagger'){
+      b.phase='stagger';b.ms=0;b.stagger=0;b.chainLeft=0;
+      window.GRIM_ACTION_AUDIO?.play('guardian-stagger');
+    }
+    return true;
+  }
+  cut(hits){
+    const b=this.campaign.guardian,s=this.scene;
+    if(!b.overhaul)return super.cut(hits);
+    if(b.lastSwing===s.swingSequence||['arrival','intro','fall','cleared'].includes(b.phase))return;
+    const k=this.knot(),x=s.player.x;
+    const target=b.facing===-1?{...k,x:2*x-k.x-k.width}:k;
+    if(!hits(target))return;
+    b.lastSwing=s.swingSequence;
+    this.damage(['rest','stagger'].includes(b.phase)?2:1);
+  }
+  target(){
+    const b=this.campaign.guardian;
+    if(!b?.overhaul||['arrival','intro','fall','cleared'].includes(b.phase))return null;
+    const k=this.knot();
+    return {id:'forest-guardian',kind:'brood',x:k.x+k.width/2,y:k.y+k.height/2};
+  }
+  strike(aim){
+    if(aim?.id==='forest-guardian')this.damage(1);
+  }
+  render(){
+    const b=this.campaign.guardian;
+    if(!b?.overhaul){if(this.body){this.body.clearTint();this.body.setFlipX(false);}return super.render();}
+    const s=this.scene;
+    if(!this.limbs){
+      this.limbs=s.add.graphics().setDepth(7.5);
+      this.label=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontStyle:'bold',fontSize:'15px',
+        color:'#fff1c4',stroke:'#111e23',strokeThickness:4,align:'center'}).setOrigin(.5,1).setDepth(12);
+    }
+    const g=this.limbs;g.setVisible(true).clear();
+    const x=b.bossX,y=s.terrain.anchorAt(x),t=clamp(b.ms/this.length(b)),tier=this.tier(b);
+    const fall=b.phase==='fall'?smooth(t):b.phase==='cleared'?1:0;
+    const h=this.bodyHeight(b),d=b.bossFacing,wind=b.phase==='wind'?smooth(t):0;
+    const moving=b.phase==='live'&&b.attack==='advance';
+    const bob=moving?Math.sin(t*Math.PI*5)*5:Math.sin((s.elapsed||0)*2.4)*2;
+    const recoil=(b.damageFlash||0)/170*5,stagger=b.phase==='stagger'?Math.sin(t*Math.PI*5)*3:0;
+    if(!this.body&&s.textures.exists(artKey))this.body=s.add.image(0,0,artKey).setOrigin(.5,.95).setDepth(7);
+    if(this.body){
+      this.body.setVisible(true).setPosition(x,y+6+bob+fall*24)
+        .setScale(h/this.body.height).setAngle(d*(moving?7:wind*-5)-d*recoil+stagger+fall*d*25)
+        .setAlpha(1-fall).setFlipX(d>0);
+      if(b.damageFlash>0)this.body.setTint(0xffd2a1);else this.body.clearTint();
+    }else g.fillStyle(0x243b3b,1-fall).fillTriangle(x-48,y,x,y-h,x+48,y);
+    const alpha=1-fall;
+    // Articulated roots and boughs layer over the original painted trunk.
+    // No new collision is attached to these ornamental limbs.
+    for(const side of [-1,1]){
+      const stride=moving?Math.sin(t*Math.PI*5+side*Math.PI/2):0;
+      const foot=x+side*36+stride*21,fy=y-Math.max(0,stride)*10;
+      const kneeX=x+side*26+stride*8,kneeY=y-28;
+      g.lineStyle(14,0x403d2c,alpha).lineBetween(x+side*15,y-52,kneeX,kneeY);
+      g.lineStyle(10,0x62553a,alpha).lineBetween(kneeX,kneeY,foot,fy);
+      g.lineStyle(4,0x9d855a,alpha).lineBetween(kneeX+2,kneeY,foot,fy);
+      for(const toe of [-1,1])g.lineStyle(5,0x514a34,alpha).lineBetween(foot,fy,foot+toe*15,fy+2);
+    }
+    const rearX=x-d*(51+wind*18),rearY=y-h*.42+Math.sin((s.elapsed||0)*2)*6;
+    g.lineStyle(17,0x3c3d2c,alpha).lineBetween(x-d*10,y-h*.58,rearX,rearY);
+    g.lineStyle(7,0x7c6b49,alpha).lineBetween(x-d*10,y-h*.58,rearX,rearY);
+    g.lineStyle(5,0x726344,alpha).lineBetween(rearX,rearY,rearX-d*16,rearY-19);
+    const bx=x+d*12,by=y-h*.48,restX=x+d*49,restY=by+26;
+    let tx=restX,ty=restY;
+    if(b.phase==='wind'){
+      const lift=b.attack==='slam'?105:b.attack==='canopy'?74:60;
+      tx=mix(restX,x-d*62,wind);ty=mix(restY,by-lift,wind);
+    }
+    if(b.phase==='live'&&['sweep','lash','slam'].includes(b.attack)){
+      const h=this.hazards(b)[0];
+      if(h){tx=h.x+(d>0?h.width:0);ty=h.y+h.height/2;}
+    }
+    if(b.phase==='rest'){tx=mix(x+d*100,restX,smooth(t));ty=mix(y-65,restY,smooth(t));}
+    const tip={x:tx,y:ty,baseX:bx,baseY:by};
+    const points=this.boughOutline(tip);
+    if(b.phase==='live'&&['sweep','lash'].includes(b.attack)){
+      const h=this.hazards(b)[0];
+      if(h){const elbowX=x+d*19,elbowY=h.y-21;
+        g.lineStyle(14,0x4d4732,alpha).lineBetween(bx,by,elbowX,elbowY);
+        g.lineStyle(10,0x736447,alpha).lineBetween(elbowX,elbowY,x+d*18,h.y+3);
+      }
+    }else{
+    g.fillStyle(0x524b35,alpha).beginPath().moveTo(points[0],points[1]);
+    for(let i=2;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);
+    g.closePath().fillPath();
+    g.lineStyle(3,0xa08b62,alpha).lineBetween(bx,by,tx,ty);
+    }
+    if(b.phase==='wind'){
+      for(const h of this.hazards(b,true)){
+        const floor=s.terrain.anchorAt(h.x+h.width/2);
+        g.fillStyle(0xe6aa52,.12+wind*.20).fillRect(h.x,floor-5,h.width,5);
+        g.lineStyle(2,0xf5c778,.55+wind*.4).lineBetween(h.x,floor-2,h.x+h.width,floor-2);
+        if(h.kind==='branch')g.lineStyle(2,0xf5c778,.45).strokeRect(h.x,h.y,h.width,h.height);
+      }
+    }
+    if(b.phase==='live'){
+      for(const h of this.hazards(b)){
+        if(h.kind==='root'){
+          g.fillStyle(0x524b35,1).fillRect(h.x,h.y,h.width,h.height);
+          for(let i=0;i<3;i++){
+            const xx=h.x+i*h.width/3;
+            g.fillStyle(i%2?0x84704b:0x665637,1).fillTriangle(xx,h.y+h.height,xx+h.width/6,h.y,xx+h.width/3,h.y+h.height);
+            g.lineStyle(2,0xbfa375,1).lineBetween(xx+h.width/6,h.y,xx+h.width/3,h.y+h.height-3);
+          }
+        }else if(h.kind==='branch') {
+          g.fillStyle(0x544a33,1).fillRect(h.x,h.y,h.width,h.height);
+          for(let i=0;i<4;i++)g.lineStyle(i===0?3:2,i%2?0xa58c61:0x7e6d48,1)
+            .lineBetween(h.x+2,h.y+4+i*4,h.x+h.width-2,h.y+6+i*4);
+          for(let i=1;i<4;i++)g.lineStyle(2,0x3d3a29,1)
+            .lineBetween(h.x+h.width*i/4,h.y+1,h.x+h.width*i/4+5,h.y+h.height-2);
+        }else{
+          g.fillStyle(h.kind==='wave'?0xc8aa72:0x806846,.9).fillRoundedRect(h.x,h.y,h.width,h.height,5);
+          g.lineStyle(2,0xe0c48f,1).strokeRoundedRect(h.x,h.y,h.width,h.height,5);
+        }
+      }
+    }
+    const k=this.knot(),open=['rest','stagger'].includes(b.phase);
+    g.fillStyle(open?0xffce76:0x8d6944,alpha).fillEllipse(k.x+k.width/2,k.y+k.height/2,open?29:17,open?33:22);
+    if(tier>0)for(let i=0;i<tier+1;i++)g.lineStyle(3,0xc9975f,alpha).lineBetween(x-14+i*13,y-h*.6,x-4+i*13,y-h*.32);
+    const width=Math.max(20,Math.min(260,s.width-44)),left=s.cameraX+(s.width-width)/2,top=s.renderCameraY+80;
+    g.fillStyle(0x1b2220,.94).fillRoundedRect(left-2,top-2,width+4,14,5);
+    g.fillStyle(tier===2?0xb75542:0xc5a565,1).fillRoundedRect(left,top,width*clamp(b.hp/b.maxHp),10,4);
+    for(const mark of [.30,.65])g.lineStyle(1,0x292a24,1).lineBetween(left+width*mark,top,left+width*mark,top+10);
+    const cue=b.phase==='intro'?['AWAKENING','WRATH','ANCIENT FURY'][tier]:
+      b.phase==='stagger'?'STAGGERED':b.phase==='link'?'FOLLOW-UP':this.campaign.hard?'FOREST GUARDIAN · HARD':'FOREST GUARDIAN';
+    if(this.label.text!==cue)this.label.setText(cue);
+    this.label.setPosition(s.cameraX+s.width/2,top-4).setVisible(b.phase!=='cleared');
   }
 }

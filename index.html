@@ -607,7 +607,7 @@ button {cursor:pointer;}
     };
   })(window);
   </script>
-  <script src="assets/audio/action-sounds.js?v=39a240383d1e"></script>
+  <script src="assets/audio/action-sounds.js?v=21957ed179b7"></script>
   <script src="assets/ui/v0160/startup.js?v=1"></script>
   <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title">
     <div id="vendor-intro-title">THE HEAVENLY MERCHANT</div>
@@ -2774,7 +2774,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=9477faf7332b');
+        await import('./assets/campaign/forest.js?v=c638b4d6aa4e');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -3015,7 +3015,10 @@ window.GRIM_CONFIG = Object.freeze({
         this.respawnCamera.fromY+=dy;this.respawnCamera.toY=this.player.y-this.groundY;
         this.respawnCamera.toX=this.player.x-this.width*C.reaperXRatio;
       }
-      if(this.campaign?.guardian?.arena){this.cameraX=this.campaign.encounter.cameraX();this.syncWorldScroll();}
+      if(this.campaign?.guardian?.arena){
+        this.campaign.encounter.resizeArena?.(this.campaign.guardian,this.player,previousWidth,this.width);
+        this.cameraX=this.campaign.encounter.cameraX();this.syncWorldScroll();
+      }
       this.resizeObstacles(this.obstacles,dy);
       for(const obj of [...this.coins,...this.souls])obj.baseY+=dy;
       if(this.soulPlatform)for(const plat of this.soulPlatform)plat.y+=dy;
@@ -4550,7 +4553,8 @@ window.GRIM_CONFIG = Object.freeze({
       return true;
     }
     fireSoulcaster(target){
-      const p=this.player,origin=scope.GRIM_COMBAT_ART?.muzzle(this)||{x:p.x+29,y:p.y-58},originX=origin.x,originY=origin.y;
+      const p=this.player,origin=scope.GRIM_COMBAT_ART?.muzzle(this)||{x:p.x+29,y:p.y-58};
+      const originX=this.campaign?.guardian?.overhaul&&this.campaign.guardian.facing===-1?2*p.x-origin.x:origin.x,originY=origin.y;
       this.bullets.push({x:originX,y:originY,
         ref:target?target.ref:null,kind:target?target.kind:'free',
         flame:this.hasFlameBolts(),damage:Combat.powerShotDamage(this.powerManager.level('powerShot')),ageMs:0,dead:false});

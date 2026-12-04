@@ -18,6 +18,7 @@ export class ForestScore {
     this.buffers = new Map();
     this.section = null;
     this.position = 0;
+    this.intensity = 0;
     this.onSettings = () => {
       try {
         localStorage.setItem('grimRun.musicMuted', mute.checked ? '1' : '0');
@@ -52,7 +53,9 @@ export class ForestScore {
     this.load('victory', context);
   }
 
-  select(section, position = 0) {
+  select(section, position = 0, intensity = 0) {
+    this.intensity = Math.max(0,Math.min(2,intensity));
+    this.updateIntensity();
     this.position = Math.max(0, position);
     const context = window.GRIM_ACTION_AUDIO?.context;
     if (this.section === section && this.context === context) return;
@@ -75,6 +78,7 @@ export class ForestScore {
       source.stop(context.currentTime + .045);
       this.voice = null;
     }
+    this.stopTension();
     if (!target || !context) {
       this.target = null;
       return;
@@ -101,6 +105,7 @@ export class ForestScore {
       gain.gain.setTargetAtTime(1, now, .014);
       source.connect(gain).connect(this.bus);
       this.voice = {source, gain};
+      if(target==='guardian')this.startTension(context,now);
       source.onended = () => {
         source.disconnect();
         gain.disconnect();
@@ -108,6 +113,41 @@ export class ForestScore {
       };
       source.start(now, loop ? this.position % buffer.duration : this.position);
     });
+  }
+
+  // A non-tonal low forest rumble and high rushing wind build beneath the
+  // existing score without imposing an unrelated tempo or key.
+  startTension(context,now){
+    const rate=24000,length=rate*6;
+    if(!this.tensionBuffer){
+      this.tensionBuffer=context.createBuffer(1,length,rate);
+      const data=this.tensionBuffer.getChannelData(0);
+      let seed=0x5a421,low=0,mid=0;
+      for(let i=0;i<length;i++){
+        seed=(Math.imul(seed,1664525)+1013904223)|0;
+        const n=(seed>>>0)/2147483648-1;
+        low+=.018*(n-low);mid+=.12*(n-mid);
+        const u=i/length,edge=Math.min(1,i/900,(length-i-1)/900);
+        const swell=.55+.30*Math.sin(u*Math.PI*4)+.15*Math.sin(u*Math.PI*10);
+        data[i]=edge*swell*(low*.9+(mid-low)*.25);
+      }
+    }
+    const source=context.createBufferSource(),gain=context.createGain();
+    source.buffer=this.tensionBuffer;source.loop=true;gain.gain.value=0;
+    source.connect(gain).connect(this.bus);source.start(now,this.position%6);
+    source.onended=()=>{source.disconnect();gain.disconnect();};
+    this.tension={source,gain};this.updateIntensity();
+  }
+  updateIntensity(){
+    if(!this.tension||!this.context)return;
+    const value=this.intensity===2?.85:this.intensity===1?.40:0;
+    this.tension.gain.gain.setTargetAtTime(value,this.context.currentTime,.4);
+  }
+  stopTension(){
+    if(!this.tension)return;
+    const {source,gain}=this.tension;this.tension=null;
+    const now=this.context.currentTime;
+    gain.gain.setTargetAtTime(0,now,.02);source.stop(now+.1);
   }
 
   dispose() {

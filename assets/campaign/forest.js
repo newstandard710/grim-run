@@ -6,8 +6,8 @@ import {PrismSentinel} from './prism-sentinel.js?v=6238f106ddc2';
 import {Broodmother} from './broodmother.js?v=5cdd9a60cca5';
 import {FrostCrown} from './frost-crown.js?v=9aca821f6121';
 import {StoneGuardian} from './stone-guardian.js?v=877aed9ff3db';
-import {ForestScore} from '../audio/forest-score.js?v=0ad3fe00daea';
-import {ForestGuardian} from './guardian.js?v=e0a6a134abcb';
+import {ForestScore} from '../audio/forest-score.js?v=9c983d924db9';
+import {ForestGuardian} from './guardian.js?v=48f3f61c07b8';
 
 import {forestRoute} from './route.js?v=ef10d6aa75ab';
 
@@ -148,7 +148,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       if(!this.active||this.frozen||mode!=='playing'){this.score.select(null);return;}
       const b=this.guardian;
       if(b?.phase==='fall'||b?.phase==='cleared')this.score.select('victory',b.ms/1000);
-      else if(b)this.score.select(tracks[this.chapter][1],this.scene.elapsed-(b.musicStart??this.scene.elapsed));
+      else if(b)this.score.select(tracks[this.chapter][1],this.scene.elapsed-(b.musicStart??this.scene.elapsed),b.overhaul?this.encounter.tier(b):0);
       else this.score.select(tracks[this.chapter][0],this.scene.elapsed);
     }
     playStory(ending,done,chapter='forest'){
@@ -555,7 +555,10 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       for(const f of new Set([...s.rewindFrames,...(s.rewindPlayback?.frames||[])])){
         this.historyIds.delete(f);
         f.player.y+=dy;f.cameraY+=dy;
-        if(f.guardian?.arena)f.cameraX=this.encounters.forest.cameraX(f.guardian,s.width);
+        if(f.guardian?.arena){
+          this.encounters.forest.resizeArena(f.guardian,f.player,s.width-widthDelta,s.width);
+          f.cameraX=this.encounters.forest.cameraX(f.guardian,s.width);
+        }
         else f.cameraX-=dx;
         for(const e of f.enemies){e.y+=dy;e.homeY+=dy;}
         for(const b of [...f.bullets,...f.fireballs,...f.combatViews])b.y+=dy;
