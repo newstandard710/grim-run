@@ -5,7 +5,7 @@ import {CinderKeeper} from './cinder-keeper.js?v=35043a90934a';
 import {PrismSentinel} from './prism-sentinel.js?v=6238f106ddc2';
 import {Broodmother} from './broodmother.js?v=5cdd9a60cca5';
 import {FrostCrown} from './frost-crown.js?v=9aca821f6121';
-import {StoneGuardian} from './stone-pursuit.js?v=ccace2915bfe';
+import {StoneGuardian} from './stone-pursuit.js?v=4be3d23b2680';
 import {ForestScore} from '../audio/forest-score.js?v=9c983d924db9';
 import {ForestGuardian} from './guardian.js?v=b14397102860';
 

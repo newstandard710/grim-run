@@ -923,6 +923,97 @@ async function defeatStoneGuardian(page,keyboard=false){
   }finally{await touch.detach();}
 }
 
+// Drive from the painted joints. The pilot cannot read the attack name, phase,
+// timer, queued action or caption. Inputs go through the public touch/keyboard UI.
+async function defeatStoneBySight(page,keyboard=false){
+  const touch=await page.context().newCDPSession(page),points={};
+  const keys={jump:'ArrowUp',slide:'ArrowDown',attack:'a'},held=new Set();
+  if(!keyboard){
+    for(const [id,name] of Object.keys(keys).entries()){
+      const box=await page.locator('#'+name+'-btn').boundingBox();
+      points[name]={id:id+1,x:box.x+box.width/2,y:box.y+box.height/2};
+    }
+  }
+  async function press(name,down){
+    if(held.has(name)===down)return;
+    if(down)held.add(name);else held.delete(name);
+    if(keyboard)await page.keyboard[down?'down':'up'](keys[name]);
+    else await touch.send('Input.dispatchTouchEvent',{type:down?'touchStart':'touchEnd',touchPoints:[...held].map(k=>points[k])});
+  }
+  try{
+    // Silence the test page and blank the entrance title as well.
+    await page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0];s.sound.mute=true;s.campaign.encounter.art.label.setText('');
+      if(getComputedStyle(document.getElementById('game'),'::after').content.includes('ROTATE'))
+        throw Error('The portrait prompt covers the fight');
+    });
+    const sight=await page.evaluateHandle(()=>({frame:0,low:{},high:{},used:{},releaseJump:0,releaseSlide:0,nextCut:0}));
+    while(true){
+      const event=await page.evaluate(({memory,held})=>{
+        const s=grimRun.scene.scenes[0],art=s.campaign.encounter.art,draw=s.drawScene;
+        const pressed=new Set(held),actions=[];
+        const key=(name,down)=>{
+          if(pressed.has(name)===down)return;
+          if(down)pressed.add(name);else pressed.delete(name);
+          actions.push([name,down]);
+        };
+        // Sample both painted arms every three game frames. Render the full
+        // scene at each input, without rasterizing the scenery between decisions.
+        s.drawScene=()=>{};
+        try{
+          for(let sample=0;sample<40;sample++){
+            for(let i=0;i<3&&s.campaign.guardian.hp>0;i++)s.update(0,1000/60);
+            memory.frame+=3;
+            if(!s.campaign.guardian.hp)return {won:true,used:Object.keys(memory.used)};
+            if(s.state!=='playing'||s.player.hp!==3)throw Error('Visual pilot took a hit at frame '+memory.frame);
+            if(memory.frame>2400)throw Error('The visual pilot did not finish the Stone Guardian');
+            s.campaign.encounter.render();
+            const pieces=art.pieces,torso=pieces.get('torso'),floor=s.terrain.anchorAt(s.player.x);
+            if(memory.frame>=memory.releaseJump)key('jump',false);
+            if(memory.frame>=memory.releaseSlide)key('slide',false);
+            for(const [slot,bracer] of [['hand','fore'],['farHand','farFore']]){
+              const hand=pieces.get(slot),fore=pieces.get(bracer),above=floor-hand.y;
+              const scraping=above<hand.displayHeight*.5+2&&hand.x-s.player.x>85;
+              const lifted=above>torso.displayHeight*1.27;
+              if(scraping||lifted){
+                const camera=s.cameras.main,screen=s.game.canvas.getBoundingClientRect();
+                const cx=screen.left+(hand.x-camera.scrollX)*screen.width/s.width;
+                const cy=screen.top+(hand.y-camera.scrollY)*screen.height/s.height;
+                const el=document.elementFromPoint(cx,cy);
+                if(!el||el.closest('button'))throw Error('The warning fist is offscreen or under a control');
+              }
+              if(lifted)memory.high[slot]=true;
+              else if(memory.high[slot]&&above<torso.displayHeight*1.14){
+                delete memory.high[slot];key('slide',true);
+                memory.releaseSlide=memory.frame+39;memory.used[slot]=true;
+              }
+              if(scraping){memory.low[slot]=above;key('slide',false);}
+              else if(slot in memory.low&&above>memory.low[slot]+18){
+                delete memory.low[slot];key('slide',false);key('jump',true);
+                memory.releaseJump=memory.frame+24;memory.used[slot]=true;
+              }
+              const gap=Math.hypot(hand.x-fore.x,hand.y-fore.y)-fore.displayWidth/2;
+              if(gap>hand.displayWidth*.34&&hand.x-s.player.x<83&&memory.frame>=memory.nextCut){
+                key('attack',true);key('attack',false);memory.nextCut=memory.frame+27;
+              }
+            }
+            if(actions.length)break;
+          }
+          return {actions};
+        }finally{s.drawScene=draw;s.drawScene();}
+      },{memory:sight,held:[...held]});
+      if(event.won){
+        assert.deepEqual(event.used.sort(),['farHand','hand'],'Both arms delivered a readable attack');
+        await sight.dispose();return;
+      }
+      for(const [name,down] of event.actions)await press(name,down);
+    }
+  }finally{
+    for(const name of [...held])await press(name,false);
+    await touch.detach();
+  }
+}
+
 async function stoneRematches(browser,viewport){
   const ctx=await browser.newContext({viewport,hasTouch:true,ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
   const page=await ctx.newPage(),errors=[];
@@ -952,12 +1043,13 @@ async function stoneRematches(browser,viewport){
       await tap('boss-battle');await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.ridgeVersion===2);
       await page.waitForFunction(()=>grimRun.scene.scenes[0].textures.exists('stone-pursuit'));
       await checkOverhead(page,'foothills');
-      await defeatStoneGuardian(page,viewport.width>=1000);
+      await defeatStoneBySight(page,viewport.width>=1000);
       assert.deepEqual(await page.evaluate(()=>{
         const s=grimRun.scene.scenes[0];return [s.player.hp,s.gunUnlocked,s.forestPracticeUsed,s.campaign.guardian.phase];
       }),[3,false,false,'fall']);
       await advance(page,'frames',70);
       assert.match(await page.locator('#boss-result').innerText(),/Victory/);
+      assert.equal(await page.locator('#game.stone-pursuit').count(),0);
       assert.deepEqual(await snapshot(),before);
       assert.equal((await wallet(page)).souls,bank);
     }
