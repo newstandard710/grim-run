@@ -55,13 +55,16 @@
     'advance-wind':[.38,70,53,.33,.20], 'advance-strike':[.30,56,34,.42,.27],
     'step':[.23,72,31,.55,.32], 'bark':[.19,173,63,.86,.34],
     'stagger':[.55,114,36,.74,.38], 'phase':[.88,49,114,.44,.4],
-    'fall':[1.15,65,24,.82,.52]
+    'fall':[1.15,65,24,.82,.52],
+    'stone-grind':[.71,68,112,.91,.51], 'stone-knock':[.37,295,177,.46,.42],
+    'stone-heave':[.48,104,32,.83,.53], 'stone-swing':[.38,190,67,.95,.41],
+    'stone-crack':[.29,540,187,.64,.47], 'stone-break':[1.02,133,30,.88,.59]
   };
   function makeGuardianSound(audio,name){
     const [seconds,start,end,roughness,amp]=guardianSpecs[name],rate=24000;
     const buffer=audio.createBuffer(1,Math.ceil(rate*seconds),rate),samples=buffer.getChannelData(0);
     let seed=0x739dc1,low=0,mid=0,phase=0;
-    const rising=name.endsWith('-wind');
+    const rising=name.endsWith('-wind')||name==='stone-grind';
     for(let i=0;i<samples.length;i++){
       const t=i/rate,u=t/seconds;
       seed=(Math.imul(seed,1664525)+1013904223)|0;
@@ -72,7 +75,15 @@
       const env=attack*(rising?(.2+.8*u)*Math.min(1,(1-u)*9):Math.exp(-4.6*u))*Math.min(1,(1-u)*20);
       const crack=(mid-low)*(name==='bark'?1.6:1)+low*1.5;
       const body=Math.sin(phase)+.27*Math.sin(phase*1.97)+.13*Math.sin(phase*3.06);
-      samples[i]=amp*env*(body*(1-roughness)*.54+crack*roughness*1.7);
+      let grain=1;
+      if(name==='stone-grind')grain=.62+.38*Math.sin(phase*.22)**2;
+      if(name==='stone-knock'||name==='stone-break'){
+        // Two slate plates knock together as the elbow locks. On defeat the
+        // keystone splits first and the loose slabs reach the ground later.
+        const echo=t-(name==='stone-knock'?.13:.34);
+        grain=.7+(echo>0?3.8*Math.exp(-echo*34):0);
+      }
+      samples[i]=amp*env*grain*(body*(1-roughness)*.54+crack*roughness*1.7);
     }
     return buffer;
   }

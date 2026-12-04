@@ -330,7 +330,9 @@ export class ForestGuardian extends LegacyForestGuardian {
   enter(){
     super.enter();
     const b=this.campaign.guardian;
-    if(!b)return;
+    // The original 900 m route guarantees only the old clearing's ground.
+    // Finish those saved runs inside that clearing before the replay upgrades.
+    if(!b||this.campaign.routeVersion===1)return;
     const {left,right}=this.bounds(b);
     Object.assign(b,{overhaul:1,hp:24,maxHp:24,bossX:mix(left,right,.68),
       bossFacing:-1,phase:'arrival',ms:0,attack:'',lastAttack:'',serial:0,
