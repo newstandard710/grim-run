@@ -607,7 +607,7 @@ button {cursor:pointer;}
     };
   })(window);
   </script>
-  <script src="assets/audio/action-sounds.js?v=39a240383d1e"></script>
+  <script src="assets/audio/action-sounds.js?v=21957ed179b7"></script>
   <script src="assets/ui/v0160/startup.js?v=1"></script>
   <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title">
     <div id="vendor-intro-title">THE HEAVENLY MERCHANT</div>
@@ -2774,7 +2774,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=844b7bf2a0fc');
+        await import('./assets/campaign/forest.js?v=7543e4ec167a');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
