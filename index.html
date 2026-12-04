@@ -2774,7 +2774,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=7543e4ec167a');
+        await import('./assets/campaign/forest.js?v=c638b4d6aa4e');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -3015,7 +3015,10 @@ window.GRIM_CONFIG = Object.freeze({
         this.respawnCamera.fromY+=dy;this.respawnCamera.toY=this.player.y-this.groundY;
         this.respawnCamera.toX=this.player.x-this.width*C.reaperXRatio;
       }
-      if(this.campaign?.guardian?.arena){this.cameraX=this.campaign.encounter.cameraX();this.syncWorldScroll();}
+      if(this.campaign?.guardian?.arena){
+        this.campaign.encounter.resizeArena?.(this.campaign.guardian,this.player,previousWidth,this.width);
+        this.cameraX=this.campaign.encounter.cameraX();this.syncWorldScroll();
+      }
       this.resizeObstacles(this.obstacles,dy);
       for(const obj of [...this.coins,...this.souls])obj.baseY+=dy;
       if(this.soulPlatform)for(const plat of this.soulPlatform)plat.y+=dy;
