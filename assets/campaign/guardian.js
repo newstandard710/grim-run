@@ -336,6 +336,7 @@ export class ForestGuardian extends LegacyForestGuardian {
       bossFacing:-1,phase:'arrival',ms:0,attack:'',lastAttack:'',serial:0,
       seed:((b.standX*1000)|0)^0x235813,stagger:0,lastSwing:-1,vx:0,
       impact:0,damageFlash:0,lockX:b.standX,originX:b.standX,attackDir:-1,
+      chainLeft:0,linked:false,lastStep:-1,guardMs:0,
       hit:false,hit2:false,round:0});
     this.scene.cameraX=this.cameraX();this.scene.syncWorldScroll();
   }
@@ -363,13 +364,25 @@ export class ForestGuardian extends LegacyForestGuardian {
     b.seed=(Math.imul(b.seed,1664525)+1013904223)|0;
     return (b.seed>>>0)/4294967296;
   }
-  choose(b){
+  choose(b,follow=false){
     const s=this.scene,p=s.player,tier=this.tier(b),distance=Math.abs(p.x-b.bossX);
+    if(!follow){
+      b.chainLeft=tier===2?(this.campaign.hard?2:1):tier===1&&this.campaign.hard?1:0;
+      b.linked=false;
+    }else{b.chainLeft=Math.max(0,(b.chainLeft||0)-1);b.linked=true;}
     const weights={sweep:distance<180?6:1,roots:distance>160?6:3,
-      slam:distance<125?5:2,canopy:tier?3:1,
+      slam:distance<125?5:2,canopy:tier?4:0,
       advance:distance>Math.min(220,s.width*.48)?7:0,
       lash:tier?distance<190?4:1:0};
     if(this.campaign.hard)weights.lash+=2;
+    if(follow){
+      weights.advance=0;
+      // Follow a jump/space attack with a low-profile attack, or the
+      // reverse. The new windup always starts after the prior threat ends.
+      if(['roots','slam','canopy'].includes(b.lastAttack)){
+        weights.sweep+=5;weights.lash+=5;
+      }else{weights.roots+=5;weights.slam+=4;}
+    }
     weights[b.lastAttack]=0;
     const entries=Object.entries(weights).filter(([,w])=>w>0);
     let pick=this.random(b)*entries.reduce((sum,[,w])=>sum+w,0);
@@ -377,16 +390,17 @@ export class ForestGuardian extends LegacyForestGuardian {
     b.attack=name;b.lastAttack=name;b.phase='wind';b.ms=0;b.serial++;
     b.originX=b.bossX;b.lockX=p.x;b.attackDir=Math.sign(p.x-b.bossX)||b.bossFacing;
     b.bossFacing=b.attackDir;b.hit=false;b.hit2=false;
-    window.GRIM_ACTION_AUDIO?.play(name==='canopy'?'knot':'imp');
+    window.GRIM_ACTION_AUDIO?.play('guardian-'+name+'-wind');
   }
   length(b){
     if(b.phase==='arrival')return 1500;
     if(b.phase==='stagger')return this.campaign.hard?1700:2300;
     if(b.phase==='fall')return 1550;
-    if(b.phase==='intro')return 800;
+    if(b.phase==='intro')return 1150;
+    if(b.phase==='link')return this.campaign.hard?430:620;
     const base=moves[b.attack]?.[b.phase]||600;
     const tier=this.tier(b),hard=this.campaign.hard;
-    return Math.max(b.phase==='wind'?560:250,base*(b.phase==='live'?1:1-tier*.10-(hard?.16:0)));
+    return Math.max(b.phase==='wind'?680:350,base*(b.phase==='live'?1:1-tier*.08-(hard?.12:0)));
   }
   // Every hazard is expressed in ground-relative geometry. The same records
   // are used by the renderer and by contact detection.
@@ -405,7 +419,7 @@ export class ForestGuardian extends LegacyForestGuardian {
       const reach=preview?range:mix(36,range,Math.sin(Math.PI*t*.83));
       const x=origin+d*reach*.5;
       // Overhead edge stays above the full-size slide pose.
-      return [rect(x,reach,20,78,'branch')];
+      return [rect(x,reach,23,76,'branch')];
     }
     if(b.attack==='roots'){
       const span=Math.min(280,right-left),start=cap(locked-d*span*.32,left,right);
@@ -414,9 +428,9 @@ export class ForestGuardian extends LegacyForestGuardian {
         .map(q=>rect(q.x,33,44,0,'root'));
     }
     if(b.attack==='slam'){
-      const x=cap(origin+d*85,left,right),wave=cap(x+d*(t*210),left,right);
+      const x=cap(origin+d*85,left,right),wave=x+d*(t*210);
       return preview?[rect(x,90,74,0,'slam')]:
-        [...(t<.29?[rect(x,90,74,0,'slam')]:[]),rect(wave,35,27,0,'wave')];
+        [...(t<.29?[rect(x,90,74,0,'slam')]:[]),...(wave>=left&&wave<=right?[rect(wave,35,27,0,'wave')]:[])];
     }
     if(b.attack==='canopy'){
       const centers=[locked,cap(locked-d*110,left,right),cap(locked+d*110,left,right)];
@@ -432,12 +446,18 @@ export class ForestGuardian extends LegacyForestGuardian {
     const s=this.scene,p=s.player,{left,right}=this.bounds(b);
     b.damageFlash=Math.max(0,b.damageFlash-dt);
     b.impact=Math.max(0,b.impact-dt);
+    b.guardMs=Math.max(0,(b.guardMs||0)-dt);
     b.bossX=cap(b.bossX,left+35,right-35);
     b.ms+=dt;
     if(b.phase==='live'){
       if(b.attack==='advance'){
         const target=cap(b.lockX-b.attackDir*75,left+35,right-35);
         b.bossX=mix(cap(b.originX,left+35,right-35),target,smooth(b.ms/this.length(b)));
+        const foot=Math.floor(b.ms/210);
+        if(foot!==b.lastStep){
+          b.lastStep=foot;s.puff(b.bossX,s.terrain.anchorAt(b.bossX)-3,0xb39a68,6);
+          window.GRIM_ACTION_AUDIO?.play('guardian-step');
+        }
       }else if(!b.hit&&p.invulMs<=0){
         const body=window.GRIM_CORE.collisionBox(p.x,p.y,s.lowProfile);
         const contact=this.hazards(b).find(h=>window.GRIM_CORE.overlaps(body,h));
@@ -452,12 +472,13 @@ export class ForestGuardian extends LegacyForestGuardian {
     b.ms=0;
     switch(b.phase){
       case 'arrival': case 'intro': case 'rest': case 'stagger': this.choose(b);break;
+      case 'link': this.choose(b,true);break;
       case 'wind':
-        b.phase='live';b.impact=180;
+        b.phase='live';b.impact=180;b.lastStep=-1;
         if(b.attack==='slam')s.puff(cap(b.originX+b.attackDir*85,left,right),s.terrain.anchorAt(b.bossX)-8,0xbaa17a,16);
-        window.GRIM_ACTION_AUDIO?.play('impact');
+        window.GRIM_ACTION_AUDIO?.play('guardian-'+b.attack+'-strike');
         break;
-      case 'live': b.phase='rest';break;
+      case 'live': b.phase=b.chainLeft>0&&b.attack!=='advance'?'link':'rest';break;
       case 'fall': b.phase='cleared';break;
     }
   }
@@ -471,15 +492,20 @@ export class ForestGuardian extends LegacyForestGuardian {
     const b=this.campaign.guardian,s=this.scene;
     if(!b.overhaul||['arrival','intro','fall','cleared'].includes(b.phase))return false;
     const oldTier=this.tier(b);
+    const guarded=!['rest','stagger'].includes(b.phase);
+    if(guarded&&(b.guardMs||0)>0)return false;
+    if(guarded)b.guardMs=550;
     b.hp=Math.max(0,b.hp-amount);b.stagger+=amount;b.damageFlash=170;
     const k=this.knot();
     s.puff(k.x+k.width/2,k.y+k.height/2,0xe5bd70,8);
-    window.GRIM_ACTION_AUDIO?.play(b.hp?'impact':'defeat');
+    window.GRIM_ACTION_AUDIO?.play(b.hp?'guardian-bark':'guardian-fall');
     if(!b.hp){b.phase='fall';b.ms=0;return true;}
-    if(this.tier(b)!==oldTier){b.phase='intro';b.ms=0;b.stagger=0;return true;}
+    if(this.tier(b)!==oldTier){b.phase='intro';b.ms=0;b.stagger=0;b.chainLeft=0;
+      s.puff(b.bossX,s.terrain.anchorAt(b.bossX)-65,0xd2aa68,20);
+      window.GRIM_ACTION_AUDIO?.play('guardian-phase');return true;}
     if(b.stagger>= (this.campaign.hard?9:7)&&b.phase!=='stagger'){
-      b.phase='stagger';b.ms=0;b.stagger=0;
-      window.GRIM_ACTION_AUDIO?.play('knot');
+      b.phase='stagger';b.ms=0;b.stagger=0;b.chainLeft=0;
+      window.GRIM_ACTION_AUDIO?.play('guardian-stagger');
     }
     return true;
   }
@@ -517,23 +543,36 @@ export class ForestGuardian extends LegacyForestGuardian {
     const h=this.bodyHeight(b),d=b.bossFacing,wind=b.phase==='wind'?smooth(t):0;
     const moving=b.phase==='live'&&b.attack==='advance';
     const bob=moving?Math.sin(t*Math.PI*5)*5:Math.sin((s.elapsed||0)*2.4)*2;
+    const recoil=(b.damageFlash||0)/170*5,stagger=b.phase==='stagger'?Math.sin(t*Math.PI*5)*3:0;
     if(!this.body&&s.textures.exists(artKey))this.body=s.add.image(0,0,artKey).setOrigin(.5,.95).setDepth(7);
     if(this.body){
       this.body.setVisible(true).setPosition(x,y+6+bob+fall*24)
-        .setScale(h/this.body.height).setAngle(d*(moving?7:wind*-5)+fall*d*25)
+        .setScale(h/this.body.height).setAngle(d*(moving?7:wind*-5)-d*recoil+stagger+fall*d*25)
         .setAlpha(1-fall).setFlipX(d>0);
       if(b.damageFlash>0)this.body.setTint(0xffd2a1);else this.body.clearTint();
     }else g.fillStyle(0x243b3b,1-fall).fillTriangle(x-48,y,x,y-h,x+48,y);
     const alpha=1-fall;
-    if(moving){
-      for(const side of [-1,1]){
-        const foot=x+side*35+Math.sin(t*Math.PI*5+side)*20;
-        g.lineStyle(10,0x524b35,alpha).lineBetween(x+side*15,y-36,foot,y);
-      }
+    // Articulated roots and boughs layer over the original painted trunk.
+    // No new collision is attached to these ornamental limbs.
+    for(const side of [-1,1]){
+      const stride=moving?Math.sin(t*Math.PI*5+side*Math.PI/2):0;
+      const foot=x+side*36+stride*21,fy=y-Math.max(0,stride)*10;
+      const kneeX=x+side*26+stride*8,kneeY=y-28;
+      g.lineStyle(14,0x403d2c,alpha).lineBetween(x+side*15,y-52,kneeX,kneeY);
+      g.lineStyle(10,0x62553a,alpha).lineBetween(kneeX,kneeY,foot,fy);
+      g.lineStyle(4,0x9d855a,alpha).lineBetween(kneeX+2,kneeY,foot,fy);
+      for(const toe of [-1,1])g.lineStyle(5,0x514a34,alpha).lineBetween(foot,fy,foot+toe*15,fy+2);
     }
+    const rearX=x-d*(51+wind*18),rearY=y-h*.42+Math.sin((s.elapsed||0)*2)*6;
+    g.lineStyle(17,0x3c3d2c,alpha).lineBetween(x-d*10,y-h*.58,rearX,rearY);
+    g.lineStyle(7,0x7c6b49,alpha).lineBetween(x-d*10,y-h*.58,rearX,rearY);
+    g.lineStyle(5,0x726344,alpha).lineBetween(rearX,rearY,rearX-d*16,rearY-19);
     const bx=x+d*12,by=y-h*.48,restX=x+d*49,restY=by+26;
     let tx=restX,ty=restY;
-    if(b.phase==='wind'){tx=mix(restX,x-d*62,wind);ty=mix(restY,by-60,wind);}
+    if(b.phase==='wind'){
+      const lift=b.attack==='slam'?105:b.attack==='canopy'?74:60;
+      tx=mix(restX,x-d*62,wind);ty=mix(restY,by-lift,wind);
+    }
     if(b.phase==='live'&&['sweep','lash','slam'].includes(b.attack)){
       const h=this.hazards(b)[0];
       if(h){tx=h.x+(d>0?h.width:0);ty=h.y+h.height/2;}
@@ -541,7 +580,13 @@ export class ForestGuardian extends LegacyForestGuardian {
     if(b.phase==='rest'){tx=mix(x+d*100,restX,smooth(t));ty=mix(y-65,restY,smooth(t));}
     const tip={x:tx,y:ty,baseX:bx,baseY:by};
     const points=this.boughOutline(tip);
-    if(!(b.phase==='live'&&['sweep','lash'].includes(b.attack))){
+    if(b.phase==='live'&&['sweep','lash'].includes(b.attack)){
+      const h=this.hazards(b)[0];
+      if(h){const elbowX=x+d*19,elbowY=h.y-21;
+        g.lineStyle(14,0x4d4732,alpha).lineBetween(bx,by,elbowX,elbowY);
+        g.lineStyle(10,0x736447,alpha).lineBetween(elbowX,elbowY,x+d*18,h.y+3);
+      }
+    }else{
     g.fillStyle(0x524b35,alpha).beginPath().moveTo(points[0],points[1]);
     for(let i=2;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);
     g.closePath().fillPath();
@@ -559,10 +604,17 @@ export class ForestGuardian extends LegacyForestGuardian {
       for(const h of this.hazards(b)){
         if(h.kind==='root'){
           g.fillStyle(0x524b35,1).fillRect(h.x,h.y,h.width,h.height);
-          g.lineStyle(3,0xbea77d,1).lineBetween(h.x+h.width*.45,h.y,h.x+h.width*.55,h.y+h.height);
+          for(let i=0;i<3;i++){
+            const xx=h.x+i*h.width/3;
+            g.fillStyle(i%2?0x84704b:0x665637,1).fillTriangle(xx,h.y+h.height,xx+h.width/6,h.y,xx+h.width/3,h.y+h.height);
+            g.lineStyle(2,0xbfa375,1).lineBetween(xx+h.width/6,h.y,xx+h.width/3,h.y+h.height-3);
+          }
         }else if(h.kind==='branch') {
-          g.fillStyle(0x786b4d,1).fillRoundedRect(h.x,h.y,h.width,h.height,7);
-          g.lineStyle(2,0xb9a37a,1).lineBetween(h.x,h.y+3,h.x+h.width,h.y+3);
+          g.fillStyle(0x544a33,1).fillRect(h.x,h.y,h.width,h.height);
+          for(let i=0;i<4;i++)g.lineStyle(i===0?3:2,i%2?0xa58c61:0x7e6d48,1)
+            .lineBetween(h.x+2,h.y+4+i*4,h.x+h.width-2,h.y+6+i*4);
+          for(let i=1;i<4;i++)g.lineStyle(2,0x3d3a29,1)
+            .lineBetween(h.x+h.width*i/4,h.y+1,h.x+h.width*i/4+5,h.y+h.height-2);
         }else{
           g.fillStyle(h.kind==='wave'?0xc8aa72:0x806846,.9).fillRoundedRect(h.x,h.y,h.width,h.height,5);
           g.lineStyle(2,0xe0c48f,1).strokeRoundedRect(h.x,h.y,h.width,h.height,5);
@@ -577,7 +629,7 @@ export class ForestGuardian extends LegacyForestGuardian {
     g.fillStyle(tier===2?0xb75542:0xc5a565,1).fillRoundedRect(left,top,width*clamp(b.hp/b.maxHp),10,4);
     for(const mark of [.30,.65])g.lineStyle(1,0x292a24,1).lineBetween(left+width*mark,top,left+width*mark,top+10);
     const cue=b.phase==='intro'?['AWAKENING','WRATH','ANCIENT FURY'][tier]:
-      b.phase==='stagger'?'STAGGERED':this.campaign.hard?'FOREST GUARDIAN · HARD':'FOREST GUARDIAN';
+      b.phase==='stagger'?'STAGGERED':b.phase==='link'?'FOLLOW-UP':this.campaign.hard?'FOREST GUARDIAN · HARD':'FOREST GUARDIAN';
     if(this.label.text!==cue)this.label.setText(cue);
     this.label.setPosition(s.cameraX+s.width/2,top-4).setVisible(b.phase!=='cleared');
   }
