@@ -353,7 +353,7 @@ export class ForestGuardian extends LegacyForestGuardian {
     const d=s.ui.arenaDirection;
     if(d)b.facing=d;
     const target=d*cap(s.width*.68,245,500);
-    b.vx=mix(b.vx,target,Math.min(1,dt*(d?22:32)));
+    b.vx=d?mix(b.vx,target,Math.min(1,dt*22)):0;
     p.x=cap(p.x+b.vx*dt,left,right);
     if(p.x===left||p.x===right)b.vx=0;
     b.bossX=cap(b.bossX,left+35,right-35);
@@ -394,7 +394,11 @@ export class ForestGuardian extends LegacyForestGuardian {
     const s=this.scene,{left,right}=this.bounds(b);
     const t=preview?0:clamp(b.ms/this.length(b));
     const floor=x=>s.terrain.anchorAt(x);
-    const rect=(x,w,h,offset=0,kind='root')=>({x:x-w/2,y:floor(x)-offset-h,width:w,height:h,kind});
+    const rect=(x,w,h,offset=0,kind='root')=>{
+      w=Math.min(w,right-left);
+      x=cap(x,left+w/2,right-w/2);
+      return {x:x-w/2,y:floor(x)-offset-h,width:w,height:h,kind};
+    };
     const origin=cap(b.originX,left+35,right-35),locked=cap(b.lockX,left,right),d=b.attackDir;
     if(b.attack==='sweep'||b.attack==='lash'){
       const range=b.attack==='lash'?145:180;
@@ -436,7 +440,7 @@ export class ForestGuardian extends LegacyForestGuardian {
         b.bossX=mix(cap(b.originX,left+35,right-35),target,smooth(b.ms/this.length(b)));
       }else if(!b.hit&&p.invulMs<=0){
         const body=window.GRIM_CORE.collisionBox(p.x,p.y,s.lowProfile);
-        const contact=this.hazards(b).find(h=>!(h.kind==='branch'&&s.clearingOverhead)&&window.GRIM_CORE.overlaps(body,h));
+        const contact=this.hazards(b).find(h=>window.GRIM_CORE.overlaps(body,h));
         if(contact){
           b.hit=true;p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
           s.takeDamage(1,'guardian '+b.attack);
@@ -500,7 +504,7 @@ export class ForestGuardian extends LegacyForestGuardian {
   }
   render(){
     const b=this.campaign.guardian;
-    if(!b?.overhaul)return super.render();
+    if(!b?.overhaul){if(this.body){this.body.clearTint();this.body.setFlipX(false);}return super.render();}
     const s=this.scene;
     if(!this.limbs){
       this.limbs=s.add.graphics().setDepth(7.5);
@@ -537,10 +541,12 @@ export class ForestGuardian extends LegacyForestGuardian {
     if(b.phase==='rest'){tx=mix(x+d*100,restX,smooth(t));ty=mix(y-65,restY,smooth(t));}
     const tip={x:tx,y:ty,baseX:bx,baseY:by};
     const points=this.boughOutline(tip);
+    if(!(b.phase==='live'&&['sweep','lash'].includes(b.attack))){
     g.fillStyle(0x524b35,alpha).beginPath().moveTo(points[0],points[1]);
     for(let i=2;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);
     g.closePath().fillPath();
     g.lineStyle(3,0xa08b62,alpha).lineBetween(bx,by,tx,ty);
+    }
     if(b.phase==='wind'){
       for(const h of this.hazards(b,true)){
         const floor=s.terrain.anchorAt(h.x+h.width/2);
@@ -552,7 +558,7 @@ export class ForestGuardian extends LegacyForestGuardian {
     if(b.phase==='live'){
       for(const h of this.hazards(b)){
         if(h.kind==='root'){
-          g.fillStyle(0x524b35,1).fillTriangle(h.x,h.y+h.height,h.x+h.width*.45,h.y,h.x+h.width,h.y+h.height);
+          g.fillStyle(0x524b35,1).fillRect(h.x,h.y,h.width,h.height);
           g.lineStyle(3,0xbea77d,1).lineBetween(h.x+h.width*.45,h.y,h.x+h.width*.55,h.y+h.height);
         }else if(h.kind==='branch') {
           g.fillStyle(0x786b4d,1).fillRoundedRect(h.x,h.y,h.width,h.height,7);
@@ -566,7 +572,7 @@ export class ForestGuardian extends LegacyForestGuardian {
     const k=this.knot(),open=['rest','stagger'].includes(b.phase);
     g.fillStyle(open?0xffce76:0x8d6944,alpha).fillEllipse(k.x+k.width/2,k.y+k.height/2,open?29:17,open?33:22);
     if(tier>0)for(let i=0;i<tier+1;i++)g.lineStyle(3,0xc9975f,alpha).lineBetween(x-14+i*13,y-h*.6,x-4+i*13,y-h*.32);
-    const width=Math.min(260,s.width-44),left=s.cameraX+(s.width-width)/2,top=s.renderCameraY+80;
+    const width=Math.max(20,Math.min(260,s.width-44)),left=s.cameraX+(s.width-width)/2,top=s.renderCameraY+80;
     g.fillStyle(0x1b2220,.94).fillRoundedRect(left-2,top-2,width+4,14,5);
     g.fillStyle(tier===2?0xb75542:0xc5a565,1).fillRoundedRect(left,top,width*clamp(b.hp/b.maxHp),10,4);
     for(const mark of [.30,.65])g.lineStyle(1,0x292a24,1).lineBetween(left+width*mark,top,left+width*mark,top+10);
