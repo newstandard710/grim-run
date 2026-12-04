@@ -4,8 +4,8 @@
 const fs=require('node:fs'),path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../assets/campaign/guardian.js'),'utf8');
 function verify(source){
-  const game={GRIM_CONFIG:{reaperXRatio:.28,damageInvulnerabilityMs:500},GRIM_CORE:{
-    collisionBox:(x,y,low)=>({x:x-12,y:y-(low?37:74),width:24,height:low?37:74}),
+  const game={GRIM_CONFIG:{reaperXRatio:.28,damageInvulnerabilityMs:1100},GRIM_CORE:{
+    collisionBox:(x,y,low)=>(low?{x:x-27,y:y-29,width:56,height:29}:{x:x-20,y:y-79,width:42,height:79}),
     overlaps:(a,b)=>a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y
   }};
   const code=source.replace(/^import .*?;\n/,'').replace(/export class ForestGuardian/,'class ForestGuardian').replace("import.meta.url","'https://example.invalid/'");
@@ -62,6 +62,16 @@ function verify(source){
     const e=fixture(width,hard);e.b.phase='wind';e.b.attack='sweep';
     e.b.originX=1100;e.b.attackDir=-1;e.g.step(e.g.length(e.b));
     e.p.x=1090;e.s.lowProfile=true;e.g.step(10);assert(e.p.hp===3,'slide clears overhead');
+    const standing=fixture(width,hard);standing.b.phase='wind';standing.b.attack='sweep';
+    standing.b.originX=1100;standing.b.attackDir=-1;standing.g.step(standing.g.length(standing.b));
+    const sweep=standing.g.hazards(standing.b)[0];standing.p.x=sweep.x+sweep.width/2;
+    standing.g.step(10);assert(standing.p.hp===2,'standing contact at actual 79px height');
+    const combo=fixture(width,hard);combo.b.hp=6;
+    combo.g.choose(combo.b);assert(combo.b.chainLeft===(hard?2:1),'final phase combo budget');
+    combo.b.attack='roots';combo.b.phase='live';combo.b.hit=true;combo.g.step(combo.g.length(combo.b));
+    assert(combo.b.phase==='link','non-overlapping follow-up transition');
+    combo.g.step(combo.g.length(combo.b));assert(combo.b.phase==='wind'&&combo.b.linked,'fresh windup before follow-up');
+    assert(combo.b.chainLeft===(hard?1:0),'follow-up budget decreases');
   }
   return {checks,scope:'controller simulation only'};
 }
