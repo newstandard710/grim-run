@@ -360,6 +360,15 @@ export class ForestGuardian extends LegacyForestGuardian {
     b.bossX=cap(b.bossX,left+35,right-35);
   }
   tier(b){return b.hp/b.maxHp>.65?0:b.hp/b.maxHp>.30?1:2;}
+  resizeArena(b,p,previousWidth,width){
+    if(!b?.overhaul||previousWidth===width)return;
+    const old=this.bounds(b,previousWidth),next=this.bounds(b,width);
+    const mapped=x=>mix(next.left,next.right,clamp((x-old.left)/(old.right-old.left)));
+    p.x=mapped(p.x);b.bossX=cap(mapped(b.bossX),next.left+35,next.right-35);
+    b.originX=mapped(b.originX);b.lockX=mapped(b.lockX);b.vx=0;
+    // A rotation must never move an already-active hazard onto the player.
+    if(b.phase==='live'){b.phase='wind';b.ms=0;b.hit=false;b.hit2=false;b.originX=b.bossX;}
+  }
   random(b){
     b.seed=(Math.imul(b.seed,1664525)+1013904223)|0;
     return (b.seed>>>0)/4294967296;
@@ -395,7 +404,7 @@ export class ForestGuardian extends LegacyForestGuardian {
   length(b){
     if(b.phase==='arrival')return 1500;
     if(b.phase==='stagger')return this.campaign.hard?1700:2300;
-    if(b.phase==='fall')return 1550;
+    if(b.phase==='fall')return 1050;
     if(b.phase==='intro')return 1150;
     if(b.phase==='link')return this.campaign.hard?430:620;
     const base=moves[b.attack]?.[b.phase]||600;
@@ -419,7 +428,7 @@ export class ForestGuardian extends LegacyForestGuardian {
       const reach=preview?range:mix(36,range,Math.sin(Math.PI*t*.83));
       const x=origin+d*reach*.5;
       // Overhead edge stays above the full-size slide pose.
-      return [rect(x,reach,23,76,'branch')];
+      return [rect(x,reach,23,77,'branch')];
     }
     if(b.attack==='roots'){
       const span=Math.min(280,right-left),start=cap(locked-d*span*.32,left,right);
@@ -460,7 +469,7 @@ export class ForestGuardian extends LegacyForestGuardian {
         }
       }else if(!b.hit&&p.invulMs<=0){
         const body=window.GRIM_CORE.collisionBox(p.x,p.y,s.lowProfile);
-        const contact=this.hazards(b).find(h=>window.GRIM_CORE.overlaps(body,h));
+        const contact=this.hazards(b).find(h=>!(h.kind==='branch'&&s.clearingOverhead)&&window.GRIM_CORE.overlaps(body,h));
         if(contact){
           b.hit=true;p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
           s.takeDamage(1,'guardian '+b.attack);
