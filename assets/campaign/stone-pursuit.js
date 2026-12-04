@@ -1,6 +1,6 @@
 import {StoneGuardian as OriginalPursuit} from './stone-guardian.js?v=877aed9ff3db';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=3eb5a9fd696e';
+import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=a008a31836b1';
 
 const opposite = action => action === 'ridge' ? 'sweep' : 'ridge';
 const sound = cue => window.GRIM_ACTION_AUDIO?.play('guardian-stone-' + cue);

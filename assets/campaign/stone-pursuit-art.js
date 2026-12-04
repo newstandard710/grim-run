@@ -1,4 +1,7 @@
 const textureKey = 'stone-pursuit';
+// Calibrated from opaque sprite pixels over one stride at the same camera scale.
+// The torso and legs set the 1.5× silhouette; combat heights stay in world units.
+const figureScale = .977;
 const parts = {body:[0,0,248,270], upper:[272,0,220,146], fore:[544,0,250,130],
   fist:[0,272,192,170], thigh:[272,272,145,232], shin:[544,272,157,232]};
 const clamp = n => Math.max(0,Math.min(1,n));
@@ -72,8 +75,8 @@ export function pursuitPose(s,b,t) {
   }
   const bodyX=x+shoulderDistance+offset+Math.sin(lean*Math.PI/180)*22;
   const bob=3*Math.abs(stride);
-  const hip=point(bodyX,floor-86+bob+drop);
-  const shoulder=point(bodyX+5,floor-154+bob+drop);
+  const hip=point(bodyX,floor-(86-bob)*figureScale+drop);
+  const shoulder=point(bodyX+5,floor-(154-bob)*figureScale+drop);
   const joint=q=>point(x+q.x+offset,floor-q.y+drop);
   return {x,floor,stride,waveStart,hip,shoulder,lean,drop,
     fist:joint(active.hand),elbow:joint(active.elbow)};
@@ -165,12 +168,12 @@ export class PursuitArt {
 
   leg(slot,hip,stride,p,far,fall) {
     const lift=Math.max(0,-stride);
-    const knee=point(hip.x-10+stride*17+(far?13:-12),p.floor-52-lift*10+fall*29);
-    const ankle=point(hip.x+stride*35+(far?18:-9),p.floor-13-lift*16+fall*5);
+    const knee=point(hip.x-10+stride*17+(far?13:-12),p.floor-(52+lift*10)*figureScale+fall*29);
+    const ankle=point(hip.x+stride*35+(far?18:-9),p.floor-(13+lift*16)*figureScale+fall*5);
     const shade=far?0x9092a0:0xffffff;
     const angle=(a,b)=>Math.atan2(a.x-b.x,b.y-a.y);
-    this.piece(slot+'thigh','thigh',between(hip,knee,.55),40,Math.hypot(knee.x-hip.x,knee.y-hip.y)+23,angle(hip,knee),shade);
-    this.piece(slot+'boot','shin',between(knee,ankle,.6),40,Math.hypot(ankle.x-knee.x,ankle.y-knee.y)+20,angle(knee,ankle),shade);
+    this.piece(slot+'thigh','thigh',between(hip,knee,.55),40*figureScale,Math.hypot(knee.x-hip.x,knee.y-hip.y)+23*figureScale,angle(hip,knee),shade);
+    this.piece(slot+'boot','shin',between(knee,ankle,.6),40*figureScale,Math.hypot(ankle.x-knee.x,ankle.y-knee.y)+20*figureScale,angle(knee,ankle),shade);
   }
 
   draw(b,t) {
@@ -192,8 +195,8 @@ export class PursuitArt {
     this.bone('farFore','fore',farElbow,farHand,29,0x9193a0);
     this.piece('farHand','fist',farHand,38,35,0,0x9596a4);
     this.leg('near',hip,p.stride,p,false,fall);
-    const torso=point(hip.x-3,hip.y-66);
-    this.piece('torso','body',torso,125,136,p.lean*Math.PI/180,nearTint);
+    const torso=point(hip.x-3,hip.y-66*figureScale);
+    this.piece('torso','body',torso,125*figureScale,136*figureScale,p.lean*Math.PI/180,nearTint);
     this.bone('upper','upper',shoulder,elbow,43,nearTint);
     this.bone('fore','fore',elbow,fist,35,nearTint);
     this.piece('hand','fist',fist,51,43,0,nearTint);
