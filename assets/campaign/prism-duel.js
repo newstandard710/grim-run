@@ -1,4 +1,4 @@
-import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=6238f106ddc2';
+import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=72fd2e29ca91';
 import {PrismArt, beamLane, mirrorRig, looseHeart} from './prism-duel-art.js?v=2b76d466565c';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-prism-' + name);
@@ -21,6 +21,7 @@ export class PrismSentinel extends GalleryPrism {
     Object.assign(b, {mirrorDuel:1, hp, maxHp:hp, scrollRate:.43,
       twin:false, inverted:false, hit:false, descended:false});
     this.prepare();
+    sound('arrive');
   }
 
   duration(b) {

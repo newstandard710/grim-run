@@ -1,8 +1,8 @@
-import {ForestGuardian as EarlierGuardian} from './guardian.js?v=b14397102860';
+import {ForestGuardian as EarlierGuardian} from './guardian.js?v=07f04be0a306';
 import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=4da05a13a585';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const sound = cue => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue);
+const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue, 2*u - 1);
 
 // Coordinates on the two gateposts and the hart's path are fractions of the
 // clearing. One scalar snapshot contains a cut vine, a moving burr and a catch.
@@ -17,7 +17,10 @@ export class ForestGuardian extends EarlierGuardian {
   enter() {
     super.enter();
     const old = this.campaign.guardian;
-    if (!old?.overhaul) return; // The original 900 m route uses its original clearing.
+    if (!old?.overhaul) { // The original 900 m route uses its original clearing.
+      if (old) window.GRIM_ACTION_AUDIO?.play('guardian-phase');
+      return;
+    }
     const maxHp = this.campaign.hard ? 9 : 7;
     this.campaign.guardian = {
       overhaul:2, arena:true, standX:old.standX, facing:1, musicStart:old.musicStart,
@@ -26,6 +29,7 @@ export class ForestGuardian extends EarlierGuardian {
       lastSwing:-1, cuts:0, flash:0
     };
     this.prepare();
+    sound('arrive', 1);
   }
 
   // Put the first vine within reach on arrival. Keep the full travel lane,
@@ -98,24 +102,24 @@ export class ForestGuardian extends EarlierGuardian {
 
   startBound(b) {
     b.phase = 'bound'; b.hit = false;
-    sound('leap');
+    sound('leap', b.anchor);
   }
 
   transition(b) {
     switch (b.phase) {
-      case 'arrival': b.phase = 'wind'; sound('call'); break;
-      case 'hoof': b.phase = 'burr'; b.hit = false; sound('hoof'); break;
+      case 'arrival': b.phase = 'wind'; sound('call', b.anchor); break;
+      case 'hoof': b.phase = 'burr'; b.hit = false; sound('burr', b.anchor); break;
       case 'burr':
         if (this.campaign.hard && b.hp <= b.maxHp / 2 && !b.second) {
-          b.second = true; b.phase = 'hoof'; sound('paw');
-        } else { b.phase = 'wind'; sound('call'); }
+          b.second = true; b.phase = 'hoof'; sound('paw', b.anchor);
+        } else { b.phase = 'wind'; sound('call', b.anchor); }
         break;
       case 'wind': this.startBound(b); break;
       case 'bound':
         b.anchor = b.dir > 0 ? 1 : 0;
-        b.phase = 'land'; sound('hoof'); break;
+        b.phase = 'land'; sound('hoof', b.anchor); break;
       case 'snag':
-      case 'land': b.phase = 'open'; b.cuts = 0; break;
+      case 'land': b.phase = 'open'; b.cuts = 0; sound('open', b.anchor); break;
       case 'open': b.phase = 'rise'; break;
       case 'rise': {
         const again = !b.caught && !b.returning && b.hp <= b.maxHp / 2;
@@ -123,7 +127,7 @@ export class ForestGuardian extends EarlierGuardian {
         b.returning = again; b.second = false; b.caught = false;
         if (!again) { b.spent = b.armed; b.armed = -1; b.pass++; }
         b.phase = again ? 'wind' : 'hoof';
-        sound(again ? 'call' : 'paw'); break;
+        sound(again ? 'call' : 'paw', b.anchor); break;
       }
       case 'fall': b.phase = 'cleared'; break;
     }
@@ -186,7 +190,7 @@ export class ForestGuardian extends EarlierGuardian {
         b.anchor = this.catchU(b, b.armed); b.caught = true;
         b.hp = Math.max(1, b.hp - 1); b.phase = 'snag'; b.ms = 0;
         const knot = this.vinePoint(b, b.armed);
-        s.puff(knot.x, knot.y - 28, 0xffcd75, 15); sound('catch');
+        s.puff(knot.x, knot.y - 28, 0xffcd75, 15); sound('catch', b.anchor);
         return;
       }
       this.contact(b, chargeBurr(this, pose), true);
@@ -197,14 +201,14 @@ export class ForestGuardian extends EarlierGuardian {
   arm(b, slot) {
     b.armed = slot;
     const knot = this.vinePoint(b, slot);
-    this.scene.puff(knot.x, knot.y, 0xf7c585, 8); sound('twang');
+    this.scene.puff(knot.x, knot.y, 0xf7c585, 8); sound('twang', vineU(slot));
   }
 
   wound(b) {
     const pt = this.heart(b);
     b.hp--; b.cuts++; b.flash = 190;
     this.scene.puff(pt.x, pt.y, 0xffdc91, 10);
-    sound(b.hp ? 'split' : 'release');
+    sound(b.hp ? 'split' : 'release', b.anchor);
     if (!b.hp) { b.phase = 'fall'; b.ms = 0; }
     else if (b.cuts === (b.caught ? 2 : 1)) { b.phase = 'rise'; b.ms = 0; }
   }

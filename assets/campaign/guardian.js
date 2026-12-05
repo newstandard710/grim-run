@@ -1,6 +1,7 @@
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
 // A Forest-only encounter. All coordinates that survive a save are world X
 // positions; Y is sampled from the seeded terrain after a rotation or restore.
+const legacySounds = {roots:'roots-wind', eruption:'roots-strike', bough:'sweep-wind', sweep:'sweep-strike'};
 const duration={arrival:1300,roots:900,eruption:230,breath:950,bough:900,sweep:240,
   exposed:1550,recover:700,struck:700,fall:950};
 const next={arrival:'roots',roots:'eruption',eruption:'breath',breath:'bough',bough:'sweep',
@@ -121,7 +122,7 @@ class LegacyForestGuardian {
     const previousMs=b.ms;
     b.ms+=dt;
     const knotOpens=b.arena?180:120;
-    if(b.phase==='exposed'&&previousMs<knotOpens&&b.ms>=knotOpens)window.GRIM_ACTION_AUDIO?.play('knot');
+    if(b.phase==='exposed'&&previousMs<knotOpens&&b.ms>=knotOpens)window.GRIM_ACTION_AUDIO?.play('guardian-hart-twang');
     const phase=b.phase;
     if(b.arena&&this.rootsActive(b)&&!b.rootHit&&p.invulMs<=0){
       const floor=s.terrain.anchorAt(b.rootX),height=this.rootHeight(b);
@@ -148,6 +149,7 @@ class LegacyForestGuardian {
     const length=this.phaseLength(b);
     if(b.ms>=length){
       b.ms-=length;b.phase=this.nextPhase(b);b.hit=false;
+      if (legacySounds[b.phase]) window.GRIM_ACTION_AUDIO?.play('guardian-'+legacySounds[b.phase]);
       if(b.arena&&b.phase==='roots'){b.rootX=p.x;b.rootHit=false;}
     }
   }
@@ -228,7 +230,7 @@ class LegacyForestGuardian {
     if(!hits(target))return;
     b.hp--;b.round++;b.phase=b.hp?'struck':'fall';b.ms=0;
     this.scene.puff(k.x+17,k.y+17,0xe5bd70,9);
-    window.GRIM_ACTION_AUDIO?.play('cut');
+    window.GRIM_ACTION_AUDIO?.play(b.hp ? 'guardian-bark' : 'guardian-fall');
   }
   hide(){
     this.limbs?.setVisible(false);this.body?.setVisible(false);this.label?.setVisible(false);

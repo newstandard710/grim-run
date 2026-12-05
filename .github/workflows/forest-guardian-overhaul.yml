@@ -43,6 +43,9 @@ jobs:
         env:
           GRIM_RENDERER: ${{ matrix.renderer }}
         run: node tests/browser-forest-campaign.js --guardian-overhaul
+      - name: Verify boss audio in all sixteen rematches
+        if: matrix.renderer == 'canvas'
+        run: node tests/browser-forest-campaign.js --boss-foley
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -87,6 +87,8 @@ export class Gatekeeper {
         Object.assign(g,this.newGate(p.x,3-g.hp,true));break;
       case 'fall':g.phase='cleared';break;
     }
+    if (boss && g.phase==='warning') window.GRIM_ACTION_AUDIO?.play(g.high ? 'guardian-gate-hoist' : 'guardian-gate-chain');
+    if (boss && g.phase==='sweep') window.GRIM_ACTION_AUDIO?.play('guardian-gate-swing');
   }
   target(){
     const s=this.scene,g=this.campaign.guardian||s.player.gate;
@@ -98,7 +100,7 @@ export class Gatekeeper {
     const s=this.scene,b=this.campaign.guardian;
     const g=b||(s.player.gate={...s.player.gate});
     g.phase='passage';g.ms=0;g.standX=g.anchor+27;
-    s.puff(aim.x,aim.y,soul,12);window.GRIM_ACTION_AUDIO?.play('knot');
+    s.puff(aim.x,aim.y,soul,12);window.GRIM_ACTION_AUDIO?.play(b ? 'guardian-gate-unlock' : 'knot');
   }
   cut(hits){
     const b=this.campaign.guardian;
@@ -106,7 +108,7 @@ export class Gatekeeper {
     const x=b.anchor+83,y=this.scene.terrain.anchorAt(x)-50;
     if(!hits({x:x-16,y:y-22,width:32,height:44}))return;
     b.hp--;b.phase=b.hp?'struck':'fall';b.ms=0;
-    this.scene.puff(x,y,gold,12);window.GRIM_ACTION_AUDIO?.play('impact');
+    this.scene.puff(x,y,gold,12);window.GRIM_ACTION_AUDIO?.play(b.hp ? 'guardian-gate-shatter' : 'guardian-gate-release');
   }
   hide(){this.body?.setVisible(false);this.shield?.setVisible(false);this.ink?.setVisible(false);this.label?.setVisible(false);}
   render(){

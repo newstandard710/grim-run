@@ -1,4 +1,4 @@
-import {FrostCrown as OriginalCrown} from './frost-crown.js?v=9aca821f6121';
+import {FrostCrown as OriginalCrown} from './frost-crown.js?v=9178feb1c3b8';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
 import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=eaf4042bc8a8';
 
@@ -27,6 +27,7 @@ export class FrostCrown extends OriginalCrown {
       returnFrom: 0, returnY: 0
     });
     this.prepare();
+    sound('arrive');
   }
 
   duration(b) {
@@ -81,7 +82,7 @@ export class FrostCrown extends OriginalCrown {
     if (!b.fractured && b.hp * 2 <= b.maxHp) {
       b.fractured = true;
       b.phase = 'fracture';
-      sound('break');
+      sound('fracture');
     } else this.beginVolley(b);
   }
 
@@ -95,7 +96,7 @@ export class FrostCrown extends OriginalCrown {
         const at = heartPoint(crownPose(this,b,1));
         this.scene.puff(at.x,at.y,0xabf3ff,12);
         b.hp--;
-        sound('crack');
+        if (b.hp) sound('crack');
         this.finishCast(b, true);
         break;
       }

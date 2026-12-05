@@ -55,6 +55,7 @@ export class BasaltColossus {
     const s=this.scene;
     if(this.campaign.hard)b.followUp=followUp;
     b.phase='raise';b.ms=0;b.missed=false;
+    window.GRIM_ACTION_AUDIO?.play('guardian-basalt-wind');
     // Once the fist selects a plate, the landing never tracks the player.
     b.left=s.player.x+Math.min(s.width*.57,[170,192,183][3-b.hp]);
     b.right=b.left+[58,70,78][3-b.hp];
@@ -67,7 +68,7 @@ export class BasaltColossus {
         if(b.ms>=(b.phase==='arrival'?1400:880))this.startStrike(b);
         break;
       case 'raise':
-        if(b.left-p.x<=76){b.phase='split';b.ms=0;window.GRIM_ACTION_AUDIO?.play('impact');}
+        if(b.left-p.x<=76){b.phase='split';b.ms=0;window.GRIM_ACTION_AUDIO?.play('guardian-basalt-break');}
         break;
       case 'split':
         if(p.x>=b.left&&p.x<=b.right&&s.feetY>=s.terrain.anchorAt(p.x)-8&&!b.missed){
@@ -102,7 +103,7 @@ export class BasaltColossus {
     const {x,y}=this.wrist();
     if(!hits({x:x-15,y:y-14,width:30,height:28}))return;
     b.hp--;b.phase=b.hp?'struck':'fall';b.ms=0;
-    this.scene.puff(x,y,hot,12);window.GRIM_ACTION_AUDIO?.play('impact');
+    this.scene.puff(x,y,hot,12);window.GRIM_ACTION_AUDIO?.play(b.hp ? 'guardian-basalt-keystone' : 'guardian-basalt-fall');
   }
   hide(){this.body?.setVisible(false);this.ink?.setVisible(false);this.label?.setVisible(false);}
   render(){

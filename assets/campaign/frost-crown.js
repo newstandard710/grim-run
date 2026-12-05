@@ -69,6 +69,7 @@ export class FrostCrown {
     s.puff(aim.x,aim.y,white,b?15:8);
     if(!b){s.player.wispMs=null;return;}
     b.hp--;b.phase=b.hp?'struck':'fall';b.ms=0;
+    window.GRIM_ACTION_AUDIO?.play(b.hp ? 'guardian-frost-crack' : 'guardian-frost-break');
   }
   cut(){} // The airborne core sits beyond scythe reach.
   step(dt){
@@ -101,6 +102,9 @@ export class FrostCrown {
       case 'recover':case 'struck':if(this.campaign.hard)b.secondWave=false;b.cycle++;b.phase='warning';break;
       case 'fall':b.phase='cleared';break;
     }
+    if (b.phase==='warning') window.GRIM_ACTION_AUDIO?.play(this.highWave(b) ? 'guardian-frost-halo' : 'guardian-frost-rake');
+    if (b.phase==='cast') window.GRIM_ACTION_AUDIO?.play('guardian-frost-cast');
+    if (b.phase==='open') window.GRIM_ACTION_AUDIO?.play('guardian-frost-open');
   }
   highWave(b){
     return Boolean(b.cycle%2)!==Boolean(b.secondWave);

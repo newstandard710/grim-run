@@ -1,11 +1,11 @@
-import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=35043a90934a';
+import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=a429eabef6fe';
 import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=91bccb80e4f6';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const mix = (a, b, t) => a + (b-a)*t;
 const hearths = [.12, .5, .88];
 const destinations = [0, 2, 1, 0, 2, 0, 1, 2];
-const sound = cue => window.GRIM_ACTION_AUDIO?.play('guardian-cinder-' + cue);
+const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-cinder-' + cue, 2*u - 1);
 
 // The roadside embers and active attempts from the previous release retain
 // their original rules. All mutable furnace state fits in the guardian snapshot.
@@ -52,6 +52,7 @@ export class CinderKeeper extends RoadKeeper {
     s.coins=[]; s.souls=[];
     this.prepare(); s.ui.setArena(true);
     s.cameraX=this.cameraX(); s.syncWorldScroll();
+    sound('arrive', hearths[b.source]);
   }
 
   move(dt) {
@@ -116,14 +117,14 @@ export class CinderKeeper extends RoadKeeper {
 
   transition(b) {
     switch (b.phase) {
-      case 'arrival': b.phase='stoke'; sound('bell'); break;
-      case 'stoke': b.phase='carry'; sound('cast'); break;
-      case 'carry': b.phase='latch'; b.landing=hearths[b.destination]; sound('catch'); break;
-      case 'latch': b.phase='blast'; sound('vent'); break;
-      case 'blast': case 'surface': b.phase='open'; break;
+      case 'arrival': b.phase='stoke'; sound('bell', hearths[b.source]); break;
+      case 'stoke': b.phase='carry'; sound('cast', hearths[b.source]); break;
+      case 'carry': b.phase='latch'; b.landing=hearths[b.destination]; sound('catch', b.landing); break;
+      case 'latch': b.phase='blast'; sound('vent', b.landing); break;
+      case 'blast': case 'surface': b.phase='open'; sound('open', b.landing); break;
       case 'open': case 'struck':
         this.nextThrow(b); b.phase='withdraw'; break;
-      case 'withdraw': b.phase='stoke'; sound('bell'); break;
+      case 'withdraw': b.phase='stoke'; sound('bell', hearths[b.source]); break;
       case 'fall': b.phase='cleared'; break;
     }
   }
@@ -143,7 +144,10 @@ export class CinderKeeper extends RoadKeeper {
     if (!b.hearthHunt) return super.step(dt);
     while (dt>0 && b.phase!=='cleared') {
       const span=this.duration(b), amount=Math.min(dt,span-b.ms);
+      const before = b.ms;
       b.ms+=amount; dt-=amount;
+      if (b.phase==='carry' && b.via>=0 && before<span*.55 && b.ms>=span*.55)
+        sound('relay', hearths[b.via]);
       if (b.hot>=0 && !b.hotHit && (b.phase==='carry'||b.phase==='latch'))
         b.hotHit=this.damage([flameShape(this,b)],'burning hearth');
       if (b.phase==='blast' && !b.blastHit)
@@ -165,7 +169,7 @@ export class CinderKeeper extends RoadKeeper {
     if (!b?.hearthHunt) return super.strike(aim);
     if (!aim || aim.id!==this.target()?.id) return;
     b.landing=this.fraction(b,aim.x); b.quenched=true; b.phase='surface'; b.ms=0;
-    this.scene.puff(aim.x,aim.y,0xb1efe8,14); sound('quench');
+    this.scene.puff(aim.x,aim.y,0xb1efe8,14); sound('quench', b.landing);
   }
 
   cut(hits) {
@@ -182,7 +186,7 @@ export class CinderKeeper extends RoadKeeper {
     b.hitValue=catchCoal?2:1; b.hp=Math.max(0,b.hp-b.hitValue);
     b.phase=b.hp?'struck':'fall'; b.ms=0;
     s.puff(core.x,core.y,catchCoal?0xffdf84:0xffae5b,catchCoal?18:12);
-    sound(b.hp?'break':'fall');
+    sound(b.hp?'break':'fall', this.fraction(b,core.x));
   }
 
   render() {
