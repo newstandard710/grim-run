@@ -2,6 +2,7 @@
 // same moving coordinates for the artwork, collision and scythe contact.
 const lengths={arrival:1500,ridge:1050,break:320,pace:850,draw:980,sweep:320,drag:1650,recover:760,struck:720,fall:1100};
 const next={arrival:'ridge',ridge:'break',break:'pace',pace:'draw',draw:'sweep',sweep:'drag',drag:'recover',recover:'ridge',struck:'ridge',fall:'cleared'};
+const phaseSounds = {ridge:'grind', break:'heave', draw:'knock', sweep:'swing', drag:'open'};
 const atlas='foothills-guardian-slate';
 const clamp=t=>Math.min(1,Math.max(0,t));
 const ease=t=>{const k=clamp(t);return k*k*(3-2*k);};
@@ -61,6 +62,7 @@ export class StoneGuardian {
       // before the ridge returns, whether the player lands the second Cut or misses.
       const sweepFirst=this.campaign.hard&&b.phase==='struck'&&b.round===1;
       b.phase=sweepFirst?'draw':next[b.phase];b.hit=false;
+      if (phaseSounds[b.phase]) window.GRIM_ACTION_AUDIO?.play('guardian-stone-'+phaseSounds[b.phase]);
     }
   }
   cut(hits){
@@ -70,7 +72,7 @@ export class StoneGuardian {
     if(!hits({x:fist-16,y:y-high-17,width:32,height:34}))return;
     b.hp--;b.round++;b.phase=b.hp?'struck':'fall';b.ms=0;
     this.scene.puff(fist,y-high,0xf6ce90,11);
-    window.GRIM_ACTION_AUDIO?.play('cut');
+    window.GRIM_ACTION_AUDIO?.play(b.hp ? 'guardian-stone-crack' : 'guardian-stone-break');
   }
   hide(){
     this.rocks?.setVisible(false);this.glow?.setVisible(false);this.label?.setVisible(false);

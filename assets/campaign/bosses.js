@@ -131,6 +131,7 @@ export class BossGallery {
     el('boss-earlier').textContent = stats.earlierWins ? 'Earlier wins of unrecorded difficulty · ' + stats.earlierWins : '';
     el('boss-result').textContent = result;
     el('boss-battle').disabled = !canBattle(record, false, admin);
+    if (!el('boss-battle').disabled) window.GRIM_ACTION_AUDIO?.prepareBoss?.(chapter);
     el('boss-hard').checked = false;
     el('boss-hard').disabled = !canBattle(record, true, admin);
     el('boss-hint').textContent = !admin && count < 2

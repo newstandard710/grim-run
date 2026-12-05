@@ -3916,6 +3916,71 @@ async function bossGallery(browser, viewport){
   }finally{await ctx.close();}
 }
 
+// Follow the existing touch pilots and inspect the Web Audio sources they start.
+// Gameplay frames are accelerated; audio-source clocks still use real time.
+async function bossFoley(browser, chosen) {
+  const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,ignoreHTTPSErrors:true});
+  const page=await ctx.newPage(), errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const fights={
+    forest:[defeatGuardian,'hart-release','forest-hart'],
+    foothills:[defeatStoneGuardian,'stone-break','stone-pursuit'],
+    tundra:[defeatFrostCrown,'frost-break','frost-duel'],
+    caves:[defeatBroodmother,'brood-fall','brood-ambush'],
+    crystals:[defeatPrism,'prism-break','prism-duel'],
+    ashlands:[defeatCinder,'cinder-fall','cinder-hearth'],
+    lava:[defeatBasalt,'basalt-fall','basalt-causeway'],
+    finalRealm:[defeatGatekeeper,'gate-release','gatehouse-keeper']
+  };
+  try {
+    await boot(page);
+    await page.evaluate(()=>{
+      const Base=window.GrimBossFoley;
+      window.GrimBossFoley=class extends Base {
+        constructor(...args) { super(...args); window.testFoley=this; }
+        play(name,position) {
+          if (!this.cues.has(name)) throw Error('Missing boss cue: '+name);
+          window.testCues.push(name);
+          return super.play(name,position);
+        }
+      };
+      const start=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(...args) {
+        if (this.buffer && this.buffer===window.testFoley?.buffer) window.testStarts.push(args[1]);
+        return start.apply(this,args);
+      };
+      window.testCues=[]; window.testStarts=[];
+    });
+    await page.locator('#home-test-save').tap();
+    await page.locator('#home-enter-btn').tap();
+    await page.locator('#bosses-btn').tap();
+    for (const [chapter,[win,ending,texture]] of Object.entries(fights)) {
+      if (chosen && !chosen.includes(chapter)) continue;
+      await page.locator('#boss-grid [data-chapter="'+chapter+'"]').tap();
+      for (const hard of [false,true]) {
+        if (hard) await page.locator('#boss-hard').check();
+        await page.evaluate(()=>{window.testCues=[];window.testStarts=[];});
+        await page.waitForFunction(key=>window.testFoley?.chapter===key && !!testFoley.buffer,chapter);
+        await page.locator('#boss-battle').tap();
+        await page.waitForFunction(key=>{const s=grimRun.scene.scenes[0];return s.campaign?.guardian && s.textures.exists(key);},texture);
+        await page.evaluate(()=>grimRun.scene.scenes[0].drawScene());
+        await win(page);
+        const report=await page.evaluate(()=>({cues:[...new Set(testCues)],starts:testStarts.length,
+          voices:testFoley.voices.size,rate:GRIM_ACTION_AUDIO.context.sampleRate}));
+        assert.ok(report.cues.includes(ending),chapter+' defeat must sound: '+report.cues);
+        assert.ok(report.cues.length>=5 && report.starts>=5,chapter+' audible attack sequence');
+        assert.ok(report.voices<=4);
+        await advance(page,'frames',150);
+        await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='bossMenu');
+        assert.equal(await page.evaluate(()=>testFoley.voices.size),0);
+        console.log(chapter,hard?'Hard':'Normal',report.starts+' sample starts:',report.cues.join(', '));
+      }
+      await page.locator('#boss-back').tap();
+    }
+    assert.deepEqual(errors,[]);
+  } finally { await ctx.close(); }
+}
+
 (async()=>{
   if(!process.env.GRIM_BASE_URL){
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -3924,6 +3989,10 @@ async function bossGallery(browser, viewport){
   const browser=await chromium.launch({executablePath:process.env.GRIM_CHROME||undefined,
     args:[...(renderer==='canvas'?['--disable-webgl']:[]),'--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
   try{
+    if(process.argv.includes('--boss-foley')){
+      await bossFoley(browser,process.env.GRIM_AUDIO_CHAPTERS?.split(','));
+      return;
+    }
     const chapter=['forest','foothills','tundra','caves','crystals','ashlands','lava'].find(name=>process.argv.includes('--'+name+'-hard'));
     if(chapter){
       await hardChapter(browser,{width:390,height:844},17,chapter);

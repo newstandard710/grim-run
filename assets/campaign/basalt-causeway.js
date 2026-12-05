@@ -1,4 +1,4 @@
-import {BasaltColossus as OriginalColossus} from './basalt-colossus.js?v=1d4adb8c0747';
+import {BasaltColossus as OriginalColossus} from './basalt-colossus.js?v=b14d9dd45e51';
 import {CausewayArt} from './basalt-causeway-art.js?v=97bc707cb9a7';
 
 const clamp = t => Math.max(0, Math.min(1, t));
@@ -25,6 +25,7 @@ export class BasaltColossus extends OriginalColossus {
       missed:false, hitPart:'', scrollRate:.51, left:null, oldLeft:null, handX:null
     });
     this.prepare();
+    sound('arrive');
   }
 
   mark(b,second=false) {
@@ -42,7 +43,7 @@ export class BasaltColossus extends OriginalColossus {
     b.left=x+(second?161:[179,193,184][(b.pass-1)%3]);
     b.right=b.left+(second?61:[65,75,68][(b.pass-1)%3]);
     b.phase='mark'; b.ms=0; b.scrollRate=hard?.58:.54;
-    sound(second?'knock':'wind');
+    sound(second?'aftershock':'wind');
   }
 
   plant(b) {
@@ -104,6 +105,7 @@ export class BasaltColossus extends OriginalColossus {
     p.y=this.floor()+28; p.grounded=true; p.onSoulPlatform=false; p.velocityY=0;
     p.jumpHeld=false; p.jumpsUsed=0; p.airJumpUsed=false; p.coyoteMs=0;
     s.puff(p.x,p.y,0xffa45d,8);
+    sound('rescue');
     if (p.invulMs<=0) {
       p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
       s.takeDamage(1,'collapsed causeway');

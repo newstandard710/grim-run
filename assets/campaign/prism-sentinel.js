@@ -66,6 +66,9 @@ export class PrismSentinel {
       case 'open':case 'broken':b.cycle++;b.phase='recover';break;
       case 'fall':b.phase='cleared';break;
     }
+    if (b.phase==='warning') window.GRIM_ACTION_AUDIO?.play(b.high ? 'guardian-prism-lift' : 'guardian-prism-lower');
+    if (b.phase==='beam') window.GRIM_ACTION_AUDIO?.play('guardian-prism-beam');
+    if (b.phase==='open') window.GRIM_ACTION_AUDIO?.play('guardian-prism-chime');
   }
   position(){
     const s=this.scene,b=this.campaign.guardian;
@@ -82,8 +85,8 @@ export class PrismSentinel {
   strike(aim){
     if(aim.id!==this.target()?.id)return;
     this.scene.puff(aim.x,aim.y,teal,11);
-    window.GRIM_ACTION_AUDIO?.play('knot');
     const b=this.campaign.guardian;
+    window.GRIM_ACTION_AUDIO?.play(b ? 'guardian-prism-turn' : 'knot');
     if(b){b.phase='broken';b.ms=0;}
     else this.scene.player.prismPhase=null;
   }
@@ -92,7 +95,7 @@ export class PrismSentinel {
     if(b?.phase!=='broken'||b.ms<260)return;
     const {x,y}=this.position();
     if(!hits({x:x-17,y:y-18,width:34,height:36}))return;
-    this.scene.puff(x,y,light,14);window.GRIM_ACTION_AUDIO?.play('impact');
+    this.scene.puff(x,y,light,14);window.GRIM_ACTION_AUDIO?.play(b.hp>1 ? 'guardian-prism-crack' : 'guardian-prism-break');
     b.hp--;b.cycle++;b.phase=b.hp?'struck':'fall';b.ms=0;
   }
   hide(){this.ink?.setVisible(false);this.label?.setVisible(false);}

@@ -19,7 +19,7 @@
   try { muted = localStorage.getItem(key) === '1'; } catch {}
   const toggle = document.getElementById('mute-actions');
   toggle.checked = muted;
-  let context, output, bladeSwing, cueBuffers, playing = false;
+  let context, output, bladeSwing, cueBuffers, bossFoley, bossChapter, playing = false;
   const active = new Set();
   // Bake a mono swish once on audio unlock. The passing blade pushes air first,
   // then its edge hisses and rings briefly as it reaches the active cut.
@@ -46,86 +46,11 @@
     return buffer;
   }
 
-  const guardianSpecs={
-    'sweep-wind':[.52,85,185,.12,.25], 'sweep-strike':[.38,115,43,.6,.47],
-    'lash-wind':[.34,140,220,.2,.26], 'lash-strike':[.26,190,66,.72,.38],
-    'roots-wind':[.58,47,91,.36,.27], 'roots-strike':[.44,96,39,.65,.48],
-    'slam-wind':[.66,61,133,.18,.29], 'slam-strike':[.65,65,27,.74,.58],
-    'canopy-wind':[.64,185,91,.6,.25], 'canopy-strike':[.72,108,37,.83,.44],
-    'advance-wind':[.38,70,53,.33,.20], 'advance-strike':[.30,56,34,.42,.27],
-    'step':[.23,72,31,.55,.32], 'bark':[.19,173,63,.86,.34],
-    'stagger':[.55,114,36,.74,.38], 'phase':[.88,49,114,.44,.4],
-    'fall':[1.15,65,24,.82,.52],
-    'hart-paw':[.35,145,78,.7,.37], 'hart-hoof':[.41,94,35,.78,.53],
-    'hart-call':[.64,184,286,.22,.29], 'hart-leap':[.31,172,57,.87,.33],
-    'hart-twang':[.38,540,238,.16,.38], 'hart-catch':[.56,187,38,.87,.52],
-    'hart-split':[.25,338,88,.76,.4], 'hart-release':[1.04,240,514,.18,.37],
-    'stone-grind':[.71,68,112,.91,.51], 'stone-knock':[.37,295,177,.46,.42],
-    'stone-heave':[.48,104,32,.83,.53], 'stone-swing':[.38,190,67,.95,.41],
-    'stone-crack':[.29,540,187,.64,.47], 'stone-break':[1.02,133,30,.88,.59],
-    'brood-pluck':[.35,486,281,.17,.30], 'brood-rush':[.26,204,53,.90,.38],
-    'brood-land':[.43,83,32,.72,.54], 'brood-snap':[.32,935,212,.56,.46],
-    'brood-crack':[.22,364,97,.74,.43], 'brood-molt':[.72,133,41,.81,.52],
-    'frost-rake':[.48,258,108,.43,.32], 'frost-halo':[.54,514,775,.10,.28],
-    'frost-cast':[.32,410,154,.78,.38], 'frost-turn':[.39,367,833,.13,.31],
-    'frost-open':[.63,445,562,.07,.26], 'frost-crack':[.33,845,170,.48,.43],
-    'frost-break':[.93,520,82,.63,.45],
-    'prism-lower':[.48,392,196,.16,.29], 'prism-lift':[.48,392,784,.12,.29],
-    'prism-beam':[.22,880,350,.49,.36], 'prism-chime':[.35,660,668,.04,.24],
-    'prism-turn':[.29,212,326,.38,.32], 'prism-bank':[.49,485,970,.09,.29],
-    'prism-release':[.54,680,225,.22,.33], 'prism-crack':[.28,744,182,.55,.42],
-    'prism-break':[.92,574,84,.64,.52],
-    'cinder-bell':[.52,302,246,.12,.35], 'cinder-cast':[.34,139,71,.78,.38],
-    'cinder-catch':[.24,536,300,.25,.32], 'cinder-vent':[.65,105,38,.88,.49],
-    'cinder-quench':[.47,580,79,.75,.39], 'cinder-break':[.37,275,61,.64,.45],
-    'cinder-fall':[1.1,152,35,.72,.50],
-    'basalt-wind':[.81,50,112,.89,.41], 'basalt-break':[.67,92,32,.94,.56],
-    'basalt-plant':[.51,121,50,.73,.43], 'basalt-board':[.18,275,153,.35,.26],
-    'basalt-knock':[.33,398,185,.47,.39], 'basalt-keystone':[.56,632,205,.60,.45],
-    'basalt-fall':[1.22,115,25,.86,.53],
-    'gate-bell':[.76,318,210,.14,.33], 'gate-unlock':[.28,664,397,.28,.35],
-    'gate-chain':[.74,142,194,.78,.36], 'gate-swing':[.44,156,55,.76,.47],
-    'gate-close':[.76,104,37,.83,.44], 'gate-plant':[.29,200,64,.71,.40],
-    'gate-crash':[.66,236,42,.86,.50], 'gate-shatter':[.62,570,165,.56,.45],
-    'gate-release':[1.24,258,599,.17,.45]
-  };
-  function makeGuardianSound(audio,name){
-    const [seconds,start,end,roughness,amp]=guardianSpecs[name],rate=24000;
-    const buffer=audio.createBuffer(1,Math.ceil(rate*seconds),rate),samples=buffer.getChannelData(0);
-    let seed=0x739dc1,low=0,mid=0,phase=0;
-    const rising=name.endsWith('-wind')||name==='stone-grind';
-    for(let i=0;i<samples.length;i++){
-      const t=i/rate,u=t/seconds;
-      seed=(Math.imul(seed,1664525)+1013904223)|0;
-      const noise=(seed>>>0)/2147483648-1;
-      low+=.06*(noise-low);mid+=.24*(noise-mid);
-      const freq=start*Math.pow(end/start,u);phase+=2*Math.PI*freq/rate;
-      const attack=Math.min(1,t/(rising?.09:.012));
-      const env=attack*(rising?(.2+.8*u)*Math.min(1,(1-u)*9):Math.exp(-4.6*u))*Math.min(1,(1-u)*20);
-      const crack=(mid-low)*(name==='bark'?1.6:1)+low*1.5;
-      const body=name.startsWith('frost-')
-        ? Math.sin(phase)+.42*Math.sin(phase*2.71)*Math.exp(-3*u)+.23*Math.sin(phase*4.18)*Math.exp(-6*u)
-        : Math.sin(phase)+.27*Math.sin(phase*1.97)+.13*Math.sin(phase*3.06);
-      const glass=name.startsWith('prism-') ? .30*Math.sin(phase*2.76)*Math.exp(-4*u)+.18*Math.sin(phase*5.40)*Math.exp(-8*u) : 0;
-      let grain=1;
-      if(name==='brood-pluck'||name==='brood-snap')grain=.62+.38*Math.cos(phase*.034);
-      if(name==='brood-molt')grain=.54+.58*Math.pow(Math.sin(t*38),4);
-      if(name==='hart-hoof'||name==='hart-catch')grain=.62+(t>.095?2.3*Math.exp(-(t-.095)*28):0);
-      if(name==='hart-twang'||name==='hart-call')grain=.76+.23*Math.cos(phase*.071);
-      if(name==='gate-chain')grain=.5+.75*Math.sin(t*52)**4;
-      if(name==='cinder-bell'||name==='cinder-catch'||name==='gate-bell')grain=.85+.32*Math.cos(phase*.12);
-      if(name==='cinder-vent'||name==='cinder-quench')grain=.7+.55*Math.sin(t*49)**2;
-      if(name==='basalt-break'||name==='basalt-fall')grain=.50+.80*Math.cos(t*24)**4;
-      if(name==='stone-grind')grain=.62+.38*Math.sin(phase*.22)**2;
-      if(name==='stone-knock'||name==='stone-break'){
-        // Two slate plates knock together as the elbow locks. On defeat the
-        // keystone splits first and the loose slabs reach the ground later.
-        const echo=t-(name==='stone-knock'?.13:.34);
-        grain=.7+(echo>0?3.8*Math.exp(-echo*34):0);
-      }
-      samples[i]=amp*env*grain*((body+glass)*(1-roughness)*.54+crack*roughness*1.7);
+  function bossAudio() {
+    if (!bossFoley && context && window.GrimBossFoley && window.GRIM_BOSS_BANKS) {
+      bossFoley = new window.GrimBossFoley(context, output);
     }
-    return buffer;
+    return bossFoley;
   }
 
   // Tuned glass and water at the crossing; struck iron and a short brass roll in the mint.
@@ -163,6 +88,7 @@
     };
   }
   function silence() {
+    bossFoley?.stop();
     for (const source of active) source.stop();
     active.clear();
   }
@@ -181,6 +107,7 @@
         cueBuffers = new Map();
       }
       if (context.state !== 'running') context.resume().catch(() => {});
+      if (bossChapter && !muted) bossAudio()?.prepare(bossChapter);
     } catch { /* Gameplay can continue when device audio is unavailable. */ }
   }
   for (const event of ['pointerup', 'keydown']) document.addEventListener(event, unlock, true);
@@ -196,7 +123,12 @@
       playing = value;
       if (!value) silence();
     },
-    play(name) {
+    prepareBoss(chapter) {
+      bossChapter = chapter;
+      if (chapter && !muted) return bossAudio()?.prepare(chapter);
+      bossFoley?.prepare(null);
+    },
+    play(name, position = 0) {
       if (!playing || muted || document.hidden || context?.state !== 'running') return;
       if (name === 'swing') {
         const blade = context.createBufferSource();
@@ -207,12 +139,20 @@
         blade.start();
         return;
       }
-      if(name.startsWith('guardian-')||name.startsWith('vendor-')){
-        const vendor=name.startsWith('vendor-'),id=name.slice(vendor?7:9);
-        if(!(vendor?vendorNotes:guardianSpecs)[id])return;
-        if(!cueBuffers.has(name))cueBuffers.set(name,vendor?makeVendorSound(context,id):makeGuardianSound(context,id));
-        const source=context.createBufferSource();
-        source.buffer=cueBuffers.get(name);source.connect(output);track(source);source.start();return;
+      if (name.startsWith('guardian-')) {
+        bossAudio()?.play(name.slice(9), position);
+        return;
+      }
+      if (name.startsWith('vendor-')) {
+        const id = name.slice(7);
+        if (!vendorNotes[id]) return;
+        if (!cueBuffers.has(name)) cueBuffers.set(name, makeVendorSound(context, id));
+        const source = context.createBufferSource();
+        source.buffer = cueBuffers.get(name);
+        source.connect(output);
+        track(source);
+        source.start();
+        return;
       }
       if(!voices[name])return;
       const [type, start, end, length, volume] = voices[name];

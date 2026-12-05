@@ -1,9 +1,9 @@
-import {Broodmother as OldBroodmother} from './broodmother.js?v=5cdd9a60cca5';
+import {Broodmother as OldBroodmother} from './broodmother.js?v=8ae89509237b';
 import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=452a3528c60e';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const mix = (a, b, t) => a + (b - a) * t;
-const sound = cue => window.GRIM_ACTION_AUDIO?.play('guardian-brood-' + cue);
+const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-brood-' + cue, 2*u - 1);
 
 export class Broodmother extends OldBroodmother {
   constructor(campaign) {
@@ -64,6 +64,7 @@ export class Broodmother extends OldBroodmother {
     s.ui.setArena(true);
     s.cameraX = this.cameraX();
     s.syncWorldScroll();
+    sound('arrive', this.campaign.guardian.perch);
   }
 
   move(dt) {
@@ -100,7 +101,7 @@ export class Broodmother extends OldBroodmother {
     // there is a traversable lane between the fangs and this cocoon.
     if (!b.second) { b.podHit = false; b.pod = b.mark < .5 ? .95 : .05; }
     b.phase = 'coil';
-    sound('pluck');
+    sound('pluck', b.perch);
   }
 
   hasPod(b) { return this.campaign.hard && b.pass > 0 && !b.second && !b.severed; }
@@ -124,22 +125,22 @@ export class Broodmother extends OldBroodmother {
         b.slant = b.pass % 2 === 1;
         b.double = b.molted && b.pass % 2 === 0;
         b.second = false; b.severed = false; b.cuts = 0;
-        b.phase = 'stalk'; break;
+        b.phase = 'stalk'; sound('stalk', b.perch); break;
       case 'stalk':
       case 'vault':
         this.startCoil(b); break;
       case 'coil':
-        b.phase = 'dive'; sound('rush'); break;
+        b.phase = 'dive'; sound('rush', b.perch); break;
       case 'dive': {
         const p = ambushPose(this, b, 1);
         this.scene.puff(p.x, p.floor - 5, b.severed ? 0xe5eaca : 0xb59aab, 11);
-        sound('land');
-        if (this.hasPod(b)) b.podMs = 680;
+        sound('land', b.landing);
+        if (this.hasPod(b)) { b.podMs = 680; sound('pod', b.pod); }
         const eggX = this.world(b, b.clutch);
         if (!b.severed && !b.crushed && Math.abs(eggX-p.x) <= webRadius(this.scene)+9) {
           b.crushed = true; b.burstMs = 460; b.hp--;
           this.scene.puff(eggX, p.floor-22, 0xffc67b, 16);
-          sound('crack');
+          sound(b.hp ? 'crack' : 'fall', b.clutch);
           if (!b.hp) { b.phase = 'fall'; b.podMs = 0; break; }
         }
         if (b.double && !b.second && !b.severed && !b.crushed) {
@@ -203,7 +204,7 @@ export class Broodmother extends OldBroodmother {
     b.severed = true; b.landing = b.perch;
     b.phase = 'dive'; b.ms = 0; b.hit = false;
     this.scene.puff(aim.x, aim.y, 0xd3f6e9, 12);
-    sound('snap');
+    sound('snap', b.perch);
   }
 
   cut(hits) {
@@ -216,7 +217,7 @@ export class Broodmother extends OldBroodmother {
     if (!hits(k)) return;
     b.hp--; b.cuts++; b.lastSwing = s.swingSequence; b.flash = 265;
     s.puff(p.x, p.y, 0xffbd73, 12);
-    sound(b.hp ? 'crack' : 'molt');
+    sound(b.hp ? 'crack' : 'fall', b.landing);
     if (!b.hp) { b.phase = 'fall'; b.ms = 0; b.podMs = 0; }
     else if (b.cuts >= (b.severed || b.crushed ? 2 : 1)) this.beginClimb(b);
   }

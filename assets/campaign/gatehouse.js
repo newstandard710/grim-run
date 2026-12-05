@@ -1,9 +1,9 @@
-import {Gatekeeper as RoadGate} from './gatekeeper.js?v=fba963bbc8c8';
+import {Gatekeeper as RoadGate} from './gatekeeper.js?v=996a67800c1e';
 import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=72ed72e4cfbe';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
-const sound=cue=>window.GRIM_ACTION_AUDIO?.play('guardian-gate-'+cue);
+const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-gate-'+cue, 2*u - 1);
 
 // The road still teaches the lock. A guardian without the gatehouse marker is
 // an interrupted original finale and finishes with its original rules.
@@ -167,7 +167,7 @@ export class Gatekeeper extends RoadGate {
       case 'approach':
         if (b.unlocked&&p.x>=b.anchor-115) {
           b.standX=b.anchor+215;
-          this.phase(b,'windGate'); sound('chain');
+          this.phase(b,'windGate'); sound(b.high?'hoist':'chain');
         }
         break;
       case 'windGate':
@@ -192,18 +192,18 @@ export class Gatekeeper extends RoadGate {
         b.keeper=lerp(b.withdrawFrom,b.withdrawTo,t*t*(3-2*t));
         b.from=b.keeper;
         this.aim(b);
-        if (b.ms>=this.duration(b)) { this.phase(b,'brace'); sound('plant'); }
+        if (b.ms>=this.duration(b)) { this.phase(b,'brace'); sound('plant', b.keeper); }
         break;
       }
       case 'brace':
-        if (b.ms>=this.duration(b)) { this.phase(b,'rush'); sound('swing'); }
+        if (b.ms>=this.duration(b)) { this.phase(b,'rush'); sound('charge', b.keeper); }
         break;
       case 'rush': {
         const t=Math.min(1,b.ms/this.duration(b));
         b.keeper=lerp(b.from,b.stop,t*t*(3-2*t));
         this.damage(b);
         if (s.state==='playing'&&t===1) {
-          sound(b.post?'crash':'plant');
+          sound(b.post?'crash':'plant', b.stop);
           if (this.campaign.hard&&b.court===3&&!b.post&&!b.returning) this.startMeasure(b,true);
           else this.phase(b,'jam');
         }
@@ -242,7 +242,7 @@ export class Gatekeeper extends RoadGate {
     if (b.phase==='measure') {
       b.rung=true; b.withdrawTo=b.keeper; b.withdrawFrom=b.keeper;
       this.aim(b);
-      this.scene.puff(aim.x,aim.y,0xffda85,9); sound('bell');
+      this.scene.puff(aim.x,aim.y,0xffda85,9); sound('lure', b.bell);
       return;
     }
     b.unlocked=true;

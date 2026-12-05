@@ -1,5 +1,6 @@
 // World X positions and simulation timers survive interruption and Rewind.
 // Vertical positions follow the terrain after a screen rotation.
+const phaseSounds = {silk:'pluck', drop:'rush', grounded:'land', rockWarning:'stalk', rock:'crack'};
 const phaseMs={arrival:1400,silk:1200,drop:460,rockWarning:900,rock:510,grounded:1680,recover:680,struck:720,fall:1100};
 const clamp=t=>Math.max(0,Math.min(1,t));
 const smooth=t=>clamp(t)**2*(3-2*clamp(t));
@@ -117,7 +118,8 @@ export class Broodmother {
   strike(aim){
     const b=this.campaign.guardian;
     if(!b||b.phase!=='grounded')return;
-    this.scene.puff(aim.x,aim.y,amber,13);window.GRIM_ACTION_AUDIO?.play('impact');
+    this.scene.puff(aim.x,aim.y,amber,13);
+    window.GRIM_ACTION_AUDIO?.play(b.hp>1 ? 'guardian-brood-crack' : 'guardian-brood-fall');
     b.hp--;b.phase=b.hp?'struck':'fall';b.ms=0;
   }
   cut(hits){
@@ -159,8 +161,7 @@ export class Broodmother {
       case 'grounded':b.cycle++;b.phase='recover';break;
       case 'fall':b.phase='cleared';break;
     }
-    if(b.phase==='silk')window.GRIM_ACTION_AUDIO?.play('silk');
-    if(b.phase==='grounded')window.GRIM_ACTION_AUDIO?.play('knot');
+    if (phaseSounds[b.phase]) window.GRIM_ACTION_AUDIO?.play('guardian-brood-'+phaseSounds[b.phase]);
   }
   hide(){this.shell?.setVisible(false);this.ink?.setVisible(false);this.label?.setVisible(false);}
   render(){

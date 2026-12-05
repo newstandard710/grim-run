@@ -1,4 +1,4 @@
-import {StoneGuardian as OriginalPursuit} from './stone-guardian.js?v=877aed9ff3db';
+import {StoneGuardian as OriginalPursuit} from './stone-guardian.js?v=c24c25040ac2';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
 import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=5434b2f10e96';
 
@@ -23,6 +23,7 @@ export class StoneGuardian {
       hp: maxHp, maxHp, pass: 0, attack: 'ridge', follow: '', linked: false,
       hit: false, cuts: 0, lastSwing: -1, flash: 0, split: false
     };
+    sound('arrive');
     for (const tip of s.tips) tip.label.destroy();
     s.tips = []; s.obstacles = []; s.enemies = []; s.fireballs = []; s.bullets = [];
   }
@@ -69,6 +70,7 @@ export class StoneGuardian {
         break;
       case 'strike':
         b.phase = b.follow ? 'link' : 'open';
+        if (!b.follow) sound('open');
         b.cuts = 0;
         break;
       case 'link':
@@ -127,7 +129,7 @@ export class StoneGuardian {
     b.hp--; b.cuts++; b.flash = 230;
     s.puff(wrist.x,wrist.y,0xffd98c,9);
     const fractures = b.hp === 2 && !b.split;
-    sound(!b.hp || fractures ? 'break' : 'crack');
+    sound(!b.hp ? 'break' : fractures ? 'fracture' : 'crack');
     if (fractures) {
       b.split = true; b.phase = 'fracture'; b.ms = 0;
     } else if (!b.hp || b.cuts >= (b.attack === 'ridge' ? 2 : 1)) {

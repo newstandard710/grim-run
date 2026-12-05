@@ -1,13 +1,13 @@
-import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=fe7162e773c9';
-import {Gatekeeper} from './gatehouse.js?v=ed15fa13c9de';
-import {BasaltColossus} from './basalt-causeway.js?v=9a895a4d2097';
-import {CinderKeeper} from './cinder-hearth.js?v=5fcea96b316d';
-import {PrismSentinel} from './prism-duel.js?v=e586fc76f16e';
-import {Broodmother} from './brood-ambush.js?v=02b33939b5fc';
-import {FrostCrown} from './frost-duel.js?v=5022568f1a63';
-import {StoneGuardian} from './stone-pursuit.js?v=4be3d23b2680';
+import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=f80916d8faee';
+import {Gatekeeper} from './gatehouse.js?v=6ba8284cc3c3';
+import {BasaltColossus} from './basalt-causeway.js?v=bc329c432a33';
+import {CinderKeeper} from './cinder-hearth.js?v=f85311089a5c';
+import {PrismSentinel} from './prism-duel.js?v=b3277d36d582';
+import {Broodmother} from './brood-ambush.js?v=310d16d40b44';
+import {FrostCrown} from './frost-duel.js?v=f80453a4ba54';
+import {StoneGuardian} from './stone-pursuit.js?v=a41440bdbee4';
 import {ForestScore} from '../audio/forest-score.js?v=9c983d924db9';
-import {ForestGuardian} from './forest-hunt.js?v=5d75dffbd09e';
+import {ForestGuardian} from './forest-hunt.js?v=53d7339c66cc';
 
 import {forestRoute} from './route.js?v=ef10d6aa75ab';
 
@@ -302,6 +302,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       if(!Object.hasOwn(this.encounters,chapter)||!allowed)return;
       this.hard=hard;
       this.chapter=chapter;this.encounter=this.encounters[chapter];
+      scope.GRIM_ACTION_AUDIO?.prepareBoss?.(chapter);
       const name=title(chapter)+(hard?' Hard':''),label=name.toUpperCase();
       this.busy=true;
       try{
@@ -376,6 +377,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       const timer=setTimeout(finish,4200);
     }
     release(keepVictory=false){
+      scope.GRIM_ACTION_AUDIO?.prepareBoss?.(null);
       if(!keepVictory)this.score.select(null);
       this.finalePrepared=false;
       this.active=false;this.rematch=false;this.frozen=false;this.walletDirty=false;this.reconnect=null;

@@ -72,7 +72,7 @@ export class CinderKeeper {
   }
   erupt(){
     const s=this.scene,p=s.player,floor=s.terrain.anchorAt(p.x);
-    s.puff(p.x,floor-6,amber,7);window.GRIM_ACTION_AUDIO?.play('impact');
+    s.puff(p.x,floor-6,amber,7);window.GRIM_ACTION_AUDIO?.play(this.campaign.guardian ? 'guardian-cinder-vent' : 'impact');
     if(s.feetY>floor-31&&p.invulMs<=0&&!s.graveRush){
       p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;s.takeDamage(1,'wraith eruption');
     }
@@ -98,6 +98,8 @@ export class CinderKeeper {
       case 'stunned':case 'open':b.cycle++;b.phase='recover';break;
       case 'fall':b.phase='cleared';break;
     }
+    if (b.phase==='travel') window.GRIM_ACTION_AUDIO?.play('guardian-cinder-cast');
+    if (b.phase==='relay') window.GRIM_ACTION_AUDIO?.play('guardian-cinder-bell');
   }
   resolveEmber(b,intercepted){
     if(this.campaign.hard&&b.hp<3&&!b.second){
@@ -126,8 +128,9 @@ export class CinderKeeper {
   }
   strike(aim){
     if(aim.id!==this.target()?.id)return;
-    this.scene.puff(aim.x,aim.y,white,10);window.GRIM_ACTION_AUDIO?.play('knot');
+    this.scene.puff(aim.x,aim.y,white,10);
     const b=this.campaign.guardian;
+    window.GRIM_ACTION_AUDIO?.play(b ? 'guardian-cinder-quench' : 'knot');
     if(b){b.emergeX=aim.x;this.resolveEmber(b,true);b.ms=0;}
     else this.scene.player.ashPhase=null;
   }
@@ -141,7 +144,7 @@ export class CinderKeeper {
     if(!b||!['stunned','open'].includes(b.phase))return;
     const {x,y}=this.keeper();
     if(!hits({x:x-16,y:y-23,width:32,height:46}))return;
-    this.scene.puff(x,y,amber,14);window.GRIM_ACTION_AUDIO?.play('impact');
+    this.scene.puff(x,y,amber,14);window.GRIM_ACTION_AUDIO?.play(b.hp>1 ? 'guardian-cinder-break' : 'guardian-cinder-fall');
     b.hp--;b.cycle++;b.ms=0;b.phase=b.hp?'struck':'fall';
   }
   hide(){this.body?.setVisible(false);this.ink?.setVisible(false);this.label?.setVisible(false);}
