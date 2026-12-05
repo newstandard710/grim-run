@@ -2391,7 +2391,7 @@ window.GRIM_CONFIG = Object.freeze({
   <script src="assets/visuals/vendor-art-data.js?v=0.15.2"></script>
   <script src="assets/cutscenes/wayfarers/registration.js?v=cfd7c0418f6a"></script>
   <script src="assets/visuals/vendor-films.js?v=29361721f336"></script>
-  <script src="assets/visuals/vendor-sanctuaries.js?v=216043975a30"></script>
+  <script src="assets/visuals/vendor-sanctuaries.js?v=a9afe9f5a543"></script>
   <script src="assets/visuals/world-polish-data.js?v=0.15.3"></script>
   <script src="assets/visuals/reaper-formation.js?v=portal-summit1"></script>
   <script src="assets/visuals/portal-summit.js?v=portal-summit1"></script>
@@ -5376,7 +5376,10 @@ window.GRIM_CONFIG = Object.freeze({
       if(!this.bg)return;
       if(this.state==='vendorIntro'&&this.vendorArt?.film){
         this.cameras.main.visible=true;
-        this.vendorArt.film.render();
+        // Entering the sanctuary clears its corridor. Retire removed mounts
+        // even while the opaque film freezes the rest of the world drawing.
+        this.cleanupObstacleSprites();
+        this.vendorArt.renderCinema();
         return;
       }
       this.vendorArt?.film?.end();

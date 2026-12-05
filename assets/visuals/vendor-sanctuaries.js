@@ -63,6 +63,11 @@
       }
       for(const [k,view] of this.views)if(!active.has(k)){view.floor.destroy();view.columns.forEach(v=>v.destroy());this.views.delete(k);}
     }
+    holdingFrame(){return this.film?.holdingFrame()??false;}
+    renderCinema(){
+      if(this.scene.state==='vendorIntro')this.film?.render();
+      else this.film?.end();
+    }
     destroy(){
       for(const view of this.views.values()){view.floor.destroy();view.columns.forEach(v=>v.destroy());}
       this.views.clear();
