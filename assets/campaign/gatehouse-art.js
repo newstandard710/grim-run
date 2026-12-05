@@ -1,0 +1,294 @@
+const bodyKey='gatehouse-keeper',hallKey='gatehouse-hall',archKey='gatehouse-arch';
+const frames=['guard','brace','charge','stuck','hurt','kneel','lift','highCharge'];
+const sockets={
+  guard:[62.3,109.4],brace:[111.7,104.9],charge:[101.1,121.6],stuck:[118.6,137.6],
+  hurt:[58.5,149],kneel:[84.4,66.9],lift:[35.5,129.2],highCharge:[71.6,100.3]
+};
+// The original grounded silhouette was 248 opaque rows at .61 scale. The
+// registered new guard has 353 opaque rows from crown to sole.
+const scale=248*.61*1.5/353;
+const brass=0xbd8c54, gold=0xffda85, ivory=0xffefd0, mint=0xa6ffed;
+const shade=0x171824, iron=0x3f3d4a, edge=0x827881, blue=0x5bbeba;
+const clamp=t=>Math.max(0,Math.min(1,t));
+const mix=(a,b,t)=>a+(b-a)*t;
+const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
+
+export function keeperPose(fight,b) {
+  const s=fight.scene,phase=b.phase,dir=b.arena?b.dir:-1;
+  let frame='guard';
+  if (phase==='windGate'||phase==='measure'||phase==='brace') frame=b.high?'lift':'brace';
+  if (phase==='rush'||phase==='bar') frame=b.high?'highCharge':'charge';
+  if (phase==='jam'||phase==='passing') frame='stuck';
+  if (phase==='struck') frame='hurt';
+  if (phase==='fall'||phase==='cleared') frame='kneel';
+  const t=clamp(b.ms/fight.duration(b));
+  let x=b.arena?fight.world(b,b.keeper):b.anchor+43;
+  if (!b.arena) {
+    if (phase==='bar') x+=32*ease(t);
+    else if (phase==='passing'||phase==='struck'||phase==='miss') x+=32;
+  }
+  let y=s.terrain.anchorAt(x);
+  if (phase==='doors') x+=34*(1-ease(b.ms/650));
+  if (phase==='brace'||phase==='windGate') x-=dir*6*Math.sin(Math.PI*t);
+  if (phase==='bar') x+=dir*16*Math.sin(Math.PI*t);
+  if (phase==='struck') x-=dir*13*Math.sin(Math.PI*t);
+  if (phase==='fall') y+=5*ease(t);
+  if (phase==='approach'||phase==='measure') y-=1.3*(1-Math.cos(s.elapsed*3.6));
+  return {x,y,dir,frame};
+}
+
+export function lanternAt(p) {
+  const [x,y]=sockets[p.frame];
+  return {x:p.x-p.dir*x*scale,y:p.y-y*scale};
+}
+
+function glint(g,x,y,r,color,pulse) {
+  g.lineStyle(1.7,color,.9).strokeCircle(x,y,r+2*pulse);
+  for (let i=0;i<4;i++) {
+    const dx=i===0?1:i===2?-1:0,dy=i===1?1:i===3?-1:0;
+    g.lineStyle(2,ivory,.92).lineBetween(x+dx*(r-2),y+dy*(r-2),x+dx*(r+3),y+dy*(r+3));
+  }
+}
+
+function chain(g,x,y,ex,ey,color=brass) {
+  const length=Math.hypot(ex-x,ey-y),count=Math.max(1,Math.ceil(length/8));
+  g.lineStyle(3,shade,.94).lineBetween(x,y,ex,ey);
+  for (let i=0;i<count;i++) {
+    const t=i/count,end=(i+.62)/count;
+    g.lineStyle(1.5,color,.95).lineBetween(mix(x,ex,t),mix(y,ey,t),mix(x,ex,end),mix(y,ey,end));
+  }
+}
+
+function arch(g,x,floor,open,pulse,locked,painted) {
+  const top=floor-191,tip=floor-6-open*139;
+  if (!painted) for (const d of [-1,1]) {
+    const a=x+d*39;
+    g.fillStyle(shade).fillRect(a-8,top+13,16,floor-top-11);
+    for (let i=0;i<8;i++) {
+      const y=floor-22*i;
+      g.fillStyle(i%2?0x4d5058:0x585762).fillRect(a-7,y-20,14,18);
+      g.fillStyle(0x302f3b).fillRect(a+2,y-20,5,18);
+      g.lineStyle(1,brass,.72).lineBetween(a-7,y-20,a+7,y-20);
+    }
+    g.fillStyle(iron).fillTriangle(a-13,top+17,a,top-13,a+13,top+17);
+    g.lineStyle(2,brass).lineBetween(a-13,top+17,a,top-13);
+    g.lineStyle(10,edge).lineBetween(a-d*3,top+22,x,top-9);
+    g.lineStyle(3,brass).lineBetween(a-d*3,top+19,x,top-12);
+    chain(g,a+d*6,top+24,a+d*6,floor-47-open*42);
+  }
+  g.fillStyle(shade).fillRect(x-34,top+20,68,10);
+  for(let i=-3;i<=3;i++){
+    const a=x+i*9,low=tip-Math.abs(i)*1.8;
+    g.fillStyle(iron).fillRect(a-2.6,top+25,5.2,Math.max(0,low-top-36));
+    g.lineStyle(1.3,edge).lineBetween(a-2,top+25,a-2,low-10);
+    g.fillStyle(brass).fillTriangle(a-4.5,low-12,a+4.5,low-12,a,low);
+  }
+  for(const dy of [24,53]){
+    const y=tip-dy;
+    if(y>top+26)g.lineStyle(3,edge).lineBetween(x-30,y,x+30,y);
+  }
+  if(locked){
+    const y=floor-108;
+    g.fillStyle(shade).fillCircle(x,y,13);
+    g.lineStyle(3,brass).strokeCircle(x,y,12);g.fillStyle(mint).fillCircle(x,y-2,4);
+    g.fillStyle(mint).fillTriangle(x,y-2,x-3,y+6,x+3,y+6);
+    glint(g,x,y,17,mint,pulse);
+  }
+}
+
+function drawBlade(g,r,dir,live,pulse) {
+  const x=r.x+r.width/2, y=r.y+r.height/2,w=r.width,h=r.height;
+  const verts=[{x:x-dir*w/2,y:y-h/2},{x:x+dir*w*.22,y:y-h/2},
+    {x:x+dir*w/2,y},{x:x+dir*w*.22,y:y+h/2},{x:x-dir*w/2,y:y+h/2}];
+  g.fillStyle(live?gold:brass,live?1:.86).fillPoints(verts,true);
+  g.lineStyle(1.6,live?ivory:gold).strokePoints(verts,true);
+  g.lineStyle(2,iron).lineBetween(x-dir*w*.34,y,x+dir*w*.18,y);
+  if(live)g.lineStyle(3,brass,.57).lineBetween(x-dir*w*.5,y,x-dir*(w*.9+8*pulse),y);
+}
+
+function brassStop(g,x,floor,dir,lit) {
+  g.fillStyle(shade).fillRoundedRect(x-13,floor-7,26,8,1);
+  g.fillStyle(lit?gold:brass).fillTriangle(x-dir*9,floor-2,x+dir*7,floor-13,x+dir*8,floor-2);
+  g.lineStyle(2,lit?ivory:edge).lineBetween(x-dir*8,floor-2,x+dir*7,floor-13);
+}
+
+export class GatehouseArt {
+  constructor(scene) { this.s=scene; this.loading=new Set(); }
+
+  prepare() {
+    for (const [key,path] of [[archKey,'./gatehouse-arch.webp?v=0dd10eaee9da'],[bodyKey,'./gatehouse-keeper.webp?v=39e81caa9b70'],[hallKey,'./gatehouse-hall.webp?v=6e7be967ccd6']]) {
+      const s=this.s;
+      if (s.textures.exists(key)||this.loading.has(key)) continue;
+      this.loading.add(key);
+      const img=new Image();
+      img.onload=()=>{
+        this.loading.delete(key);
+        if (!s.sys.isActive()||s.textures.exists(key)) return;
+        const texture=s.textures.addImage(key,img);
+        if (key===hallKey) texture.add('plinth',0,372,595,262,81);
+        if (key===bodyKey) frames.forEach((name,i)=>texture.add(name,0,i%4*512,Math.floor(i/4)*400,512,400));
+      };
+      img.onerror=()=>this.loading.delete(key);
+      img.src=new URL(path,import.meta.url).href;
+    }
+  }
+
+  hide() {
+    if (!this.active) return;
+    this.active=false; this.arena=undefined;
+    document.getElementById('game').classList.remove('gatehouse','gatehouse-duel');
+    for(const v of [this.hall,this.arch,this.sill,this.deck,this.body,this.fx,this.hud,this.label])v?.setVisible(false);
+  }
+
+  room(fight,b,floor) {
+    const s=this.s,g=this.deck,left=s.cameraX,top=s.renderCameraY;
+    const fade=b.phase==='doors'?ease(b.ms/560):1;
+    if (b.arena&&s.textures.exists(hallKey)) {
+      if (!this.hall) this.hall=s.add.image(0,0,hallKey).setOrigin(.5,1).setDepth(7.34);
+      const tex=this.hall.texture.getSourceImage();
+      const h=Math.max((floor-top+3)/.88,s.width*tex.height/tex.width);
+      this.hall.setPosition(left+s.width*.5,floor+h*.12).setDisplaySize(h*tex.width/tex.height,h)
+        .setAlpha(fade).setVisible(true);
+    } else this.hall?.setVisible(false);
+    // A masonry sill registers the actual ground plane in both halves of the fight.
+    g.fillStyle(0x292c36).fillRect(left-2,floor,s.width+4,s.height);
+    if (s.textures.exists(hallKey)) {
+      if (!this.sill) this.sill=s.add.tileSprite(0,0,s.width+3,46,hallKey,'plinth').setOrigin(0,0).setDepth(7.44).setTileScale(.57,.57);
+      if(this.sill.width!==s.width+3)this.sill.setSize(s.width+3,46);
+      this.sill.setPosition(left-1,floor+2).setTint(0xc9bfc1).setVisible(true);
+      this.sill.tilePositionX=(left%149.34)/.57;
+    }
+    const start=left-(left%65)-65;
+    if (!this.sill) for (let j=0;j<3;j++) {
+      const y=floor+2+j*17;
+      for (let x=start-(j%2)*32;x<left+s.width;x+=65) {
+        g.fillStyle(j%2?0x353944:0x444751).fillRect(x+1,y,63,15);
+        g.lineStyle(1,0x75716c,.75).lineBetween(x+2,y+1,x+61,y+1);
+      }
+    }
+    g.lineStyle(2,brass,.8).lineBetween(left,floor,left+s.width,floor);
+    if (!b.arena) {
+      const open=!b.unlocked?0:b.phase==='approach'?0:b.phase==='windGate'?ease(b.ms/670):1;
+      if (s.textures.exists(archKey)) {
+        if (!this.arch) this.arch=s.add.image(0,0,archKey).setOrigin(.5,1).setDepth(7.79);
+        this.arch.setPosition(b.anchor,floor+2).setDisplaySize(148,228).setVisible(true);
+      }
+      arch(g,b.anchor,floor,open,.5+.5*Math.sin(s.elapsed*8.5),!b.unlocked,!!this.arch);
+    } else {
+      this.arch?.setVisible(false);
+      const {left:wall,right}=fight.bounds(b);
+      for (const [x,dir] of [[wall,1],[right,-1]]) {
+        const at=x-dir*20;
+        const tip=floor-(1-fade)*150;
+        g.fillStyle(0x252632,.93).fillRect(at-5,floor-189,10,187);
+        for (let i=-1;i<=1;i++) {
+          const a=at+i*7;
+          g.lineStyle(2,i?edge:brass).lineBetween(a,floor-182,a,tip-14);
+          g.fillStyle(brass).fillTriangle(a-3,tip-15,a+3,tip-15,a,tip-5);
+        }
+      }
+      for(const [u,dir] of [[.11,-1],[.89,1]]) {
+        const x=fight.world(b,u),y=floor-115,active=b.phase==='measure'&&b.bell===u&&!b.returning;
+        const sway=b.rung&&b.bell===u&&b.phase==='measure'?3*Math.sin(b.ms*.025):0;
+        const c=x+sway;
+        brassStop(g,x,floor,dir,b.post&&b.stop===u);
+        chain(g,x+dir*12,y-45,c,y-10,brass);
+        g.fillStyle(shade).fillEllipse(c,y+6,21,6);
+        g.fillStyle(active?gold:brass).fillTriangle(c-10,y+5,c+10,y+5,c,y-12);
+        g.fillStyle(active?gold:brass).fillRoundedRect(c-6,y-9,12,13,5);
+        g.lineStyle(2,active?ivory:edge).lineBetween(c-10,y+5,c+10,y+5);
+        g.fillStyle(active?mint:brass).fillCircle(c,y+8,2.8);
+        if(active&&!b.rung)glint(g,c,y,15,mint,(1+Math.sin(s.elapsed*9))*.5);
+      }
+    }
+  }
+
+  caption(b) {
+    switch(b.phase) {
+      case 'arrival': return 'THE GATEKEEPER';
+      case 'approach': return b.unlocked?'THE LOCK BREAKS':b.court===1?'IRON GATE · SHOOT THE LOCK':'LAST GATE · SHOOT THE LOCK';
+      case 'windGate': case 'bar': return b.high?'HIGH BLADE · SLIDE':'LOW BLADE · JUMP';
+      case 'passing': return b.court===1?'CUT THE PASSING LANTERN':'THROUGH THE LAST GATE';
+      case 'miss': return 'THE KEEPER WITHDRAWS';
+      case 'doors': return b.court===2?'GATEHOUSE · MOVE FREELY':'THE FINAL SEAL';
+      case 'measure': return b.returning?'THE SHIELD TURNS':b.rung?'THE KEEPER HEARS THE BELL':'BAIT OR SHOOT THE BELL';
+      case 'brace': case 'rush': return b.high?'SHIELD HIGH · SLIDE OR MOVE':'SHIELD LOW · JUMP OR MOVE';
+      case 'jam': return b.post?'SHIELD JAMMED · CUT BEHIND':'GET BEHIND IT · CUT';
+      case 'struck': return 'SEAL BROKEN';
+      case 'fall': return 'THE SOULS ARE FREE';
+      default: return '';
+    }
+  }
+
+  draw(fight,b) {
+    const s=this.s;
+    if (!this.deck) {
+      this.deck=s.add.graphics().setDepth(7.42); this.fx=s.add.graphics().setDepth(11.7);
+      this.hud=s.add.graphics().setDepth(12).setScrollFactor(0);
+      this.label=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontSize:'13px',fontStyle:'bold',
+        color:'#fff2cd',stroke:'#191924',strokeThickness:3}).setDepth(12.1).setOrigin(.5,0).setScrollFactor(0);
+    }
+    if (!this.active) { this.active=true;document.getElementById('game').classList.add('gatehouse'); }
+    if (this.arena!==b.arena) {
+      document.getElementById('game').classList.toggle('gatehouse-duel',b.arena);
+      this.arena=b.arena;
+    }
+    const g=this.deck.setVisible(true).clear(),fx=this.fx.setVisible(true).clear();
+    const floor=s.terrain.anchorAt(b.arena?b.standX:b.anchor),p=keeperPose(fight,b),t=clamp(b.ms/fight.duration(b));
+    const pulse=(1+Math.sin(s.elapsed*9))/2;
+    this.room(fight,b,floor);
+    g.fillStyle(shade,.48).fillEllipse(p.x,floor-1,91,8);
+    if (s.textures.exists(bodyKey)) {
+      if (!this.body)this.body=s.add.image(0,0,bodyKey).setOrigin(.5,386/400).setDepth(7.82);
+      this.body.setFrame(p.frame).setPosition(p.x,p.y).setScale(scale).setFlipX(p.dir>0)
+        .setAlpha(b.phase==='fall'?1-.72*ease(t):1).setVisible(true);
+    } else {
+      g.fillStyle(iron).fillTriangle(p.x-30,p.y-12,p.x,p.y-206,p.x+47,p.y-5);
+      g.lineStyle(3,brass).lineBetween(p.x+p.dir*26,p.y-166,p.x+p.dir*37,p.y-8);
+    }
+    const arenaTell=b.phase==='measure'||b.phase==='brace',gateTell=b.phase==='windGate';
+    const live=b.phase==='rush'||b.phase==='bar';
+    if (arenaTell||gateTell||live) {
+      const r=fight.blade(b);
+      const pin=b.arena?fight.world(b,b.stop):b.anchor-74;
+      const from=b.arena?fight.world(b,b.from):b.anchor;
+      if (arenaTell||gateTell){
+        const fixed=b.phase!=='measure';
+        g.lineStyle(fixed?3:1.5,brass,fixed?.80:.60).lineBetween(from,floor-2,pin,floor-2);
+        const dir=b.arena?b.dir:-1;
+        for (let i=0;i<3;i++) {
+          const a=pin-dir*(4+i*7);
+          g.lineStyle(2,fixed?gold:brass).beginPath().moveTo(a-dir*3,floor-10).lineTo(a+dir*1,floor-7).lineTo(a-dir*3,floor-4).strokePath();
+        }
+      }
+      const axle=b.arena?p.x+p.dir*(p.frame==='highCharge'?145:p.frame==='charge'?31:48):b.anchor;
+      const height=b.arena?(b.high?(p.frame==='highCharge'?104:158):19):b.high?112:43;
+      chain(fx,axle,floor-height,r.x+r.width/2,r.y+r.height/2);
+      drawBlade(fx,r,b.arena?b.dir:-1,live,pulse);
+    }
+    const l=lanternAt(p);
+    if (b.phase==='jam'||(b.phase==='passing'&&b.court===1)) {
+      chain(fx,l.x,l.y+8,l.x,l.y+27,gold);
+      fx.lineStyle(2.6,gold).strokeCircle(l.x,l.y+28,3.3);
+      fx.lineStyle(3,ivory).lineBetween(l.x,l.y+30,l.x,l.y+37).lineBetween(l.x,l.y+34,l.x+5,l.y+34);
+      glint(fx,l.x,l.y,14,mint,pulse);
+      fx.fillStyle(ivory,.82).fillCircle(l.x,l.y,2);
+    }
+    if (b.phase==='struck'||b.phase==='fall') {
+      const count=b.phase==='fall'?12:7;
+      for(let i=0;i<count;i++) {
+        const a=i*2.4,dist=10+(22+i%4*9)*t;
+        fx.fillStyle(i%2?mint:ivory,(1-t)*.95).fillEllipse(l.x+Math.cos(a)*dist,l.y+Math.sin(a)*dist-54*t,3,6);
+      }
+    }
+    const cx=s.width*.50, cy=s.height>s.width?Math.max(81,(floor-s.renderCameraY-242)*.87):Math.max(23,Math.min(38,s.height*.081));
+    const caption=this.caption(b),hud=this.hud.setVisible(true).clear();
+    this.label.setText(caption).setPosition(cx,cy).setVisible(Boolean(caption));
+    for(let i=0;i<3;i++) {
+      const x=cx+(i-1)*16,y=cy-9,alive=i<b.hp;
+      hud.fillStyle(shade,.9).fillCircle(x,y,5.7);
+      hud.lineStyle(1.4,alive?gold:edge).strokeCircle(x,y,5);
+      if(alive){hud.fillStyle(mint).fillCircle(x,y-1,1.8);hud.fillRect(x-.9,y,1.8,2.5);}
+    }
+  }
+}

@@ -78,7 +78,12 @@
     'basalt-wind':[.81,50,112,.89,.41], 'basalt-break':[.67,92,32,.94,.56],
     'basalt-plant':[.51,121,50,.73,.43], 'basalt-board':[.18,275,153,.35,.26],
     'basalt-knock':[.33,398,185,.47,.39], 'basalt-keystone':[.56,632,205,.60,.45],
-    'basalt-fall':[1.22,115,25,.86,.53]
+    'basalt-fall':[1.22,115,25,.86,.53],
+    'gate-bell':[.76,318,210,.14,.33], 'gate-unlock':[.28,664,397,.28,.35],
+    'gate-chain':[.74,142,194,.78,.36], 'gate-swing':[.44,156,55,.76,.47],
+    'gate-close':[.76,104,37,.83,.44], 'gate-plant':[.29,200,64,.71,.40],
+    'gate-crash':[.66,236,42,.86,.50], 'gate-shatter':[.62,570,165,.56,.45],
+    'gate-release':[1.24,258,599,.17,.45]
   };
   function makeGuardianSound(audio,name){
     const [seconds,start,end,roughness,amp]=guardianSpecs[name],rate=24000;
@@ -101,7 +106,8 @@
       let grain=1;
       if(name==='brood-pluck'||name==='brood-snap')grain=.62+.38*Math.cos(phase*.034);
       if(name==='brood-molt')grain=.54+.58*Math.pow(Math.sin(t*38),4);
-      if(name==='cinder-bell'||name==='cinder-catch')grain=.85+.32*Math.cos(phase*.12);
+      if(name==='gate-chain')grain=.5+.75*Math.sin(t*52)**4;
+      if(name==='cinder-bell'||name==='cinder-catch'||name==='gate-bell')grain=.85+.32*Math.cos(phase*.12);
       if(name==='cinder-vent'||name==='cinder-quench')grain=.7+.55*Math.sin(t*49)**2;
       if(name==='basalt-break'||name==='basalt-fall')grain=.50+.80*Math.cos(t*24)**4;
       if(name==='stone-grind')grain=.62+.38*Math.sin(phase*.22)**2;

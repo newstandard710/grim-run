@@ -186,5 +186,9 @@ jobs:
         env:
           GRIM_RENDERER: webgl
         run: node tests/browser-forest-campaign.js --frost-rematches
+      - name: Verify Gatekeeper shield lures, earned rematches and previous saves on WebGL
+        env:
+          GRIM_RENDERER: webgl
+        run: node tests/browser-forest-campaign.js --gatekeeper-rematches
       - name: Verify Last Gate touch clears, finale recovery and Campaign completion
         run: node tests/browser-forest-campaign.js --last-gate

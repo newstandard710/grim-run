@@ -161,17 +161,17 @@ body:has(#controls[data-arena]) #game::after{content:none}
   #controls[data-arena] .ability-buttons{left:calc(var(--edge-left) + 2 * (var(--action-size) + var(--control-gap)))}
 }
 
-/* In the Caves and Ashlands arenas both weapons share the right thumb's inner column. */
-#game:is(.brood-ambush,.cinder-hearth) ~ #controls .crossbow{right:calc(var(--edge-right) + var(--action-size) + var(--control-gap))}
-#game:is(.brood-ambush,.cinder-hearth) ~ #hud .top-center > :is(#distance,small,.score-inline,#gun-status){display:none}
-#game:is(.brood-ambush,.cinder-hearth) ~ #controls .arena-directions{flex-direction:column}
-#game:is(.brood-ambush,.cinder-hearth) ~ #controls .ability-buttons{
+/* Manual arenas keep both weapons in the right thumb’s inner column. */
+#game:is(.brood-ambush,.cinder-hearth,.gatehouse-duel) ~ #controls .crossbow{right:calc(var(--edge-right) + var(--action-size) + var(--control-gap))}
+#game:is(.brood-ambush,.cinder-hearth,.gatehouse) ~ #hud .top-center > :is(#distance,small,.score-inline,#gun-status){display:none}
+#game:is(.brood-ambush,.cinder-hearth,.gatehouse-duel) ~ #controls .arena-directions{flex-direction:column}
+#game:is(.brood-ambush,.cinder-hearth,.gatehouse-duel) ~ #controls .ability-buttons{
   left:calc(var(--edge-left) + var(--action-size) + var(--control-gap));
   right:calc(var(--edge-right) + 2 * (var(--action-size) + var(--control-gap)));
   bottom:var(--right-bottom);justify-content:center;
 }
 @media(orientation:portrait){
-  #game:is(.brood-ambush,.cinder-hearth) ~ #controls .ability-buttons{
+  #game:is(.brood-ambush,.cinder-hearth,.gatehouse-duel) ~ #controls .ability-buttons{
     left:var(--edge-left);right:var(--edge-right);
     bottom:calc(var(--right-bottom) + 2 * (var(--action-size) + var(--control-gap)));
   }

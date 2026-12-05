@@ -2482,6 +2482,196 @@ async function lavaClear(browser,viewport,seed){
   }finally{url.searchParams.set('seed','33');await ctx.close();}
 }
 
+// Follow the lock, blade, planted foot and visible lantern with the standard loadout.
+async function breachGate(page,court,keyboard=false,checkpoint) {
+  if(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian.phase)==='miss')
+    await untilBossPhase(page,'approach');
+  await untilBossPhase(page,'approach');
+  if(keyboard)await page.keyboard.press('f');else await page.locator('#crossbow-btn').tap();
+  if(checkpoint)page=await checkpoint('bolt');
+  const wind=await untilBossPhase(page,'windGate');
+  const wait=await page.evaluate(()=>{const e=grimRun.scene.scenes[0].campaign;return e.encounter.duration(e.guardian)-210;});
+  await untilBossPhase(page,'windGate',wait);
+  const key=wind.high?'ArrowDown':'Space', frames=wind.high?41:32;
+  if(keyboard){await page.keyboard.down(key);await advance(page,'frames',frames);await page.keyboard.up(key);}
+  else await holdControl(page,wind.high?'slide':'jump',frames);
+  if(court===1){
+    await untilBossPhase(page,'passing');
+    await page.evaluate(()=>{const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
+      for(let i=0;i<120&&(!s.player.grounded||s.campaign.encounter.lantern(b).x-s.player.x>77);i++)
+        s.update(0,1000/60);
+    });
+  }
+  return page;
+}
+
+async function defeatGatekeeper(page,{keyboard=false,bellFirst=false,checkpoint}={}) {
+  const moves=new Set();
+  const press=async name=>keyboard?page.keyboard.press(name==='attack'?'a':'f'):page.locator('#'+name+'-btn').tap();
+  const initialHP=await page.evaluate(()=>grimRun.scene.scenes[0].player.hp);
+  const save=async stage=>{if(checkpoint)page=await checkpoint(stage);};
+  const xAt=u=>page.evaluate(u=>{const c=grimRun.scene.scenes[0].campaign;return c.encounter.world(c.guardian,u);},u);
+  page=await breachGate(page,1,keyboard,checkpoint);
+  await press('attack');
+  assert.equal((await untilBossPhase(page,'struck')).hp,2);moves.add('passing cut');
+  for (const court of [2,3]) {
+    if(court===3)page=await breachGate(page,3,keyboard);
+    await untilBossPhase(page,'doors');
+    await moveInArena(page,await xAt(court===3?.55:.05),keyboard);
+    await untilBossPhase(page,'measure',80);
+    if(court===2&&bellFirst){
+      await press('crossbow');await save('bell flight');
+      const locked=await untilBossPhase(page,'brace');
+      assert(locked.rung&&locked.post);moves.add('bell lure');
+    }
+    let charge=await untilBossPhase(page,'brace');
+    await save('committed');
+    const hard=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.hard);
+    for (let lunge=0;lunge<2;lunge++){
+      // Pass the stamped lane before the Keeper can turn. Both directions use
+      // the same physical arrow controls as the other manual arenas.
+      await moveInArena(page,await xAt(charge.dir<0?.99:.01),keyboard);
+      if(hard&&court===3&&!charge.post&&!charge.returning){
+        await untilBossPhase(page,'measure');charge=await untilBossPhase(page,'brace');
+        assert(charge.returning);moves.add('return charge');
+      }else break;
+    }
+    const jam=await untilBossPhase(page,'jam');
+    await save('open seal');
+    const stance=await page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0],c=s.campaign,e=c.encounter,b=c.guardian,l=e.lantern(b),body=e.world(b,b.keeper);
+      const {left,right}=e.bounds(b),px=[l.x-b.dir*58,l.x+b.dir*52]
+        .find(x=>x>=left+2&&x<=right-2&&(x-body)*-b.dir>9);
+      return {x:px,seal:l.x};
+    });
+    assert(Number.isFinite(stance.x),'room behind the keeper');
+    await moveInArena(page,stance.x,keyboard);
+    const x=await page.evaluate(()=>grimRun.scene.scenes[0].player.x);
+    await moveInArena(page,x+Math.sign(stance.seal-x)*2,keyboard,'attack');
+    const hit=await untilBossPhase(page,court===2?'struck':'fall');
+    assert.equal(hit.hp,3-court);assert.equal(hit.playerHp,initialHP);
+    moves.add(jam.post?'brass stop':'short lunge');
+  }
+  return moves;
+}
+
+async function originalGatekeeperSave(browser) {
+  const fixture=require('./fixtures/final-realm-original-gatekeeper.json');
+  const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true});
+  try{
+    const page=await ctx.newPage();await boot(page);
+    await page.evaluate(d=>{
+      localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({lava:{cleared:true}}));
+      localStorage.setItem('grim-run-finalRealm-attempt-v1',JSON.stringify(d));
+    },fixture);
+    await openChapters(page);await page.locator('#campaign-final').tap();await resume(page);
+    assert.deepEqual(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian),fixture.world.guardian);
+    assert(fixture.world.bullets.some(b=>b.kind==='seal'));
+    for(let i=0;i<3;i++){
+      if(i){
+        const count=i===2?2:1;
+        for(let j=0;j<count;j++){
+          const wind=await untilBossPhase(page,'warning',1030);
+          await holdControl(page,wind.high?'slide':'jump',33);
+        }
+        await untilBossPhase(page,'seal');await page.locator('#crossbow-btn').tap();
+      }
+      await untilBossPhase(page,'exposed');await page.locator('#attack-btn').tap();
+      await untilBossPhase(page,i===2?'fall':'struck');
+    }
+    await advance(page,'frames',100);await playingStory(page,'souls-crossing.webm');
+    await page.locator('#forest-story-skip').tap();
+    assert.match(await page.locator('#campaign-detail').innerText(),/Campaign Complete.*3 Souls/);
+    assert.equal((await wallet(page)).finalRealmBonusBanked,3);
+    console.log('v0.19.28 in-flight Gatekeeper save completed its original fight and ending.');
+  }finally{await ctx.close();}
+}
+
+// Probe the actual moving edge on both sides of the player at two frame rates.
+// Also verify that a frontal Cut cannot bypass the rear seal.
+async function shieldContact(page) {
+  const result=await page.evaluate(()=>{
+    const s=grimRun.scene.scenes[0],c=s.campaign,e=c.encounter,p=s.player;
+    const original=c.guardian,saved={...p},damage=s.takeDamage,results=[];
+    try{
+      for(const dir of [-1,1])for(const dt of [1000/60,1000/30])for(const high of [false,true]){
+        for(const pose of ['stand',high?'slide':'jump']){
+          const b=c.guardian={...original,arena:true,phase:'rush',ms:0,from:.5,keeper:.5,stop:.5,
+            dir,high,hit:false,court:2};
+          const r=e.blade(b),x=r.x+r.width/2,ground=s.terrain.anchorAt(x);
+          Object.assign(p,saved,{x,y:ground-(pose==='jump'?61:0),grounded:pose!=='jump',
+            sliding:pose==='slide',slideRiseMs:0,invulMs:0});
+          let n=0;s.takeDamage=()=>n++;
+          e.step(dt);e.step(dt);
+          results.push([pose,n]);
+        }
+      }
+      const b=c.guardian={...original,arena:true,court:2,phase:'jam',keeper:.5,dir:-1,facing:1};
+      p.x=e.world(b,b.keeper)-28;
+      e.cut(()=>true);results.push(['front',b.hp-original.hp]);
+      const stale={id:'gate-bell-1-99'};e.strike(stale);results.push(['stale bell',Number(!!b.rung)]);
+    }finally{Object.assign(p,saved);c.guardian=original;s.takeDamage=damage;}
+    return results;
+  });
+  for(const [pose,hits] of result)assert.equal(hits,pose==='stand'?1:0,pose+' shield contact');
+}
+
+async function gatekeeperRematches(browser,viewport) {
+  const ctx=await browser.newContext({viewport,hasTouch:true,ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
+  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const tap=id=>page.locator('#'+id).tap(),card=page.locator('#boss-grid [data-chapter=finalRealm]');
+  const attempt=()=>page.evaluate(()=>localStorage.getItem('grim-run-finalRealm-attempt-v1'));
+  try{
+    await boot(page);await tap('home-enter-btn');await tap('bosses-btn');await card.tap();
+    assert(await page.locator('#boss-figure .gatehouse-portrait.silhouette').count());
+    assert.equal(await page.locator('#boss-title').innerText(),'???');assert(await page.locator('#boss-battle').isDisabled());
+    await tap('boss-back');await tap('boss-back');
+    await page.evaluate(()=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
+      lava:{cleared:true},finalRealm:{cleared:true,bonus:1,bonusTotal:4}})));
+    await tap('campaign-btn');await tap('campaign-final');await page.getByRole('button',{name:'SKIP',exact:true}).tap();
+    await advance(page,'frames',10);await tap('pause-btn');await tap('campaign-save-menu');
+    const suspended=await attempt(),bank=(await wallet(page)).souls;
+    await tap('bosses-btn');await card.tap();assert(await page.locator('#boss-hard').isDisabled());
+    assert.match(await page.locator('#boss-figure .gatehouse-portrait').evaluate(n=>getComputedStyle(n).backgroundImage),/gatehouse-portrait/);
+    for(const hard of [false,true]){
+      if(hard){
+        await page.evaluate(()=>{const k=GRIM_META.CAMPAIGN_PROGRESS,r=JSON.parse(localStorage.getItem(k));
+          r.finalRealm.hardCleared=true;localStorage.setItem(k,JSON.stringify(r));});
+        await tap('boss-back');await card.tap();await page.locator('#boss-hard').check();
+      }
+      await tap('boss-battle');
+      await page.waitForFunction(()=>{const s=grimRun.scene.scenes[0];
+        return s.campaign.guardian?.gatehouse&&['gatehouse-keeper','gatehouse-hall'].every(k=>s.textures.exists(k));});
+      await checkOverhead(page,'finalRealm');await shieldContact(page);
+      const rotated=new Set();
+      const moves=await defeatGatekeeper(page,{keyboard:viewport.width>=1000,bellFirst:true,checkpoint:async stage=>{
+        if(stage==='committed'&&viewport.width===344&&!rotated.has(stage)){
+          rotated.add(stage);
+          const state=()=>page.evaluate(()=>{const s=grimRun.scene.scenes[0],c=s.campaign,b=c.guardian;
+            return [b.phase,b.ms,b.stop,b.keeper,b.dir,s.ui.arenaDirection,c.encounter.fraction(b,s.player.x)];});
+          const before=await state();await page.setViewportSize({width:882,height:344});
+          await page.waitForFunction(()=>grimRun.scene.scenes[0].width===882);
+          const after=await state();assert.deepEqual(after.slice(0,6),before.slice(0,6));assert(Math.abs(after[6]-before[6])<1e-8);
+          await page.setViewportSize(viewport);await page.waitForFunction(()=>grimRun.scene.scenes[0].width===344);
+        }
+        if(stage==='open seal')assert(await page.evaluate(()=>['left','right','jump','slide','attack','crossbow'].every(id=>{
+          const el=document.getElementById(id+'-btn'),r=el.getBoundingClientRect();
+          return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===el;
+        })));
+        return page;
+      }});
+      assert(moves.has('passing cut')&&moves.has('bell lure'));if(hard)assert(moves.has('return charge'));
+      await advance(page,'frames',100);
+      assert.equal(await page.locator('#boss-result').innerText(),(hard?'Hard':'Normal')+' · Victory');
+      assert.equal(await attempt(),suspended);assert.equal((await wallet(page)).souls,bank);
+    }
+    await tap('boss-back');await tap('boss-back');await tap('campaign-btn');await tap('campaign-final');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='paused');
+    assert.deepEqual(comparable(JSON.parse(await attempt())),comparable(JSON.parse(suspended)));
+    assert.deepEqual(errors,[]);console.log('Gatekeeper earned rematches, both lures and suspended Campaign passed',viewport,renderer);
+  }finally{await ctx.close();}
+}
+
 async function checkLastGateSpacing(page){
   await page.evaluate(async()=>{
     const {forestRoute}=await import(new URL('assets/campaign/route.js',document.baseURI));
@@ -2532,25 +2722,15 @@ async function lastGateClear(browser,viewport,seed,hard=false){
     await page.getByRole('button',{name:'CONTINUE RUN'}).tap();await touchApproach(page);
   }
   async function fight(interrupt){
-    for(let i=0;i<3;i++){
-      const count=hard?i+1:(i===2?2:1);
-      for(let j=0;j<count;j++){
-        const b=await untilBossPhase(page,'warning',1030);
-        assert.equal(b.high,(i+j)%2===1);
-        if(hard&&interrupt&&i===2&&j===2){await restore();}
-        await holdControl(page,b.high?'slide':'jump',33);
-      }
-      await untilBossPhase(page,'seal',180);
-      await page.locator('#crossbow-btn').tap();
-      if(interrupt&&i===0){
-        assert.equal((await attempt()).world.bullets.at(-1).kind,'seal');
+    const seen=new Set();
+    await defeatGatekeeper(page,{bellFirst:portrait,checkpoint:async stage=>{
+      if(interrupt&&!seen.has(stage)){
+        seen.add(stage);const d=await attempt();
+        if(stage==='bolt'||stage==='bell flight')assert.equal(d.world.bullets.at(-1).kind,'seal');
         await restore();
       }
-      const at=await untilBossPhase(page,'passage');
-      await untilBossPhase(page,'exposed');
-      assert.ok((await attempt()).world.player.x>at.anchor);
-      await page.locator('#attack-btn').tap();await untilBossPhase(page,i===2?'fall':'struck');
-    }
+      return page;
+    }});
   }
   try{
     url.searchParams.set('seed',String(seed));await boot(page);
@@ -2616,9 +2796,8 @@ async function lastGateClear(browser,viewport,seed,hard=false){
       await page.locator('#revive-yes-btn').tap();await restore();
       assert.equal((await wallet(page)).souls,bank-3);assert.equal((await attempt()).id,id);
       await finishRevival(page);await route();
-      // Ignore the first seal. The Keeper offers another readable attempt.
-      await untilBossPhase(page,'warning',1030);await holdControl(page,'jump',33);
-      await untilBossPhase(page,'seal');await untilBossPhase(page,'recover');
+      // Let the first passing Cut go by. The road opens another fully warned gate.
+      await breachGate(page,1);const missed=await untilBossPhase(page,'miss');assert.equal(missed.hp,3);
       await fight(false);const beforeRepeat=(await wallet(page)).souls;
       await page.evaluate(key=>{
         const remove=Storage.prototype.removeItem;
@@ -3251,6 +3430,7 @@ async function checkOverhead(page,chapter){
         if(chapter==='crystals'&&b.mirrorDuel)Object.assign(b,{phase:'pulse',ms:0,hit:false});
         if(chapter==='foothills')Object.assign(b,{ridgeVersion:2,attack:'sweep',follow:'',flash:0});
         const x=b.standX??saved.x,floor=s.terrain.anchorAt(x);
+        if(chapter==='finalRealm'&&b.gatehouse)Object.assign(b,{phase:'bar',ms:0,arena:false,anchor:x,hit:false});
         Object.assign(p,saved,{x,y:floor,grounded:true,sliding:trial==='held'||trial==='entry clearance',
           slideRiseMs:trial==='rising'?22:0,invulMs:0});
         if(trial==='entry clearance')p.y-=47.99; // Probe just inside the 77px opening.
@@ -3602,6 +3782,11 @@ async function bossGallery(browser, viewport){
       await hardChapter(browser,{width:390,height:844},17,chapter);
       await hardChapter(browser,{width:844,height:390},91,chapter);
       return;
+    }
+    if(process.argv.includes('--gatekeeper-rematches')){
+      for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320},{width:1280,height:720}])
+        await gatekeeperRematches(browser,viewport);
+      await originalGatekeeperSave(browser);return;
     }
     if(process.argv.includes('--basalt-rematches')){
       for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320},{width:1280,height:720}])

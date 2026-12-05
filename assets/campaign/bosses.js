@@ -56,6 +56,7 @@ function portrait(chapter, revealed) {
   else if (chapter === 'crystals') art.classList.add('crystals-portrait');
   else if (chapter === 'ashlands') art.classList.add('ashlands-portrait');
   else if (chapter === 'lava') art.classList.add('lava-portrait');
+  else if (chapter === 'finalRealm') art.classList.add('gatehouse-portrait');
   else art.style.backgroundPosition = (frame % 4 * 100 / 3) + '% ' + (frame < 4 ? '0%' : '100%');
   return art;
 }
