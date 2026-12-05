@@ -6,7 +6,7 @@ const bosses = {
   caves: ['Broodmother', 'Caves', 'Deep below the ridge, the Broodmother spun her first web across a crack in the ceiling. It held the mountain together for a thousand winters. Each fleeing Soul plucks a strand, and she comes down to mend the tear.'],
   crystals: ['Prism Sentinel', 'Crystals', 'A lamplighter hung a crystal lantern here to guide the dead. After centuries of catching their reflections, it began to turn toward them before they arrived. Six blades of glass now guard the last warm spark of its wick.'],
   ashlands: ['Cinder Keeper', 'Ashlands', 'When the last house on the Cinder Road burned, its keeper carried one coal from the hearth. It put the coal in an iron stove and walked until the stove learned to walk with it. Listen at any of the three hearths under the road and you can hear its little brass bell. When the bell falls silent, the coal is already on its way to the next grate.'],
-  lava: ['Basalt Colossus', 'Lava', 'The oldest columns of the causeway bear a single handprint. The ferrymen said the mountain put its hand into the river to give the dead a way across. The hand has risen again, and every strike breaks another piece of the old crossing.'],
+  lava: ['Basalt Colossus', 'Lava', 'The oldest columns of the causeway bear a single handprint. The ferrymen said the mountain put its hand into the river to give the dead a way across. Now the hand rises to break the road. When its fingers touch stone again, the ferrymen’s path runs from knuckle to elbow and ends at the gold keystone in its shoulder.'],
   finalRealm: ['Gatekeeper', 'The Last Gate', 'For every Soul admitted, the Gatekeeper once cut a notch into the inside of its shield. When the gates were ordered shut, it turned the shield against its chest. Behind the final seal, the waiting Souls still know the sound of that blade counting them in.']
 };
 const chapters = Object.keys(bosses);
@@ -55,6 +55,7 @@ function portrait(chapter, revealed) {
   else if (chapter === 'caves') art.classList.add('caves-portrait');
   else if (chapter === 'crystals') art.classList.add('crystals-portrait');
   else if (chapter === 'ashlands') art.classList.add('ashlands-portrait');
+  else if (chapter === 'lava') art.classList.add('lava-portrait');
   else art.style.backgroundPosition = (frame % 4 * 100 / 3) + '% ' + (frame < 4 ? '0%' : '100%');
   return art;
 }

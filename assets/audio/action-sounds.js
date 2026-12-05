@@ -74,7 +74,11 @@
     'cinder-bell':[.52,302,246,.12,.35], 'cinder-cast':[.34,139,71,.78,.38],
     'cinder-catch':[.24,536,300,.25,.32], 'cinder-vent':[.65,105,38,.88,.49],
     'cinder-quench':[.47,580,79,.75,.39], 'cinder-break':[.37,275,61,.64,.45],
-    'cinder-fall':[1.1,152,35,.72,.50]
+    'cinder-fall':[1.1,152,35,.72,.50],
+    'basalt-wind':[.81,50,112,.89,.41], 'basalt-break':[.67,92,32,.94,.56],
+    'basalt-plant':[.51,121,50,.73,.43], 'basalt-board':[.18,275,153,.35,.26],
+    'basalt-knock':[.33,398,185,.47,.39], 'basalt-keystone':[.56,632,205,.60,.45],
+    'basalt-fall':[1.22,115,25,.86,.53]
   };
   function makeGuardianSound(audio,name){
     const [seconds,start,end,roughness,amp]=guardianSpecs[name],rate=24000;
@@ -99,6 +103,7 @@
       if(name==='brood-molt')grain=.54+.58*Math.pow(Math.sin(t*38),4);
       if(name==='cinder-bell'||name==='cinder-catch')grain=.85+.32*Math.cos(phase*.12);
       if(name==='cinder-vent'||name==='cinder-quench')grain=.7+.55*Math.sin(t*49)**2;
+      if(name==='basalt-break'||name==='basalt-fall')grain=.50+.80*Math.cos(t*24)**4;
       if(name==='stone-grind')grain=.62+.38*Math.sin(phase*.22)**2;
       if(name==='stone-knock'||name==='stone-break'){
         // Two slate plates knock together as the elbow locks. On defeat the
