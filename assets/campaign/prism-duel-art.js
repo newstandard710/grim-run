@@ -13,7 +13,9 @@ export function beamLane(s,high) {
 
 function pose(fight,b) {
   const s=fight.scene, floor=s.terrain.anchorAt(s.player.x);
-  const size=Math.min(225,s.width*.645,Math.max(205,s.height*.56));
+  // The closed painting occupies 334 of its 384 source pixels. At this scale
+  // it stands 161px tall beside the original lantern's 107px silhouette.
+  const size=Math.min(185,s.width*.62,Math.max(150,s.height-84));
   const reserve=s.width>s.height && s.width<1080 ? Math.min(145,s.width*.176) : 9;
   const lead=Math.min(310,s.width*.40,s.width*(1-window.GRIM_CONFIG.reaperXRatio)-reserve-size*.415);
   const t=clamp(b.ms/fight.duration(b)),beat=Math.sin((s.elapsed-b.musicStart)*2.4);
