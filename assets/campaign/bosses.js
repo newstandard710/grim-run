@@ -51,6 +51,7 @@ function portrait(chapter, revealed) {
   art.className = 'boss-portrait' + (revealed ? '' : ' silhouette');
   art.setAttribute('aria-hidden', 'true');
   if (chapter === 'foothills') art.classList.add('foothills-portrait');
+  else if (chapter === 'caves') art.classList.add('caves-portrait');
   else art.style.backgroundPosition = (frame % 4 * 100 / 3) + '% ' + (frame < 4 ? '0%' : '100%');
   return art;
 }

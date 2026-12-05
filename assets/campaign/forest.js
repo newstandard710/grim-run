@@ -1,9 +1,9 @@
-import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=9ad1173a4b41';
+import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=9e57fc7e268e';
 import {Gatekeeper} from './gatekeeper.js?v=fba963bbc8c8';
 import {BasaltColossus} from './basalt-colossus.js?v=1d4adb8c0747';
 import {CinderKeeper} from './cinder-keeper.js?v=35043a90934a';
 import {PrismSentinel} from './prism-sentinel.js?v=6238f106ddc2';
-import {Broodmother} from './broodmother.js?v=5cdd9a60cca5';
+import {Broodmother} from './brood-ambush.js?v=02b33939b5fc';
 import {FrostCrown} from './frost-crown.js?v=9aca821f6121';
 import {StoneGuardian} from './stone-pursuit.js?v=4be3d23b2680';
 import {ForestScore} from '../audio/forest-score.js?v=9c983d924db9';
@@ -556,8 +556,8 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
         this.historyIds.delete(f);
         f.player.y+=dy;f.cameraY+=dy;
         if(f.guardian?.arena){
-          this.encounters.forest.resizeArena(f.guardian,f.player,s.width-widthDelta,s.width);
-          f.cameraX=this.encounters.forest.cameraX(f.guardian,s.width);
+          this.encounter.resizeArena(f.guardian,f.player,s.width-widthDelta,s.width);
+          f.cameraX=this.encounter.cameraX(f.guardian,s.width);
         }
         else f.cameraX-=dx;
         for(const e of f.enemies){e.y+=dy;e.homeY+=dy;}
