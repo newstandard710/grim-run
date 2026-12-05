@@ -1,0 +1,182 @@
+import {FrostCrown as OriginalCrown} from './frost-crown.js?v=9aca821f6121';
+import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
+import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=eaf4042bc8a8';
+
+const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-frost-' + name);
+
+// The Tundra approach and already-started Crown fights keep their original rules.
+// A new encounter carries every choice, timer and queued cast in the normal save.
+export class FrostCrown extends OriginalCrown {
+  constructor(campaign) {
+    super(campaign);
+    this.art = new CrownArt(this.scene);
+  }
+
+  prepare() {
+    super.prepare();
+    this.art.prepare();
+  }
+
+  enter() {
+    super.enter();
+    const b = this.campaign.guardian;
+    const hp = this.campaign.hard ? 9 : 7;
+    Object.assign(b, {
+      wispDuel: 1, hp, maxHp: hp, scrollRate: .46,
+      kind: 'rake', follow: false, paired: false, fractured: false,
+      returnFrom: 0, returnY: 0
+    });
+    this.prepare();
+  }
+
+  duration(b) {
+    const hard = this.campaign.hard;
+    switch (b.phase) {
+      case 'arrival': return 1100;
+      case 'gather':
+        if (b.cycle === 0) return 1580;
+        if (b.follow) return hard ? 900 : 1240;
+        return hard ? 1140 : 1360;
+      case 'flight': return hard ? 630 : 720;
+      case 'return': return 510;
+      case 'open': return hard ? 1370 : 1650;
+      case 'struck': return 480;
+      case 'recover': return 340;
+      case 'fracture': return 1050;
+      case 'fall': return 1060;
+      default: return 1;
+    }
+  }
+
+  beginVolley(b) {
+    b.follow = false;
+    b.paired = this.campaign.hard ? b.cycle > 0 : b.fractured && b.cycle % 2 === 0;
+    // First teach each gesture alone. After the shell breaks, vary the leading
+    // hand every four volleys. The body and the live wisp always agree.
+    const order = b.fractured ? ['halo','rake','rake','halo'] : ['rake','halo'];
+    b.kind = order[b.cycle % order.length];
+    this.gather(b);
+  }
+
+  gather(b) {
+    b.phase = 'gather';
+    b.hit = false;
+    sound(b.kind);
+  }
+
+  finishCast(b, reflected) {
+    if (!b.hp) { b.phase = 'fall'; sound('break'); return; }
+    if (b.paired && !b.follow) {
+      b.follow = true;
+      b.kind = b.kind === 'halo' ? 'rake' : 'halo';
+      this.gather(b);
+    } else {
+      b.phase = reflected ? 'recover' : 'open';
+      if (!reflected) sound('open');
+    }
+  }
+
+  nextVolley(b) {
+    b.cycle++;
+    if (!b.fractured && b.hp * 2 <= b.maxHp) {
+      b.fractured = true;
+      b.phase = 'fracture';
+      sound('break');
+    } else this.beginVolley(b);
+  }
+
+  transition(b) {
+    switch (b.phase) {
+      case 'arrival':
+      case 'fracture': this.beginVolley(b); break;
+      case 'gather': b.phase = 'flight'; sound('cast'); break;
+      case 'flight': this.finishCast(b, false); break;
+      case 'return': {
+        const at = heartPoint(crownPose(this,b,1));
+        this.scene.puff(at.x,at.y,0xabf3ff,12);
+        b.hp--;
+        sound('crack');
+        this.finishCast(b, true);
+        break;
+      }
+      case 'open':
+      case 'struck':
+      case 'recover': this.nextVolley(b); break;
+      case 'fall': b.phase = 'cleared'; break;
+    }
+  }
+
+  step(dt) {
+    const b = this.campaign.guardian, s = this.scene;
+    if (!b.wispDuel) return super.step(dt);
+    while (dt > 0 && b.phase !== 'cleared') {
+      const duration = this.duration(b), part = Math.min(dt, duration - b.ms);
+      b.ms += part;
+      dt -= part;
+      if (b.phase === 'flight' && !b.hit) {
+        const p = s.player;
+        const box = window.GRIM_CORE.collisionBox(p.x,s.feetY,s.lowProfile);
+        const wave = waveShape(this,b,b.ms/duration);
+        if (!(b.kind === 'halo' && s.clearingOverhead) && touchesOutline(box,wave.points)) {
+          b.hit = true;
+          if (p.invulMs <= 0 && !s.graveRush) {
+            p.invulMs = window.GRIM_CONFIG.damageInvulnerabilityMs;
+            s.takeDamage(1,b.kind === 'halo' ? 'crown of razors' : 'raking ice');
+            if (s.state !== 'playing') return;
+          }
+        }
+      }
+      if (b.ms < duration) return;
+      b.ms = 0;
+      this.transition(b);
+    }
+  }
+
+  bound(b) { return b.phase === 'gather' && b.ms >= this.duration(b)*.32; }
+
+  target() {
+    const b = this.campaign.guardian;
+    if (!b?.wispDuel) return super.target();
+    const id = b.cycle + '-' + Number(b.follow);
+    if (this.bound(b)) {
+      return {...wispPoint(this,b,b.ms/this.duration(b)),id:'crown-wisp-' + id};
+    }
+    if (b.phase === 'open') {
+      return {...heartPoint(crownPose(this,b,b.ms/this.duration(b))),id:'crown-heart-' + id};
+    }
+    return null;
+  }
+
+  strike(aim) {
+    const b = this.campaign.guardian, s = this.scene;
+    if (!b?.wispDuel) return super.strike(aim);
+    if (!aim || aim.id !== this.target()?.id) return;
+    if (b.phase === 'gather') {
+      // Store the start of the ricochet in runner-relative coordinates. Both the
+      // runner and Crown continue travelling while the wisp flies back.
+      b.returnFrom = (aim.x-s.player.x)/s.width;
+      b.returnY = s.terrain.anchorAt(s.player.x)-aim.y;
+      b.phase = 'return';
+      s.puff(aim.x,aim.y,0xc4f5ff,9);
+      sound('turn');
+    } else {
+      b.hp = Math.max(0,b.hp-2);
+      b.phase = b.hp ? 'struck' : 'fall';
+      s.puff(aim.x,aim.y,0xffc269,17);
+      sound(b.hp ? 'crack' : 'break');
+    }
+    b.ms = 0;
+  }
+
+  render() {
+    const b = this.campaign.guardian;
+    if (!this.campaign.active || !b?.wispDuel) {
+      this.art.hide();
+      return super.render();
+    }
+    super.hide();
+    this.art.draw(this,b);
+  }
+
+  hide() { super.hide(); this.art.hide(); }
+}

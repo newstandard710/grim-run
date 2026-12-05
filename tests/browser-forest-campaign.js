@@ -1175,6 +1175,121 @@ async function foothillsClear(browser,viewport,seed,earnUnlock){
   }finally{url.searchParams.set('seed','33');await ctx.close();}
 }
 
+// Read the painted hands to pick Jump or Slide. Fire through the public Shoot
+// action and let the normal projectile travel to the wisp or chest.
+async function defeatFrostCrown(page,{strategy='mixed',onBolt,keyboard=false}={}){
+  const seen=new Set();
+  for(let cast=0;cast<22;cast++){
+    const wind=await untilBossPhase(page,'gather',420);
+    const hand=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.art.body.frame.name);
+    assert.ok(['rake','halo'].includes(hand));seen.add(hand);
+    const fire=()=>keyboard?page.keyboard.press('KeyF'):page.locator('#crossbow-btn').tap();
+    const reflect=strategy==='reflect'||(strategy==='mixed'&&cast%3===0);
+    if(reflect){
+      await untilBossPhase(page,'gather',Math.max(540,wind.ms));
+      await fire();
+      if(onBolt){page=await onBolt();onBolt=null;}
+      await untilBossPhase(page,'return',100);seen.add('reflection');
+      await advance(page,'frames',25);
+      const state=await page.evaluate(()=>({...grimRun.scene.scenes[0].campaign.guardian}));
+      assert.equal(state.hp,wind.hp-1,'The returning wisp cracks one pip');
+      if(!state.hp)return seen;
+    }else{
+      await untilBossPhase(page,'flight',155);
+      const action=hand==='halo'?'slide':'jump';
+      if(keyboard){
+        const key=action==='slide'?'ArrowDown':'Space';
+        await page.keyboard.down(key);await advance(page,'frames',29);await page.keyboard.up(key);
+      }else await holdControl(page,action,29);
+      if(wind.paired&&!wind.follow){seen.add('pair');continue;}
+      await untilBossPhase(page,'open',215);
+      await fire();
+      const after=await untilBossPhase(page,wind.hp<=2?'fall':'struck');
+      assert.equal(after.hp,Math.max(0,wind.hp-2),'The exposed heart takes two pips');
+      seen.add('heart');
+      if(!after.hp)return seen;
+    }
+  }
+  throw Error('Frost Crown did not yield after 22 casts.');
+}
+
+async function frostRematches(browser,viewport){
+  const ctx=await browser.newContext({viewport,hasTouch:true,ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
+  const page=await ctx.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const tap=id=>page.locator('#'+id).tap(),card=page.locator('#boss-grid [data-chapter=tundra]');
+  const attempt=()=>page.evaluate(()=>localStorage.getItem('grim-run-tundra-attempt-v1'));
+  try{
+    await boot(page);await tap('home-enter-btn');await tap('bosses-btn');
+    assert.equal(await card.innerText(),'???');assert.equal(await card.locator('.silhouette.tundra-portrait').count(),1);
+    await card.tap();assert(await page.locator('#boss-battle').isDisabled());
+    await tap('boss-back');await tap('boss-back');
+    await page.evaluate(()=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
+      forest:{cleared:true},foothills:{cleared:true},foothillsUnlocked:true,tundraUnlocked:true,tundra:{cleared:true,bonus:1,bonusTotal:4}
+    })));
+    await tap('campaign-btn');await tap('campaign-tundra');await page.getByRole('button',{name:'SKIP',exact:true}).tap();
+    await advance(page,'frames',10);await tap('pause-btn');await tap('campaign-save-menu');
+    const suspended=await attempt(),bank=(await wallet(page)).souls;
+    await tap('bosses-btn');await card.tap();assert(await page.locator('#boss-hard').isDisabled());
+    assert.match(await page.locator('#boss-figure .tundra-portrait').evaluate(el=>getComputedStyle(el).backgroundImage),/frost-duel-portrait/);
+    for(const hard of [false,true]){
+      if(hard){
+        await page.evaluate(()=>{const k=GRIM_META.CAMPAIGN_PROGRESS,r=JSON.parse(localStorage.getItem(k));
+          r.tundra.hardCleared=true;localStorage.setItem(k,JSON.stringify(r));});
+        await tap('boss-back');await card.tap();await page.locator('#boss-hard').check();
+      }
+      await tap('boss-battle');await page.waitForFunction(()=>{
+        const s=grimRun.scene.scenes[0];return s.campaign.guardian?.wispDuel&&s.textures.exists('frost-duel');
+      });
+      await untilBossPhase(page,'gather',550);await checkOverhead(page,'tundra');
+      if(viewport.width===344){
+        const pose=()=>page.evaluate(()=>{const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
+          return [b.phase,b.ms,s.campaign.encounter.target().id,s.campaign.encounter.art.body.frame.name];});
+        const before=await pose();await page.setViewportSize({width:882,height:344});
+        await page.waitForFunction(()=>grimRun.scene.scenes[0].width===882);
+        assert.deepEqual(await pose(),before);await page.setViewportSize(viewport);
+        await page.waitForFunction(()=>grimRun.scene.scenes[0].width===344);
+      }
+      const strategy=hard?'evade':'reflect';
+      const seen=await defeatFrostCrown(page,{strategy,keyboard:viewport.width>=1000});
+      assert(seen.has(hard?'heart':'reflection'));if(hard)assert(seen.has('pair'));
+      assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].player.hp),3);
+      await advance(page,'frames',70);await page.locator('#boss-result').getByText(/Victory/).waitFor();
+      assert.equal(await attempt(),suspended);assert.equal((await wallet(page)).souls,bank);
+    }
+    await tap('boss-back');await tap('boss-back');await tap('campaign-btn');await tap('campaign-tundra');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='paused');
+    assert.deepEqual(comparable(JSON.parse(await attempt())),comparable(JSON.parse(suspended)));
+    assert.deepEqual(errors,[]);
+    console.log('Frost Crown earned rematches, both stock-bow paths, slide geometry and Campaign return passed',viewport,renderer);
+  }finally{await ctx.close();}
+}
+
+// Captured mid-warning on e354ca3, the published build before the wisp duel.
+async function originalFrostSave(browser){
+  const fixture=require('./fixtures/tundra-original-crown.json');
+  const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true});
+  try{
+    const page=await ctx.newPage();await boot(page);
+    await page.evaluate(data=>{
+      localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
+        forest:{cleared:true},foothills:{cleared:true,bonusTotal:3},foothillsUnlocked:true,tundraUnlocked:true
+      }));
+      localStorage.setItem('grim-run-tundra-attempt-v1',JSON.stringify(data));
+    },fixture);
+    await openChapters(page);await page.locator('#campaign-tundra').tap();await resume(page);
+    assert.deepEqual(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian),fixture.world.guardian);
+    for(let i=0;i<3;i++){
+      const b=await untilBossPhase(page,'warning',965);
+      await holdControl(page,b.cycle%2?'slide':'jump',30);
+      await untilBossPhase(page,'open',150);await page.locator('#crossbow-btn').tap();
+      await untilBossPhase(page,i===2?'fall':'struck');
+    }
+    await advance(page,'frames',75);await page.getByText('TUNDRA CLEARED',{exact:true}).waitFor();
+    console.log('Previous-release Crown save resumed and cleared.');
+  }finally{await ctx.close();}
+}
+
 async function tundraClear(browser,viewport,seed){
   const ctx=await browser.newContext({viewport,hasTouch:true});
   const attempt=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('grim-run-tundra-attempt-v1')));
@@ -1206,28 +1321,31 @@ async function tundraClear(browser,viewport,seed){
     assert.equal(arrival.world.guardian.phase,'arrival');assert.equal(arrival.world.player.hp,3);
     assert.ok(Object.values(arrival.run.runLoadout.levels).every(n=>n===0));
     await expectScore(page,'crown');assert.ok(await audibleMusic(page));
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].textures.exists('frost-duel'));
+    await untilBossPhase(page,'gather',190);await restore();
     assert.deepEqual(await page.evaluate(()=>{
       const s=grimRun.scene.scenes[0];
-      return [s.biomeBackdrops.tundra.visible,s.campaign.encounter.carving?.visible,s.portalSummitArt.sky.visible];
+      return [s.biomeBackdrops.tundra.visible,s.campaign.encounter.art.body.visible,s.portalSummitArt.sky.visible];
     }),[true,true,false]);
-    await untilBossPhase(page,'warning',210);await restore();
-    // Shoot before exposure and let the first low wave pass without jumping.
+    // A blind shot before the wisp binds misses. Withhold the jump as well.
     await page.locator('#crossbow-btn').tap();await untilBossPhase(page,'open',70);
     assert.equal((await attempt(page)).world.player.hp,2);
-    assert.equal((await attempt(page)).world.guardian.hp,3);
-    await restore();await untilBossPhase(page,'recover',20);
-    await page.locator('#crossbow-btn').tap(); // late shot misses the closed core
+    assert.equal((await attempt(page)).world.guardian.hp,7);
+    await restore();await untilBossPhase(page,'gather',80);
+    await page.locator('#crossbow-btn').tap(); // late for the previous heart
+    await untilBossPhase(page,'flight',155);await holdControl(page,'slide',29);
+    await untilBossPhase(page,'open',180);await page.locator('#crossbow-btn').tap();
+    assert.equal((await untilBossPhase(page,'struck')).hp,5);
     const durations=await page.evaluate(()=>{
       const s=grimRun.scene.scenes[0],times=[];
-      for(let i=0;i<60;i++){const start=performance.now();s.update(0,1000/60);times.push(performance.now()-start);}
+      for(let i=0;i<40;i++){const start=performance.now();s.update(0,1000/60);times.push(performance.now()-start);}
       return times.sort((a,b)=>a-b);
     });
-    for(let hit=0;hit<3;hit++){
-      const b=await untilBossPhase(page,'warning',965);
-      await holdControl(page,b.cycle%2?'slide':'jump',30);
-      await untilBossPhase(page,'open',150);await page.locator('#crossbow-btn').tap();
-      await untilBossPhase(page,hit===2?'fall':'struck');
-    }
+    const moves=await defeatFrostCrown(page,{onBolt:async()=>{
+      assert.match((await attempt(page)).world.bullets.at(-1).campaignTarget,/^crown-wisp-/);
+      await restore();return page;
+    }});
+    assert(moves.has('reflection')&&moves.has('heart'));
     const win=await attempt(page),balance=(await wallet(page)).souls;
     assert.equal(win.world.player.hp,2);assert.equal(win.powers.powerShot||0,0);
     assert.ok(win.world.elapsed>=141&&win.world.elapsed<=193);
@@ -1240,7 +1358,7 @@ async function tundraClear(browser,viewport,seed){
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
     assert.equal((await attempt(page)).world.distance,0);
     console.log('Tundra touch clear',seed,viewport,'seconds',win.world.elapsed.toFixed(2),
-      'boss update + draw p95 ms',durations[56].toFixed(2),'max',durations.at(-1).toFixed(2));
+      'boss update + draw p95 ms',durations[37].toFixed(2),'max',durations.at(-1).toFixed(2));
     if(viewport.width<viewport.height){
       const id=(await attempt(page)).id;
       await touchApproach(page);await page.locator('#vendor-intro-skip').tap();
@@ -1251,12 +1369,7 @@ async function tundraClear(browser,viewport,seed){
       assert.equal((await wallet(page)).souls,before-3);
       await restore();assert.equal((await attempt(page)).id,id);
       assert.ok((await attempt(page)).run.reviveUsed);await advance(page,'frames',310);
-      for(let i=0;i<3;i++){
-        const b=await untilBossPhase(page,'warning',965);
-        await holdControl(page,b.cycle%2?'slide':'jump',30);await untilBossPhase(page,'open',100);
-        await page.locator('#crossbow-btn').tap();
-        await untilBossPhase(page,i===2?'fall':'struck');
-      }
+      await defeatFrostCrown(page);
       // Close after the progress write and before cleanup. The wallet reconciles once.
       await page.evaluate(()=>{
         const remove=Storage.prototype.removeItem;
@@ -1544,12 +1657,7 @@ async function cavesClear(browser,viewport,seed){
       // Earn entry by playing the previous chapter and using its real victory screen.
       await page.getByRole('button',{name:'START TUNDRA'}).tap();
       await page.getByRole('button',{name:'SKIP',exact:true}).tap();await approach();
-      for(let i=0;i<3;i++){
-        const b=await untilBossPhase(page,'warning',965);
-        await holdControl(page,b.cycle%2?'slide':'jump',30);
-        await untilBossPhase(page,'open',150);await page.locator('#crossbow-btn').tap();
-        await untilBossPhase(page,i===2?'fall':'struck');
-      }
+      await defeatFrostCrown(page);
       await advance(page,'frames',75);await page.getByRole('button',{name:'CHAPTERS',exact:true}).tap();
     }else{
       await page.evaluate(()=>{
@@ -2510,11 +2618,11 @@ async function hardChapter(browser,viewport,seed,chapter){
             if(timing==='early')await trial.locator('#crossbow-btn').tap();
             await untilBossPhase(trial,'open',70);
             if(timing==='late'){
-              await untilBossPhase(trial,'recover',15);
+              await untilBossPhase(trial,'gather',60);
               await trial.locator('#crossbow-btn').tap();
             }
             const missed=await snapshot(trial);
-            assert.equal(missed.world.guardian.hp,3);
+            assert.equal(missed.world.guardian.hp,9);
             assert.equal(missed.world.player.hp,2);
             continue;
           }
@@ -2629,20 +2737,9 @@ async function hardChapter(browser,viewport,seed,chapter){
       await untilBossPhase(page,'coil',300);await advance(page,'frames',1);await restoreFight();
       const seen=await defeatBroodmother(page,{strategy:'scythe'});assert.ok(seen.has('second dive'));
     }else if(ice){
-      const responses=[['jump'],['slide','jump'],['jump','slide']];
-      for(const [round,sequence] of responses.entries()){
-        for(const [index,action] of sequence.entries()){
-          const warning=await untilBossPhase(page,'warning',965);
-          assert.equal(warning.cycle,round);
-          assert.equal(Boolean(warning.secondWave),index===1);
-          const cue=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.label.text);
-          assert.ok(cue.endsWith(action.toUpperCase()),cue);
-          if(round===1&&index===1)await restoreFight();
-          await holdControl(page,action,30);
-        }
-        await untilBossPhase(page,'open',150);await page.locator('#crossbow-btn').tap();
-        await untilBossPhase(page,round===2?'fall':'struck');
-      }
+      await untilBossPhase(page,'gather',400);await advance(page,'frames',1);await restoreFight();
+      const moves=await defeatFrostCrown(page,{onBolt:async()=>{await restoreFight();return page;}});
+      assert(moves.has('reflection')&&moves.has('heart')&&moves.has('pair'));
     }else if(hills){
       await untilBossPhase(page,'wind',240);await restoreFight();
       await defeatStoneGuardian(page);
@@ -2729,7 +2826,7 @@ async function hardChapter(browser,viewport,seed,chapter){
 // Exercise the actual damage window at a stationary world position. The raised
 // slide box probes the four pixels above the tallest decoded entry pose.
 async function checkOverhead(page,chapter){
-  const warning={forest:['bough',600],foothills:['strike',0],tundra:['warning',1100],
+  const warning={forest:['bough',600],foothills:['strike',0],tundra:['flight',0],
     crystals:['warning',1230],finalRealm:['warning',1260]}[chapter];
   if(!warning)return;
   if(chapter==='forest'&&await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul)){
@@ -2758,6 +2855,7 @@ async function checkOverhead(page,chapter){
     try{
       for(const trial of ['standing','standing at 30fps','entry clearance','held','rising']){
         const b=c.guardian={...guardian,phase:warning[0],ms:warning[1],high:true,cycle:1};
+        if(chapter==='tundra')Object.assign(b,{kind:'halo',hit:false});
         if(chapter==='foothills')Object.assign(b,{ridgeVersion:2,attack:'sweep',follow:'',flash:0});
         const x=b.standX??saved.x,floor=s.terrain.anchorAt(x);
         Object.assign(p,saved,{x,y:floor,grounded:true,sliding:trial==='held'||trial==='entry clearance',
@@ -2770,7 +2868,7 @@ async function checkOverhead(page,chapter){
           b.rootX=x+180; // Probe the bough away from Hard's lingering roots.
         }
         const step=trial==='standing at 30fps'?1000/30:1000/60;
-        for(let ms=0;ms<(chapter==='forest'?620:432);ms+=step)c.encounter.step(step);
+        for(let ms=0;ms<(chapter==='tundra'?760:chapter==='forest'?620:432);ms+=step)c.encounter.step(step);
         results[trial]=first;
       }
     }finally{Object.assign(p,saved);p.slideRiseMs=saved.slideRiseMs;c.guardian=guardian;s.takeDamage=damage;}
@@ -3111,6 +3209,11 @@ async function bossGallery(browser, viewport){
       await hardChapter(browser,{width:390,height:844},17,chapter);
       await hardChapter(browser,{width:844,height:390},91,chapter);
       return;
+    }
+    if(process.argv.includes('--frost-rematches')){
+      for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320},{width:1280,height:720}])
+        await frostRematches(browser,viewport);
+      await originalFrostSave(browser);return;
     }
     if(process.argv.includes('--brood-rematches')){
       for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320},{width:1280,height:720}])

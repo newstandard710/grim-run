@@ -10,6 +10,7 @@
 #boss-grid strong {font:600 clamp(12px,2.4vh,17px)/1.2 var(--heading)}
 .boss-portrait {display:block;aspect-ratio:1;width:100%;background-image:url('boss-portraits.webp?v=ebbe16da94f7');background-size:400% 200%;background-repeat:no-repeat}
 .boss-portrait.foothills-portrait {background-image:url('stone-pursuit-portrait.webp?v=19f98ac9ea37');background-size:contain;background-position:center}
+.boss-portrait.tundra-portrait {background-image:url('frost-duel-portrait.webp?v=1aa51e71658c');background-size:contain;background-position:center}
 .boss-portrait.caves-portrait {background-image:url('brood-ambush-portrait.webp?v=b60906659fe1');background-size:contain;background-position:center}
 .boss-portrait.silhouette {filter:brightness(0) drop-shadow(0 1px 2px #c5c4aa70)}
 #boss-detail {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:clamp(12px,3vw,28px);text-align:left}

@@ -170,5 +170,9 @@ jobs:
         run: node tests/browser-forest-campaign.js --ashlands-hard
       - name: Verify Last Gate Hard sweep sequences, touch clears and interrupted rewards
         run: node tests/browser-forest-campaign.js --last-gate-hard
+      - name: Verify Frost Crown rematches, both counters and previous saves on WebGL
+        env:
+          GRIM_RENDERER: webgl
+        run: node tests/browser-forest-campaign.js --frost-rematches
       - name: Verify Last Gate touch clears, finale recovery and Campaign completion
         run: node tests/browser-forest-campaign.js --last-gate
