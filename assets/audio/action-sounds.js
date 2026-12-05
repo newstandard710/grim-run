@@ -70,7 +70,11 @@
     'prism-beam':[.22,880,350,.49,.36], 'prism-chime':[.35,660,668,.04,.24],
     'prism-turn':[.29,212,326,.38,.32], 'prism-bank':[.49,485,970,.09,.29],
     'prism-release':[.54,680,225,.22,.33], 'prism-crack':[.28,744,182,.55,.42],
-    'prism-break':[.92,574,84,.64,.52]
+    'prism-break':[.92,574,84,.64,.52],
+    'cinder-bell':[.52,302,246,.12,.35], 'cinder-cast':[.34,139,71,.78,.38],
+    'cinder-catch':[.24,536,300,.25,.32], 'cinder-vent':[.65,105,38,.88,.49],
+    'cinder-quench':[.47,580,79,.75,.39], 'cinder-break':[.37,275,61,.64,.45],
+    'cinder-fall':[1.1,152,35,.72,.50]
   };
   function makeGuardianSound(audio,name){
     const [seconds,start,end,roughness,amp]=guardianSpecs[name],rate=24000;
@@ -93,6 +97,8 @@
       let grain=1;
       if(name==='brood-pluck'||name==='brood-snap')grain=.62+.38*Math.cos(phase*.034);
       if(name==='brood-molt')grain=.54+.58*Math.pow(Math.sin(t*38),4);
+      if(name==='cinder-bell'||name==='cinder-catch')grain=.85+.32*Math.cos(phase*.12);
+      if(name==='cinder-vent'||name==='cinder-quench')grain=.7+.55*Math.sin(t*49)**2;
       if(name==='stone-grind')grain=.62+.38*Math.sin(phase*.22)**2;
       if(name==='stone-knock'||name==='stone-break'){
         // Two slate plates knock together as the elbow locks. On defeat the

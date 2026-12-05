@@ -5,7 +5,7 @@ const bosses = {
   tundra: ['Frost Crown', 'Tundra', 'The king fell through the ice long before the Reaper came north. His crown stayed on the surface. On cold nights the little wisps gather beneath it, and for a moment the lake reflects a court with no one on the throne.'],
   caves: ['Broodmother', 'Caves', 'Deep below the ridge, the Broodmother spun her first web across a crack in the ceiling. It held the mountain together for a thousand winters. Each fleeing Soul plucks a strand, and she comes down to mend the tear.'],
   crystals: ['Prism Sentinel', 'Crystals', 'A lamplighter hung a crystal lantern here to guide the dead. After centuries of catching their reflections, it began to turn toward them before they arrived. Six blades of glass now guard the last warm spark of its wick.'],
-  ashlands: ['Cinder Keeper', 'Ashlands', 'When the last house on the Cinder Road burned, its keeper carried one coal from the hearth. Ash gathered in the folds of its coat until there was nothing left inside but fire. The embers moving under the road still travel home.'],
+  ashlands: ['Cinder Keeper', 'Ashlands', 'When the last house on the Cinder Road burned, its keeper carried one coal from the hearth. It put the coal in an iron stove and walked until the stove learned to walk with it. Listen at any of the three hearths under the road and you can hear its little brass bell. When the bell falls silent, the coal is already on its way to the next grate.'],
   lava: ['Basalt Colossus', 'Lava', 'The oldest columns of the causeway bear a single handprint. The ferrymen said the mountain put its hand into the river to give the dead a way across. The hand has risen again, and every strike breaks another piece of the old crossing.'],
   finalRealm: ['Gatekeeper', 'The Last Gate', 'For every Soul admitted, the Gatekeeper once cut a notch into the inside of its shield. When the gates were ordered shut, it turned the shield against its chest. Behind the final seal, the waiting Souls still know the sound of that blade counting them in.']
 };
@@ -54,6 +54,7 @@ function portrait(chapter, revealed) {
   else if (chapter === 'tundra') art.classList.add('tundra-portrait');
   else if (chapter === 'caves') art.classList.add('caves-portrait');
   else if (chapter === 'crystals') art.classList.add('crystals-portrait');
+  else if (chapter === 'ashlands') art.classList.add('ashlands-portrait');
   else art.style.backgroundPosition = (frame % 4 * 100 / 3) + '% ' + (frame < 4 ? '0%' : '100%');
   return art;
 }
