@@ -42,7 +42,8 @@ const remaining=[
   ['forest_slide_root-shelf',39,10901.7025,5],
   ['foothills_slide_grass-root-ledge',37,27355.6804,4],
   ['caves_slide_fossil-rib-arch',36,71439.016088543,3],
-  ['ashlands_slide_basalt-shelf',34,84588.48,3],
+  // This naturally spawned shelf blocks a standing runner. The seed-34 slope clears the hood.
+  ['ashlands_slide_basalt-shelf',45,84355.05114994112,4],
   ['ashlands_jump_charred-root-mass',35,95297.8753,5],
   ['lava_slide_lava-glass-shelf',33,119216.36362171784,3],
   ['boss_slide_bone-arch',34,120441.60,3]
