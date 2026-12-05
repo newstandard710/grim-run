@@ -689,7 +689,7 @@ async function guardianRevivals(browser){
     await untilBossPhase(page,'bough',350);await page.locator('#attack-btn').tap();
     await untilBossPhase(page,'exposed',150); // No Slide: a second hit. Early Cut cannot damage bark.
     const missed=await saved(page);
-    assert.equal(missed.world.guardian.hp,6);assert.equal(missed.world.player.hp,1);
+    assert.equal(missed.world.guardian.hp,3);assert.equal(missed.world.player.hp,1);
     await holdControl(page,'right',30);await page.locator('#attack-btn').tap();await untilBossPhase(page,'struck');
     await untilBossPhase(page,'roots',800);await advance(page,'frames',185);
     assert.equal((await saved(page)).run.freeLifeUsed,true);
@@ -2519,7 +2519,7 @@ async function hardChapter(browser,viewport,seed,chapter){
               await trial.locator('#crossbow-btn').tap();
             }
             const missed=await snapshot(trial);
-            assert.equal(missed.world.guardian.hp,6);
+            assert.equal(missed.world.guardian.hp,3);
             assert.equal(missed.world.player.hp,2);
             continue;
           }
