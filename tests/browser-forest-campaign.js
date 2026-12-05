@@ -1405,7 +1405,7 @@ async function tundraClear(browser,viewport,seed){
 
 // Use the public movement and weapon buttons, including holding a direction
 // with one thumb while the other fires. The clock is advanced at game speed.
-async function moveInNest(page,goal,keyboard=false,action) {
+async function moveInArena(page,goal,keyboard=false,action) {
   const x=await page.evaluate(()=>grimRun.scene.scenes[0].player.x);
   const right=goal>=x, name=right?'right':'left', key=right?'ArrowRight':'ArrowLeft';
   const touch=await page.context().newCDPSession(page);
@@ -1462,7 +1462,7 @@ async function defeatBroodmother(page,{keyboard=false,strategy='mixed',onBolt}={
       const s=grimRun.scene.scenes[0],e=s.campaign.encounter,b=s.campaign.guardian;
       return e.world(b,plan==='clutch'?b.clutch:.42);
     },plan);
-    if(!locked)await moveInNest(page,goal,keyboard);
+    if(!locked)await moveInArena(page,goal,keyboard);
     let opening;
     do{
       await untilBossPhase(page,'coil',260);
@@ -1477,11 +1477,11 @@ async function defeatBroodmother(page,{keyboard=false,strategy='mixed',onBolt}={
       if(info.second)seen.add('second dive');
       if(plan==='anchor'){
         // An actual second pointer fires while the first holds Move.
-        await moveInNest(page,info.x+1,keyboard,'crossbow');seen.add('anchor');
+        await moveInArena(page,info.x+1,keyboard,'crossbow');seen.add('anchor');
         if(onBolt){page=await onBolt();onBolt=null;}
       }else{
         assert.ok(Number.isFinite(info.goal),'There is a lane out of the committed dive');
-        await moveInNest(page,info.goal,keyboard);
+        await moveInArena(page,info.goal,keyboard);
       }
       opening=await nextNestOpening(page);
       if(opening==='vault')await untilBossPhase(page,'coil');
@@ -1496,12 +1496,12 @@ async function defeatBroodmother(page,{keyboard=false,strategy='mixed',onBolt}={
     let side=spot.player<spot.x?-1:1;
     if(spot.x+side*55<spot.bounds.left||spot.x+side*55>spot.bounds.right)side=-side;
     const stance=spot.x+side*43;
-    await moveInNest(page,stance,keyboard);
+    await moveInArena(page,stance,keyboard);
     // Turn into the exposed breast. The swing must connect on either side.
     for(let swing=0;swing<(spot.crushed||spot.severed?2:1);swing++){
       const before=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian.hp);
       const player=await page.evaluate(()=>grimRun.scene.scenes[0].player.x);
-      await moveInNest(page,player+(spot.x>player?1:-1),keyboard,'attack');
+      await moveInArena(page,player+(spot.x>player?1:-1),keyboard,'attack');
       await advance(page,'frames',26);
       const after=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian.hp);
       assert.equal(after,before-1,'A separate Scythe stroke connects with the exposed breast');
@@ -1992,6 +1992,174 @@ async function crystalsClear(browser,viewport,seed){
   }finally{url.searchParams.set('seed','33');await ctx.close();}
 }
 
+// Move and attack with two independent pointers. Shooting pins the Keeper
+// where the coal was hit; catching it at a grate earns a two-point cut.
+async function defeatCinder(page,{keyboard=false,scytheOnly=false,checkpoint}={}) {
+  const seen=new Set(), startHP=await page.evaluate(()=>grimRun.scene.scenes[0].player.hp);
+  const press=name=>keyboard?page.keyboard.press(name==='crossbow'?'f':'a'):page.locator('#'+name+'-btn').tap();
+  const save=async stage=>{if(checkpoint)page=await checkpoint(stage);};
+  async function stance(x){
+    const spot=await page.evaluate(x=>{
+      const s=grimRun.scene.scenes[0],e=s.campaign.encounter,b=s.campaign.guardian,{left,right}=e.bounds(b);
+      const choices=[x-48,x+48].filter(goal=>goal>left+4&&goal<right-4);
+      choices.sort((a,z)=>Math.abs(a-s.player.x)-Math.abs(z-s.player.x));
+      return choices[0];
+    },x);
+    assert.ok(Number.isFinite(spot));
+    await moveInArena(page,spot,keyboard);
+  }
+  async function cutAt(x) {
+    const pos=await page.evaluate(()=>grimRun.scene.scenes[0].player.x);
+    await moveInArena(page,pos+Math.sign(x-pos)*2,keyboard,'attack');
+    await advance(page,'frames',22);
+  }
+  for(let i=0;i<12;i++){
+    if(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian.phase==='fall'))break;
+    const b=await untilBossPhase(page,'stoke');
+    const plan=scytheOnly?['catch','jump'][i%2]:['bolt','catch','jump','catch'][i%4];
+    if(b.hot>=0)seen.add('hot hearth');
+    if(b.via>=0)seen.add('bank');
+    const dest=await page.evaluate(()=>{const c=grimRun.scene.scenes[0].campaign;return c.encounter.hearth(c.guardian,c.guardian.destination);});
+    // Leave last turn's smoldering grate during the physical wind-up.
+    if(plan==='catch')await stance(dest);
+    else await moveInArena(page,dest,keyboard);
+    if(plan==='bolt'){
+      await untilBossPhase(page,'carry',260);
+      await press('crossbow');
+      await save('bolt');
+      const open=await untilBossPhase(page,'open');
+      assert.ok(open.quenched);
+      await save('open');
+      const x=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.art.body.x);
+      await stance(x);await cutAt(x);
+    }else if(plan==='catch'){
+      await untilBossPhase(page,'latch',100);
+      await cutAt(dest);
+    }else{
+      const span=await page.evaluate(()=>{const c=grimRun.scene.scenes[0].campaign;return c.encounter.duration({...c.guardian,phase:'latch'});});
+      await untilBossPhase(page,'latch',span-185);
+      if(keyboard){await page.keyboard.down('ArrowUp');await advance(page,'frames',34);await page.keyboard.up('ArrowUp');}
+      else await holdControl(page,'jump',34);
+      await untilBossPhase(page,'open');
+      const x=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.art.body.x);
+      await stance(x);await cutAt(x);
+    }
+    const end=await page.evaluate(()=>{const s=grimRun.scene.scenes[0];return [s.campaign.guardian.hp,s.player.hp,s.campaign.guardian.phase];});
+    assert.equal(end[0],Math.max(0,b.hp-(plan==='catch'?2:1)),'real '+plan+' counter on pass '+b.cycle+' in '+end[2]);
+    assert.equal(end[1],startHP,'undamaged '+plan+' on pass '+b.cycle);
+    seen.add(plan);
+  }
+  assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian.hp),0);
+  return seen;
+}
+
+async function missCinderOpening(page,hard) {
+  const initial=await untilBossPhase(page,'stoke');
+  const dest=await page.evaluate(()=>{const c=grimRun.scene.scenes[0].campaign;
+    return c.encounter.hearth(c.guardian,c.guardian.destination);});
+  await moveInArena(page,dest);
+  // One jump rises before the blast; the other has already landed on the grate.
+  await untilBossPhase(page,'latch',hard?520:65);
+  await holdControl(page,'jump',hard?34:12);
+  if(!hard){
+    await untilBossPhase(page,'blast',100);await page.locator('#jump-btn').tap();
+  }
+  const open=await untilBossPhase(page,'open');
+  assert.equal(open.playerHp,initial.playerHp-(hard?0:1));
+  assert.equal(open.hp,initial.hp);
+  await page.locator('#crossbow-btn').tap(); // The ember has gone; this is a free bolt.
+  const next=await untilBossPhase(page,'stoke');
+  assert.equal(next.hp,initial.hp);
+  if(hard){
+    assert.equal(next.hot,initial.destination);
+    assert.equal(next.playerHp,initial.playerHp,'the warming grate gives time to leave');
+    const burned=await untilBossPhase(page,'carry',240);
+    assert(burned.hotHit);assert.equal(burned.playerHp,initial.playerHp-1);
+    const following=await untilBossPhase(page,'stoke');
+    assert.equal(following.playerHp,burned.playerHp,'one burn and a safe next decision');
+  }
+}
+
+async function cinderRematches(browser,viewport) {
+  const ctx=await browser.newContext({viewport,hasTouch:true,ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
+  const page=await ctx.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const tap=id=>page.locator('#'+id).tap(),card=page.locator('#boss-grid [data-chapter=ashlands]');
+  const attempt=()=>page.evaluate(()=>localStorage.getItem('grim-run-ashlands-attempt-v1'));
+  try{
+    await boot(page);await tap('home-enter-btn');await tap('bosses-btn');await card.tap();
+    assert.equal(await page.locator('#boss-title').innerText(),'???');
+    assert.ok(await page.locator('#boss-figure .ashlands-portrait.silhouette').count());
+    assert(await page.locator('#boss-battle').isDisabled());
+    await tap('boss-back');await tap('boss-back');
+    await page.evaluate(()=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
+      crystals:{cleared:true},ashlands:{cleared:true,bonus:1,bonusTotal:4}})));
+    await tap('campaign-btn');await tap('campaign-ashlands');await page.getByRole('button',{name:'SKIP',exact:true}).tap();
+    await advance(page,'frames',10);await tap('pause-btn');await tap('campaign-save-menu');
+    const suspended=await attempt(),bank=(await wallet(page)).souls;
+    await tap('bosses-btn');await card.tap();assert(await page.locator('#boss-hard').isDisabled());
+    assert.match(await page.locator('#boss-figure .ashlands-portrait').evaluate(n=>getComputedStyle(n).backgroundImage),/cinder-hearth-portrait/);
+    for(const hard of [false,true]){
+      if(hard){
+        await page.evaluate(()=>{const k=GRIM_META.CAMPAIGN_PROGRESS,r=JSON.parse(localStorage.getItem(k));
+          r.ashlands.hardCleared=true;localStorage.setItem(k,JSON.stringify(r));});
+        await tap('boss-back');await card.tap();await page.locator('#boss-hard').check();
+      }
+      await tap('boss-battle');await page.waitForFunction(()=>{const s=grimRun.scene.scenes[0];
+        return s.campaign.guardian?.hearthHunt&&s.textures.exists('cinder-hearth')&&s.textures.exists('cinder-furnace');});
+      await untilBossPhase(page,'stoke',80);
+      const controls=await page.evaluate(()=>['left','right','crossbow','attack','slide','jump'].map(k=>{
+        const el=document.getElementById(k+'-btn'),r=el.getBoundingClientRect();
+        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===el;
+      }));assert(controls.every(Boolean));
+      if(viewport.width===344){
+        const pose=()=>page.evaluate(()=>{const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
+          return [b.phase,b.ms,b.destination,b.source,s.campaign.encounter.fraction(b,s.player.x)];});
+        await moveInArena(page,await page.evaluate(()=>grimRun.scene.scenes[0].player.x+18));
+        const old=await pose();await page.setViewportSize({width:882,height:344});
+        await page.waitForFunction(()=>grimRun.scene.scenes[0].width===882);
+        const now=await pose();assert.deepEqual(old.slice(0,4),now.slice(0,4));assert(Math.abs(old[4]-now[4])<.0001);
+        await page.setViewportSize(viewport);await page.waitForFunction(()=>grimRun.scene.scenes[0].width===344);
+      }
+      if(viewport.width===680)await missCinderOpening(page,hard);
+      const moves=await defeatCinder(page,{keyboard:viewport.width>=1000,scytheOnly:hard});
+      assert(moves.has('catch')&&moves.has('jump'));assert(hard?moves.has('hot hearth')&&moves.has('bank'):moves.has('bolt'));
+      await advance(page,'frames',80);
+      assert.equal(await page.locator('#boss-result').innerText(),(hard?'Hard':'Normal')+' · Victory');
+      assert.equal(await attempt(),suspended);assert.equal((await wallet(page)).souls,bank);
+    }
+    await tap('boss-back');await tap('boss-back');await tap('campaign-btn');await tap('campaign-ashlands');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='paused');
+    assert.deepEqual(comparable(JSON.parse(await attempt())),comparable(JSON.parse(suspended)));
+    assert.deepEqual(errors,[]);
+    console.log('Cinder Keeper earned rematches, three counters, touch targets and suspended Campaign passed',viewport,renderer);
+  }finally{await ctx.close();}
+}
+
+// Captured on e8f4308 with a physical Crossbow input and the first bolt in flight.
+async function originalCinderSave(browser) {
+  const fixture=require('./fixtures/ashlands-original-keeper.json');
+  const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true});
+  try{
+    const page=await ctx.newPage();await boot(page);
+    await page.evaluate(data=>{
+      localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({crystals:{cleared:true}}));
+      localStorage.setItem('grim-run-ashlands-attempt-v1',JSON.stringify(data));
+    },fixture);
+    await openChapters(page);await page.locator('#campaign-ashlands').tap();await resume(page);
+    assert.deepEqual(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian),fixture.world.guardian);
+    for(let i=0;i<3;i++){
+      if(i){await untilBossPhase(page,'travel',300);await page.locator('#crossbow-btn').tap();}
+      await untilBossPhase(page,'stunned',340);await page.locator('#attack-btn').tap();
+      await untilBossPhase(page,i===2?'fall':'struck');
+    }
+    await advance(page,'frames',100);await playingStory(page,'lava-passage.webm');
+    await page.locator('#forest-story-skip').tap();await page.getByText('ASHLANDS CLEARED',{exact:true}).waitFor();
+    assert.equal((await wallet(page)).ashlandsBonusBanked,3);
+    console.log('Prior-release Ashlands attempt resumed with its bolt in flight and settled its first clear.');
+  }finally{await ctx.close();}
+}
+
 async function ashlandsClear(browser,viewport,seed){
   const portrait=viewport.height>viewport.width;
   const ctx=await browser.newContext({viewport,hasTouch:true,ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
@@ -2008,20 +2176,15 @@ async function ashlandsClear(browser,viewport,seed){
     await page.getByRole('button',{name:'CONTINUE RUN'}).tap();await touchApproach(page);
   }
   async function fight(interrupt){
-    for(let cycle=0;cycle<3;cycle++){
-      if(cycle===1){
-        await untilBossPhase(page,'travel',1120);await holdControl(page,'jump',33);
-        await untilBossPhase(page,'open',260);
-      }else{
-        await untilBossPhase(page,'travel',340);await page.locator('#crossbow-btn').tap();
-        if(cycle===0&&interrupt){
-          assert.equal((await attempt()).world.bullets.at(-1).kind,'ember');await restore();
-        }
-        await untilBossPhase(page,'stunned',330);
-        if(cycle===0&&interrupt)await restore();
+    const restored=new Set();
+    const seen=await defeatCinder(page,{checkpoint:async stage=>{
+      if(interrupt&&!restored.has(stage)){
+        if(stage==='bolt')assert.equal((await attempt()).world.bullets.at(-1).kind,'ember');
+        await restore();restored.add(stage);
       }
-      await page.locator('#attack-btn').tap();await untilBossPhase(page,cycle===2?'fall':'struck');
-    }
+      return page;
+    }});
+    assert(seen.has('bolt')&&seen.has('jump')&&seen.has('catch'));
   }
   try{
     url.searchParams.set('seed',String(seed));await boot(page);
@@ -2037,7 +2200,7 @@ async function ashlandsClear(browser,viewport,seed){
     assert.deepEqual(await page.evaluate(()=>{const s=grimRun.scene.scenes[0];
       return [s.gunUnlocked,s.biomeBackdrops.ashlands.visible,s.hasTeleported];}),[true,true,false]);
     await expectScore(page,'keeper');assert.ok(await audibleMusic(page));
-    assert.ok(await page.evaluate(()=>grimRun.scene.scenes[0].textures.exists('ashlands-keeper')));
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].textures.exists('cinder-hearth'));
     if(!portrait){
       await page.locator('#pause-btn').tap();await page.locator('#mute-music').check();
       await page.locator('#mute-actions').check();await resume(page);
@@ -2829,27 +2992,12 @@ async function hardChapter(browser,viewport,seed,chapter){
         await untilBossPhase(page,round===2?'fall':'struck');
       }
     }else if(ash){
-      for(const [round,counters] of [['shoot'],['jump','jump'],['shoot','shoot']].entries()){
-        for(const [i,counter] of counters.entries()){
-          const cue=await untilBossPhase(page,'travel',counter==='shoot'?350:1120);
-          assert.equal(cue.second,i===1);assert.equal(cue.hp,3-round);
-          if(counter==='jump')await holdControl(page,'jump',33);
-          else{
-            await page.locator('#crossbow-btn').tap();
-            if(i===1){
-              assert.equal((await snapshot(page)).world.bullets.at(-1).kind,'ember');
-              await restoreFight();
-            }
-          }
-          if(i+1<counters.length){
-            await untilBossPhase(page,'relay',150);
-            assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.label.text),'NEXT BRAZIER');
-            if(round===1)await restoreFight();
-          }
-        }
-        await untilBossPhase(page,round===1?'open':'stunned',round===1?330:1300);
-        await page.locator('#attack-btn').tap();await untilBossPhase(page,round===2?'fall':'struck');
-      }
+      let restored=false;
+      const moves=await defeatCinder(page,{checkpoint:async stage=>{
+        if(stage==='bolt'&&!restored){await restoreFight();restored=true;}
+        return page;
+      }});
+      assert(restored && moves.has('hot hearth') && moves.has('bank'));
     }else if(crystal){
       await untilBossPhase(page,'align',620);await advance(page,'frames',1);await restoreFight();
       const moves=await defeatPrism(page,{checkpoint:async()=>{await restoreFight();return page;}});
@@ -3331,6 +3479,11 @@ async function bossGallery(browser, viewport){
       await hardChapter(browser,{width:390,height:844},17,chapter);
       await hardChapter(browser,{width:844,height:390},91,chapter);
       return;
+    }
+    if(process.argv.includes('--cinder-rematches')){
+      for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320},{width:1280,height:720}])
+        await cinderRematches(browser,viewport);
+      await originalCinderSave(browser);return;
     }
     if(process.argv.includes('--prism-rematches')){
       for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320},{width:1280,height:720}])
