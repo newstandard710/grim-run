@@ -1747,6 +1747,157 @@ async function finishRevival(page){
   });
 }
 
+// Drive the mirrors with the same bow and Scythe buttons used in Campaign.
+// Let every bolt, banked ray and swing reach its target through the live game.
+async function defeatPrism(page,{route='mixed',keyboard=false,checkpoint}={}) {
+  const seen=new Set();
+  await page.waitForFunction(()=>grimRun.scene.scenes[0].textures.exists('prism-duel'));
+  const press=name=>keyboard?page.keyboard.press(name==='attack'?'KeyA':'KeyF'):page.locator('#'+name+'-btn').tap();
+  async function evade(){
+    const wind=await untilBossPhase(page,'align',520);
+    const pose=await page.evaluate(()=>{
+      const e=grimRun.scene.scenes[0].campaign.encounter,b=e.campaign.guardian;
+      return [e.art.body.frame.name,e.duration(b)];
+    });
+    assert.equal(pose[0],wind.high?'lift':'lower');
+    seen.add(pose[0]);if(wind.inverted)seen.add('inverted');
+    await untilBossPhase(page,'align',pose[1]-235);
+    const action=pose[0]==='lift'?'slide':'jump',key=action==='slide'?'ArrowDown':'Space';
+    if(keyboard){
+      await page.keyboard.down(key);await advance(page,'frames',28);await page.keyboard.up(key);
+    }else await holdControl(page,action,28);
+    await untilBossPhase(page,'facet',255);
+    return wind;
+  }
+  for(let round=0;round<7;round++){
+    const b=await evade();
+    const twin=route==='twin'||(route==='mixed'&&round%2===1);
+    if(twin){
+      const follow=await evade();
+      assert(follow.twin);seen.add('double reflection');
+    }else seen.add('single reflection');
+    if(checkpoint && round===0){
+      await press('attack');await advance(page,'frames',15);
+      assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian.hp),b.hp);
+    }
+    await press('crossbow');
+    if(checkpoint && round===0){
+      assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].bullets.at(-1)?.kind),'prism');
+      page=await checkpoint();
+    }
+    const bank=await untilBossPhase(page,'return',160);
+    assert.equal(bank.hp,b.hp,'A bolt turns the plate without damaging the shell');
+    if(checkpoint && round===1)page=await checkpoint();
+    await untilBossPhase(page,'expose',600);
+    if(checkpoint && round===2)page=await checkpoint();
+    await press('attack');
+    const hp=Math.max(0,b.hp-(twin?2:1));
+    const struck=await untilBossPhase(page,hp?'struck':'fall');
+    assert.equal(struck.hp,hp);
+    if(!hp)return seen;
+  }
+  throw Error('The Sentinel survived seven registered heart strikes.');
+}
+
+async function missPrismWindows(page) {
+  await untilBossPhase(page,'align',110);await holdControl(page,'jump',6);
+  let b=await untilBossPhase(page,'facet',200);
+  assert.equal(b.playerHp,2,'An early jump lands before the low beam; a pulse hurts only once');
+  b=await untilBossPhase(page,'align',1035);
+  assert(b.twin&&b.high);await holdControl(page,'slide',29);
+  // Fire so late that the bolt cannot reach this last facet before it closes.
+  await untilBossPhase(page,'facet',1340);await page.locator('#crossbow-btn').tap();
+  b=await untilBossPhase(page,'align',1050);
+  assert.equal(b.cycle,1);assert.equal(b.hp,b.maxHp,'A stale bolt cannot turn a later mirror');
+  await holdControl(page,'slide',33);await untilBossPhase(page,'facet',245);
+  await page.locator('#crossbow-btn').tap();await untilBossPhase(page,'turn',100);
+  await page.locator('#attack-btn').tap(); // The heart is still in the cage.
+  b=await untilBossPhase(page,'align',120);
+  assert.equal(b.cycle,2);assert.equal(b.hp,b.maxHp);assert.equal(b.playerHp,2);
+}
+
+async function prismRematches(browser,viewport) {
+  const ctx=await browser.newContext({viewport,hasTouch:true,ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
+  try{
+    const page=await ctx.newPage(),errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await boot(page);
+    const tap=id=>page.locator('#'+id).tap(),card=page.locator('#boss-grid [data-chapter=crystals]');
+    await tap('home-enter-btn');await tap('bosses-btn');
+    assert.equal(await card.innerText(),'???');assert.equal(await card.locator('.crystals-portrait.silhouette').count(),1);
+    await card.tap();assert(await page.locator('#boss-battle').isDisabled());
+    await tap('boss-back');await tap('boss-back');
+    await page.evaluate(()=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
+      caves:{cleared:true},crystalsUnlocked:true,crystals:{cleared:true,bonus:1,bonusTotal:4}
+    })));
+    await tap('campaign-btn');await tap('campaign-crystals');await page.getByRole('button',{name:'SKIP',exact:true}).tap();
+    await advance(page,'frames',10);await tap('pause-btn');await tap('campaign-save-menu');
+    const attempt=()=>page.evaluate(()=>localStorage.getItem('grim-run-crystals-attempt-v1'));
+    const suspended=await attempt(),bank=(await wallet(page)).souls;
+    await tap('bosses-btn');await card.tap();assert(await page.locator('#boss-hard').isDisabled());
+    assert.match(await page.locator('#boss-figure .crystals-portrait').evaluate(n=>getComputedStyle(n).backgroundImage),/prism-duel-portrait/);
+    for(const hard of [false,true]){
+      if(hard){
+        await page.evaluate(()=>{const k=GRIM_META.CAMPAIGN_PROGRESS,r=JSON.parse(localStorage.getItem(k));
+          r.crystals.hardCleared=true;localStorage.setItem(k,JSON.stringify(r));});
+        await tap('boss-back');await card.tap();await page.locator('#boss-hard').check();
+      }
+      await tap('boss-battle');
+      await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign.guardian?.mirrorDuel);
+      await checkOverhead(page,'crystals');
+      if(viewport.width===344){
+        await untilBossPhase(page,'align',800);
+        const state=()=>page.evaluate(()=>({...grimRun.scene.scenes[0].campaign.guardian}));
+        const before=await state();await page.setViewportSize({width:882,height:344});
+        await page.waitForFunction(()=>grimRun.scene.scenes[0].width===882);
+        assert.deepEqual(await state(),before);await page.setViewportSize(viewport);
+        await page.waitForFunction(()=>grimRun.scene.scenes[0].width===344);
+      }
+      const misses=!hard&&viewport.width===680;
+      if(misses)await missPrismWindows(page);
+      const moves=await defeatPrism(page,{route:hard?'twin':'single',keyboard:viewport.width>=1000});
+      assert(moves.has(hard?'double reflection':'single reflection'));
+      if(hard)assert(moves.has('inverted')&&moves.has('lift')&&moves.has('lower'));
+      assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].player.hp),misses?2:3);
+      await advance(page,'frames',82);
+      assert.equal(await page.locator('#boss-result').innerText(),(hard?'Hard':'Normal')+' · Victory');
+      assert.equal(await attempt(),suspended);assert.equal((await wallet(page)).souls,bank);
+    }
+    await tap('boss-back');await tap('boss-back');await tap('campaign-btn');await tap('campaign-crystals');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='paused');
+    assert.deepEqual(comparable(JSON.parse(await attempt())),comparable(JSON.parse(suspended)));
+    assert.deepEqual(errors,[]);
+    console.log('Prism Sentinel earned rematches, single and double banks, overhead clearance and Campaign return passed',viewport,renderer);
+  }finally{await ctx.close();}
+}
+
+// Captured on the previous live release, 59b60b8, during its first low warning.
+async function originalPrismSave(browser) {
+  const fixture=require('./fixtures/crystals-original-sentinel.json');
+  const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true});
+  try{
+    const page=await ctx.newPage();await boot(page);
+    await page.evaluate(data=>{
+      localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({caves:{cleared:true},crystalsUnlocked:true}));
+      localStorage.setItem('grim-run-crystals-attempt-v1',JSON.stringify(data));
+    },fixture);
+    await openChapters(page);await page.locator('#campaign-crystals').tap();await resume(page);
+    assert.deepEqual(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian),fixture.world.guardian);
+    for(let i=0;i<3;i++){
+      for(let j=0;j<(i===2?2:1);j++){
+        const b=await untilBossPhase(page,'warning',1020);
+        await holdControl(page,b.high?'slide':'jump',31);
+      }
+      await untilBossPhase(page,'open',140);await page.locator('#crossbow-btn').tap();
+      await untilBossPhase(page,'broken',440);await page.locator('#attack-btn').tap();
+      await untilBossPhase(page,i===2?'fall':'struck');
+    }
+    await advance(page,'frames',100);await playingStory(page,'ashlands-passage.webm');
+    await page.locator('#forest-story-skip').tap();await page.getByText('CRYSTALS CLEARED',{exact:true}).waitFor();
+    console.log('Prior-release Prism Sentinel save resumed and cleared.');
+  }finally{await ctx.close();}
+}
+
 async function crystalsClear(browser,viewport,seed){
   const ctx=await browser.newContext({viewport,hasTouch:true}),portrait=viewport.width<viewport.height;
   let page=await ctx.newPage();
@@ -1762,23 +1913,8 @@ async function crystalsClear(browser,viewport,seed){
     await page.getByRole('button',{name:'CONTINUE RUN'}).tap();await touchApproach(page);
   }
   async function fight(checkResume){
-    for(let i=0;i<3;i++){
-      for(let sweep=0;sweep<(i===2?2:1);sweep++){
-        const b=await untilBossPhase(page,'warning',1020);
-        await holdControl(page,b.high?'slide':'jump',31);
-      }
-      await untilBossPhase(page,'open',140);
-      if(i===0&&checkResume){
-        await restore();
-        await page.locator('#attack-btn').tap();assert.equal((await attempt()).world.guardian.hp,3);
-      }
-      await page.locator('#crossbow-btn').tap();
-      if(i===0&&checkResume){
-        assert.equal((await attempt()).world.bullets.at(-1).kind,'prism');await restore();
-      }
-      await untilBossPhase(page,'broken',440);await page.locator('#attack-btn').tap();
-      await untilBossPhase(page,i===2?'fall':'struck');
-    }
+    const moves=await defeatPrism(page,{checkpoint:checkResume?async()=>{await restore();return page;}:null});
+    assert(moves.has('single reflection')&&moves.has('double reflection'));
   }
   try{
     url.searchParams.set('seed',String(seed));await boot(page);
@@ -2715,24 +2851,9 @@ async function hardChapter(browser,viewport,seed,chapter){
         await page.locator('#attack-btn').tap();await untilBossPhase(page,round===2?'fall':'struck');
       }
     }else if(crystal){
-      const actions=[['jump'],['slide','jump'],['jump','jump']];
-      for(const [round,pair] of actions.entries()){
-        for(const [index,action] of pair.entries()){
-          const warning=await untilBossPhase(page,'warning',1020);
-          assert.equal(warning.cycle,round);assert.equal(warning.second,index===1);
-          const cue=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.label.text);
-          assert.ok(cue.endsWith(action.toUpperCase()),cue);
-          if(round===1&&index===1)await restoreFight();
-          await holdControl(page,action,31);
-        }
-        await untilBossPhase(page,'open',140);await page.locator('#crossbow-btn').tap();
-        if(round===0){
-          assert.equal((await snapshot(page)).world.bullets.at(-1).kind,'prism');
-          await restoreFight();
-        }
-        await untilBossPhase(page,'broken',440);await page.locator('#attack-btn').tap();
-        await untilBossPhase(page,round===2?'fall':'struck');
-      }
+      await untilBossPhase(page,'align',620);await advance(page,'frames',1);await restoreFight();
+      const moves=await defeatPrism(page,{checkpoint:async()=>{await restoreFight();return page;}});
+      assert(moves.has('single reflection')&&moves.has('double reflection')&&moves.has('inverted'));
     }else if(cave){
       await untilBossPhase(page,'coil',300);await advance(page,'frames',1);await restoreFight();
       const seen=await defeatBroodmother(page,{strategy:'scythe'});assert.ok(seen.has('second dive'));
@@ -2856,6 +2977,7 @@ async function checkOverhead(page,chapter){
       for(const trial of ['standing','standing at 30fps','entry clearance','held','rising']){
         const b=c.guardian={...guardian,phase:warning[0],ms:warning[1],high:true,cycle:1};
         if(chapter==='tundra')Object.assign(b,{kind:'halo',hit:false});
+        if(chapter==='crystals'&&b.mirrorDuel)Object.assign(b,{phase:'pulse',ms:0,hit:false});
         if(chapter==='foothills')Object.assign(b,{ridgeVersion:2,attack:'sweep',follow:'',flash:0});
         const x=b.standX??saved.x,floor=s.terrain.anchorAt(x);
         Object.assign(p,saved,{x,y:floor,grounded:true,sliding:trial==='held'||trial==='entry clearance',
@@ -3209,6 +3331,11 @@ async function bossGallery(browser, viewport){
       await hardChapter(browser,{width:390,height:844},17,chapter);
       await hardChapter(browser,{width:844,height:390},91,chapter);
       return;
+    }
+    if(process.argv.includes('--prism-rematches')){
+      for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320},{width:1280,height:720}])
+        await prismRematches(browser,viewport);
+      await originalPrismSave(browser);return;
     }
     if(process.argv.includes('--frost-rematches')){
       for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320},{width:1280,height:720}])

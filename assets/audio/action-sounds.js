@@ -65,7 +65,12 @@
     'frost-rake':[.48,258,108,.43,.32], 'frost-halo':[.54,514,775,.10,.28],
     'frost-cast':[.32,410,154,.78,.38], 'frost-turn':[.39,367,833,.13,.31],
     'frost-open':[.63,445,562,.07,.26], 'frost-crack':[.33,845,170,.48,.43],
-    'frost-break':[.93,520,82,.63,.45]
+    'frost-break':[.93,520,82,.63,.45],
+    'prism-lower':[.48,392,196,.16,.29], 'prism-lift':[.48,392,784,.12,.29],
+    'prism-beam':[.22,880,350,.49,.36], 'prism-chime':[.35,660,668,.04,.24],
+    'prism-turn':[.29,212,326,.38,.32], 'prism-bank':[.49,485,970,.09,.29],
+    'prism-release':[.54,680,225,.22,.33], 'prism-crack':[.28,744,182,.55,.42],
+    'prism-break':[.92,574,84,.64,.52]
   };
   function makeGuardianSound(audio,name){
     const [seconds,start,end,roughness,amp]=guardianSpecs[name],rate=24000;
@@ -84,6 +89,7 @@
       const body=name.startsWith('frost-')
         ? Math.sin(phase)+.42*Math.sin(phase*2.71)*Math.exp(-3*u)+.23*Math.sin(phase*4.18)*Math.exp(-6*u)
         : Math.sin(phase)+.27*Math.sin(phase*1.97)+.13*Math.sin(phase*3.06);
+      const glass=name.startsWith('prism-') ? .30*Math.sin(phase*2.76)*Math.exp(-4*u)+.18*Math.sin(phase*5.40)*Math.exp(-8*u) : 0;
       let grain=1;
       if(name==='brood-pluck'||name==='brood-snap')grain=.62+.38*Math.cos(phase*.034);
       if(name==='brood-molt')grain=.54+.58*Math.pow(Math.sin(t*38),4);
@@ -94,7 +100,7 @@
         const echo=t-(name==='stone-knock'?.13:.34);
         grain=.7+(echo>0?3.8*Math.exp(-echo*34):0);
       }
-      samples[i]=amp*env*grain*(body*(1-roughness)*.54+crack*roughness*1.7);
+      samples[i]=amp*env*grain*((body+glass)*(1-roughness)*.54+crack*roughness*1.7);
     }
     return buffer;
   }

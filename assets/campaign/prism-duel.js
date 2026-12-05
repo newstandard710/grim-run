@@ -1,0 +1,147 @@
+import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=6238f106ddc2';
+import {PrismArt, beamLane, mirrorRig, looseHeart} from './prism-duel-art.js?v=2b76d466565c';
+
+const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-prism-' + name);
+
+// The chapter's small lanterns and attempts saved inside the old boss continue
+// using the original controller. New fights store their optical state with the
+// normal Campaign and Rewind snapshots, including a bolt already in flight.
+export class PrismSentinel extends GalleryPrism {
+  constructor(campaign) {
+    super(campaign);
+    this.art = new PrismArt(this.scene);
+  }
+
+  prepare() { this.art.prepare(); }
+
+  enter() {
+    super.enter();
+    const b = this.campaign.guardian;
+    const hp = this.campaign.hard ? 6 : 5;
+    Object.assign(b, {mirrorDuel:1, hp, maxHp:hp, scrollRate:.43,
+      twin:false, inverted:false, hit:false, descended:false});
+    this.prepare();
+  }
+
+  duration(b) {
+    const hard = this.campaign.hard;
+    switch (b.phase) {
+      case 'arrival': return 1150;
+      case 'align':
+        if (!b.cycle && !b.twin) return 1550;
+        return b.twin ? (hard ? 1110 : 1280) : (hard ? 1260 : 1390);
+      case 'pulse': return 155;
+      case 'facet': return b.twin ? (hard ? 1100 : 1370) : (hard ? 1170 : 1450);
+      case 'turn': return 360;
+      case 'return': return b.twin ? 590 : 460;
+      case 'expose': return hard ? 1580 : 1850;
+      case 'recover': return b.descended ? 520 : 350;
+      case 'struck': return 560;
+      case 'fall': return 1260;
+      default: return 1;
+    }
+  }
+
+  align(b,twin) {
+    const hard = this.campaign.hard;
+    const order = hard && b.hp <= 3 ? [true,false,false,true] : [false,true];
+    const firstHigh = order[b.cycle % order.length];
+    b.twin = twin;
+    b.high = twin && !(hard && b.cycle % 3 === 1) ? !firstHigh : firstHigh;
+    b.inverted = hard && (b.cycle + Number(twin)) % 2 === 1;
+    b.hit = false;
+    b.descended = false;
+    b.phase = 'align';
+    sound(b.high ? 'lift' : 'lower');
+  }
+
+  transition(b) {
+    switch (b.phase) {
+      case 'arrival': this.align(b,false); break;
+      case 'align': b.phase = 'pulse'; sound('beam'); break;
+      case 'pulse': b.phase = 'facet'; sound('chime'); break;
+      case 'facet':
+        if (b.twin) b.phase = 'recover';
+        else this.align(b,true);
+        break;
+      case 'turn': b.phase = 'return'; sound('bank'); break;
+      case 'return': b.phase = 'expose'; b.descended = true; sound('release'); break;
+      case 'expose': b.phase = 'recover'; break;
+      case 'recover':
+      case 'struck': b.cycle++; this.align(b,false); break;
+      case 'fall': b.phase = 'cleared'; break;
+    }
+  }
+
+  contact(b) {
+    const s = this.scene, p = s.player;
+    if (b.hit || (b.high && s.clearingOverhead)) return;
+    const box = window.GRIM_CORE.collisionBox(p.x,s.feetY,s.lowProfile);
+    const lane = beamLane(s,b.high);
+    if (box.y >= lane.y + lane.half || box.y + box.height <= lane.y - lane.half) return;
+    b.hit = true;
+    if (p.invulMs > 0 || s.graveRush) return;
+    p.invulMs = window.GRIM_CONFIG.damageInvulnerabilityMs;
+    s.takeDamage(1,b.twin ? 'split prism beam' : 'prism beam');
+  }
+
+  step(dt) {
+    const b = this.campaign.guardian;
+    if (!b.mirrorDuel) return super.step(dt);
+    while (dt > 0 && b.phase !== 'cleared') {
+      const span = this.duration(b), step = Math.min(dt,span-b.ms);
+      b.ms += step;
+      dt -= step;
+      if (b.phase === 'pulse') {
+        this.contact(b);
+        if (this.scene.state !== 'playing') return;
+      }
+      if (b.ms < span) return;
+      b.ms = 0;
+      this.transition(b);
+    }
+  }
+
+  target() {
+    const b = this.campaign.guardian;
+    if (!b?.mirrorDuel) return super.target();
+    if (b.phase !== 'facet') return null;
+    return {...mirrorRig(this,b).mirror, id:'prism-mirror-'+b.cycle+'-'+Number(b.twin)};
+  }
+
+  strike(aim) {
+    const b = this.campaign.guardian;
+    if (!b?.mirrorDuel) return super.strike(aim);
+    if (!aim || aim.id !== this.target()?.id) return;
+    b.turnHeight = this.scene.terrain.anchorAt(this.scene.player.x)-aim.y;
+    b.phase = 'turn';
+    b.ms = 0;
+    this.scene.puff(aim.x,aim.y,0x97fff1,9);
+    sound('turn');
+  }
+
+  cut(hits) {
+    const b = this.campaign.guardian;
+    if (!b?.mirrorDuel) return super.cut(hits);
+    if (b.phase !== 'expose' || b.ms < 380) return;
+    const h = looseHeart(this,b);
+    if (!hits({x:h.x-h.rx,y:h.y-h.ry,width:h.rx*2,height:h.ry*2})) return;
+    this.scene.puff(h.x,h.y,0xffc978,b.twin ? 20 : 13);
+    b.hp = Math.max(0,b.hp-(b.twin ? 2 : 1));
+    b.phase = b.hp ? 'struck' : 'fall';
+    b.ms = 0;
+    sound(b.hp ? 'crack' : 'break');
+  }
+
+  render() {
+    const b = this.campaign.guardian;
+    if (!this.campaign.active || !b?.mirrorDuel) {
+      this.art.hide();
+      return super.render();
+    }
+    super.hide();
+    this.art.draw(this,b);
+  }
+
+  hide() { super.hide(); this.art.hide(); }
+}
