@@ -568,7 +568,7 @@
       const registeredTuck=registered&&tucked&&attackMs<=0;
       if(((s.lowProfile||p.airTuck)&&!registeredTuck&&!tuckLanding)||(p.sliding&&!tuckLanding)||
          (p.visualFireMs>0&&attackMs<=0&&!rising))return;
-      const distance=p.x-(s.startX||0);
+      const distance=s.gaitDistance??p.x-(s.startX||0);
       let name,t,scale=.52,loop=false,rig=null,progress,handoff=null;
       if(attackMs>0){
         if(!this.handlesCut())return;
@@ -586,7 +586,9 @@
         name=tuckLanding&&p.sliding?'reaper-tuck-slide':tucked?'reaper-tuck':'reaper-jump';
         t=jumpFrame(p);
       }
-      else if(s.guardianStance)return; // The planted player uses the illustrated idle pose.
+      // The idle illustration owns a planted stance. During a Cut the motion
+      // renderer must also retire that illustration before painting the swing.
+      else if(s.guardianStance&&!rising)return;
       else {name='reaper-run';t=runFrame(distance);loop=true;}
       s.powerArt?.hideBase();s.powerArt?.action?.setVisible(false);
       for(const v of s.combatArt?.reaper||[])v.setVisible(false);

@@ -29,6 +29,12 @@
     const p=s.player;
     return p.attackMs>0||p.visualFireMs>0||p.hovering||s.motionArt.rising?.sprite?.visible;
   }
+  // These encounters can stop, reverse, or land on a moving arm above the road.
+  // Use the Reaper's time-based landing poses at the actual collision point.
+  function usesTimedLanding(s){
+    const boss=s.campaign?.guardian;
+    return boss?.arena||boss?.causeway||s.guardianStance;
+  }
   class LandingMotion{
     constructor(scene){
       this.scene=scene;
@@ -82,7 +88,7 @@
     contact(vy){
       const s=this.scene,p=s.player,m=s.motionArt;
       p.visualTouchdown=null;
-      if(!this.ready||!m?.forwardActive||activeAction(s))return;
+      if(!this.ready||!m?.forwardActive||activeAction(s)||usesTimedLanding(s))return;
       const last=this.owner===p?this.approach:null;
       const grade=s.terrain.groundAt(p.x+3)-s.terrain.groundAt(p.x);
       const entry=last&&(!p.holdSlide||last.source==='compact')?last:
@@ -193,7 +199,7 @@
       const s=this.scene,p=s.player,m=s.motionArt;
       if(!this.ready||!m?.forwardActive||!p)return;
       if(this.owner!==p){this.owner=p;this.approach=null;}
-      if(!['playing','paused','rewinding','countdown'].includes(s.state)||activeAction(s)){
+      if(!['playing','paused','rewinding','countdown'].includes(s.state)||activeAction(s)||usesTimedLanding(s)){
         this.approach=null;
         if(s.state==='playing')p.visualTouchdown=null;
         return;

@@ -31,7 +31,21 @@ for(const [,attributes,source] of scripts){
 }
 const C=sandbox.GRIM_CONFIG,Core=sandbox.GRIM_CORE,Terrain=sandbox.GRIM_TERRAIN;
 const Powers=sandbox.GRIM_POWERS,Combat=sandbox.GRIM_COMBAT,GameScene=sandbox.GrimGameScene;
-assert.equal(C.version,'0.19.33');
+assert.equal(C.version,'0.19.34');
+
+// Run the same physical crossings in both directions. A touchdown on an
+// earlier solid segment cannot supply support on the far side of a hole.
+for(const dir of [-1,1]){
+  const land=(floor,fromY,toY,vy)=>Core.sweptTerrainLanding(x=>floor(x*dir),0,16*dir,fromY,toY,vy);
+  assert.equal(land(()=>120,111,125,520),120,'descending onto a flat arena');
+  assert.equal(land(x=>120-x,119,115,-110),104,'a rising slope overtakes the feet');
+  assert.equal(land(x=>120+x,110,139,900),136,'downhill touchdown');
+  assert.equal(land(x=>x>9?120:null,105,123,650),120,'clearing the far lip');
+  assert.equal(land(x=>x<4?120:x<10?null:105,119,123,180),null,'below the far lip');
+  assert.equal(land(x=>x<8?120:null,111,125,520),null,'open gap at the endpoint');
+}
+assert.equal(Core.sweptTerrainLanding(()=>120,900,900,118,167,1450),120,'fast vertical touchdown');
+assert.equal(Core.sweptTerrainLanding(()=>120,900,900,190,205,500),null,'no snap out of an abyss');
 
 for(let k=1;k<=14;k++){
   const x=200+k*666*C.pxPerMeter;
