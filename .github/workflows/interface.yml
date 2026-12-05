@@ -109,10 +109,6 @@ jobs:
         env:
           GRIM_RENDERER: webgl
         run: node tests/browser-forest-campaign.js --stone-rematches
-      - name: Verify Caves arena rematches and previous-release saves on WebGL
-        env:
-          GRIM_RENDERER: webgl
-        run: node tests/browser-forest-campaign.js --brood-rematches
       - name: Verify Crystals touch clears, beam timing and interrupted rewards
         run: node tests/browser-forest-campaign.js --crystals
 
@@ -132,6 +128,10 @@ jobs:
         run: node tests/browser-forest-campaign.js --tundra-hard
       - name: Verify Ashlands touch clears, both counters and reward recovery
         run: node tests/browser-forest-campaign.js --ashlands
+      - name: Verify Caves arena rematches and previous-release saves on WebGL
+        env:
+          GRIM_RENDERER: webgl
+        run: node tests/browser-forest-campaign.js --brood-rematches
 
   lava-campaign:
     runs-on: ubuntu-24.04

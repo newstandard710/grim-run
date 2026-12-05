@@ -1680,12 +1680,7 @@ async function crystalsClear(browser,viewport,seed){
     if(portrait){
       await page.getByRole('button',{name:'START CAVES'}).tap();await page.getByRole('button',{name:'SKIP',exact:true}).tap();
       await route();
-      for(let i=0;i<3;i++){
-        const b=await untilBossPhase(page,'silk',990);await holdControl(page,'slide',45);
-        if(b.cycle){await untilBossPhase(page,'rockWarning',880);await holdControl(page,'jump',39);}
-        await untilBossPhase(page,'grounded',190);await page.locator('#attack-btn').tap();
-        await untilBossPhase(page,i===2?'fall':'struck');
-      }
+      await defeatBroodmother(page);
       await advance(page,'frames',76);await page.getByRole('button',{name:'CHAPTERS',exact:true}).tap();
     }else{
       await page.evaluate(()=>{
