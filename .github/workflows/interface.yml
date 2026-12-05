@@ -186,9 +186,22 @@ jobs:
         env:
           GRIM_RENDERER: webgl
         run: node tests/browser-forest-campaign.js --frost-rematches
+      - name: Verify Last Gate touch clears, finale recovery and Campaign completion
+        run: node tests/browser-forest-campaign.js --last-gate
+
+  gatekeeper-rematches:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install chromium
       - name: Verify Gatekeeper shield lures, earned rematches and previous saves on WebGL
         env:
           GRIM_RENDERER: webgl
         run: node tests/browser-forest-campaign.js --gatekeeper-rematches
-      - name: Verify Last Gate touch clears, finale recovery and Campaign completion
-        run: node tests/browser-forest-campaign.js --last-gate
