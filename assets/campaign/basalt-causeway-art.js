@@ -1,0 +1,289 @@
+const clamp=t=>Math.max(0,Math.min(1,t));
+const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
+const mix=(a,b,t)=>a+(b-a)*t;
+const between=(a,b,t)=>({x:mix(a.x,b.x,t),y:mix(a.y,b.y,t)});
+const bodyKey='basalt-causeway', armKey='basalt-bridge-arm', roadKey='basalt-viaduct', riverKey='basalt-river';
+const sources={
+  [bodyKey]:'./basalt-causeway.webp?v=82d9f79698de', [armKey]:'./basalt-bridge-arm.webp?v=7e624574e939',
+  [roadKey]:'./basalt-viaduct.webp?v=5facde170e3d', [riverKey]:'./basalt-river.webp?v=15d4be66e313'
+};
+const poses=['stride','wind','smash','brace','hurt','kneel'];
+const socketHeights=[256.2,249.5,187.8,131.3,230.1,145.3];
+const cell=384;
+// The old standing torso reached 140.25 units above its grounded sole.
+// 333 solid rows in the new stride frame produce a 210.4-unit silhouette.
+const bodySize=140.25*1.5*cell/333;
+const gold=0xffde88, amber=0xff9a4b, pale=0xffedc7, coal=0x302831;
+
+function indicator(g,x,y,r,t,color) {
+  g.lineStyle(1.6,color,.75).strokeCircle(x,y,r+3+Math.sin(t)*1.4);
+  for (let i=0;i<4;i++) {
+    const a=i*Math.PI/2+.13, dx=Math.cos(a), dy=Math.sin(a);
+    g.lineStyle(2.2,pale,.95).lineBetween(x+dx*r,y+dy*r,x+dx*(r+4),y+dy*(r+4));
+  }
+}
+
+export class CausewayArt {
+  constructor(fight) {
+    this.fight=fight; this.s=fight.scene; this.loading=new Set();
+    this.views=new Map(); this.road=[]; this.used=0;
+  }
+  prepare() {
+    const s=this.s;
+    for (const [key,path] of Object.entries(sources)) {
+      if (s.textures.exists(key)||this.loading.has(key)) continue;
+      this.loading.add(key);
+      const image=new Image();
+      image.onload=()=>{
+        this.loading.delete(key);
+        if (!s.sys.isActive()||s.textures.exists(key)) return;
+        const texture=s.textures.addImage(key,image);
+        if (key===bodyKey) poses.forEach((name,i)=>texture.add(name,0,i%3*cell,Math.floor(i/3)*cell,cell,cell));
+        if (key===armKey) texture.add('beam',0,238,27,258,91);
+        if (key===roadKey) { texture.add('span',0,0,0,256,258); texture.add('bank',0,256,0,256,112); }
+      };
+      image.onerror=()=>this.loading.delete(key);
+      image.src=new URL(path,import.meta.url).href;
+    }
+  }
+
+  view(name,key,depth,frame) {
+    if (!this.s.textures.exists(key)) return null;
+    if (!this.views.has(name)) this.views.set(name,this.s.add.image(0,0,key).setDepth(depth));
+    const v=this.views.get(name).setVisible(true);
+    if (frame) v.setFrame(frame);
+    return v;
+  }
+
+  hide() {
+    if (!this.active) return;
+    this.active=false; document.getElementById('game').classList.remove('basalt-causeway');
+    for (const v of this.views.values()) v.setVisible(false);
+    for (const v of this.road) v.setVisible(false);
+    for (const v of [this.back,this.details,this.hud,this.label]) v?.setVisible(false);
+  }
+
+  backdrop(b,floor) {
+    const s=this.s, g=this.back, left=s.cameraX, top=s.renderCameraY;
+    const width=s.width, height=s.height;
+    const fade=b.phase==='arrival'?ease(b.ms/520):1;
+    // Two mirrored paintings meet along identical edge pixels. Camera travel
+    // scrolls the distant columns more slowly than the stones underfoot.
+    if (s.textures.exists(riverKey)) {
+      const source=s.textures.get(riverKey).getSourceImage();
+      const h=Math.max(height+4,width*source.height/source.width+4), w=h*source.width/source.height;
+      const offset=w*.26+(left-b.origin)*.18, tile=Math.floor(offset/w);
+      for (let i=0;i<2;i++) {
+        const x=left+(tile+i)*w-offset, v=this.view('river'+i,riverKey,6.5);
+        v.setOrigin(0,0).setDisplaySize(w+1,h).setPosition(x,top-(h-height)*.50-1)
+          .setFlipX((tile+i)%2!==0).setAlpha(fade);
+      }
+    } else g.fillStyle(0x412c30,.88*fade).fillRect(left,top,width,height);
+    // A low, separate bank carries the giant's weight on the far side.
+    const bankWidth=154, start=left-((left-b.origin)%bankWidth)-bankWidth;
+    let index=0;
+    for (let x=start;x<left+width;x+=bankWidth) {
+      const v=this.view('bank'+index++,roadKey,7.03,'bank');
+      v?.setOrigin(0,0).setDisplaySize(bankWidth+.5,62).setPosition(x,floor-37).setAlpha(fade);
+    }
+    while (this.views.get('bank'+index)?.visible) this.views.get('bank'+index++).setVisible(false);
+  }
+
+  paved(left,right,floor,origin) {
+    if (!this.s.textures.exists(roadKey)) {
+      this.back.fillStyle(0x51474a).fillRect(left,floor,right-left,22);
+      this.back.lineStyle(2,0xd3b599).lineBetween(left,floor,right,floor);return;
+    }
+    const w=128;
+    for (let x=origin+Math.floor((left-origin)/w)*w;x<right-.01;x+=w) {
+      const lo=Math.max(0,left-x), hi=Math.min(w,right-x);
+      if (hi<=lo) continue;
+      if (this.used===this.road.length) this.road.push(this.s.add.image(0,0,roadKey,'span').setOrigin(0,0).setDepth(7.20));
+      this.road[this.used++].setVisible(true).setPosition(x,floor).setScale(.5)
+        .setCrop(Math.floor(lo*2),0,Math.ceil((hi-lo)*2),258);
+    }
+  }
+
+  roadAndSlab(b,floor) {
+    const s=this.s,g=this.details, left=s.cameraX-3, right=left+s.width+6;
+    const gaps=[];
+    if (b.oldLeft!=null) gaps.push([b.oldLeft,b.oldRight]);
+    if (b.left!=null && b.phase!=='mark') gaps.push([b.left,b.right]);
+    this.used=0; let edge=left;
+    for (const [a,z] of gaps) {
+      if (z<=left || a>=right) continue;
+      if (a>edge) this.paved(edge,a,floor,b.origin);
+      edge=Math.max(edge,z);
+      g.lineStyle(3,0xffce90).lineBetween(z+1,floor,z+11,floor);
+    }
+    if (edge<right) this.paved(edge,right,floor,b.origin);
+    for (let i=this.used;i<this.road.length;i++) this.road[i].setVisible(false);
+    if (b.left==null) return;
+    const a=b.left,z=b.right;
+    if (b.phase==='mark') {
+      const t=clamp((s.player.x-b.markX)/(a-64-b.markX));
+      g.fillStyle(0xff823b,.30+.27*t).fillRect(a,floor-3,z-a,18);
+      g.lineStyle(3,0xffcf83,.9).lineBetween(a,floor-2,z,floor-2);
+      for (let i=0;i<6;i++) {
+        const age=(s.elapsed*1.7+i*.17)%1,x=mix(a+3,z-3,i/5);
+        g.fillStyle(gold,(1-age)*.87).fillCircle(x+3*Math.sin(age*4+i),floor-4-age*(9+12*t),1.4);
+      }
+      for (let i=0;i<3;i++) {
+        const x=mix(a+4,z-5,(i+.5)/3);
+        g.lineStyle(2,amber).lineBetween(x-5,floor,x+2,floor+4).lineBetween(x+2,floor+4,x-2,floor+11);
+      }
+      for (const x of [a,z]) g.lineStyle(2.5,pale).lineBetween(x,floor+4,x,floor-6-5*t);
+    } else if (b.phase==='break') {
+      const t=clamp(b.ms/660);
+      for (let i=0;i<5;i++) {
+        const x=mix(a,z,(i+.50)/5), size=(z-a)/5-1, d=clamp(t*1.32-i*.066);
+        const y=floor+1+d*d*99, dx=(i-2)*d*3, tilt=(i%2?1:-1)*d*8;
+        g.fillStyle(0x51434a,1-d).fillPoints([{x:x-size/2+dx,y:y+tilt},{x:x+size/2+dx,y:y-tilt},
+          {x:x+size*.3+dx,y:y+17},{x:x-size*.33+dx,y:y+21}],true);
+        g.lineStyle(2,amber,1-d).lineBetween(x-size/2+dx,y+tilt,x+size/2+dx,y-tilt);
+      }
+    } else if (b.phase==='rescue') {
+      const start=b.rescueX-26, end=b.rescueX+82;
+      g.lineStyle(8,0x574a50).lineBetween(start,floor+29,b.rescueX,floor+28).lineBetween(b.rescueX,floor+28,end,floor);
+      g.lineStyle(2,gold).lineBetween(start,floor+28,b.rescueX,floor+27).lineBetween(b.rescueX,floor+27,end,floor-1);
+    }
+  }
+
+  pose(b) {
+    const f=this.fight,s=this.s, floor=f.floor(), x=s.player.x;
+    const lead=Math.min(190,s.width*.39), pulse=Math.sin(s.elapsed*5.5);
+    let frame=0, socketX=x+lead, sole=floor-31+2*Math.abs(pulse), lean=0;
+    let elbow={x:socketX-35,y:sole-91}, hand={x:socketX-54,y:sole-14};
+    const bridge=b.handX!=null?f.bridge(b):null;
+    if (b.phase==='mark'||b.phase==='break') {
+      const wind=b.phase==='mark', t=wind?ease((x-b.markX)/(b.left-64-b.markX)):ease(b.ms/190);
+      frame=wind?1:2;
+      const slab=(b.left+b.right)/2;
+      const shoulderY=sole-socketHeights[frame]*bodySize/cell;
+      const high={x:slab-6,y:floor-179}, low={x:slab-12,y:floor-2};
+      elbow=wind?between(elbow,{x:socketX+31,y:shoulderY-47},t)
+        :between({x:socketX+31,y:floor-190},{x:slab+49,y:floor-52},t);
+      hand=wind?between(hand,high,t):between(high,low,t);
+      lean=wind?-4*t:4*Math.sin(Math.PI*t);
+    } else if (bridge && ['plant','bridge','struck','recover','fall'].includes(b.phase)) {
+      const t=b.phase==='plant'?ease((x-b.plantX)/(b.handX-60-b.plantX)):1;
+      const departing=b.phase==='recover'?ease(b.ms/700):0;
+      const target=f.targetPart(b,'shoulder');
+      frame=b.phase==='fall'?5:b.phase==='struck'?4:departing>.55?0:3;
+      socketX=mix(x+lead,target.x,t);
+      socketX=mix(socketX,x+lead,departing);
+      sole=mix(sole,target.y+socketHeights[3]*bodySize/cell,t);
+      sole=mix(sole,floor-31,departing);
+      elbow=between({x:x+lead+8,y:floor-80},bridge.elbow,t);
+      hand=between({x:x+lead-48,y:floor-79},bridge.hand,t);
+      elbow=between(elbow,{x:socketX-35,y:sole-91},departing);
+      hand=between(hand,{x:socketX-54,y:sole-14},departing);
+      if (b.phase==='struck') lean=9*Math.sin(Math.PI*clamp(b.ms/520));
+      if (b.phase==='fall') {
+        const u=ease(b.ms/1150); sole+=u*51; lean=7*u;
+        elbow.y+=u*95;hand.y+=u*53;
+      }
+    }
+    const shoulder={x:socketX,y:sole-socketHeights[frame]*bodySize/cell};
+    return {frame,sole,shoulder,elbow,hand,lean,bridge};
+  }
+
+  bone(name,from,to,height,frame,tint=0xffffff) {
+    const v=this.view(name,armKey,name==='forearm'?7.62:7.58,frame||'__BASE');
+    if (!v) {
+      this.back.lineStyle(height*.7,0x76696c).lineBetween(from.x,from.y,to.x,to.y);return;
+    }
+    const dx=to.x-from.x,dy=to.y-from.y;
+    // Register the top flagstones of the hand at their actual contact height.
+    v.setOrigin(0,frame==='beam'?.08:.20).setPosition(from.x,from.y)
+      .setDisplaySize(Math.max(1,Math.hypot(dx,dy)),height).setRotation(Math.atan2(dy,dx)).setTint(tint);
+  }
+
+  giant(b) {
+    const s=this.s,g=this.details,f=this.fight, p=this.pose(b);
+    const body=this.view('body',bodyKey,7.52,poses[p.frame]);
+    if (body) body.setOrigin(159/cell,369/cell).setPosition(p.shoulder.x,p.sole)
+      .setDisplaySize(bodySize,bodySize).setAngle(p.lean).setAlpha(b.phase==='fall'?1-ease((b.ms-970)/450):1);
+    else {
+      this.back.fillStyle(0x55505a).fillEllipse(p.shoulder.x+15,p.sole-83,111,147);
+      this.back.fillStyle(0x8a7372).fillRoundedRect(p.shoulder.x-23,p.sole-171,40,39,5);
+    }
+    const planted=b.phase==='bridge'||b.phase==='struck'&&b.ms<260;
+    const top=planted?p.bridge.shoulder:p.shoulder;
+    if (planted && b.hinge) {
+      this.bone('upper',p.elbow,between(p.elbow,top,8/97),15,'beam',0xa99b96);
+      this.bone('ledge',between(p.elbow,top,48/97),{x:top.x+38,y:top.y},28,'beam');
+      g.lineStyle(2.4,gold).lineBetween(p.elbow.x+1,p.elbow.y-3,p.elbow.x+8,p.elbow.y-3);
+    } else {
+      this.bone('upper',p.elbow,top,planted?29:37,'beam',planted?0xd3c4b8:0xa99b96);
+      if (planted) this.bone('ledge',top,{x:top.x+38,y:top.y},23,'beam');
+      else this.views.get('ledge')?.setVisible(false);
+    }
+    this.bone('forearm',p.hand,p.elbow,planted?30:38);
+    if (b.phase==='bridge') {
+      const feet=s.player.y, surface=f.armY(s.player.x);
+      if (surface!=null && feet<=surface+2) {
+        const height=clamp((surface-feet)/110);
+        g.fillStyle(0x1b1720,.34*(1-height)).fillEllipse(s.player.x,surface+2,31-14*height,4);
+      }
+      const hinge=f.targetPart(b,'elbow'), core=f.targetPart(b,'shoulder'), pulse=s.elapsed*8;
+      // A small removable cotter pin rises out of the elbow bearing.
+      g.lineStyle(4,0x715644).lineBetween(hinge.x,hinge.y+17,hinge.x,hinge.y+4);
+      g.fillStyle(0xe5aa6d).fillCircle(hinge.x,hinge.y,5.4);
+      g.lineStyle(1.4,pale).strokeCircle(hinge.x,hinge.y,5.4);
+      if (s.player.x<b.elbowX+3) indicator(g,hinge.x,hinge.y,8,pulse,amber);
+      if (b.boarded) indicator(g,core.x,core.y,12,pulse,gold);
+      if (b.hinge) {
+        const land=between(p.elbow,top,48/97);
+        g.lineStyle(2.5,pale).lineBetween(land.x,land.y-2,land.x+9,land.y-3);
+      }
+    }
+    if (b.phase==='struck'||b.phase==='fall') {
+      const t=clamp(b.ms/440),point=f.targetPart(b,b.hitPart);
+      for (let i=0;i<8;i++) {
+        const a=i*Math.PI/4,x=point.x+Math.cos(a)*(12+t*27),y=point.y+Math.sin(a)*(12+t*27)+20*t*t;
+        g.lineStyle(2,gold,1-t).lineBetween(x,y,x+Math.cos(a)*5,y+Math.sin(a)*5);
+      }
+    }
+  }
+
+  caption(b) {
+    switch (b.phase) {
+      case 'arrival': return 'BASALT COLOSSUS';
+      case 'mark': return b.slab?'THE SECOND SLAB':'WATCH THE SLAB';
+      case 'break': return 'JUMP THE BREAK';
+      case 'plant': return b.hinge?'HIGH HAND · JUMP':'JUMP ONTO THE HAND';
+      case 'bridge':
+        if (!b.boarded) return 'JUMP ONTO THE HAND';
+        if (b.hinge && this.s.player.x<b.elbowX+40) return 'CUT THE PIN OR JUMP THE HINGE';
+        return this.s.player.x<b.elbowX?'CUT THE PIN OR CLIMB':'CUT THE KEYSTONE';
+      case 'struck': return b.hitPart==='shoulder'?'KEYSTONE CRACKED':'ELBOW PIN BROKEN';
+      case 'rescue': return 'THE LOWER LEDGE HOLDS';
+      case 'recover': return b.missed?'SOLID GROUND':'';
+      default: return '';
+    }
+  }
+
+  draw(b) {
+    const s=this.s;
+    if (!this.back) {
+      this.back=s.add.graphics().setDepth(7.05);
+      this.details=s.add.graphics().setDepth(7.72);
+      this.hud=s.add.graphics().setScrollFactor(0).setDepth(11.9);
+      this.label=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontSize:'13px',fontStyle:'bold',
+        color:'#fff0cf',stroke:'#221922',strokeThickness:4}).setOrigin(.5,1).setScrollFactor(0).setDepth(12);
+    }
+    if (!this.active) { document.getElementById('game').classList.add('basalt-causeway'); this.active=true; }
+    this.back.clear().setVisible(true); this.details.clear().setVisible(true); this.hud.clear().setVisible(true);
+    this.backdrop(b,this.fight.floor()); this.roadAndSlab(b,this.fight.floor()); this.giant(b);
+    const x=s.width*.50, floorY=this.fight.floor()-s.renderCameraY;
+    const y=s.height>s.width?Math.max(102,floorY-246):Math.max(64,Math.min(75,floorY-225));
+    const cue=this.caption(b);
+    this.label.setText(cue).setPosition(x,y).setVisible(Boolean(cue));
+    for (let i=0;i<b.maxHp;i++) {
+      const left=x-b.maxHp*6+i*12;
+      this.hud.fillStyle(coal,.95).fillRoundedRect(left,y+3,10,5,2);
+      if (i<b.hp) this.hud.fillStyle(gold).fillRoundedRect(left+1,y+4,8,3,1);
+    }
+  }
+}

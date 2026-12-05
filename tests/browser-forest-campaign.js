@@ -2247,6 +2247,144 @@ async function ashlandsClear(browser,viewport,seed){
   }finally{url.searchParams.set('seed','33');await ctx.close();}
 }
 
+async function basaltPosition(page,goal) {
+  return page.evaluate(goal=>{
+    const s=grimRun.scene.scenes[0],draw=s.drawScene;
+    s.drawScene=()=>{};
+    try{
+      for(let i=0;i<720;i++){
+        const b=s.campaign.guardian,p=s.player;
+        if(!b||s.state!=='playing')break;
+        const atGap=b.phase==='break'&&p.grounded&&b.left-p.x<=43&&p.x<b.left;
+        const atHand=b.phase==='bridge'&&!b.boarded&&p.grounded&&b.handX-p.x<=49;
+        const onBridge=b.phase==='bridge'&&b.onArm&&p.grounded;
+        if((goal==='gap'&&atGap)||(goal==='hand'&&atHand)||(goal==='aboard'&&onBridge)||
+           (goal==='joint'&&onBridge&&b.elbowX-p.x<=28&&p.x<b.elbowX)||
+           (goal==='shoulder'&&onBridge&&p.x>=b.elbowX+(b.hinge?46:14)))
+          return {...b,pY:p.y,armY:s.campaign.encounter.armY(p.x),playerHp:p.hp};
+        s.update(0,1000/60);
+      }
+      throw Error('Missed Basalt '+goal+' in '+JSON.stringify(s.campaign.guardian));
+    }finally{s.drawScene=draw;s.drawScene();}
+  },goal);
+}
+
+async function defeatBasalt(page,{keyboard=false,checkpoint}={}) {
+  const moves=new Set();
+  async function jump(frames){
+    if(!keyboard)return holdControl(page,'jump',frames);
+    await page.keyboard.down('Space');await advance(page,'frames',frames);await page.keyboard.up('Space');
+  }
+  const playerHp=await page.evaluate(()=>grimRun.scene.scenes[0].player.hp);
+  for(let round=0;round<6;round++){
+    const b=await basaltPosition(page,'gap');
+    await jump(32);
+    if(b.double){
+      const next=await basaltPosition(page,'gap');assert.equal(next.slab,1);await jump(32);moves.add('pair');
+    }
+    await basaltPosition(page,'hand');await jump(32);
+    const landing=await basaltPosition(page,'aboard');
+    assert.ok(Math.abs(landing.pY-landing.armY)<1,'the top of the visible arm carries the player');
+    if(checkpoint)page=await checkpoint('aboard',round,page);
+    const quick=round===0;
+    if(!quick){
+      if(b.hinge){
+        await basaltPosition(page,'joint');await jump(5);moves.add('hinge');
+      }
+      await basaltPosition(page,'shoulder');
+      if(checkpoint)page=await checkpoint('shoulder',round,page);
+    }
+    if(keyboard)await page.keyboard.press('a');else await page.locator('#attack-btn').tap();
+    const hp=Math.max(0,b.hp-(quick?1:2));
+    const hit=await untilBossPhase(page,hp?'struck':'fall');
+    assert.equal(hit.hp,hp);assert.equal(hit.playerHp,playerHp);
+    assert.equal(hit.hitPart,quick?'elbow':'shoulder');moves.add(hit.hitPart);
+    if(!hp)return moves;
+  }
+  throw Error('Basalt did not fall');
+}
+
+async function basaltRematches(browser,viewport) {
+  const ctx=await browser.newContext({viewport,hasTouch:true,ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
+  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const tap=id=>page.locator('#'+id).tap(),card=page.locator('#boss-grid [data-chapter=lava]');
+  const attempt=()=>page.evaluate(()=>localStorage.getItem('grim-run-lava-attempt-v1'));
+  try{
+    await boot(page);await tap('home-enter-btn');await tap('bosses-btn');await card.tap();
+    assert.ok(await page.locator('#boss-figure .lava-portrait.silhouette').count());
+    assert.equal(await page.locator('#boss-title').innerText(),'???');assert(await page.locator('#boss-battle').isDisabled());
+    await tap('boss-back');await tap('boss-back');
+    await page.evaluate(()=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
+      ashlands:{cleared:true},lava:{cleared:true,bonus:1,bonusTotal:4}})));
+    await tap('campaign-btn');await tap('campaign-lava');await page.getByRole('button',{name:'SKIP',exact:true}).tap();
+    await advance(page,'frames',10);await tap('pause-btn');await tap('campaign-save-menu');
+    const suspended=await attempt(),bank=(await wallet(page)).souls;
+    await tap('bosses-btn');await card.tap();assert(await page.locator('#boss-hard').isDisabled());
+    assert.match(await page.locator('#boss-figure .lava-portrait').evaluate(n=>getComputedStyle(n).backgroundImage),/basalt-causeway-portrait/);
+    for(const hard of [false,true]){
+      if(hard){
+        await page.evaluate(()=>{const k=GRIM_META.CAMPAIGN_PROGRESS,r=JSON.parse(localStorage.getItem(k));
+          r.lava.hardCleared=true;localStorage.setItem(k,JSON.stringify(r));});
+        await tap('boss-back');await card.tap();await page.locator('#boss-hard').check();
+      }
+      await tap('boss-battle');
+      await page.waitForFunction(()=>{const s=grimRun.scene.scenes[0];
+        return s.campaign.guardian?.causeway&&['basalt-causeway','basalt-bridge-arm','basalt-river','basalt-viaduct'].every(k=>s.textures.exists(k));});
+      assert.ok(await page.evaluate(()=>['jump','attack','slide','crossbow'].every(id=>{
+        const el=document.getElementById(id+'-btn'),r=el.getBoundingClientRect();
+        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===el;})));
+      if(viewport.width===680&&!hard){
+        // Walking into the break costs one heart. A missed boarding jump and
+        // a cut from beneath the painted arm cost nothing and do no boss damage.
+        const miss=await untilBossPhase(page,'rescue');assert.equal(miss.playerHp,2);
+        await basaltPosition(page,'gap');await holdControl(page,'jump',32);await basaltPosition(page,'hand');
+        await tap('attack-btn');const missed=await untilBossPhase(page,'recover');
+        assert.equal(missed.hp,missed.maxHp);assert.equal(missed.playerHp,2);assert.equal(missed.boarded,false);
+      }
+      const moves=await defeatBasalt(page,{keyboard:viewport.width>=1000,checkpoint:async(stage,round)=>{
+        if(viewport.width===344&&stage==='aboard'&&round===1){
+          const state=()=>page.evaluate(()=>{const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
+            return [b.phase,b.ms,b.handX,b.elbowX,b.onArm,s.player.y-s.campaign.encounter.armY(s.player.x)];});
+          const before=await state();await page.setViewportSize({width:882,height:344});
+          await page.waitForFunction(()=>grimRun.scene.scenes[0].width===882);assert.deepEqual(await state(),before);
+          await page.setViewportSize(viewport);await page.waitForFunction(()=>grimRun.scene.scenes[0].width===344);
+          assert.deepEqual(await state(),before);
+        }
+        return page;
+      }});
+      assert(moves.has('elbow')&&moves.has('shoulder'));if(hard)assert(moves.has('hinge')&&moves.has('pair'));
+      await advance(page,'frames',90);assert.equal(await page.locator('#boss-result').innerText(),(hard?'Hard':'Normal')+' · Victory');
+      assert.equal(await attempt(),suspended);assert.equal((await wallet(page)).souls,bank);
+    }
+    await tap('boss-back');await tap('boss-back');await tap('campaign-btn');await tap('campaign-lava');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='paused');
+    assert.deepEqual(comparable(JSON.parse(await attempt())),comparable(JSON.parse(suspended)));assert.deepEqual(errors,[]);
+    console.log('Basalt Colossus earned rematches, boarding, both targets and Campaign isolation passed',viewport,renderer);
+  }finally{await ctx.close();}
+}
+
+// The original game generated this save at its first exposed wrist on v0.19.27.
+async function originalBasaltSave(browser) {
+  const fixture=require('./fixtures/lava-original-colossus.json');
+  const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true});
+  try{
+    const page=await ctx.newPage();await boot(page);
+    await page.evaluate(d=>{
+      localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({ashlands:{cleared:true}}));
+      localStorage.setItem('grim-run-lava-attempt-v1',JSON.stringify(d));
+    },fixture);
+    await openChapters(page);await page.locator('#campaign-lava').tap();await resume(page);
+    assert.deepEqual(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian),fixture.world.guardian);
+    for(let i=0;i<3;i++){
+      if(i){await untilBossPhase(page,'split',115);await holdControl(page,'jump',32);}
+      await untilBossPhase(page,'exposed',210);await page.locator('#attack-btn').tap();await untilBossPhase(page,i===2?'fall':'struck');
+    }
+    await advance(page,'frames',100);await playingStory(page,'final-realm-passage.webm');
+    await page.locator('#forest-story-skip').tap();await page.getByText('LAVA CLEARED',{exact:true}).waitFor();
+    assert.equal((await wallet(page)).lavaBonusBanked,3);console.log('The v0.19.27 Lava save finished its original fight.');
+  }finally{await ctx.close();}
+}
+
 async function lavaClear(browser,viewport,seed){
   const portrait=viewport.height>viewport.width;
   const ctx=await browser.newContext({viewport,hasTouch:true,ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
@@ -2265,14 +2403,11 @@ async function lavaClear(browser,viewport,seed){
     await page.getByRole('button',{name:'CONTINUE RUN'}).tap();await touchApproach(page);
   }
   async function fight(interrupt){
-    for(let i=0;i<3;i++){
-      await untilBossPhase(page,'split',115);
-      if(i===1&&interrupt)await restore();
-      await holdControl(page,'jump',32);
-      await untilBossPhase(page,'exposed',210);
-      await page.locator('#attack-btn').tap();
-      await untilBossPhase(page,i===2?'fall':'struck');
-    }
+    const moves=await defeatBasalt(page,{checkpoint:async(stage,round)=>{
+      if(interrupt&&round===1&&stage==='aboard')await restore();
+      return page;
+    }});
+    assert(moves.has('elbow')&&moves.has('shoulder'));
   }
   try{
     url.searchParams.set('seed',String(seed));await boot(page);
@@ -2289,7 +2424,7 @@ async function lavaClear(browser,viewport,seed){
     assert.deepEqual(await page.evaluate(()=>{const s=grimRun.scene.scenes[0];
       return [s.gunUnlocked,s.biomeBackdrops.lava?.visible,s.hasTeleported];}),[true,true,false]);
     await expectScore(page,'colossus');assert.ok(await audibleMusic(page));
-    assert.ok(await page.evaluate(()=>grimRun.scene.scenes[0].textures.exists('lava-colossus-body')));
+    assert.ok(await page.evaluate(()=>grimRun.scene.scenes[0].textures.exists('basalt-causeway')));
     if(!portrait){
       await page.locator('#pause-btn').tap();await page.locator('#mute-music').check();
       await page.locator('#mute-actions').check();await resume(page);
@@ -2323,7 +2458,7 @@ async function lavaClear(browser,viewport,seed){
       assert.equal((await wallet(page)).souls,bank-3);assert.equal((await attempt()).id,id);
       await finishRevival(page);await route();
       // The boss keeps its armour if the player walks into the split.
-      await untilBossPhase(page,'split');await untilBossPhase(page,'recover');
+      await untilBossPhase(page,'break');await untilBossPhase(page,'rescue');
       assert.ok((await attempt()).world.guardian.missed);
       await fight(false);const reward=(await wallet(page)).souls;
       await page.evaluate(()=>{
@@ -2974,23 +3109,11 @@ async function hardChapter(browser,viewport,seed,chapter){
       await resume(page);
     }
     if(lava){
-      for(let round=0;round<3;round++){
-        for(let jump=0;jump<(round===0?1:2);jump++){
-          const split=await untilBossPhase(page,'split',115);
-          assert.equal(split.followUp,jump===1);
-          await holdControl(page,'jump',32);
-          if(round>0&&jump===0){
-            await untilBossPhase(page,'raise',30);
-            assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.label.text),'FIST RISES AGAIN');
-            await advance(page,'frames',1);
-            if(round===1)await restoreFight();
-          }
-        }
-        await untilBossPhase(page,'exposed',210);
-        if(round===2){await advance(page,'frames',1);await restoreFight();}
-        await page.locator('#attack-btn').tap();
-        await untilBossPhase(page,round===2?'fall':'struck');
-      }
+      const moves=await defeatBasalt(page,{checkpoint:async(stage,round)=>{
+        if(stage==='aboard'&&round===0||stage==='shoulder'&&round===1)await restoreFight();
+        return page;
+      }});
+      assert(moves.has('pair')&&moves.has('hinge'));
     }else if(ash){
       let restored=false;
       const moves=await defeatCinder(page,{checkpoint:async stage=>{
@@ -3479,6 +3602,11 @@ async function bossGallery(browser, viewport){
       await hardChapter(browser,{width:390,height:844},17,chapter);
       await hardChapter(browser,{width:844,height:390},91,chapter);
       return;
+    }
+    if(process.argv.includes('--basalt-rematches')){
+      for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320},{width:1280,height:720}])
+        await basaltRematches(browser,viewport);
+      await originalBasaltSave(browser);return;
     }
     if(process.argv.includes('--cinder-rematches')){
       for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320},{width:1280,height:720}])
