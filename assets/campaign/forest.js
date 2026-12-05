@@ -1,5 +1,5 @@
-import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=e01a57ea4117';
-import {Gatekeeper} from './gatekeeper.js?v=fba963bbc8c8';
+import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=4fb8391a7247';
+import {Gatekeeper} from './gatehouse.js?v=ed15fa13c9de';
 import {BasaltColossus} from './basalt-causeway.js?v=9a895a4d2097';
 import {CinderKeeper} from './cinder-hearth.js?v=5fcea96b316d';
 import {PrismSentinel} from './prism-duel.js?v=e586fc76f16e';

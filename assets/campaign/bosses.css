@@ -15,6 +15,7 @@
 .boss-portrait.crystals-portrait {background-image:url('prism-duel-portrait.webp?v=030b828de1e7');background-size:contain;background-position:center}
 .boss-portrait.ashlands-portrait {background-image:url('cinder-hearth-portrait.webp?v=55c6d766e1e0');background-size:contain;background-position:center}
 .boss-portrait.lava-portrait {background-image:url('basalt-causeway-portrait.webp?v=77cdebae9961');background-size:contain;background-position:center}
+.boss-portrait.gatehouse-portrait {background-image:url('gatehouse-portrait.webp?v=07114ffdafc2');background-size:contain;background-position:center}
 .boss-portrait.silhouette {filter:brightness(0) drop-shadow(0 1px 2px #c5c4aa70)}
 #boss-detail {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:clamp(12px,3vw,28px);text-align:left}
 #boss-copy {min-width:0}
