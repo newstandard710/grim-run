@@ -35,7 +35,7 @@ jobs:
             git fetch --depth 1 origin "$BASE_REVISION"
             baseline="$RUNNER_TEMP/vendor-base"
             git worktree add --detach "$baseline" "$BASE_REVISION"
-            node tests/browser-vendor-performances.js "$baseline" baseline "$renderer"
+            NODE_PATH="$PWD/node_modules" node "$baseline/tests/browser-vendor-performances.js" "$baseline" baseline "$renderer"
           fi
           node tests/browser-vendor-performances.js . candidate "$renderer"
       - uses: actions/upload-artifact@v4
