@@ -105,7 +105,7 @@ function cue(b) {
     case 'wind': return b.armed>=0 ? 'Snare set' : b.returning ? 'It turns back · cut a vine' : 'Cut a golden vine';
     case 'bound': return b.armed>=0 ? 'Antlers to the snare' : 'Slide under the charge';
     case 'snag': return 'Antlers caught';
-    case 'land': case 'open': return 'Cut the heartwood';
+    case 'open': return 'Cut the heartwood';
     case 'rise': return b.caught ? 'The vine tears free' : '';
     default: return '';
   }

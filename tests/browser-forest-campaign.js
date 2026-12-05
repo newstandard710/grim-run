@@ -1850,8 +1850,19 @@ async function defeatPrism(page,{route='mixed',keyboard=false,checkpoint}={}) {
     const bank=await untilBossPhase(page,'return',160);
     assert.equal(bank.hp,b.hp,'A bolt turns the plate without damaging the shell');
     if(checkpoint && round===1)page=await checkpoint();
-    await untilBossPhase(page,'expose',600);
-    if(checkpoint && round===2)page=await checkpoint();
+    const falling=await untilBossPhase(page,'expose');
+    if(checkpoint && round===2){
+      page=await checkpoint();
+      await page.waitForFunction(()=>grimRun.scene.scenes[0].textures.exists('prism-duel'));
+    }
+    const wick=()=>page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0],art=s.campaign.encounter.art;
+      s.drawScene();
+      return [art.caption.text,art.heart.alpha];
+    });
+    assert.deepEqual(await wick(),['',.55],'the descending wick has no Cut signal');
+    await untilBossPhase(page,'expose',380);
+    assert.deepEqual(await wick(),[falling.cycle<2?'EXPOSED WICK · CUT':'',1]);
     await press('attack');
     const hp=Math.max(0,b.hp-(twin?2:1));
     const struck=await untilBossPhase(page,hp?'struck':'fall');
@@ -2122,6 +2133,8 @@ async function missCinderOpening(page,hard) {
   await moveInArena(page,dest);
   // One jump rises before the blast; the other has already landed on the grate.
   await untilBossPhase(page,'latch',hard?520:65);
+  const cue=()=>page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.art.caption.text);
+  assert.match(await cue(),/CUT THE COAL.*OR JUMP/);
   await holdControl(page,'jump',hard?34:12);
   if(!hard){
     await untilBossPhase(page,'blast',100);await holdControl(page,'jump',0);
@@ -2134,6 +2147,7 @@ async function missCinderOpening(page,hard) {
   assert.equal(next.hp,initial.hp);
   if(hard){
     assert.equal(next.hot,initial.destination);
+    assert.equal(await cue(),'MOVE OFF THE HOT GRATE');
     assert.equal(next.playerHp,initial.playerHp,'the warming grate gives time to leave');
     const burned=await untilBossPhase(page,'carry',240);
     assert(burned.hotHit);assert.equal(burned.playerHp,initial.playerHp-1);
@@ -2710,6 +2724,12 @@ async function gatekeeperRematches(browser,viewport) {
       await page.waitForFunction(()=>{const s=grimRun.scene.scenes[0];
         return s.campaign.guardian?.gatehouse&&['gatehouse-keeper','gatehouse-hall'].every(k=>s.textures.exists(k));});
       await checkOverhead(page,'finalRealm');await shieldContact(page);
+      await untilBossPhase(page,'approach');
+      const lockCue=()=>page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.art.label.text);
+      assert.equal(await lockCue(),'IRON GATE · SHOOT THE LOCK');
+      await holdControl(page,'jump',24);
+      await untilBossPhase(page,'approach',4500);
+      assert.equal(await lockCue(),'SHOOT THE LOCK FIRST');
       const rotated=new Set();
       const moves=await defeatGatekeeper(page,{keyboard:viewport.width>=1000,bellFirst:true,checkpoint:async stage=>{
         if(stage==='committed'&&viewport.width===344&&!rotated.has(stage)){
@@ -3720,7 +3740,14 @@ async function pilotHart(page,stopAtFall=false,miss="") {
         const b=s.campaign.guardian;if(!b)break;
         minHp=Math.min(minHp,b.hp);
         const event=[b.pass,b.phase,b.armed,b.hp,p.hp,b.second,b.returning].join('/');
-        if(last!==event){events.push([i,event,Math.round(p.x-b.standX)]);last=event;}
+        if(last!==event){
+          events.push([i,event,Math.round(p.x-b.standX)]);last=event;
+          if(b.phase==='land'||b.phase==='open'){
+            e.render();
+            const cut=e.grove.prompt.text==='Cut the heartwood';
+            if(cut!==Boolean(e.target()))throw Error('Heartwood cue and target disagree in '+b.phase);
+          }
+        }
         if(b.phase==='fall'||b.phase==='cleared') {
           if(stopAtFall)break;
           for(const a of [...holds])hold(a,false);
@@ -3901,8 +3928,7 @@ async function guardianOverhaul(browser,viewport,hard){
     await tap('pause-btn');
     await tap('campaign-save-menu');
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='bossMenu');
-    // Returning to the gallery resets its difficulty selector.
-    if(hard)await tap('boss-hard');
+    assert.equal(await page.locator('#boss-hard').isChecked(),hard,'return to the same boss keeps the difficulty');
     await tap('boss-battle');
     await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.overhaul===2);
     await checkOverhead(page,'forest');
@@ -3919,7 +3945,8 @@ async function guardianOverhaul(browser,viewport,hard){
     assert.equal(result.state,'bossMenu','ordinary victory returned to Bosses');
     assert.match(await page.locator('#boss-result').innerText(),/Victory/);
     if(hard&&viewport.width===344){
-      await tap('boss-hard');await tap('boss-battle');
+      assert(await page.locator('#boss-hard').isChecked());
+      await tap('boss-battle');
       await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.overhaul===2);
       const evaded=await pilotHart(page,false,'all');
       assert.deepEqual([evaded.state,evaded.playerHp],['bossMenu',3]);
