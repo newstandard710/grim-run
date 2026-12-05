@@ -56,6 +56,10 @@
     'step':[.23,72,31,.55,.32], 'bark':[.19,173,63,.86,.34],
     'stagger':[.55,114,36,.74,.38], 'phase':[.88,49,114,.44,.4],
     'fall':[1.15,65,24,.82,.52],
+    'hart-paw':[.35,145,78,.7,.37], 'hart-hoof':[.41,94,35,.78,.53],
+    'hart-call':[.64,184,286,.22,.29], 'hart-leap':[.31,172,57,.87,.33],
+    'hart-twang':[.38,540,238,.16,.38], 'hart-catch':[.56,187,38,.87,.52],
+    'hart-split':[.25,338,88,.76,.4], 'hart-release':[1.04,240,514,.18,.37],
     'stone-grind':[.71,68,112,.91,.51], 'stone-knock':[.37,295,177,.46,.42],
     'stone-heave':[.48,104,32,.83,.53], 'stone-swing':[.38,190,67,.95,.41],
     'stone-crack':[.29,540,187,.64,.47], 'stone-break':[1.02,133,30,.88,.59],
@@ -106,6 +110,8 @@
       let grain=1;
       if(name==='brood-pluck'||name==='brood-snap')grain=.62+.38*Math.cos(phase*.034);
       if(name==='brood-molt')grain=.54+.58*Math.pow(Math.sin(t*38),4);
+      if(name==='hart-hoof'||name==='hart-catch')grain=.62+(t>.095?2.3*Math.exp(-(t-.095)*28):0);
+      if(name==='hart-twang'||name==='hart-call')grain=.76+.23*Math.cos(phase*.071);
       if(name==='gate-chain')grain=.5+.75*Math.sin(t*52)**4;
       if(name==='cinder-bell'||name==='cinder-catch'||name==='gate-bell')grain=.85+.32*Math.cos(phase*.12);
       if(name==='cinder-vent'||name==='cinder-quench')grain=.7+.55*Math.sin(t*49)**2;

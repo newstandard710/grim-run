@@ -3,6 +3,10 @@ on:
   pull_request:
     paths:
       - 'assets/campaign/guardian.js'
+      - 'assets/campaign/forest-h*.js'
+      - 'assets/campaign/forest-*.webp'
+      - 'tests/forest-hunt.cjs'
+      - 'tests/fixtures/forest-trunk-arena.json'
       - 'assets/campaign/forest.js'
       - 'assets/audio/**'
       - 'index.html'
@@ -28,7 +32,9 @@ jobs:
         with:
           node-version: '22'
       - name: Controller checks
-        run: node tests/forest-guardian-overhaul.cjs
+        run: |
+          node tests/forest-guardian-overhaul.cjs
+          node tests/forest-hunt.cjs
       - name: Install browser runner
         run: |
           npm install --no-save playwright@1.56.1

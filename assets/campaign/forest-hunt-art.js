@@ -1,0 +1,303 @@
+const limit = t => Math.max(0, Math.min(1, t));
+const ease = t => { t = limit(t); return t*t*(3-2*t); };
+const mix = (a,b,t) => a + (b-a)*t;
+const amber = 0xffc578, ivory = 0xffebba, moss = 0x829d73;
+const hart = 'forest-hart', grove = 'forest-grove', glade = 'forest-glade';
+const cellW = 320, cellH = 258;
+const key = {idle:0, paw:1, stamp:2, coil:3, reach:4, tuck:5, snag:6, kneel:7, fall:8};
+// The atlas contains four registered in-betweens per transition after the nine keys.
+const motions = [[0,1],[1,2],[2,0],[0,3],[3,4],[4,5],[5,6],[6,7],[7,0],[7,8],[5,7]];
+function anim(id, t) {
+  const frame = Math.round(limit(t)*5);
+  return frame === 0 ? motions[id][0] : frame === 5 ? motions[id][1] : 9 + id*4 + frame-1;
+}
+
+export const vineU = slot => slot ? .76 : .24;
+
+export function hartPose(fight, b) {
+  const t = limit(b.ms / fight.duration(b)), dir = b.dir, scale = fight.scale();
+  const start = dir > 0 ? 0 : 1, end = 1-start;
+  let u = start, lift = 0, angle = 0, stretch = 1, frame = key.idle, alpha = 1;
+  switch (b.phase) {
+    case 'arrival':
+      frame = anim(8, ease(t/.62));
+      alpha = ease(t/.32); stretch = .98 + .02*ease(t); break;
+    case 'hoof':
+      frame = anim(0, ease(t/.70)); angle = -dir*3*ease(t);
+      break;
+    case 'burr':
+      frame = t < .14 ? anim(1, t/.14) : anim(2, (t-.28)/.56);
+      stretch = 1 - .04*Math.sin(Math.PI*limit(t/.24)); break;
+    case 'wind': {
+      // A paw scrape, a gather through all four legs, then visible lift-off.
+      if (t < .40) frame = anim(0, Math.sin(Math.PI*t/.40));
+      else if (t < .78) frame = anim(3, ease((t-.40)/.38));
+      else frame = anim(4, ease((t-.78)/.22));
+      lift = 78*ease((t-.81)/.19); break;
+    }
+    case 'bound':
+      u = mix(start, end, mix(t,ease(t),.18));
+      lift = 78 + 11*Math.sin(Math.PI*t);
+      frame = anim(5, ease((t-.18)/.61)); break;
+    case 'snag':
+      u = b.anchor + dir*.035*Math.sin(Math.PI*t);
+      frame = anim(6, ease(t/.78)); lift = 83*(1-ease(t/.79));
+      angle = dir*7*Math.sin(Math.PI*t); break;
+    case 'land':
+      u = b.anchor; lift = 78*(1-ease(t));
+      frame = anim(10, ease(t)); break;
+    case 'open':
+      u = b.anchor; frame = b.caught ? anim(7, ease(t/.15)) : key.kneel;
+      stretch = 1 + .012*Math.sin(b.ms*.009);
+      break;
+    case 'rise':
+      u = mix(b.anchor,end,ease(t));
+      frame = anim(8, ease(t/.72));
+      lift = Math.abs(end-b.anchor) * 38 * Math.sin(Math.PI*t); break;
+    case 'fall':
+    case 'cleared':
+      u = b.anchor; frame = anim(9, ease(t/.60));
+      angle = dir*3*Math.sin(Math.PI*limit(t/.7));
+      alpha = b.phase === 'cleared' ? 0 : 1-ease((t-.76)/.24); break;
+  }
+  const x = fight.world(b,u), floor = fight.scene.terrain.anchorAt(x);
+  const recoil = b.flash/190;
+  return {u,x:x-dir*recoil*4,y:floor+2-lift,floor,scale,stretch,
+    dir,frame,alpha,angle:angle-dir*recoil*3};
+}
+
+// A barbed seed drags from the hart's chest during its leap. Its lower edge
+// maintains the game's full 77-unit slide clearance at every screen size.
+export function chargeBurr(fight, p) {
+  const radius = 15;
+  const x = p.x + p.dir*33*p.scale;
+  return {x, y:fight.scene.terrain.anchorAt(x)-77-radius, radius};
+}
+
+export function rollingBurr(fight,b) {
+  const t = limit(b.ms/fight.duration(b)), {left,right} = fight.bounds(b);
+  const from = fight.world(b,b.dir>0?0:1)+b.dir*40*fight.scale();
+  const to = b.dir>0 ? right+24 : left-24;
+  const x = mix(from,to,t), radius = b.second ? 18 : 22;
+  return {x,y:fight.scene.terrain.anchorAt(x)-radius-Math.abs(Math.sin(t*Math.PI*5))*3,radius};
+}
+
+function rope(g, points, width, color, alpha=1) {
+  g.lineStyle(width,color,alpha).beginPath().moveTo(points[0],points[1]);
+  for(let i=2;i<points.length;i+=2) g.lineTo(points[i],points[i+1]);
+  g.strokePath();
+}
+
+function leaves(g,x,y,t,count,color,spread) {
+  for(let i=0;i<count;i++) {
+    const a=(i+.5)*2.39996,dist=spread*(.5+(i%5)/7)*t;
+    const px=x+Math.cos(a)*dist, py=y+Math.sin(a)*dist-32*t+44*t*t;
+    const dx=2+Math.sin(i+t*8)*2;
+    g.fillStyle(i%3?color:ivory,1-t).fillTriangle(px-dx,py+2,px+dx,py-3,px+2,py+1);
+  }
+}
+
+function cue(b) {
+  switch(b.phase) {
+    case 'arrival': return 'The grove wakes';
+    case 'hoof': return b.second ? 'Another stomp' : 'Watch the forehoof';
+    case 'burr': return 'Jump the thorn burr';
+    case 'wind': return b.armed>=0 ? 'Snare set' : b.returning ? 'It turns back · cut a vine' : 'Cut a golden vine';
+    case 'bound': return b.armed>=0 ? 'Antlers to the snare' : 'Slide under the charge';
+    case 'snag': return 'Antlers caught';
+    case 'land': case 'open': return 'Cut the heartwood';
+    case 'rise': return b.caught ? 'The vine tears free' : '';
+    default: return '';
+  }
+}
+
+export class GroveArt {
+  constructor(scene) { this.scene=scene; this.loading=new Set(); }
+
+  prepare() {
+    const s=this.scene;
+    for(const [id,file] of [[hart,'./forest-hart.webp?v=34288d58d9ea'],[glade,'./forest-glade.webp?v=b3c19272d4be'],[grove,'./forest-grove.webp?v=da346390e8a4']]) {
+      if(s.textures.exists(id)||this.loading.has(id)) continue;
+      this.loading.add(id);
+      const im=new Image();
+      im.onerror=()=>this.loading.delete(id);
+      im.onload=()=>{
+        this.loading.delete(id);
+        if(!s.sys.isActive()||s.textures.exists(id)) return;
+        const texture=s.textures.addImage(id,im);
+        if(id===hart) {
+          for(let i=0;i<53;i++) texture.add(i,0,i%8*cellW,Math.floor(i/8)*cellH,cellW,cellH);
+        } else if(id===glade) {
+          const floor=Math.round(im.height*.85);
+          texture.add('canopy',0,0,0,im.width,floor);
+          texture.add('floor',0,0,floor,im.width,im.height-floor);
+        } else {
+          ['post','vine','burr','leaves'].forEach((name,i)=>texture.add(name,0,i%2*384,Math.floor(i/2)*384,384,384));
+        }
+      };
+      im.src=new URL(file,import.meta.url).href;
+    }
+  }
+
+  init() {
+    const s=this.scene;
+    this.ground=s.add.graphics().setDepth(7.25);
+    this.ink=s.add.graphics().setDepth(7.85);
+    this.glow=s.add.graphics().setDepth(15.2);
+    this.hud=s.add.graphics().setScrollFactor(0).setDepth(17);
+    this.caption=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontStyle:'bold',fontSize:'14px',
+      color:'#fff2cf',stroke:'#21201e',strokeThickness:3}).setScrollFactor(0).setOrigin(.5,0).setDepth(17.1);
+    this.prompt=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontSize:'14px',color:'#ffe5ab',
+      stroke:'#201e21',strokeThickness:3}).setScrollFactor(0).setOrigin(.5,0).setDepth(17.1);
+    this.images=new Map();
+  }
+
+  image(id,texture,frame,depth) {
+    let sprite=this.images.get(id);
+    if(!sprite&&this.scene.textures.exists(texture)) {
+      sprite=this.scene.add.image(0,0,texture,frame).setDepth(depth);
+      this.images.set(id,sprite);
+    }
+    if(sprite) sprite.setFrame(frame).setVisible(true);
+    return sprite;
+  }
+
+  hide() {
+    if(!this.active) return;
+    this.active=false;
+    document.getElementById('game').classList.remove('forest-hunt');
+    for(const v of [this.ground,this.ink,this.glow,this.hud,this.caption,this.prompt,...this.images.values()]) v.setVisible(false);
+  }
+
+  post(fight,b,slot,p,pulse) {
+    const g=this.ink, s=this.scene, knot=fight.vinePoint(b,slot);
+    const d=slot?-1:1, y=s.terrain.anchorAt(knot.x);
+    const size=Math.min(242,Math.max(148,202*p.scale));
+    const top=y-size*.80, bright=fight.vineReady(b,slot);
+    const set=b.armed===slot, caught=set&&b.caught;
+    const tree=this.image('post'+slot,grove,'post',7.22);
+    tree?.setPosition(knot.x-d*size*.36,y-size*.49+4).setDisplaySize(size,size).setFlipX(slot===1).setAlpha(.75).setTint(0xb5b1a0);
+    if(!tree) rope(this.ground,[knot.x-d*size*.65,y,knot.x-d*size*.57,top+18,knot.x,top],9,0x695b48);
+    if(caught && (b.phase==='snag'||b.phase==='open'||b.phase==='rise')) {
+      const yank=b.phase==='snag'?Math.sin(Math.PI*limit(b.ms/480)):0;
+      const strain=b.phase==='rise'?1-ease(b.ms/470):1;
+      const hx=p.x+p.dir*(b.phase==='snag'?48:34)*p.scale,hy=p.y-(b.phase==='snag'?100:157)*p.scale;
+      const cords=[knot.x,top,knot.x-d*3,top+10,hx-d*(9+4*yank),hy+9,hx,hy+15,hx+d*8,hy+3];
+      rope(g,cords,5,0x4b4031,strain);rope(g,cords,2,amber,strain);
+      if(b.phase==='snag') leaves(this.glow,hx,hy,limit(b.ms/480),16,amber,53);
+      return;
+    }
+    if(set && !b.caught) {
+      // When its retaining knot is cut, the formerly narrow vine opens into a
+      // loop at antler height. Both sides stay tied to the painted overhang.
+      const bottom=top+Math.min(89,size*.42),w=20+2*pulse;
+      const loop=[knot.x,top,knot.x-w*.8,top+13,knot.x-w,top+37,knot.x-w*.62,bottom-9,
+        knot.x,bottom,knot.x+w*.7,bottom-8,knot.x+w,top+32,knot.x+w*.5,top+10,knot.x,top];
+      rope(g,loop,5,0x514533);rope(g,loop,2.4,amber);
+      return;
+    }
+    const hanging=bright||b.phase==='arrival';
+    const height=hanging?(knot.y-top)/.84:Math.max(23,(knot.y-top)*.52);
+    const swaying=Math.sin(s.elapsed*2.8+slot*2)*(hanging?1.5:3);
+    const vine=this.image('vine'+slot,grove,'vine',7.72);
+    vine?.setOrigin(.5,0).setPosition(knot.x,top).setDisplaySize(height*1.17,height)
+      .setAngle(swaying).setAlpha(hanging?1:.65).setTint(hanging?0xffffff:0x9e9b7d);
+    if(!vine) rope(g,[knot.x,top,knot.x+2,top+height*.61,knot.x,top+height*.84],3,hanging?amber:moss);
+    if(hanging) {
+      this.glow.fillStyle(amber,.12+.07*pulse).fillCircle(knot.x,knot.y,12+pulse*3);
+      this.glow.fillStyle(0xb77935).fillTriangle(knot.x-5,knot.y-4,knot.x+5,knot.y-4,knot.x,knot.y+7);
+      this.glow.fillStyle(ivory).fillTriangle(knot.x-4,knot.y-3,knot.x,knot.y-7,knot.x+3,knot.y-3);
+    }
+  }
+
+  burr(q,angle) {
+    const v=this.image('thorn',grove,'burr',14.8);
+    v?.setPosition(q.x,q.y).setOrigin(.5).setDisplaySize(q.radius*2.18,q.radius*2.18).setAngle(angle);
+    if(!v) {
+      this.glow.fillStyle(0x6b5137).fillCircle(q.x,q.y,q.radius);
+      this.glow.lineStyle(3,amber,1).strokeCircle(q.x,q.y,q.radius-2);
+    }
+  }
+
+  draw(fight,b) {
+    if(!this.ink) this.init();
+    if(!this.active) {
+      this.active=true; document.getElementById('game').classList.add('forest-hunt');
+    }
+    const s=this.scene, p=hartPose(fight,b), t=limit(b.ms/fight.duration(b));
+    const pulse=.5+.5*Math.sin((s.elapsed-b.musicStart)*6.1), fade=p.alpha;
+    for(const g of [this.ground,this.ink,this.glow,this.hud]) g.setVisible(true).clear();
+    for(const v of this.images.values()) v.setVisible(false);
+    const ground=this.ground,fx=this.glow;
+    const floor=s.terrain.anchorAt(b.standX), top=s.renderCameraY, center=s.cameraX+s.width/2;
+    const height=Math.max((floor-top+2)/.85,s.width/2), width=height*2;
+    const reveal=b.phase==='arrival'?ease(t/.46):1;
+    this.image('canopy',glade,'canopy',7.05)?.setOrigin(.5,1).setPosition(center,floor+.5)
+      .setDisplaySize(width,height*.85+1).setAlpha(reveal);
+    this.image('soil',glade,'floor',7.05)?.setOrigin(.5,0).setPosition(center,floor)
+      .setDisplaySize(width,Math.max(height*.15,top+s.height-floor+1)).setAlpha(reveal);
+    // The glade's contact shadow separates the animal's lift from its body animation.
+    ground.fillStyle(0x201b1b,.26*fade).fillEllipse(p.x,p.floor+2,101*p.scale,11*p.scale);
+    for(let slot=0;slot<2;slot++) this.post(fight,b,slot,p,pulse);
+    const body=this.image('body',hart,p.frame,7.65);
+    if(body) {
+      body.setOrigin(.5,247/cellH).setPosition(p.x,p.y).setScale(p.scale,p.scale*p.stretch)
+        .setAngle(p.angle).setFlipX(p.dir>0).setAlpha(fade);
+      if(b.flash>0) body.setTint(0xffd89c); else body.clearTint();
+    } else {
+      // A slow texture download still shows the animal and the active targets.
+      const g=this.ink, h=152*p.scale, x=p.x, y=p.y;
+      g.fillStyle(0x615947,fade).fillEllipse(x,y-h*.52,h*.91,h*.42);
+      g.fillStyle(0x959074,fade).fillEllipse(x+p.dir*h*.39,y-h*.68,h*.30,h*.24);
+      for(const d of [-1,1]) {
+        rope(g,[x+d*h*.28,y-h*.45,x+d*h*.32,y-h*.16,x+d*h*.35,y],5,0x71664f,fade);
+        rope(g,[x+p.dir*h*.37,y-h*.74,x+p.dir*h*.42+d*9,y-h*.90,x+p.dir*h*.35+d*16,y-h],3,ivory,fade);
+      }
+    }
+    if(b.phase==='burr') {
+      const q=rollingBurr(fight,b); this.burr(q,b.dir*t*545);
+      ground.fillStyle(0x251e20,.38).fillEllipse(q.x,q.y+q.radius,34,6);
+      if(t<.32) leaves(fx,fight.world(b,b.dir>0?0:1)+b.dir*36*p.scale,p.floor-6,t/.32,8,moss,34);
+    }
+    if(b.phase==='bound'||(b.phase==='wind'&&t>.80)) {
+      const q=chargeBurr(fight,p), show=b.phase==='wind'?ease((t-.8)/.2):1;
+      const attachX=p.x+p.dir*46*p.scale, attachY=p.y-82*p.scale;
+      q.y=mix(attachY,q.y,show);
+      rope(this.ink,[attachX,attachY,q.x+5, mix(attachY,q.y,.52),q.x,q.y],3.3,0x8d8054);
+      this.burr(q,p.dir*(25+Math.sin(t*Math.PI)*22));
+    }
+    if(b.phase==='snag'||b.phase==='fall') {
+      for(let i=0;i<5;i++) {
+        const u=limit((t-i*.05)/.76),a=i*2.39996;
+        const x=p.x+Math.cos(a)*(22+i*6)*u, y=p.floor-69*p.scale+Math.sin(a)*24*u-39*u+73*u*u;
+        const size=7+(i%3)*3;
+        this.image('leaf'+i,grove,'leaves',14.85)?.setPosition(x,y).setDisplaySize(size,size)
+          .setAngle(i*60+u*172).setAlpha(1-u);
+      }
+    }
+    if(b.phase==='open') {
+      const k=fight.heart(b);
+      fx.fillStyle(amber,.19+.12*pulse).fillEllipse(k.x,k.y,31,35);
+      fx.lineStyle(1.6,ivory,.87).strokeEllipse(k.x,k.y,12+pulse*5,17+pulse*5);
+      fx.fillStyle(0xffe09a,.95).fillTriangle(k.x-4,k.y-4,k.x+5,k.y-5,k.x,k.y+7);
+    }
+    if(b.phase==='fall') {
+      leaves(fx,p.x,p.floor-58*p.scale,limit(t/.88),21,amber,86);
+      for(let i=0;i<8;i++) {
+        const u=limit((t-i*.045)/.68),x=p.x+(i-3.5)*8+Math.sin(u*6+i)*10,y=p.floor-27-u*(68+i*7);
+        fx.fillStyle(0xc1edc4,Math.sin(Math.PI*u)*.9).fillEllipse(x,y,4,7);
+      }
+    }
+    const compact=s.width>s.height&&s.height<480;
+    const y=compact?34:71, cx=s.width/2, w=Math.min(223,s.width*.53);
+    const title='FOREST GUARDIAN'+(fight.campaign.hard?' · HARD':'');
+    this.caption.setVisible(true).setPosition(cx,y).setText(title);
+    const barY=y+19;
+    this.hud.fillStyle(0x302d29,.95).fillRoundedRect(cx-w/2-2,barY-2,w+4,9,3);
+    this.hud.fillStyle(0xdfb477,.98).fillRoundedRect(cx-w/2,barY,w*limit(b.hp/b.maxHp),5,2);
+    for(let i=1;i<b.maxHp;i++) this.hud.lineStyle(1,0x473d32,.75)
+      .lineBetween(cx-w/2+w*i/b.maxHp,barY,cx-w/2+w*i/b.maxHp,barY+5);
+    const text=cue(b);
+    this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
+  }
+}

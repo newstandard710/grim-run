@@ -348,6 +348,12 @@ async function holdControl(page,name,frames){
   }finally{await touch.detach();}
 }
 async function defeatGuardian(page){
+  if(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul===2)){
+    const result=await pilotHart(page,true);
+    assert.equal(result.remaining,0,JSON.stringify(result));
+    assert.equal(result.playerHp,result.starting.hp,'Ordinary scythe-only clear without taking damage');
+    return;
+  }
   const overhaul=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul===1);
   if(overhaul){
     const result=await pilotGuardian(page,true);
@@ -638,13 +644,20 @@ async function guardianRevivals(browser){
     let page=await ctx.newPage();await boot(page);
     await page.evaluate(()=>GRIM_META.save(GRIM_META.normalize({souls:5,levels:{deathDenied:1}})));
     const arrival=await reachGuardian(page);
-    const overhaul=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul===1);
+    const overhaul=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul);
     if(overhaul){
       // Fixed contact fixture exercises the real combat path, not a direct HP edit.
-      const contact=async()=>page.evaluate(()=>{
+      const contact=async()=>page.evaluate(async ()=>{
         const s=grimRun.scene.scenes[0],e=s.campaign.encounter,b=s.campaign.guardian,p=s.player;
-        Object.assign(b,{phase:'live',attack:'roots',ms:0,originX:b.bossX,lockX:p.x,attackDir:1,hit:false});
-        const h=e.hazards(b)[0];p.x=h.x+h.width/2;p.y=s.terrain.anchorAt(p.x);
+        if(b.overhaul===2){
+          const {rollingBurr}=await import('./assets/campaign/forest-hunt-art.js');
+          b.phase='burr';b.ms=e.duration(b)*.48;b.hit=false;
+          p.x=rollingBurr(e,b).x;
+        }else{
+          Object.assign(b,{phase:'live',attack:'roots',ms:0,originX:b.bossX,lockX:p.x,attackDir:1,hit:false});
+          const h=e.hazards(b)[0];p.x=h.x+h.width/2;
+        }
+        p.y=s.terrain.anchorAt(p.x);
         p.grounded=true;p.invulMs=0;e.step(1);s.campaign.save();
       });
       await contact();assert.equal((await saved(page)).world.player.hp,arrival.world.player.hp-1);
@@ -652,7 +665,10 @@ async function guardianRevivals(browser){
       // A genuine Scythe swing during recovery changes the durable boss HP.
       await page.evaluate(()=>{
         const s=grimRun.scene.scenes[0],b=s.campaign.guardian,p=s.player;
-        b.phase='rest';b.ms=0;p.x=b.bossX-50;p.y=s.terrain.anchorAt(p.x);b.facing=1;p.grounded=true;
+        b.ms=0;
+        if(b.overhaul===2){b.phase='open';b.caught=true;b.cuts=0;p.x=s.campaign.encounter.heart(b).x-52;}
+        else{b.phase='rest';p.x=b.bossX-50;}
+        p.y=s.terrain.anchorAt(p.x);b.facing=1;p.grounded=true;
       });
       // Finish the Reaper's hurt animation before testing the recovery Cut.
       await advance(page,'frames',22);
@@ -3253,6 +3269,10 @@ async function hardChapter(browser,viewport,seed,chapter){
             assert.equal((await snapshot(trial)).world.guardian.hp,9,'A missed dodge still leaves a counter');
             continue;
           }
+          if(await trial.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul===2)){
+            for(const hits of await probeHartCharge(trial))assert.equal(timing==='early'?hits.held:hits.standing,timing==='early'?0:1);
+            continue;
+          }
           if(await trial.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul)){
             const result=await trial.evaluate(timing=>{
               const s=grimRun.scene.scenes[0],e=s.campaign.encounter,b=s.campaign.guardian,p=s.player;
@@ -3394,12 +3414,42 @@ async function hardChapter(browser,viewport,seed,chapter){
   }finally{await ctx.close();}
 }
 
+// Put real standing, sliding, rising and airborne-entry boxes against the
+// painted burr. Each trial runs the live controller at its ordinary tick size.
+async function probeHartCharge(page){
+  return page.evaluate(async ()=>{
+    const {hartPose,chargeBurr}=await import('./assets/campaign/forest-hunt-art.js');
+    const s=grimRun.scene.scenes[0],c=s.campaign,e=c.encounter,p=s.player;
+    const original=c.guardian,saved={...p},takeDamage=s.takeDamage,counts=[];
+    try{
+      for(const dir of [-1,1])for(const delta of [1000/60,1000/30]){
+        const hits={};
+        for(const pose of ['standing','held','rising','entry']){
+          const b=c.guardian={...original,dir,phase:'bound',ms:410,armed:-1,hit:false};
+          const q=chargeBurr(e,hartPose(e,{...b,ms:b.ms+delta}));
+          Object.assign(p,saved,{x:q.x,y:s.terrain.anchorAt(q.x)-(pose==='entry'?47.99:0),
+            grounded:true,invulMs:0,sliding:pose==='held'||pose==='entry',slideRiseMs:pose==='rising'?22:0});
+          hits[pose]=0;s.takeDamage=()=>hits[pose]++;e.step(delta);
+          p.invulMs=0;e.step(1);
+        }
+        counts.push(hits);
+      }
+    }finally{c.guardian=original;Object.assign(p,saved);s.takeDamage=takeDamage;}
+    return counts;
+  });
+}
+
 // Exercise the actual damage window at a stationary world position. The raised
 // slide box probes the four pixels above the tallest decoded entry pose.
 async function checkOverhead(page,chapter){
   const warning={forest:['bough',600],foothills:['strike',0],tundra:['flight',0],
     crystals:['warning',1230],finalRealm:['warning',1260]}[chapter];
   if(!warning)return;
+  if(chapter==='forest'&&await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul===2)){
+    for(const hits of await probeHartCharge(page))
+      assert.deepEqual(hits,{standing:1,held:0,rising:0,entry:0},'Both charges respect the complete slide silhouette');
+    return;
+  }
   if(chapter==='forest'&&await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul)){
     const hits=await page.evaluate(()=>{
       const s=grimRun.scene.scenes[0],c=s.campaign,e=c.encounter,p=s.player;
@@ -3462,20 +3512,20 @@ async function arenaInputs(page){
   const send=(type,...names)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:names.map(n=>points[n])});
   const pose=()=>page.evaluate(()=>{
     const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
-    return {x:s.player.x,cam:s.cameraX,dir:s.ui.arenaDirection,mark:b.overhaul?b.lockX:b.rootX,hp:s.player.hp,
+    return {x:s.player.x,cam:s.cameraX,dir:s.ui.arenaDirection,mark:b.overhaul===2?s.campaign.encounter.vinePoint(b,0).x:b.overhaul?b.lockX:b.rootX,hp:s.player.hp,
       slide:s.player.sliding,jump:!s.player.grounded,cut:s.player.attackMs>0};
   });
   try{
-    const overhaul=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul===1);
+    const overhaul=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul);
     await untilBossPhase(page,overhaul?'wind':'roots',10);
     if(overhaul)await page.evaluate(()=>{grimRun.scene.scenes[0].player.invulMs=10000;});
     const start=await pose();
     const markVisible=await page.evaluate(()=>{
-      const s=grimRun.scene.scenes[0],b=s.campaign.guardian,x=b.overhaul?b.lockX:b.rootX;
+      const s=grimRun.scene.scenes[0],b=s.campaign.guardian,x=b.overhaul===2?s.campaign.encounter.vinePoint(b,0).x:b.overhaul?b.lockX:b.rootX;
       const elem=document.elementFromPoint(x-s.cameraX,s.terrain.anchorAt(x)-s.renderCameraY-4);
       return !elem?.closest('button');
     });
-    if(!overhaul)assert.ok(markVisible,'The first root marker is clear of the touch buttons');
+    if(overhaul!==1)assert.ok(markVisible,'The first target is clear of the touch buttons');
     await send('touchStart','right');await advance(page,'frames',8);
     await send('touchStart','right','jump');await advance(page,'frames',2);
     assert.ok((await pose()).jump);
@@ -3504,6 +3554,66 @@ async function arenaInputs(page){
   }finally{await touch.detach();}
 }
 
+
+async function pilotHart(page,stopAtFall=false,missFirst=false) {
+  return page.evaluate(async ({stopAtFall,missFirst})=>{
+    const {rollingBurr}=await import('./assets/campaign/forest-hunt-art.js');
+    const s=grimRun.scene.scenes[0],e=s.campaign.encounter,p=s.player,draw=s.drawScene;
+    const holds=new Set(),events=[],seen=new Set(),starting={hp:p.hp,god:s.godMode};
+    function hold(action,on) {
+      if(on&&!holds.has(action)){holds.add(action);s.ui.pressHold(action,'forest-pilot');}
+      if(!on&&holds.delete(action))s.ui.releaseHold(action,'forest-pilot');
+    }
+    let last='',minHp=s.campaign.guardian.hp;
+    try {
+      s.drawScene=()=>{};
+      for(let i=0;i<60*100&&s.state==='playing';i++) {
+        const b=s.campaign.guardian;if(!b)break;
+        minHp=Math.min(minHp,b.hp);
+        const event=[b.pass,b.phase,b.armed,b.hp,p.hp,b.second,b.returning].join('/');
+        if(last!==event){events.push([i,event,Math.round(p.x-b.standX)]);last=event;}
+        if(b.phase==='fall'||b.phase==='cleared') {
+          if(stopAtFall)break;
+          for(const a of [...holds])hold(a,false);
+          s.update(0,1000/60);continue;
+        }
+        const skip=missFirst&&b.pass===0,far=b.dir<0?0:1;
+        const slot=b.armed>=0?b.armed:b.spent===far?1-far:far;
+        const knot=e.vinePoint(b,slot);
+        const pt=b.phase==='open'?e.heart(b):knot;
+        let goal=pt.x+b.dir*51;
+        if(skip&&b.phase!=='open'&&b.phase!=='land')goal=e.world(b,.5);
+        let jump=false,slide=false;
+        if(b.phase==='burr'){
+          const burr=rollingBurr(e,b);
+          const later=rollingBurr(e,{...b,ms:b.ms+1});
+          const speed=Math.abs(later.x-burr.x),distance=(p.x-burr.x)*b.dir;
+          goal=p.x;
+          jump=distance<41+speed*145&&distance> -55;
+        }else if(b.phase==='bound'||b.phase==='wind'){
+          // Approach the vine during the tell. A missed trap leaves the charge live.
+          const x=e.world(b,b.dir>0?0:1),z=e.world(b,b.dir>0?1:0);
+          const passMs=e.duration({...b,phase:'bound'})*Math.max(0,Math.min(1,(p.x-x)/(z-x)));
+          slide=b.phase==='bound'&&Math.abs(b.ms-passMs)<370;
+          if(b.phase==='wind'&&passMs<230&&e.duration(b)-b.ms<95)slide=true;
+        }
+        hold('left',goal<p.x-6);hold('right',goal>p.x+6);
+        hold('jump',jump);hold('slide',slide);
+        const aim=e.target(),distance=aim?Math.abs(aim.x-p.x):Infinity;
+        if((b.phase==='open'||(!skip&&b.armed<0&&b.phase!=='burr'))&&distance>=22&&distance<=92
+          &&p.attackCooldownMs<=0&&Math.sign(aim.x-p.x)===b.facing)s.attack();
+        if(b.caught)seen.add('snare');if(b.phase==='open'&&!b.caught)seen.add('missed opening');
+        if(b.phase==='burr')seen.add(b.second?'second burr':'burr');
+        if(b.phase==='open'&&b.cuts)seen.add('heart');if(b.armed>=0)seen.add('vine '+b.armed);
+        s.update(0,1000/60);
+      }
+    }finally{
+      for(const a of [...holds])hold(a,false);s.drawScene=draw;s.drawScene();
+    }
+    return {starting,remaining:s.campaign.guardian?.hp??0,minHp,playerHp:p.hp,state:s.state,
+      moves:[...seen],events};
+  },{stopAtFall,missFirst});
+}
 
 async function pilotGuardian(page,stopAtFall=false){
   return page.evaluate(stopAtFall=>{
@@ -3605,7 +3715,7 @@ async function guardianOverhaul(browser,viewport,hard){
     await page.locator('#boss-grid [data-chapter="forest"]').tap();
     if(hard)await tap('boss-hard');
     await tap('boss-battle');
-    await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.overhaul===1);
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.overhaul===2);
     const start=await page.evaluate(()=>{
       const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
       return {hp:b.hp,maxHp:b.maxHp,hard:s.campaign.hard,god:s.godMode,width:s.width,playerHp:s.player.hp};
@@ -3629,6 +3739,9 @@ async function guardianOverhaul(browser,viewport,hard){
     assert.ok(right.screen-left.screen>=start.width-50,'full-width movement');
     assert.equal(left.dir,0);
     await capture('arena');
+    await page.waitForFunction(()=>{
+      const s=grimRun.scene.scenes[0];return ['forest-hart','forest-grove','forest-glade'].every(k=>s.textures.exists(k));
+    });
     const touch=await ctx.newCDPSession(page);
     const points={};
     for(const [i,name] of ['right','jump','slide','attack'].entries()){
@@ -3648,10 +3761,15 @@ async function guardianOverhaul(browser,viewport,hard){
     await tap('pause-btn');
     await tap('campaign-save-menu');
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='bossMenu');
-    // Re-enter, then exercise the actual game loop and weapon from default health.
+    // Returning to the gallery resets its difficulty selector.
+    if(hard)await tap('boss-hard');
     await tap('boss-battle');
-    await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.overhaul===1);
-    const result=await pilotGuardian(page);
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.overhaul===2);
+    await checkOverhead(page,'forest');
+    const result=await pilotHart(page,false,hard);
+    assert.equal(result.playerHp,result.starting.hp,'All tested exchanges have a damage-free answer');
+    for(const move of ['snare','burr','vine 0','vine 1','heart',...(hard?['missed opening','second burr']:[])])
+      assert(result.moves.includes(move),move+' played through');
     await capture('pilot');
     console.log('Guardian pilot',viewport,hard,JSON.stringify(result));
     assert.equal(result.starting.god,false);
@@ -3661,6 +3779,22 @@ async function guardianOverhaul(browser,viewport,hard){
     assert.equal(result.state,'bossMenu','ordinary victory returned to Bosses');
     assert.match(await page.locator('#boss-result').innerText(),/Victory/);
     assert.deepEqual(errors,[],'no uncaught browser errors');
+  }finally{await ctx.close();}
+}
+
+// A mid-wind Campaign snapshot captured on 23ec997, before the hart shipped.
+async function originalForestArena(browser){
+  const fixture=require('./fixtures/forest-trunk-arena.json');
+  const ctx=await browser.newContext({viewport:{width:fixture.width,height:fixture.height},hasTouch:true});
+  try{
+    const page=await ctx.newPage();await boot(page);
+    await page.evaluate(({key,fixture})=>localStorage.setItem(key,JSON.stringify(fixture)),{key,fixture});
+    await restoreForest(page);await resume(page);
+    assert.deepEqual(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian),fixture.world.guardian);
+    await defeatGuardian(page);await advance(page,'frames',70);
+    await playingStory(page,'passage-open.webm');await page.locator('#forest-story-skip').tap();
+    await page.getByText('FOREST CLEARED',{exact:true}).waitFor();
+    console.log('Previous Forest trunk fight resumed, cleared and awarded its Campaign victory.');
   }finally{await ctx.close();}
 }
 
@@ -3821,7 +3955,7 @@ async function bossGallery(browser, viewport){
     if(process.argv.includes('--guardian-overhaul')){
       for(const viewport of [{width:390,height:844},{width:844,height:390}])
         for(const hard of [false,true])await guardianOverhaul(browser,viewport,hard);
-      return;
+      await originalForestArena(browser);return;
     }
     if(process.argv.includes('--forest-arena')){
       for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320}]){

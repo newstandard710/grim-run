@@ -1,4 +1,4 @@
-import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=4fb8391a7247';
+import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=fe7162e773c9';
 import {Gatekeeper} from './gatehouse.js?v=ed15fa13c9de';
 import {BasaltColossus} from './basalt-causeway.js?v=9a895a4d2097';
 import {CinderKeeper} from './cinder-hearth.js?v=5fcea96b316d';
@@ -7,7 +7,7 @@ import {Broodmother} from './brood-ambush.js?v=02b33939b5fc';
 import {FrostCrown} from './frost-duel.js?v=5022568f1a63';
 import {StoneGuardian} from './stone-pursuit.js?v=4be3d23b2680';
 import {ForestScore} from '../audio/forest-score.js?v=9c983d924db9';
-import {ForestGuardian} from './guardian.js?v=b14397102860';
+import {ForestGuardian} from './forest-hunt.js?v=e0dc0d466eea';
 
 import {forestRoute} from './route.js?v=ef10d6aa75ab';
 
