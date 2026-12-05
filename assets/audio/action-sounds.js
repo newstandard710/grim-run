@@ -61,7 +61,11 @@
     'stone-crack':[.29,540,187,.64,.47], 'stone-break':[1.02,133,30,.88,.59],
     'brood-pluck':[.35,486,281,.17,.30], 'brood-rush':[.26,204,53,.90,.38],
     'brood-land':[.43,83,32,.72,.54], 'brood-snap':[.32,935,212,.56,.46],
-    'brood-crack':[.22,364,97,.74,.43], 'brood-molt':[.72,133,41,.81,.52]
+    'brood-crack':[.22,364,97,.74,.43], 'brood-molt':[.72,133,41,.81,.52],
+    'frost-rake':[.48,258,108,.43,.32], 'frost-halo':[.54,514,775,.10,.28],
+    'frost-cast':[.32,410,154,.78,.38], 'frost-turn':[.39,367,833,.13,.31],
+    'frost-open':[.63,445,562,.07,.26], 'frost-crack':[.33,845,170,.48,.43],
+    'frost-break':[.93,520,82,.63,.45]
   };
   function makeGuardianSound(audio,name){
     const [seconds,start,end,roughness,amp]=guardianSpecs[name],rate=24000;
@@ -77,7 +81,9 @@
       const attack=Math.min(1,t/(rising?.09:.012));
       const env=attack*(rising?(.2+.8*u)*Math.min(1,(1-u)*9):Math.exp(-4.6*u))*Math.min(1,(1-u)*20);
       const crack=(mid-low)*(name==='bark'?1.6:1)+low*1.5;
-      const body=Math.sin(phase)+.27*Math.sin(phase*1.97)+.13*Math.sin(phase*3.06);
+      const body=name.startsWith('frost-')
+        ? Math.sin(phase)+.42*Math.sin(phase*2.71)*Math.exp(-3*u)+.23*Math.sin(phase*4.18)*Math.exp(-6*u)
+        : Math.sin(phase)+.27*Math.sin(phase*1.97)+.13*Math.sin(phase*3.06);
       let grain=1;
       if(name==='brood-pluck'||name==='brood-snap')grain=.62+.38*Math.cos(phase*.034);
       if(name==='brood-molt')grain=.54+.58*Math.pow(Math.sin(t*38),4);

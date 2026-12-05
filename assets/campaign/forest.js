@@ -1,10 +1,10 @@
-import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=9e57fc7e268e';
+import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=9d51337c5968';
 import {Gatekeeper} from './gatekeeper.js?v=fba963bbc8c8';
 import {BasaltColossus} from './basalt-colossus.js?v=1d4adb8c0747';
 import {CinderKeeper} from './cinder-keeper.js?v=35043a90934a';
 import {PrismSentinel} from './prism-sentinel.js?v=6238f106ddc2';
 import {Broodmother} from './brood-ambush.js?v=02b33939b5fc';
-import {FrostCrown} from './frost-crown.js?v=9aca821f6121';
+import {FrostCrown} from './frost-duel.js?v=5022568f1a63';
 import {StoneGuardian} from './stone-pursuit.js?v=4be3d23b2680';
 import {ForestScore} from '../audio/forest-score.js?v=9c983d924db9';
 import {ForestGuardian} from './guardian.js?v=b14397102860';
@@ -371,7 +371,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       };
       this.finishStory=finish;
       el('campaign-screen').dataset[sceneArt]='1';
-      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':'THE BONE CROSSBOW',this.chapter==='finalRealm'?'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.':lava?'The crust splits from the near edge. Jump the fracture and land on solid basalt.':ash?'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.':crystals?'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.':caves?'A thread trembles in the still air. Something above you lets go.':'At the ice line, a frost wisp stirs. Press Shoot when its light gathers. The crossbow aims for you.',
+      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':'THE BONE CROSSBOW',this.chapter==='finalRealm'?'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.':lava?'The crust splits from the near edge. Jump the fracture and land on solid basalt.':ash?'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.':crystals?'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.':caves?'A thread trembles in the still air. Something above you lets go.':'Press Shoot when a frost wisp gathers. Your crossbow aims for you. Beyond the ice line, the Crown can be wounded by its own wisps.',
         ['SKIP',finish]);
       const timer=setTimeout(finish,4200);
     }
