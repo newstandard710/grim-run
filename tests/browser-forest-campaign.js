@@ -337,11 +337,65 @@ async function untilBossPhase(page,phase,ms=0){
     }finally{s.drawScene=draw;s.drawScene();}
   },{phase,ms});
 }
-async function holdControl(page,name,frames){
+function stickPoint(box, x, y, id=1){
+  return {id, x:box.x+box.width*(.5+.32*x), y:box.y+box.height*(.5+.32*y)};
+}
+async function controlPoint(page,name,id=1){
+  const axes={left:[-1,0],right:[1,0],jump:[0,-1],slide:[0,1]};
+  if(axes[name]){
+    const stick=await page.locator('#arena-joystick').boundingBox();
+    if(stick)return stickPoint(stick,...axes[name],id);
+  }
   const box=await page.locator('#'+name+'-btn').boundingBox();
+  assert(box,name+' control visible');
+  return {id,x:box.x+box.width/2,y:box.y+box.height/2};
+}
+async function checkArenaLayout(page){
+  assert(await page.locator('#arena-joystick').isVisible());
+  assert(await page.locator('#jump-btn').isHidden());
+  assert(await page.locator('#slide-btn').isHidden());
+  assert(await page.locator('#attack-btn').isVisible());
+  const targets=await page.locator('#arena-joystick,#controls button:visible,#pause-btn').evaluateAll(nodes=>nodes.map(el=>{
+    const r=el.getBoundingClientRect(), x=r.x+r.width/2,y=r.y+r.height/2;
+    return {id:el.id,left:r.left,right:r.right,top:r.top,bottom:r.bottom,
+      hit:el.contains(document.elementFromPoint(x,y))};
+  }));
+  const {width,height}=page.viewportSize();
+  for(const [i,a] of targets.entries()){
+    assert(a.hit,a.id+' receives touch');
+    assert(a.top>=0 && a.bottom<=height+1 && a.left>=0 && a.right<=width+1,a.id+' fits');
+    assert(a.id==='arena-joystick'?a.right<=width/2:a.left>=width/2-1,a.id+' thumb side');
+    for(const b of targets.slice(i+1))
+      assert(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom,a.id+' overlaps '+b.id);
+  }
+}
+async function equippedArenaControls(page){
+  await page.evaluate(()=>{
+    const s=grimRun.scene.scenes[0];
+    s.gunUnlocked=true;s.ui.showGun(true);s.powerManager.levels.graveRush=1;
+    s.setGodMode(true);s.refreshHud();s.updateRewindButton();
+  });
+  for(const id of ['crossbow','rewind','rush','practice-slow'])
+    assert(await page.locator('#'+id+'-btn').isVisible(),id+' available');
+  await checkArenaLayout(page);
+  const touch=await page.context().newCDPSession(page);
+  const speed=await controlPoint(page,'practice-slow',2),left=await controlPoint(page,'left');
+  const send=(type,...points)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+  try{
+    await send('touchStart',speed);
+    await send('touchStart',speed,left);
+    await send('touchEnd',speed);
+    assert.deepEqual(await page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0];return [s.practiceTimeMode,s.ui.arenaDirection];
+    }),[1,-1],'the joystick also works when the action thumb touches first');
+    await send('touchEnd');
+  }finally{await touch.detach();}
+}
+async function holdControl(page,name,frames){
+  const point=await controlPoint(page,name);
   const touch=await page.context().newCDPSession(page);
   try{
-    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2,id:1}]});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
     if(typeof frames==='string')await untilBossPhase(page,frames);
     else await advance(page,'frames',frames);
     await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
@@ -1419,23 +1473,18 @@ async function tundraClear(browser,viewport,seed){
   }finally{url.searchParams.set('seed','33');await ctx.close();}
 }
 
-// Use the public movement and weapon buttons, including holding a direction
-// with one thumb while the other fires. The clock is advanced at game speed.
+// Steer with one thumb while the other fires. The clock is advanced at game speed.
 async function moveInArena(page,goal,keyboard=false,action) {
   const x=await page.evaluate(()=>grimRun.scene.scenes[0].player.x);
   const right=goal>=x, name=right?'right':'left', key=right?'ArrowRight':'ArrowLeft';
   const touch=await page.context().newCDPSession(page);
-  const button=async(name,id)=>{
-    const box=await page.locator('#'+name+'-btn').boundingBox();
-    return {id,x:box.x+box.width/2,y:box.y+box.height/2};
-  };
-  const travel=await button(name,1);
+  const travel=await controlPoint(page,name);
   const event=(type,points)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:points});
   try{
     if(keyboard)await page.keyboard.down(key);else await event('touchStart',[travel]);
     if(action){
       if(keyboard)await page.keyboard.press(action==='attack'?'a':'f');
-      else await event('touchStart',[travel,await button(action,2)]);
+      else await event('touchStart',[travel,await controlPoint(page,action,2)]);
     }
     await page.evaluate(({goal,right})=>{
       const s=grimRun.scene.scenes[0],draw=s.drawScene;s.drawScene=()=>{};
@@ -1586,11 +1635,8 @@ async function broodRematches(browser,viewport) {
       });
       await untilBossPhase(page,'coil',320);
       await checkBroodContact(page);
-      const buttons=await page.evaluate(()=>['left','right','crossbow','attack','slide','jump'].map(k=>{
-        const el=document.getElementById(k+'-btn'),b=el.getBoundingClientRect();
-        return document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest('button')===el;
-      }));
-      assert.ok(buttons.every(Boolean),'Six distinct touch targets');
+      assert(await page.locator('#crossbow-btn').isVisible());
+      await checkArenaLayout(page);
       if(viewport.width===344){
         const pose=()=>page.evaluate(()=>{const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
           return [b.phase,b.ms,b.mark,b.perch,s.campaign.encounter.playerFraction(b)];});
@@ -1611,7 +1657,7 @@ async function broodRematches(browser,viewport) {
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='paused');
     assert.deepEqual(comparable(JSON.parse(await attempt())),comparable(JSON.parse(suspended)));
     assert.deepEqual(errors,[]);
-    console.log('Earned Broodmother rematches, six controls, hit geometry and suspended Campaign passed',viewport,renderer);
+    console.log('Earned Broodmother rematches, arena controls, hit geometry and suspended Campaign passed',viewport,renderer);
   }finally{await ctx.close();}
 }
 
@@ -2078,7 +2124,7 @@ async function missCinderOpening(page,hard) {
   await untilBossPhase(page,'latch',hard?520:65);
   await holdControl(page,'jump',hard?34:12);
   if(!hard){
-    await untilBossPhase(page,'blast',100);await page.locator('#jump-btn').tap();
+    await untilBossPhase(page,'blast',100);await holdControl(page,'jump',0);
   }
   const open=await untilBossPhase(page,'open');
   assert.equal(open.playerHp,initial.playerHp-(hard?0:1));
@@ -2124,10 +2170,8 @@ async function cinderRematches(browser,viewport) {
       await tap('boss-battle');await page.waitForFunction(()=>{const s=grimRun.scene.scenes[0];
         return s.campaign.guardian?.hearthHunt&&s.textures.exists('cinder-hearth')&&s.textures.exists('cinder-furnace');});
       await untilBossPhase(page,'stoke',80);
-      const controls=await page.evaluate(()=>['left','right','crossbow','attack','slide','jump'].map(k=>{
-        const el=document.getElementById(k+'-btn'),r=el.getBoundingClientRect();
-        return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===el;
-      }));assert(controls.every(Boolean));
+      assert(await page.locator('#crossbow-btn').isVisible());
+      await checkArenaLayout(page);
       if(viewport.width===344){
         const pose=()=>page.evaluate(()=>{const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
           return [b.phase,b.ms,b.destination,b.source,s.campaign.encounter.fraction(b,s.player.x)];});
@@ -2503,6 +2547,8 @@ async function breachGate(page,court,keyboard=false,checkpoint) {
   if(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian.phase)==='miss')
     await untilBossPhase(page,'approach');
   await untilBossPhase(page,'approach');
+  assert(await page.locator('#arena-joystick').isHidden(),'the running breach uses the runner layout');
+  assert(await page.locator('#jump-btn').isVisible() && await page.locator('#slide-btn').isVisible());
   if(keyboard)await page.keyboard.press('f');else await page.locator('#crossbow-btn').tap();
   if(checkpoint)page=await checkpoint('bolt');
   const wind=await untilBossPhase(page,'windGate');
@@ -2545,7 +2591,7 @@ async function defeatGatekeeper(page,{keyboard=false,bellFirst=false,checkpoint}
     const hard=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.hard);
     for (let lunge=0;lunge<2;lunge++){
       // Pass the stamped lane before the Keeper can turn. Both directions use
-      // the same physical arrow controls as the other manual arenas.
+      // the same joystick as the other manual arenas.
       await moveInArena(page,await xAt(charge.dir<0?.99:.01),keyboard);
       if(hard&&court===3&&!charge.post&&!charge.returning){
         await untilBossPhase(page,'measure');charge=await untilBossPhase(page,'brace');
@@ -2670,10 +2716,10 @@ async function gatekeeperRematches(browser,viewport) {
           const after=await state();assert.deepEqual(after.slice(0,6),before.slice(0,6));assert(Math.abs(after[6]-before[6])<1e-8);
           await page.setViewportSize(viewport);await page.waitForFunction(()=>grimRun.scene.scenes[0].width===344);
         }
-        if(stage==='open seal')assert(await page.evaluate(()=>['left','right','jump','slide','attack','crossbow'].every(id=>{
-          const el=document.getElementById(id+'-btn'),r=el.getBoundingClientRect();
-          return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===el;
-        })));
+        if(stage==='open seal'){
+          assert(await page.locator('#crossbow-btn').isVisible());
+          await checkArenaLayout(page);
+        }
         return page;
       }});
       assert(moves.has('passing cut')&&moves.has('bell lure'));if(hard)assert(moves.has('return charge'));
@@ -3288,7 +3334,7 @@ async function hardChapter(browser,viewport,seed,chapter){
           if(timing==='early'){
             await untilBossPhase(trial,'roots',10);await holdControl(trial,'jump',12);
           }else if(timing==='late'){
-            await untilBossPhase(trial,'eruption',160);await trial.locator('#jump-btn').tap();
+            await untilBossPhase(trial,'eruption',160);await holdControl(trial,'jump',0);
           }
           await untilBossPhase(trial,'bough',400);await holdControl(trial,'slide','exposed');
           assert.equal((await snapshot(trial)).world.player.hp,2,timing+' first response costs only one hit');
@@ -3502,18 +3548,20 @@ async function checkOverhead(page,chapter){
 }
 
 async function arenaInputs(page){
+  await checkArenaLayout(page);
   const touch=await page.context().newCDPSession(page);
-  const points={};
-  for(const [i,name] of ['left','right','jump','slide','attack'].entries()){
-    const r=await page.locator('#'+name+'-btn').boundingBox();
-    points[name]={id:i+1,x:r.x+r.width/2,y:r.y+r.height/2};
-    assert.equal(await page.evaluate(p=>document.elementFromPoint(p.x,p.y)?.closest('button')?.id,points[name]),name+'-btn');
-  }
-  const send=(type,...names)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:names.map(n=>points[n])});
+  const box=await page.locator('#arena-joystick').boundingBox();
+  const stick=(x,y,id)=>stickPoint(box,x,y,id);
+  const cut=await controlPoint(page,'attack',2);
+  const send=async(type,...points)=>{
+    await touch.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+    // Chromium coalesces pointer moves until the next display frame.
+    if(type==='touchMove')await page.evaluate(()=>new Promise(requestAnimationFrame));
+  };
   const pose=()=>page.evaluate(()=>{
     const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
     return {x:s.player.x,cam:s.cameraX,dir:s.ui.arenaDirection,mark:b.overhaul===2?s.campaign.encounter.vinePoint(b,0).x:b.overhaul?b.lockX:b.rootX,hp:s.player.hp,
-      slide:s.player.sliding,jump:!s.player.grounded,cut:s.player.attackMs>0};
+      slide:s.player.holdSlide,jump:s.player.jumpHeld,grounded:s.player.grounded,cut:s.player.attackMs>0};
   });
   try{
     const overhaul=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul);
@@ -3523,22 +3571,45 @@ async function arenaInputs(page){
     const markVisible=await page.evaluate(()=>{
       const s=grimRun.scene.scenes[0],b=s.campaign.guardian,x=b.overhaul===2?s.campaign.encounter.vinePoint(b,0).x:b.overhaul?b.lockX:b.rootX;
       const elem=document.elementFromPoint(x-s.cameraX,s.terrain.anchorAt(x)-s.renderCameraY-4);
-      return !elem?.closest('button');
+      return !elem?.closest('button,#arena-joystick');
     });
     if(overhaul!==1)assert.ok(markVisible,'The first target is clear of the touch buttons');
-    await send('touchStart','right');await advance(page,'frames',8);
-    await send('touchStart','right','jump');await advance(page,'frames',2);
-    assert.ok((await pose()).jump);
-    await send('touchEnd','jump');await advance(page,'frames',32);
+    await send('touchStart',stick(0,0));
+    await send('touchMove',stick(.10,.08));await advance(page,'frames',2);
+    const neutral=await pose();assert.equal(neutral.dir,0);assert.equal(neutral.x,start.x);
+    assert(!neutral.slide&&!neutral.jump);
+    await send('touchMove',stick(1,0));await advance(page,'frames',8);
+    await send('touchMove',stick(1,-1));await advance(page,'frames',2);
+    const jumping=await pose();assert(jumping.dir===1&&jumping.jump&&!jumping.grounded);
+    await send('touchStart',stick(1,-1),cut);assert((await pose()).cut,'jump and cut together');
+    await send('touchEnd',cut);
+    await send('touchMove',stick(1,0));await advance(page,'frames',38);
     const moved=await pose();assert.ok(moved.x>start.x+80);
     if(!overhaul)assert.equal(moved.mark,start.mark);assert.equal(moved.cam,start.cam);
-    await send('touchStart','right','left');assert.equal((await pose()).dir,0);
-    await send('touchEnd','left');assert.equal((await pose()).dir,1);
-    await send('touchStart','right','slide');await advance(page,'frames',2);
-    assert.ok((await pose()).slide);
-    await send('touchEnd','slide');
-    await send('touchStart','right','attack');assert.ok((await pose()).cut);
-    await send('touchCancel');assert.equal((await pose()).dir,0);
+    await send('touchMove',stick(1,1));const lowRight=await pose();assert(lowRight.slide&&lowRight.dir===1);
+    await send('touchMove',stick(-1,1));await advance(page,'frames',4);
+    const lowLeft=await pose();assert(lowLeft.slide&&lowLeft.dir===-1&&lowLeft.x<moved.x);
+    await send('touchStart',stick(-1,1),stick(1,0,3));assert.equal((await pose()).dir,-1);
+    await send('touchEnd',stick(1,0,3));
+    await send('touchMove',stick(0,0));const centered=await pose();assert(!centered.slide&&centered.dir===0);
+    await send('touchMove',stick(-1,-1));const highLeft=await pose();assert(highLeft.jump&&highLeft.dir===-1);
+    await send('touchMove',stick(0,-2)); // The captured finger has left the pad.
+    await advance(page,'frames',80);
+    await send('touchMove',stick(.04,-1));
+    assert((await pose()).grounded,'a held up direction does not jump again on landing');
+    await send('touchMove',stick(1,1));await send('touchCancel');
+    const canceled=await pose();assert(!canceled.slide&&canceled.dir===0);
+    assert(!await page.locator('#arena-joystick').evaluate(el=>el.hasAttribute('data-held')));
+    // Releasing one source must preserve the other source of the same action.
+    await page.keyboard.down('ArrowLeft');await page.keyboard.down('ArrowDown');
+    await send('touchStart',stick(-1,1));await send('touchEnd');
+    const keyboard=await pose();assert(keyboard.dir===-1&&keyboard.slide);
+    await page.keyboard.up('ArrowLeft');await page.keyboard.up('ArrowDown');
+    await send('touchStart',stick(1,1));
+    const pause=await controlPoint(page,'pause',2);
+    await send('touchStart',stick(1,1),pause);await send('touchEnd',pause);
+    await page.locator('#pause-screen').waitFor();await send('touchEnd');
+    await resume(page);const resumed=await pose();assert(!resumed.slide&&resumed.dir===0);
     await page.keyboard.down('ArrowLeft');await advance(page,'frames',3);
     await page.locator('#pause-btn').tap();await page.keyboard.up('ArrowLeft');
     await resume(page);const stopped=await pose();await advance(page,'frames',4);
@@ -3748,22 +3819,7 @@ async function guardianOverhaul(browser,viewport,hard){
     await page.waitForFunction(()=>{
       const s=grimRun.scene.scenes[0];return ['forest-hart','forest-grove','forest-glade'].every(k=>s.textures.exists(k));
     });
-    const touch=await ctx.newCDPSession(page);
-    const points={};
-    for(const [i,name] of ['right','jump','slide','attack'].entries()){
-      const box=await page.locator('#'+name+'-btn').boundingBox();
-      assert.ok(box,name+' visible');
-      points[name]={id:i+1,x:box.x+box.width/2,y:box.y+box.height/2};
-    }
-    const send=(type,...names)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:names.map(n=>points[n])});
-    try{
-      await send('touchStart','right');await advance(page,'frames',5);
-      await send('touchStart','right','jump');await advance(page,'frames',2);
-      assert.ok(await page.evaluate(()=>!grimRun.scene.scenes[0].player.grounded),'moving jump');
-      await send('touchStart','right','jump','attack');await advance(page,'frames',4);
-      assert.ok(await page.evaluate(()=>grimRun.scene.scenes[0].player.attackMs>0),'moving cut');
-      await send('touchCancel');assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].ui.arenaDirection),0);
-    }finally{await touch.detach();}
+    await arenaInputs(page);
     await tap('pause-btn');
     await tap('campaign-save-menu');
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='bossMenu');
@@ -3899,6 +3955,10 @@ async function bossGallery(browser, viewport){
           return [c.chapter,c.hard,c.guardian?.phase,s.distance,s.player.hp===s.player.maxHp,s.godMode];
         });
         assert.deepEqual(fight,[chapter,hard,'arrival',bossMeters[chapter],true,false]);
+        const manual=['forest','caves','ashlands'].includes(chapter);
+        assert.equal(await page.locator('#arena-joystick').isVisible(),manual,chapter+' arrival layout');
+        assert.equal(await page.locator('#jump-btn').isVisible(),!manual);
+        assert.equal(await page.locator('#slide-btn').isVisible(),!manual);
         await checkOverhead(page,chapter);
         if(chapter==='forest')await arenaInputs(page);
         await advance(page,'frames',6);await leave();
@@ -4048,6 +4108,7 @@ async function bossFoley(browser, chosen) {
           await page.locator('#bosses-btn').tap();await page.locator('#boss-grid [data-chapter="forest"]').tap();
           await page.locator('#boss-battle').tap();await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian);
           await arenaInputs(page);
+          await equippedArenaControls(page);
         }finally{await ctx.close();}
       }
       return;

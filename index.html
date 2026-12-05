@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.32</title>
+  <title>GRIM RUN — v0.19.33</title>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
 :root { color-scheme: dark; --cyan:#8cebe7; --dark:#0a1020; --ink:#0e1428; --white:#ecf5fa; }
@@ -315,7 +315,7 @@ button {cursor:pointer;}
   #forest-story-film { height:auto; aspect-ratio:1.34; object-fit:cover; object-position:50% center; }
 }
 </style>
-  <link rel="stylesheet" href="assets/ui/v0160/interface.css?v=ce6263b63687">
+  <link rel="stylesheet" href="assets/ui/v0160/interface.css?v=6f6259311e1f">
   <style>
     .test-save,.test-rank {font:600 14px var(--body,system-ui);color:#e4dac7;background:#131b22;border:1px solid #907b5a;border-radius:3px;min-height:44px;padding:6px 14px}
     .test-save {cursor:pointer}
@@ -332,7 +332,7 @@ button {cursor:pointer;}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.32</div>
+    <div class="home-edition">GRIM RUN · v0.19.33</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -362,9 +362,12 @@ button {cursor:pointer;}
       <button id="practice-slow-btn" class="action practice-slow hidden" aria-label="Time controls: normal speed" aria-pressed="false"><span class="symbol">◷</span><span id="practice-time-label">1× SPEED</span></button>
       <button id="rush-btn" class="action hidden" aria-label="Grave Rush" title="Grave Rush (D)"><span class="symbol" aria-hidden="true">➟</span><span>RUSH</span><span id="rush-status" class="rewind-cd hidden" aria-live="off"></span></button>
     </div>
-    <div class="arena-directions">
-      <button id="left-btn" class="action" aria-label="Move left"><span class="symbol">←</span><span>LEFT</span></button>
-      <button id="right-btn" class="action" aria-label="Move right"><span class="symbol">→</span><span>RIGHT</span></button>
+    <div id="arena-joystick" role="group" tabindex="0" aria-label="Movement joystick"
+         aria-description="Push up to jump or down to slide. Push diagonally to move left or right while jumping or sliding."
+         aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown">
+      <span class="stick-jump" aria-hidden="true">Jump</span>
+      <span class="stick-slide" aria-hidden="true">Slide</span>
+      <span class="stick-grip" aria-hidden="true"></span>
     </div>
     <div class="right-buttons">
       <button id="jump-btn" class="action jump" aria-label="Jump"><span class="symbol">↑</span><span>JUMP</span></button>
@@ -385,7 +388,7 @@ button {cursor:pointer;}
         <button id="bosses-btn" class="secondary">BOSSES</button>
       </div>
       <div><button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button></div>
-      <div class="mini">v0.19.32</div>
+      <div class="mini">v0.19.33</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -624,7 +627,7 @@ button {cursor:pointer;}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.32',
+  version: '0.19.33',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -1667,6 +1670,65 @@ window.GRIM_CONFIG = Object.freeze({
     if (['ArrowDown','KeyS'].includes(code)) return 'slide';
     return null;
   };
+  class ArenaJoystick {
+    constructor(pad, ui) {
+      this.pad = pad;
+      this.ui = ui;
+      this.pointerId = null;
+      this.horizontal = null;
+      this.vertical = null;
+      pad.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || this.pointerId !== null || !ui.arenaActive || ui.mode !== 'playing') return;
+        event.preventDefault();
+        pad.setPointerCapture(event.pointerId);
+        this.pointerId = event.pointerId;
+        pad.toggleAttribute('data-held', true);
+        this.move(event);
+      });
+      pad.addEventListener('pointermove', event => {
+        if (event.pointerId === this.pointerId) this.move(event);
+      });
+      const end = event => { if (event.pointerId === this.pointerId) this.release(); };
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(type, end);
+      window.addEventListener('resize', () => this.release());
+    }
+    setAxis(axis, action) {
+      const previous = this[axis];
+      if (action === previous) return;
+      this[axis] = action;
+      if (previous) this.ui.releaseHold(previous, this.pointerId);
+      if (action) this.ui.pressHold(action, this.pointerId);
+    }
+    move(event) {
+      const bounds = this.pad.getBoundingClientRect(), radius = bounds.width / 2;
+      const x = event.clientX - bounds.left - radius;
+      const y = event.clientY - bounds.top - bounds.height / 2;
+      const distance = Math.hypot(x, y);
+      // Ease back into neutral and keep small changes of angle from spending another jump.
+      const deadZone = radius * (this.horizontal || this.vertical ? .17 : .26);
+      const direction = (component, negative, positive, previous) => {
+        const next = component < 0 ? negative : positive;
+        const threshold = next === previous ? .32 : .43;
+        return distance > deadZone && Math.abs(component) >= distance * threshold ? next : null;
+      };
+      this.setAxis('horizontal', direction(x, 'left', 'right', this.horizontal));
+      this.setAxis('vertical', direction(y, 'jump', 'slide', this.vertical));
+      const travel = .59 * Math.min(1, radius / Math.max(1, distance));
+      this.pad.style.setProperty('--stick-x', x * travel + 'px');
+      this.pad.style.setProperty('--stick-y', y * travel + 'px');
+    }
+    release() {
+      if (this.pointerId === null) return;
+      const id = this.pointerId;
+      this.setAxis('horizontal', null);
+      this.setAxis('vertical', null);
+      this.pointerId = null;
+      if (this.pad.hasPointerCapture(id)) this.pad.releasePointerCapture(id);
+      this.pad.removeAttribute('data-held');
+      this.pad.style.removeProperty('--stick-x');
+      this.pad.style.removeProperty('--stick-y');
+    }
+  }
   class GrimUI {
     constructor(actions) {
       this.actions = actions;
@@ -1684,8 +1746,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.bindAction('rush-btn','rush',()=>actions.rush());
       this.bindAction('rewind-btn','rewind',()=>actions.rewind());
       this.bindAction('practice-slow-btn','practiceSlow',()=>actions.togglePracticeSlow());
-      this.bindAction('left-btn','left');
-      this.bindAction('right-btn','right');
+      this.joystick = new ArenaJoystick(el('arena-joystick'), this);
       this.bindAction('jump-btn', 'jump');
       this.bindAction('slide-btn', 'slide');
       for(const id of ['campaign-btn','start-btn','bosses-btn']){
@@ -1717,7 +1778,13 @@ window.GRIM_CONFIG = Object.freeze({
       el('chest-continue-btn').addEventListener('click', () => actions.finishChest());
       this.bindVendorIntro();
       el('menu-btn').addEventListener('click', () => actions.menu());
-      el('pause-btn').addEventListener('click', () => actions.pause());
+      const pause = el('pause-btn');
+      pause.addEventListener('click', () => { if (!this.arenaActive || this.mode !== 'paused') actions.pause(); });
+      // A second thumb does not generate a click while the first is steering.
+      pause.addEventListener('pointerup', event => {
+        if (event.pointerType === 'touch' && !event.isPrimary && this.joystick.pointerId !== null &&
+            pause.contains(document.elementFromPoint(event.clientX, event.clientY))) actions.pause();
+      });
       el('resume-btn').addEventListener('click', () => actions.resume());
       el('quit-btn').addEventListener('click', () => actions.askAbandon());
       el('abandon-cancel-btn').addEventListener('click', () => actions.cancelAbandon());
@@ -1848,6 +1915,12 @@ window.GRIM_CONFIG = Object.freeze({
     }
     setArena(active){
       if(Boolean(this.arenaActive)===active)return;
+      this.joystick.release();
+      if(active){
+        for(const [id,name] of this.activePointers){
+          if(name==='jump'||name==='slide')this.endButton(el(name+'-btn'),name,id);
+        }
+      }
       this.arenaActive=active;
       el('controls').toggleAttribute('data-arena',active);
       this.holdSources.left.clear();this.holdSources.right.clear();
@@ -1872,18 +1945,21 @@ window.GRIM_CONFIG = Object.freeze({
         if(this.holdSources[name])this.pressHold(name,event.pointerId);
         else downAction();
       });
-      const end = event => {
-        if (this.activePointers.get(event.pointerId) !== name) return;
-        this.activePointers.delete(event.pointerId);
-        node.classList.toggle('pressed', Array.from(this.activePointers.values()).includes(name));
-        if(this.holdSources[name])this.releaseHold(name,event.pointerId);
-      };
+      const end = event => this.endButton(node, name, event.pointerId);
       ['pointerup','pointercancel','lostpointercapture'].forEach(type => node.addEventListener(type, end));
     }
+    endButton(node, name, id) {
+      if (this.activePointers.get(id) !== name) return;
+      this.activePointers.delete(id);
+      node.classList.toggle('pressed', Array.from(this.activePointers.values()).includes(name));
+      if (this.holdSources[name]) this.releaseHold(name, id);
+      if (node.hasPointerCapture(id)) node.releasePointerCapture(id);
+    }
     releaseAll() {
+      this.joystick.release();
       this.activePointers.clear(); this.heldKeys.clear();
       for(const sources of Object.values(this.holdSources))sources.clear();
-      for (const id of ['attack-btn','crossbow-btn','rush-btn','rewind-btn','practice-slow-btn','jump-btn','slide-btn','left-btn','right-btn']) el(id).classList.remove('pressed');
+      for (const id of ['attack-btn','crossbow-btn','rush-btn','rewind-btn','practice-slow-btn','jump-btn','slide-btn']) el(id).classList.remove('pressed');
     }
     setMode(mode) {
       this.actions.syncCampaignScore?.(mode);
@@ -2379,7 +2455,7 @@ window.GRIM_CONFIG = Object.freeze({
   <script src="assets/visuals/combat-animations.js?v=character-motion1"></script>
   <script src="assets/combat/v0201/animation-data.js?v=1"></script>
   <script src="assets/visuals/reaper-reaction.js?v=rear-carry1"></script>
-  <script src="assets/ui/v0160/frontispiece.js?v=bc05d4623d4e"></script>
+  <script src="assets/ui/v0160/frontispiece.js?v=54c130861868"></script>
   <script src="assets/visuals/visual-system.js?v=da703a4f290e"></script>
   <script src="assets/visuals/obstacle-catalog.js?v=landforms-2"></script>
   <script src="assets/visuals/obstacle-mount-data.js?v=landforms-1"></script>
@@ -2785,7 +2861,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=29caf49f9bc7');
+        await import('./assets/campaign/forest.js?v=96bb2a8992fd');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');

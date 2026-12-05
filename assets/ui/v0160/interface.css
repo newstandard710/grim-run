@@ -141,38 +141,51 @@ p{font-size:clamp(13px,2.9vh,17px);color:#d3d0c6;line-height:1.35;margin:7px aut
 .reward-card.reward-acquired:disabled{opacity:.82;border-color:#e6d6ad}.reward-acquired .reward-cross{color:#e7d5ad66}
 .reward-state{position:absolute;bottom:5px;left:4px;right:4px;font-size:10px;letter-spacing:.1em;color:#ead9b6;line-height:1.1}
 
-/* Arena travel belongs to the left thumb. Jump, Slide and Cut are all
-   reachable by the right thumb while a direction is held. */
+/* The encounter switches this layout on while the player controls horizontal travel. */
 body:has(#controls[data-arena]) #game::after{content:none}
-.arena-directions{display:none}
-#controls[data-arena] .arena-directions{
-  display:flex;position:absolute;left:var(--edge-left);bottom:var(--right-bottom);
-  flex-direction:column;gap:var(--control-gap);
+#arena-joystick{display:none}
+#controls[data-arena] .right-buttons{display:none}
+#controls[data-arena] #arena-joystick{
+  display:block;position:absolute;left:var(--edge-left);bottom:var(--right-bottom);
+  width:clamp(114px,35vmin,160px);aspect-ratio:1;border-radius:50%;
+  pointer-events:auto;touch-action:none;cursor:grab;color:var(--ivory);
+  border:1px solid #b69a6c;
+  background:radial-gradient(circle,#18212bd6 34%,#14202bdc 58%,#35404adf 61%,#14202ad9 64%,#0d161fe8 100%);
+  box-shadow:inset 0 0 0 3px #171b22,inset 0 0 0 4px #a38b624f,0 3px 12px #0008;
 }
-.arena-directions .action{position:relative;inset:auto}
-#controls[data-arena] .right-buttons{left:auto;right:var(--edge-right)}
-#controls[data-arena] .attack{right:calc(var(--edge-right) + var(--action-size) + var(--control-gap))}
+#arena-joystick[data-held]{cursor:grabbing}
+#arena-joystick:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#arena-joystick>*{position:absolute;pointer-events:none}
+#arena-joystick::before,#arena-joystick::after{
+  content:"";position:absolute;top:50%;width:6%;height:6%;
+  border:solid #ded0b5;border-width:0 0 2px 2px;
+}
+#arena-joystick::before{left:12%;transform:translateY(-50%) rotate(45deg)}
+#arena-joystick::after{right:12%;transform:translateY(-50%) rotate(225deg)}
+.stick-jump,.stick-slide{
+  left:0;right:0;text-align:center;font:700 clamp(10px,2.7vmin,13px)/1 var(--heading);
+  text-transform:uppercase;letter-spacing:.06em;text-shadow:0 1px 3px #000;
+}
+.stick-jump{top:10%}.stick-slide{bottom:10%}
+.stick-grip{
+  inset:0;margin:auto;width:36%;height:36%;border-radius:50%;
+  transform:translate(var(--stick-x,0px),var(--stick-y,0px));
+  background:linear-gradient(145deg,#52606bea,#222d37ea),var(--stone) center/cover;
+  border:1px solid #c1aa7e;box-shadow:inset 0 0 0 3px #1b2631,inset 0 0 0 4px #8f805e,0 2px 5px #000a;
+}
+.stick-grip::after{
+  content:"";position:absolute;inset:39%;transform:rotate(45deg);
+  border:1px solid #dbc598;background:#8b8467;
+}
+#arena-joystick[data-held] .stick-grip{border-color:#d0e7d9;background:linear-gradient(145deg,#52716c,#293c43)}
 #controls[data-arena] .ability-buttons{
-  bottom:calc(var(--right-bottom) + var(--action-size) + var(--control-gap));
-  justify-content:flex-end;
+  --arena-gap:clamp(8px,2.5vmin,14px);
+  --ability-room:calc(50vw - var(--edge-right) - var(--action-size) - var(--arena-gap));
+  left:auto;right:calc(var(--edge-right) + var(--action-size) + var(--arena-gap));
+  bottom:var(--right-bottom);flex-flow:column-reverse nowrap;align-items:flex-end;gap:var(--arena-gap);
 }
-@media(orientation:landscape) and (min-width:840px){
-  #controls[data-arena] .arena-directions{flex-direction:row}
-  #controls[data-arena] .ability-buttons{left:calc(var(--edge-left) + 2 * (var(--action-size) + var(--control-gap)))}
+#controls[data-arena] .ability-buttons .action{
+  width:clamp(44px,var(--ability-room),max(52.8px,var(--action-size) * .72));
+  height:min(20vh,max(52.8px,var(--action-size) * .72));margin:0;
 }
-
-/* Manual arenas keep both weapons in the right thumb’s inner column. */
-#game:is(.brood-ambush,.cinder-hearth,.gatehouse-duel) ~ #controls .crossbow{right:calc(var(--edge-right) + var(--action-size) + var(--control-gap))}
 #game:is(.brood-ambush,.cinder-hearth,.gatehouse) ~ #hud .top-center > :is(#distance,small,.score-inline,#gun-status){display:none}
-#game:is(.brood-ambush,.cinder-hearth,.gatehouse-duel) ~ #controls .arena-directions{flex-direction:column}
-#game:is(.brood-ambush,.cinder-hearth,.gatehouse-duel) ~ #controls .ability-buttons{
-  left:calc(var(--edge-left) + var(--action-size) + var(--control-gap));
-  right:calc(var(--edge-right) + 2 * (var(--action-size) + var(--control-gap)));
-  bottom:var(--right-bottom);justify-content:center;
-}
-@media(orientation:portrait){
-  #game:is(.brood-ambush,.cinder-hearth,.gatehouse-duel) ~ #controls .ability-buttons{
-    left:var(--edge-left);right:var(--edge-right);
-    bottom:calc(var(--right-bottom) + 2 * (var(--action-size) + var(--control-gap)));
-  }
-}
