@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.30</title>
+  <title>GRIM RUN — v0.19.31</title>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
 :root { color-scheme: dark; --cyan:#8cebe7; --dark:#0a1020; --ink:#0e1428; --white:#ecf5fa; }
@@ -65,7 +65,7 @@ button {cursor:pointer;}
 .results strong {font-size:clamp(19px,5.1vh,35px);color:#f4ffff;}
 .best-label {min-height:17px;font-size:12px;font-weight:700;color:var(--cyan);}
 @media (max-height:340px) { :root { --action-size: 67px; } .modal {padding:10px 22px}.instructions {display:none}.top-left {font-size:20px} .results {margin:6px 3px} }
-@media (orientation:portrait) {#game:not(.forest-hunt):not(.stone-pursuit):not(.prism-duel):not(.basalt-causeway):not(.gatehouse)::after {content:'ROTATE YOUR PHONE FOR THE BEST EXPERIENCE';position:absolute;left:10%;right:10%;top:50%;text-align:center;color:#cdece9;font-size:12px;pointer-events:none;opacity:.8;}}
+@media (orientation:portrait) {#game:not(.vendor-film):not(.forest-hunt):not(.stone-pursuit):not(.prism-duel):not(.basalt-causeway):not(.gatehouse)::after {content:'ROTATE YOUR PHONE FOR THE BEST EXPERIENCE';position:absolute;left:10%;right:10%;top:50%;text-align:center;color:#cdece9;font-size:12px;pointer-events:none;opacity:.8;}}
 
 /* v0.3 — compact roguelike reward overlay and acquired-power strip. */
 .power-strip{font-size:clamp(9px,1.85vh,12px);font-weight:800;letter-spacing:.065em;color:#d3ffe9;margin-top:3px;text-shadow:0 2px 5px #020b17;max-width:58vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -283,10 +283,14 @@ button {cursor:pointer;}
 .chest-title{position:absolute;bottom:13%;left:0;right:0;font-size:clamp(16px,4.4vh,32px);font-weight:1000;letter-spacing:.10em;text-shadow:0 0 18px #8cebe770;}
 .chest-caption{position:absolute;bottom:7.5%;left:0;right:0;font-size:clamp(8px,1.8vh,13px);font-weight:850;letter-spacing:.12em;color:#a4d3d2;}
 #chest-continue-btn{position:absolute;right:14px;bottom:14px;pointer-events:auto;min-height:32px;width:auto;padding:5px 18px;margin:0;}
-.vendor-intro-scene{position:absolute;inset:0;z-index:24;pointer-events:auto;touch-action:manipulation;text-align:center;color:#e7fff5;text-shadow:0 2px 6px #020714;}
-#vendor-intro-title{position:absolute;top:4%;width:100%;font-weight:900;letter-spacing:.22em;font-size:clamp(12px,3vh,20px)}
-#vendor-intro-caption{position:absolute;bottom:3%;width:100%;font-weight:800;letter-spacing:.2em;font-size:clamp(10px,2.5vh,15px)}
-#vendor-intro-skip{position:absolute;right:14px;bottom:12px;pointer-events:auto;min-height:30px;padding:5px 16px}
+.vendor-intro-scene{--film-ink:#f5e9c8;position:absolute;inset:0;z-index:24;pointer-events:auto;touch-action:manipulation;color:var(--film-ink);background:linear-gradient(0deg,#050912f7 0%,#070c1280 11%,transparent 23%,transparent 90%,#070b1244);text-shadow:0 2px 8px #05070c}
+.vendor-intro-scene[data-kind="devil"]{--film-ink:#ffdfac}
+.vendor-film-credit{position:absolute;left:max(env(safe-area-inset-left),4vw);bottom:max(env(safe-area-inset-bottom),3.4vh);max-width:calc(91% - 72px);text-align:left}
+#vendor-intro-caption{margin-bottom:2px;font:700 clamp(10px,2.2vh,15px)/1.2 var(--body);letter-spacing:.19em;text-transform:uppercase;color:var(--film-ink)}
+#vendor-intro-title{font:600 clamp(21px,5.7vh,48px)/1.08 var(--heading);letter-spacing:.012em}
+#vendor-intro-skip{position:absolute;right:max(env(safe-area-inset-right),3.5vw);bottom:max(env(safe-area-inset-bottom),3.3vh);min-height:40px;padding:6px 15px;margin:0;color:var(--film-ink);border:1px solid #c8b69488;border-radius:3px;background:#101217d9;box-shadow:none;font:600 14px/1 var(--body);letter-spacing:.05em;touch-action:manipulation}
+#vendor-intro-skip:focus-visible{outline:2px solid var(--film-ink);outline-offset:3px}
+@media(orientation:portrait){.vendor-film-credit{left:6vw;bottom:14vh;max-width:88vw}#vendor-intro-title{font-size:clamp(23px,7.6vw,38px)}#vendor-intro-skip{right:6vw;bottom:max(env(safe-area-inset-bottom),4vh)}}
 #vendor-stats.healing{animation:vendorHealing .6s ease;}
 @keyframes vendorHealing{35%{color:#fff1f1;text-shadow:0 0 16px #e0a2ff;transform:scale(1.06)}}
 @media(max-height:330px){.chest-illustration{height:104px}.chest-eyebrow{font-size:9px}.chest-title{font-size:16px}.chest-caption{font-size:9px}}
@@ -328,7 +332,7 @@ button {cursor:pointer;}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.30</div>
+    <div class="home-edition">GRIM RUN · v0.19.31</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -381,7 +385,7 @@ button {cursor:pointer;}
         <button id="bosses-btn" class="secondary">BOSSES</button>
       </div>
       <div><button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button></div>
-      <div class="mini">v0.19.30</div>
+      <div class="mini">v0.19.31</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -607,16 +611,18 @@ button {cursor:pointer;}
     };
   })(window);
   </script>
-  <script src="assets/audio/action-sounds.js?v=517e90c59834"></script>
+  <script src="assets/audio/action-sounds.js?v=4d1842b9f67f"></script>
   <script src="assets/ui/v0160/startup.js?v=1"></script>
-  <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title">
-    <div id="vendor-intro-title">THE HEAVENLY MERCHANT</div>
-    <div id="vendor-intro-caption">A MOMENT OF SANCTUARY</div>
-    <button id="vendor-intro-skip" class="primary" aria-label="Skip vendor introduction">SKIP ▶</button>
+  <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title" aria-describedby="vendor-intro-caption">
+    <div class="vendor-film-credit">
+      <div id="vendor-intro-caption">Heavenly Merchant</div>
+      <div id="vendor-intro-title">The Lantern Crossing</div>
+    </div>
+    <button id="vendor-intro-skip" class="primary" aria-label="Skip vendor introduction">Skip</button>
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.30',
+  version: '0.19.31',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -1879,7 +1885,7 @@ window.GRIM_CONFIG = Object.freeze({
     }
     setMode(mode) {
       this.actions.syncCampaignScore?.(mode);
-      scope.GRIM_ACTION_AUDIO?.setPlaying(mode==='playing'||mode==='dying');
+      scope.GRIM_ACTION_AUDIO?.setPlaying(mode==='playing'||mode==='dying'||mode==='vendorIntro');
       if(this.abilitiesLauncher&&this.mode!==mode)this.closeAbilities(false);
       this.mode=mode;
       if(mode==='dying'){
@@ -1905,6 +1911,7 @@ window.GRIM_CONFIG = Object.freeze({
       show('revive-screen', mode === 'revive');
       show('chest-screen', mode === 'chest');
       show('vendor-intro-screen',mode==='vendorIntro');
+      el('game').classList.toggle('vendor-film',mode==='vendorIntro');
       show('pause-screen', mode === 'paused');
       show('upgrade-screen', mode === 'upgrade');
       show('controls',mode==='playing');
@@ -2377,12 +2384,14 @@ window.GRIM_CONFIG = Object.freeze({
   <script src="assets/visuals/obstacle-mounts.js?v=dd86fb465da0"></script>
   <script src="assets/encounters/v0190/animation-data.js?v=0.19.3"></script>
   <script src="assets/cutscenes/v0197/animation-data.js?v=vendor-greetings1"></script>
-  <script src="assets/visuals/cutscene-motion.js?v=vendor-greetings1"></script>
+  <script src="assets/visuals/cutscene-motion.js?v=1711b998ba01"></script>
   <script src="assets/visuals/power-animations.js?v=d3c457c34362"></script>
   <script src="assets/visuals/bone-bridges.js?v=1"></script>
   <script src="assets/visuals/revision-art.js?v=0.15.1"></script>
   <script src="assets/visuals/vendor-art-data.js?v=0.15.2"></script>
-  <script src="assets/visuals/vendor-sanctuaries.js?v=a4cb496709f3"></script>
+  <script src="assets/cutscenes/wayfarers/registration.js?v=cfd7c0418f6a"></script>
+  <script src="assets/visuals/vendor-films.js?v=29361721f336"></script>
+  <script src="assets/visuals/vendor-sanctuaries.js?v=216043975a30"></script>
   <script src="assets/visuals/world-polish-data.js?v=0.15.3"></script>
   <script src="assets/visuals/reaper-formation.js?v=portal-summit1"></script>
   <script src="assets/visuals/portal-summit.js?v=portal-summit1"></script>
@@ -5364,7 +5373,13 @@ window.GRIM_CONFIG = Object.freeze({
     drawScene() {
       this.ui?.setArena?.(Boolean(this.campaign?.guardian?.arena));
       if(this.state==='forestStory')return;
-      if (!this.bg||this.vendorArt?.holdingFrame()) return;
+      if(!this.bg)return;
+      if(this.state==='vendorIntro'&&this.vendorArt?.film){
+        this.cameras.main.visible=true;
+        this.vendorArt.film.render();
+        return;
+      }
+      this.vendorArt?.film?.end();
       // The opaque opening/menu has its own animated canvas. Do not draw a
       // second complete world and fog stack behind it on every display frame.
       if(scope.GRIM_FRONTEND&&['home','menu','bossMenu'].includes(this.state)){
@@ -5414,7 +5429,6 @@ window.GRIM_CONFIG = Object.freeze({
       this.landingArt?.render();
       this.reactionArt?.render();
       this.combatArt?.renderTimeEchoes();
-      this.vendorArt?.renderCinema();
       this.reaperFormation?.render();
       this.worldPolish?.endFrame();
     }

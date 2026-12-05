@@ -1,27 +1,17 @@
-/* Grim Run v0.15.2 — world-space merchant sanctuaries and first-encounter cinema. */
+/* Grim Run World-space merchant sanctuaries and their first-encounter films. */
 (function(scope){
   'use strict';
-  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
   const HALF_METERS=25,VENDOR_SCALE=1.75;
-  const CANVAS_CELLS=scope.GRIM_CUTSCENES.MERCHANT_CELLS,CANVAS_WIDTH=272,CANVAS_HEIGHT=224;
-  const CANVAS_URL='assets/cutscenes/v0197/vendor-canvas.webp?v=vendor-greetings1';
-  const textureFor=kind=>kind==='devil'?'vendor-demon':'vendor-angel';
-  const cinematicElapsed=s=>Math.max(0,(scope.GRIM_CONFIG.vendorIntroDurationMs-s.vendorIntroMs)/1000);
   function preload(s){
     for(const kind of ['angel','devil']){
       s.load.image('sanctuary-'+kind+'-floor','assets/vendors/v0152/'+kind+'-floor.png?v=0.15.2');
       s.load.spritesheet('sanctuary-'+kind+'-architecture','assets/vendors/v0152/'+kind+'-architecture.png?v=0.15.2',
         {frameWidth:384,frameHeight:768,endFrame:1});
     }
-    if(s.sys?.game?.renderer?.type===scope.Phaser?.CANVAS)s.load.spritesheet('vendor-canvas',CANVAS_URL,
-      {frameWidth:CANVAS_WIDTH,frameHeight:CANVAS_HEIGHT,endFrame:CANVAS_CELLS*2-1});
-    s.load.spritesheet('vendor-reaper-approach','assets/vendors/v0152/reaper-approach.png?v=0.15.2',
-      {frameWidth:512,frameHeight:512,endFrame:11});
+    if(scope.GRIM_VENDOR_POSES)scope.GRIM_VENDOR_FILMS?.preload(s);
     s.load.spritesheet('relic-grip-overlay','assets/vendors/v0152/relic-grip-overlay.png?v=0.15.2',
       {frameWidth:128,frameHeight:96,endFrame:23});
   }
-  function approachAt(t,devil=false){return scope.GRIM_CUTSCENES.approachAt(t,devil);}
   function drawAura(g,x,y,devil,t,scale=1){
     if(!g)return;
     const pulse=1+Math.sin(t*2.1)*.075,s=scale;
@@ -46,29 +36,10 @@
   }
   class VendorSanctuaries{
     constructor(scene){
-      this.scene=scene;this.views=new Map();this.cinema=[];
-      this.image=(key,depth,frame)=>{
-        if(!scene.textures.exists(key))return null;
-        const v=scene.add.image(0,0,key,frame).setDepth(depth).setScrollFactor(0).setVisible(false);this.cinema.push(v);return v;
-      };
-      this.shade=scene.add.graphics().setScrollFactor(0).setDepth(26);
-      this.back=scene.add.graphics().setScrollFactor(0).setDepth(26.1);
-      const initialMerchant=['angel','devil'].map(textureFor).find(key=>scene.textures.exists(key));
-      const floor=['angel','devil'].map(kind=>'sanctuary-'+kind+'-floor')
-        .find(key=>scene.textures.exists(key));
-      this.floor=floor?this.image(floor,27):null;
-      const architecture=['angel','devil'].map(kind=>'sanctuary-'+kind+'-architecture')
-        .find(key=>scene.textures.exists(key));
-      this.columns=architecture?[this.image(architecture,26.3,0),this.image(architecture,26.3,1)]:[];
-      this.merchant=initialMerchant?this.image(initialMerchant,28):null;
-      this.merchantMesh=initialMerchant?scope.GRIM_CUTSCENES?.createMerchantMesh(scene,initialMerchant,28):null;
-      this.canvasMerchant=this.image('vendor-canvas',28,0);
-      this.motionPreference=scope.matchMedia?.('(prefers-reduced-motion: reduce)');
-      this.introPresentation=null;
-      this.approachReady=scene.textures.exists('cutscene-vendor')&&
-        ['angel','devil'].every(kind=>Number.isFinite(scope.GRIM_CUTSCENE_DATA?.vendor?.[kind]?.[0]?.travel));
-      this.reaper=this.image(this.approachReady?'cutscene-vendor':'vendor-reaper-approach',29,0);
-      this.light=scene.add.graphics().setScrollFactor(0).setDepth(29.2);
+      this.scene=scene;
+      this.views=new Map();
+      this.film=scope.GRIM_VENDOR_FILMS&&scope.GRIM_VENDOR_POSES
+        ?new scope.GRIM_VENDOR_FILMS.VendorFilm(scene):null;
       scene.events.once('shutdown',()=>this.destroy());
     }
     renderWorld(){
@@ -92,78 +63,11 @@
       }
       for(const [k,view] of this.views)if(!active.has(k)){view.floor.destroy();view.columns.forEach(v=>v.destroy());this.views.delete(k);}
     }
-    holdingFrame(){
-      const s=this.scene,p=this.introPresentation;
-      return s.state==='vendorIntro'&&p?.holdWidth===s.width&&p.holdHeight===s.height;
+    destroy(){
+      for(const view of this.views.values()){view.floor.destroy();view.columns.forEach(v=>v.destroy());}
+      this.views.clear();
+      this.film?.destroy();
     }
-    beginPresentation(kind){
-      const s=this.scene,key=textureFor(kind),A=scope.GRIM_CUTSCENES;
-      const base=s.textures.exists(key);
-      const source=s.textures.exists('vendor-canvas')?s.textures.get('vendor-canvas'):null;
-      const offset=kind==='devil'?CANVAS_CELLS:0;
-      const canvas=source&&Array.from({length:CANVAS_CELLS},(_,i)=>i+offset).every(i=>source.has(i));
-      if(canvas&&!this.canvasMerchant)this.canvasMerchant=this.image('vendor-canvas',28,0);
-      if(base&&!this.merchant)this.merchant=this.image(key,28);
-      if(base&&!this.merchantMesh)this.merchantMesh=A.createMerchantMesh(s,key,28);
-      return {reduced:Boolean(this.motionPreference?.matches),approach:this.approachReady,
-        canvas:canvas?this.canvasMerchant:null,mesh:base?this.merchantMesh:null,
-        still:base?this.merchant:null,key,
-        floor:s.textures.exists('sanctuary-'+kind+'-floor')?this.floor:null,
-        columns:s.textures.exists('sanctuary-'+kind+'-architecture')?this.columns:[]};
-    }
-    renderCinema(){
-      const s=this.scene;this.shade.clear();this.back.clear();this.light.clear();
-      this.cinema.forEach(v=>v.setVisible(false));
-      this.merchantMesh?.setVisible(false);
-      if(s.state!=='vendorIntro'){this.introPresentation=null;return;}
-      const A=scope.GRIM_CUTSCENES;
-      const devil=s.vendorType==='devil',kind=devil?'devil':'angel';
-      this.introPresentation??=this.beginPresentation(kind);
-      const p=this.introPresentation;
-      const t=A.vendorVisualTime(cinematicElapsed(s),p.reduced),motion=approachAt(t,devil);
-      if(t===A.VENDOR_ANIMATION_SECONDS){p.holdWidth=s.width;p.holdHeight=s.height;}
-      const w=s.width,h=s.height;
-      const stage=Math.min(h,w*.70),ground=stage===h?h*.84:h*.52+stage*.32;
-      const vx=w*.66,rx=w*.36-scope.GRIM_CUTSCENES.vendorTravel(stage)*(1-motion.travel);
-      const leftClearance=Math.min(w*.14,stage*(devil?.24:.28));
-      this.shade.fillStyle(devil?0x120811:0x071321,.88);this.shade.fillRect(0,0,w,h);
-      this.shade.fillStyle(0x020710,.7);this.shade.fillRect(0,0,w,h*.11);this.shade.fillRect(0,h*.91,w,h*.09);
-      drawAura(this.back,vx,ground,devil,A.vendorAmbientTime(t),stage*.72/142*(1+motion.presence*.05));
-      p.floor?.setTexture('sanctuary-'+kind+'-floor').setOrigin(.5,0).setPosition(w*.5,ground-3)
-        .setDisplaySize(w*.94,stage*.19).setVisible(true);
-      p.columns.forEach((v,i)=>v.setTexture('sanctuary-'+kind+'-architecture',i).setOrigin(.5,740/768)
-        .setPosition(vx+(i?w*.20:-w*.20-leftClearance),ground+9).setDisplaySize(w*.21,stage*.82).setVisible(true));
-      const width=stage*(devil?.88:.85);
-      if(p.canvas){
-        const cell=A.merchantCellAt(t);
-        p.canvas.setFrame(cell+(devil?CANVAS_CELLS:0)).setOrigin(.5,216/CANVAS_HEIGHT)
-          .setPosition(vx,ground+5).setDisplaySize(width*CANVAS_WIDTH/256,stage*.72*CANVAS_HEIGHT/208).setVisible(true);
-      }else if(!A.placeMerchant(p.mesh,s,p.key,vx,ground+5,width,stage*.72,t,devil)){
-        p.still?.setTexture(p.key).setOrigin(.5,1).setPosition(vx,ground+5)
-          .setDisplaySize(width,stage*.72).setVisible(true);
-      }
-      const layout=scope.GRIM_CUTSCENE_DATA?.vendor;
-      this.reaper?.setFrame(p.approach?motion.frame:Math.min(11,Math.floor(t*4)))
-        .setOrigin(p.approach?layout.anchor[0]/layout.cell[0]:300/512,p.approach?layout.anchor[1]/layout.cell[1]:480/512).setPosition(rx,ground)
-        .setScale(stage/(p.approach?420:800)).setVisible(true);
-      // The single painted frame includes the supported settle and hood turn.
-      this.reaper?.setRotation(0);
-      const beat=Math.sin(clamp((t-2)/.9,0,1)*Math.PI)*motion.presence;
-      for(let i=0;i<4;i++){
-        this.light.fillStyle(devil?0xc54631:0xffe2a1,beat*.035*(4-i));
-        this.light.fillEllipse(vx-stage*.12,ground-stage*.45,stage*(.09+i*.045),stage*(.11+i*.05));
-      }
-      // Hide world actors underneath the staged encounter, including equipped wings.
-      s.actor?.clear();s.powerArt?.hideBase();
-      for(const v of [s.powerArt?.action,s.powerArt?.weapon,s.powerArt?.cloakRoot,
-        ...(s.powerArt?.wingSprites||[]),...(s.powerArt?.nearWings||[]),...(s.vendorSpriteObjects?.values()||[])])v?.setVisible(false);
-      for(const view of this.views.values()){view.floor.setVisible(false);view.columns.forEach(v=>v.setVisible(false));}
-      const title=scope.document?.getElementById('vendor-intro-title'),caption=scope.document?.getElementById('vendor-intro-caption');
-      if(title)title.textContent=devil?'THE INFERNAL BARGAIN':'THE HEAVENLY MERCHANT';
-      if(caption)caption.textContent=devil?'A PRICE FOR POWER':'A MOMENT OF SANCTUARY';
-    }
-    destroy(){for(const view of this.views.values()){view.floor.destroy();view.columns.forEach(v=>v.destroy());}
-      this.views.clear();[...this.cinema,this.merchantMesh,this.shade,this.back,this.light].forEach(v=>v?.destroy());this.cinema=[];}
   }
-  scope.GRIM_VENDOR_ART={preload,VendorSanctuaries,drawAura,approachAt,HALF_METERS,VENDOR_SCALE};
+  scope.GRIM_VENDOR_ART={preload,VendorSanctuaries,drawAura,HALF_METERS,VENDOR_SCALE};
 })(typeof window!=='undefined'?window:globalThis);

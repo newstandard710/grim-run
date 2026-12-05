@@ -28,8 +28,8 @@ function begin(k) {
 function render(ms) {
   const g=window.grimRun,s=g.scene.scenes[0];
   s.vendorIntroMs=4000-ms; s.drawScene(); g.step(performance.now(),0);
-  const a=s.vendorArt;
-  return {frame:Number(a.reaper.frame.name),held:a.holdingFrame(),merchant:a.canvasMerchant?.visible?'canvas':a.merchantMesh?.visible?'mesh':'still'};
+  const f=s.vendorArt.film;
+  return {frame:Number(f.merchant.frame.name),held:f.holdingFrame(),merchant:f.merchant.texture.key};
 }
 async function inspect(browser,width,height,url) {
   const page=await browser.newPage({viewport:{width,height},hasTouch:true}),errors=[];
@@ -57,12 +57,12 @@ async function inspect(browser,width,height,url) {
         }
         return samples.slice(4);
       });
-      const samples=width>height?Array.from({length:121},(_,i)=>Math.min(3999,i*1000/30)):[0,750,1500,2100,2400,2750,2999,3000,3600,3999];
+      const samples=width>height?Array.from({length:121},(_,i)=>Math.min(3999,i*1000/30)):[0,550,890,1250,1500,1900,2400,2850,3710,3720,3850,3999];
       const frames=new Set();
       let held;
       for(const [i,ms] of samples.entries()) {
         const state=await page.evaluate(render,ms);
-        assert.equal(state.merchant,renderer==='webgl'?'mesh':'canvas'); assert.equal(state.held,ms>=3000);
+        assert.equal(state.merchant,'vendor-film-'+kind); assert.equal(state.held,ms>=3720);
         frames.add(state.frame);
         // Phaser may discard the WebGL buffer after yielding; render and read
         // the completed frame in the same task in both backends.
@@ -71,27 +71,28 @@ async function inspect(browser,width,height,url) {
           return g.canvas.toDataURL('image/jpeg',.94).split(',')[1];
         });
         const pixels=Buffer.from(jpeg,'base64');
-        if(ms>=3000){if(held)assert(pixels.equals(held),'Complete composition holds still');held=pixels;}
+        if(ms>=3720){if(held)assert(pixels.equals(held),'Complete composition holds still');held=pixels;}
         fs.writeFileSync(path.join(dir,kind+'-'+String(i).padStart(3,'0')+'.jpg'),pixels);
       }
-      assert(frames.size >= (width>height?75:6));
+      assert(frames.size >= (width>height?32:6));
       await page.screenshot({path:path.join(dir,kind+'-hold.png')});
       const result=await page.evaluate(()=>{
-        const s=window.grimRun.scene.scenes[0],a=s.vendorArt;
-        const r=a.reaper,scale=r.scaleX,layout=window.GRIM_CUTSCENE_DATA.vendor;
-        const extents={left:r.x-r.originX*r.displayWidth,right:r.x+(1-r.originX)*r.displayWidth};
-        const eye=layout[s.vendorType]?.at(-1).eye;
-        const eyeX=eye?r.x+(eye[0]-layout.anchor[0])*scale:null;
+        const s=window.grimRun.scene.scenes[0],f=s.vendorArt.film;
+        const a=GRIM_VENDOR_FILMS.acting(s.vendorType,GRIM_VENDOR_FILMS.HOLD,GRIM_VENDOR_FILMS.layout(s.width,s.height));
+        const hand=GRIM_VENDOR_FILMS.contact(a.hero,'reaper');
+        const headroom=f.merchant.y-f.merchant.displayHeight*f.merchant.originY;
+        const extents={hero:a.hero.x,merchant:a.merchant.x,hand:hand.x,headroom};
         const resources=[s.player.x,s.player.hp,s.coinCount,s.elapsed,s.rng.state,JSON.stringify(s.pendingOffers)];
         s.finishVendorIntro();const focus=document.activeElement.id,state=s.state;s.leaveVendor();
-        return {resources,focus,state,extents,eyeX};
+        return {resources,focus,state,extents};
       });
       assert.deepEqual(result.resources,first.resources); assert.equal(result.focus,'reward-title');assert.equal(result.state,'upgrade');
       if(label==='candidate'&&width<height){
-        assert(result.extents.left>=0&&result.extents.right<.60*width,'Settled portrait Reaper fits before the merchant');
-        assert(result.eyeX>0&&result.eyeX<width*.55);
+        assert(result.extents.hero>0&&result.extents.hero<result.extents.merchant);
+        assert(result.extents.hand>0&&result.extents.hand<width);
+        assert(result.extents.headroom>0,'The portrait stage has headroom');
       }
-      report.encounters[kind]={entryMs:first.entryMs,drawMs:costs,distinctFrames:frames.size,extents:result.extents,eyeX:result.eyeX};
+      report.encounters[kind]={entryMs:first.entryMs,drawMs:costs,distinctFrames:frames.size,extents:result.extents};
     }
     assert.deepEqual(errors,[]);
     fs.writeFileSync(path.join(dir,'measurements.json'),JSON.stringify(report,null,2));

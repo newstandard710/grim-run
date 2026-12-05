@@ -27,11 +27,10 @@ const begin=(page,k)=>page.evaluate(k=>{
   s.drawScene();g.step(performance.now(),0);
 },k);
 const time=(page,t,capture=false)=>page.evaluate(async ({t,capture})=>{
-  const g=window.grimRun,s=g.scene.scenes[0],a=s.vendorArt;
+  const g=window.grimRun,s=g.scene.scenes[0],f=s.vendorArt.film;
   s.vendorIntroMs=4000-t;s.drawScene();g.step(performance.now(),0);
-  const state={held:a.holdingFrame(),reaper:Number(a.reaper.frame.name),mesh:a.merchantMesh?.visible||false,
-    canvas:a.canvasMerchant?.visible?Number(a.canvasMerchant.frame.name):null,dip:a.merchantMesh?.cutscenePose?.dip??null,
-    aura:a.back.commandBuffer.length};
+  const state={held:f.holdingFrame(),reaper:Number(f.reaper.frame.name),heroTexture:f.reaper.texture.key,
+    merchant:f.merchant.texture.key,pose:Number(f.merchant.frame.name),plate:f.plate.texture.key,coin:f.coin.visible};
   if(!capture)return state;
   // Read the completed frame before Chromium can discard WebGL's default drawing buffer.
   const png=new TextEncoder().encode(g.canvas.toDataURL());
@@ -47,7 +46,7 @@ async function inspect(browser,url,canvas,failed=false){
   const page=await browser.newPage({viewport:{width:740,height:360},hasTouch:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
-    if(failed)await page.route(/reaper-vendor\.webp|vendor-canvas\.webp/,route=>route.abort());
+    if(failed)await page.route(/wayfarers\/(reaper|angel|devil)\.webp/,route=>route.abort());
     await page.goto(url,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.grimRun?.scene.scenes[0]?.visuals?.reaperReady,null,{timeout:90000});
     await page.evaluate(()=>window.grimRun.scene.scenes[0].enterHome());
@@ -59,49 +58,40 @@ async function inspect(browser,url,canvas,failed=false){
     assert.equal(await page.evaluate(()=>window.grimRun.renderer.type),canvas?1:2);
     if(!failed){
       const checked=await page.evaluate(()=>{
-        const texture=window.grimRun.scene.scenes[0].textures.get('cutscene-vendor');
-        const vendor=window.GRIM_CUTSCENE_DATA.vendor;
-        const strip=document.createElement('canvas');strip.width=7;strip.height=7;
-        const ctx=strip.getContext('2d',{willReadFrequently:true});
-        return [vendor.angel,vendor.devil].map(track=>{
-          let exposed=0;
-          for(const pose of track){
-            const f=texture.get(pose.frame);
-            const [x,y]=pose.eye.map(Math.round);
-            ctx.clearRect(0,0,7,7);
-            ctx.drawImage(f.source.image,f.cutX+x-3,f.cutY+y-3,7,7,0,0,7,7);
-            const rgba=ctx.getImageData(0,0,7,7).data;
-            let cyan=false;
-            for(let i=0;i<rgba.length;i+=4)if(rgba[i+1]>115&&rgba[i+1]-rgba[i]>35&&rgba[i+2]>80&&rgba[i+3]>200)cyan=true;
-            if(!cyan)return -1;
-            if(pose.crown){
-              const [cx,cy]=pose.crown;
-              ctx.clearRect(0,0,1,1);ctx.drawImage(f.source.image,f.cutX+cx,f.cutY+cy,1,1,0,0,1,1);
-              const [r,g,b,alpha]=ctx.getImageData(0,0,1,1).data;
-              if(alpha<245||r+g+b<32)return -2;
-              exposed++;
-            }
-          }
-          return exposed;
+        const s=grimRun.scene.scenes[0],P=GRIM_VENDOR_POSES;
+        const c=document.createElement('canvas');[c.width,c.height]=P.cell;
+        const ctx=c.getContext('2d',{willReadFrequently:true});
+        return Object.entries(P.marks).every(([name,frames])=>{
+          const tex=s.textures.get('vendor-film-'+name);
+          return frames.every((_,i)=>{
+            if(!tex.has(i))return false;
+            const f=tex.get(i);ctx.clearRect(0,0,c.width,c.height);
+            ctx.drawImage(f.source.image,f.cutX,f.cutY,c.width,c.height,0,0,c.width,c.height);
+            const data=ctx.getImageData(0,0,c.width,c.height).data;let ink=0;
+            for(let j=3;j<data.length;j+=4)if(data[j]>190)ink++;
+            return ink>3200&&ink<c.width*c.height*.78;
+          });
         });
       });
-      assert(checked.every(n=>n>60),'Every eye is visible and exposed reconstructed cloth has color and coverage');
+      assert(checked,'All three new cast sheets decode into transparent, substantial silhouettes');
     }
     for(const k of [1,8]){
       await begin(page,k);
       const first=await vendorState(page);
       assert.equal(first.focus,'vendor-intro-skip');
       assert.equal(first.ms,4000);
-      const travel=await time(page,900),late=await time(page,2999,true);
+      const kind=k===1?'angel':'devil';
+      const travel=await time(page,900),late=await time(page,2800,true);
       assert.equal(travel.held,false); assert.equal(late.held,false);
-      assert(travel.reaper<late.reaper);
-      const {frame:final,...held}=await time(page,3000,true);
+      const {frame:final,...held}=await time(page,3720,true);
       assert(held.held);
-      assert.equal(held.reaper,failed?11:await page.evaluate(k=>GRIM_CUTSCENE_DATA.vendor[k===1?'angel':'devil'].at(-1).frame,k));
-      if(canvas)assert.equal(held.canvas,failed?null:(k===1?31:63));
-      else assert.equal(held.dip,1);
-      if(!failed)assert.notDeepEqual(late.frame,final,'The final composition starts at exactly three seconds');
-      for(const t of [3001,3560,3999]){
+      assert.equal(held.merchant,failed?(k===1?'vendor-angel':'vendor-demon'):'vendor-film-'+kind);
+      assert.equal(held.heroTexture,failed?'cutscene-bow':'vendor-film-reaper');
+      assert.equal(held.plate,k===1?'vendor-film-chapel':'vendor-film-mint');
+      assert.equal(held.coin,k===8);
+      if(!failed){assert(travel.pose<held.pose);assert.notEqual(travel.reaper,held.reaper);}
+      assert.notDeepEqual(late.frame,final,'The resolved composition differs from the active scene');
+      for(const t of [3721,3850,3999]){
         const {frame,...snapshot}=await time(page,t,true);
         assert.deepEqual(snapshot,held);
         assert.deepEqual(frame,final,'The entire rendered composition holds');
@@ -194,13 +184,13 @@ async function inspect(browser,url,canvas,failed=false){
     }
     if(!failed){
       await begin(page,1);
-      await time(page,3400);
+      await time(page,3750);
       await page.evaluate(()=>window.grimRun.loop.wake());
       await page.setViewportSize({width:393,height:740});
       await page.waitForFunction(()=>window.grimRun.scene.scenes[0].width===393);
       await page.evaluate(()=>window.grimRun.loop.sleep());
-      const {frame:rotatedFrame,...rotated}=await time(page,3500,true);
-      assert(rotated.held);assert.equal(rotated.reaper,await page.evaluate(()=>GRIM_CUTSCENE_DATA.vendor.angel.at(-1).frame));
+      const {frame:rotatedFrame,...rotated}=await time(page,3800,true);
+      assert(rotated.held);assert.equal(rotated.plate,'vendor-film-chapel-tall');
       const {frame,...rotatedLater}=await time(page,3940,true);
       assert.deepEqual(rotatedLater,rotated);
       assert.deepEqual(frame,rotatedFrame);
@@ -219,7 +209,8 @@ async function inspectMerchantFallback(browser,url,canvas,missing){
   const page=await browser.newPage({viewport:{width:950,height:430},hasTouch:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
-    await page.route('**/vendor-canvas.webp*',route=>route.abort());
+    const name=missing==='angel'?'angel':'devil';
+    await page.route('**/wayfarers/'+name+'.webp*',route=>route.abort());
     await page.route('**/'+missing+'-vendor-v1.webp*',route=>route.fulfill({
       status:200,contentType:'image/webp',body:'invalid merchant painting'
     }));
@@ -230,17 +221,15 @@ async function inspectMerchantFallback(browser,url,canvas,missing){
       s.sys.sceneUpdate=()=>{};clearInterval(s.loopWatchdogId);g.loop.sleep();
     });
     const visible=()=>page.evaluate(()=>{
-      const a=window.grimRun.scene.scenes[0].vendorArt;
-      return [a.merchant,a.merchantMesh,a.canvasMerchant]
-        .filter(v=>v?.visible).map(v=>v.texture.key);
+      const merchant=window.grimRun.scene.scenes[0].vendorArt.film.merchant;
+      return merchant.visible?[merchant.texture.key]:[];
     });
     const kind=missing==='angel'?1:8,ownKey=kind===1?'vendor-angel':'vendor-demon';
-    const other=kind===1?8:1,otherKey=kind===1?'vendor-demon':'vendor-angel';
+    const other=kind===1?8:1,otherKey=kind===1?'vendor-film-devil':'vendor-film-angel';
     await begin(page,other);
-    await time(page,1500);
-    assert.deepEqual(await visible(),[otherKey],'The surviving base merchant renders without the other vendor');
-    const state=await time(page,3000);
-    assert.equal(state.mesh,!canvas,'The surviving merchant retains the renderer-specific path');
+    const otherPose=await time(page,1500);
+    assert.deepEqual(await visible(),[otherKey],'The surviving vendor uses its full cast sheet');
+    assert(otherPose.pose>0);
     await begin(page,kind);
     await time(page,1200);
     assert.deepEqual(await visible(),[],'An unavailable merchant never shows the opposite vendor');

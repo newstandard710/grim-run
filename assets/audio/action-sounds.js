@@ -19,7 +19,7 @@
   try { muted = localStorage.getItem(key) === '1'; } catch {}
   const toggle = document.getElementById('mute-actions');
   toggle.checked = muted;
-  let context, output, bladeSwing, guardianSounds, playing = false;
+  let context, output, bladeSwing, cueBuffers, playing = false;
   const active = new Set();
   // Bake a mono swish once on audio unlock. The passing blade pushes air first,
   // then its edge hisses and rings briefly as it reaches the active cut.
@@ -128,6 +128,32 @@
     return buffer;
   }
 
+  // Tuned glass and water at the crossing; struck iron and a short brass roll in the mint.
+  const vendorNotes={
+    wick:[.59,659,.008,.21],water:[.44,392,.13,.16],step:[.23,246,.28,.16],
+    star:[.80,988,.01,.20],chain:[.33,219,.29,.16],
+    strike:[.51,126,.73,.40],bounce:[.25,884,.15,.16],catch:[.47,583,.22,.23]
+  };
+  function makeVendorSound(audio,name){
+    const [length,hz,rough,volume]=vendorNotes[name],rate=24000;
+    const buffer=audio.createBuffer(1,Math.ceil(length*rate),rate),samples=buffer.getChannelData(0);
+    const iron=name==='strike'||name==='chain';
+    let seed=3719,low=0;
+    for(let i=0;i<samples.length;i++){
+      const t=i/rate,u=t/length;
+      seed=(Math.imul(seed,1664525)+1013904223)|0;
+      const noise=(seed>>>0)/2147483648-1;
+      low+=.21*(noise-low);
+      const phase=2*Math.PI*hz*t;
+      const ring=Math.sin(phase)+.50*Math.sin(phase*(iron?2.73:1.998))*Math.exp(-4*u)
+        +.27*Math.sin(phase*(iron?5.18:3.02))*Math.exp(-6*u);
+      const hit=rough*(low+1.4*(noise-low))*Math.exp(-t*(iron?55:86));
+      const tail=ring*Math.exp(-u*(name==='star'?4:6));
+      samples[i]=volume*Math.min(1,t/.004,(1-u)*22)*(tail+hit);
+    }
+    return buffer;
+  }
+
   function track(source, envelope) {
     active.add(source);
     source.onended = () => {
@@ -152,7 +178,7 @@
         output.gain.value = .68;
         output.connect(context.destination);
         bladeSwing = makeBladeSwing(context);
-        guardianSounds = new Map();
+        cueBuffers = new Map();
       }
       if (context.state !== 'running') context.resume().catch(() => {});
     } catch { /* Gameplay can continue when device audio is unavailable. */ }
@@ -181,12 +207,12 @@
         blade.start();
         return;
       }
-      if(name.startsWith('guardian-')){
-        const key=name.slice(9);
-        if(!guardianSpecs[key])return;
-        if(!guardianSounds.has(key))guardianSounds.set(key,makeGuardianSound(context,key));
+      if(name.startsWith('guardian-')||name.startsWith('vendor-')){
+        const vendor=name.startsWith('vendor-'),id=name.slice(vendor?7:9);
+        if(!(vendor?vendorNotes:guardianSpecs)[id])return;
+        if(!cueBuffers.has(name))cueBuffers.set(name,vendor?makeVendorSound(context,id):makeGuardianSound(context,id));
         const source=context.createBufferSource();
-        source.buffer=guardianSounds.get(key);source.connect(output);track(source);source.start();return;
+        source.buffer=cueBuffers.get(name);source.connect(output);track(source);source.start();return;
       }
       if(!voices[name])return;
       const [type, start, end, length, volume] = voices[name];

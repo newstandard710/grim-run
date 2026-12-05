@@ -17,8 +17,7 @@ NX, NY = 24, 28
 
 # Sample the production deformation, including the motionless three-second pose.
 sample = '''
-require('./assets/visuals/cutscene-motion.js');
-const A = global.GRIM_CUTSCENES;
+const A = require('./scripts/legacy-vendor-canvas.cjs');
 const [frames, nx, ny] = process.argv.slice(1).map(Number);
 const poses = [false,true].flatMap(devil => Array.from({length:frames},(_,i)=>{
   const t = A.merchantSampleTime(i);

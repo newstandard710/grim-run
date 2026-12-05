@@ -44,12 +44,12 @@ const server=http.createServer((req,res)=>{
    for(let i=0;i<200;i++){
     const sample=await page.evaluate(i=>{
      const s=window.grimRun.scene.scenes[0];s.vendorIntroMs=4000-i*20;s.drawScene();window.grimRun.step(performance.now(),0);
-     return {frame:s.vendorArt.reaper.frame.name,x:s.vendorArt.reaper.x,y:s.vendorArt.reaper.y,ms:s.vendorIntroMs,merchant:s.vendorArt.merchant.displayHeight};
-    },i);frames.add(Number(sample.frame));assert.equal(sample.ms,4000-i*20);assert(sample.merchant>300);
+     return {frame:s.vendorArt.film.merchant.frame.name,x:s.vendorArt.film.reaper.x,y:s.vendorArt.film.reaper.y,ms:s.vendorIntroMs,merchant:s.vendorArt.film.merchant.displayHeight};
+    },i);frames.add(Number(sample.frame));assert.equal(sample.ms,4000-i*20);assert(sample.merchant>220);
     if([12,32,50].includes(i))await page.screenshot({path:path.join(dir,'vendor-intro-'+kind+'-'+i+'.png')});
     await page.waitForTimeout(30);
    }
-   assert(frames.size>85,'Dense approach and settle poses actually render');
+   assert(frames.size>=35,'The full merchant gesture renders in the sanctuary');
    const frozen=await page.evaluate(()=>{const s=window.grimRun.scene.scenes[0];return {hp:s.player.hp,coins:s.coinCount,rng:s.rng.state,offers:JSON.stringify(s.pendingOffers),x:s.player.x,elapsed:s.elapsed};});
    for(const key of Object.keys(frozen))assert.equal(frozen[key],entry[key],kind+' intro preserves '+key);
    if(kind==='angel')await page.evaluate(()=>{const s=window.grimRun.scene.scenes[0];s.vendorIntroMs=50;s.update(0,50);});
@@ -80,7 +80,7 @@ const server=http.createServer((req,res)=>{
   assert(holds.every(v=>v.x===holds[0].x&&v.y===holds[0].y&&v.rotation===holds[0].rotation),'Raised Reaper and held bow stay completely still throughout glow');
   await page.evaluate(()=>{const s=window.grimRun.scene.scenes[0];s.finishChest();if(!s.gunUnlocked)throw Error('Shrine reward missing');});
   assert.deepEqual(errors,[]);
-  console.log('PASS actual Chromium: both 600px sanctuary grounds, 1.75x merchants, correctly layered columns/statues, first-only introductions with dense planted poses, freeze/auto/skip/reset, and a smaller hand-anchored crossbow with a still glowing hold.');
+  console.log('PASS actual Chromium: both 600px sanctuary grounds, 1.75x merchants, correctly layered columns/statues, first-only staged vendor films, freeze/auto/skip/reset, and a smaller hand-anchored crossbow with a still glowing hold.');
  }finally{
   const video=page.video();await context.close();if(video)fs.renameSync(await video.path(),path.join(dir,'vendor-sanctuary-preview.webm'));
   await browser.close();await new Promise(r=>server.close(r));
