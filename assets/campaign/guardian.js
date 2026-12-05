@@ -32,7 +32,8 @@ class LegacyForestGuardian {
       const m=scene.motionArt,p=scene.powerArt,r=scene.reactionArt;
       const views=[scene.actor,...Object.values(scene.visuals?.reaperPoseSprites||{}),
         ...(m?.body||[]),m?.weapon,m?.trail,m?.rising?.sprite,m?.rising?.ink,scene.slideArt?.sprite,
-        ...(scene.combatArt?.reaper||[]),p?.action,p?.weapon,p?.cloakRoot,...(p?.wingSprites||[]),
+        ...(scene.combatArt?.reaper||[]),...(scene.combatArt?.echoes||[]).flat(),
+        p?.action,p?.weapon,p?.cloakRoot,...(p?.wingSprites||[]),
         ...(p?.nearWings||[]),r?.body,r?.weapon];
       for(const view of views){
         if(!view?.visible)continue;

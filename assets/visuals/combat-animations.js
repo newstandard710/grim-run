@@ -323,21 +323,22 @@
         const progress=b.id==='soulCleave'?scope.GRIM_POWER_ART.soulCleaveActivePhase(s):clamp(b.age/b.duration);
         if(progress===null)continue;
         let start=0,count=4,w=65,h=55,x=b.x,y=b.y;
-        if(b.id==='soulCleave'){count=8;w=180*(1+s.powerManager.attackBonus());h=w*.58;x=s.player.x+w*.30;y=s.feetY-(s.lowProfile?31:65);}
+        const cleave=b.id==='soulCleave';
+        if(cleave){count=8;w=180*(1+s.powerManager.attackBonus());h=w*.58;x=s.player.x+(s.playerFacing??1)*w*.30;y=s.feetY-(s.lowProfile?31:65);}
         if(b.id==='rapidFire'){start=8;w=65;h=34;}
         if(b.id==='powerShot'){start=12;w=b.kind==='blast'?s.width*.65:80+b.level*9;h=w*.66;}
         if(b.id==='chainShot'){start=16;w=64+b.level*5;h=w;}
         if(b.id==='infernalBoots'){start=20;w=90;h=65;}
         const frames=Array.from({length:count},(_,i)=>start+i);
         const pair=this.effects[used++];this.blend(pair,'combat-effects',progress*(count-1),x,y,1,1-progress*.5,0,frames);
-        for(const v of pair)v.setDisplaySize(w,h);
+        for(const v of pair)v.setDisplaySize(w,h).setFlipX(cleave&&s.playerFacing===-1);
       }
       // Authored flame drawings make healing a continuous holy-light action.
       const healing=(s.powerArt?.bursts||[]).find(b=>['vitalEssence','soulMend'].includes(b.id));
       if(healing&&this.effects[used]&&s.textures.exists('polish-soul')){
         const t=healing.age/healing.duration,v=this.effects[used][0];
         v.setTexture('polish-soul',Math.floor(t*7)).setOrigin(.5).setPosition(s.player.x,s.feetY-35-t*55)
-          .setDisplaySize(28,45).setAlpha(Math.sin(t*Math.PI)*.65).setVisible(true);
+          .setDisplaySize(28,45).setFlipX(false).setAlpha(Math.sin(t*Math.PI)*.65).setVisible(true);
       }
     }
     renderTimeEchoes(){

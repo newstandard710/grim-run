@@ -160,7 +160,7 @@
   }
   function carryFrame(){
     const p=s.player;
-    const frame=GRIM_MOTION_ART.runAtlasFrame(p.x-(s.startX||0));
+    const frame=GRIM_MOTION_ART.runAtlasFrame(s.gaitDistance??p.x-(s.startX||0));
     let rise=0;
     if(p.grounded&&(p.visualLandingMs||0)<=0){
       const ground=s.terrain.groundAt(p.x),toe=s.terrain.groundAt(p.x+GRIM_RUN_DATA.groundX[frame]);
@@ -265,7 +265,7 @@
         }).map(sample=>{
           if(!previousRoot||now===previous)return sample;
           const remaining=(now-sample.ms)/(now-previous);
-          return {...sample,origin:[(p.x-previousRoot[0])*remaining,(s.feetY-previousRoot[1])*remaining]};
+          return {...sample,origin:[(p.x-previousRoot[0])*(s.playerFacing??1)*remaining,(s.feetY-previousRoot[1])*remaining]};
         });
         return G.contact(spec,edges,local)!==null;
       };

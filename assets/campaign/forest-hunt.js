@@ -1,4 +1,4 @@
-import {ForestGuardian as EarlierGuardian} from './guardian.js?v=07f04be0a306';
+import {ForestGuardian as EarlierGuardian} from './guardian.js?v=657d6987a869';
 import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=4da05a13a585';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -77,7 +77,7 @@ export class ForestGuardian extends EarlierGuardian {
       const {left, right} = this.bounds(b);
       b.facing = direction;
       p.x = clamp(p.x + direction * clamp(s.width * .72, 265, 550) * dt, left, right);
-    } else if (p.attackMs <= 0) {
+    } else if (p.attackMs <= 0 && !s.motionArt?.rising?.upright()) {
       const aim = this.target();
       if (aim && Math.abs(aim.x - p.x) > 4) b.facing = Math.sign(aim.x - p.x);
     }

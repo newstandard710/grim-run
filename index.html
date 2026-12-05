@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.33</title>
+  <title>GRIM RUN — v0.19.34</title>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
 :root { color-scheme: dark; --cyan:#8cebe7; --dark:#0a1020; --ink:#0e1428; --white:#ecf5fa; }
@@ -332,7 +332,7 @@ button {cursor:pointer;}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.33</div>
+    <div class="home-edition">GRIM RUN · v0.19.34</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -388,7 +388,7 @@ button {cursor:pointer;}
         <button id="bosses-btn" class="secondary">BOSSES</button>
       </div>
       <div><button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button></div>
-      <div class="mini">v0.19.33</div>
+      <div class="mini">v0.19.34</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -627,7 +627,7 @@ button {cursor:pointer;}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.33',
+  version: '0.19.34',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -851,14 +851,14 @@ window.GRIM_CONFIG = Object.freeze({
   // carries support across the gap: contact must begin on the new solid section.
   function sweptTerrainLanding(groundAt, fromX, toX, fromFeet, toFeet, velocityY) {
     if(!Number.isFinite(fromX)||!Number.isFinite(toX)||!Number.isFinite(fromFeet)||
-       !Number.isFinite(toFeet)||toX<fromX)return null;
+       !Number.isFinite(toFeet))return null;
     const finalGround=groundAt(toX);
     if(finalGround===null||!Number.isFinite(finalGround))return null;
-    const dx=toX-fromX,steps=Math.max(1,Math.ceil(dx/2.5));
+    const dx=toX-fromX,travel=Math.abs(dx),steps=Math.max(1,Math.ceil(travel/2.5));
     const tolerance=1.5;
     // The correction is limited to ordinary single-frame penetration. Never
     // teleport a player up from the bottom of an abyss or through a tall ledge.
-    const maxPenetration=Math.max(36,Math.min(70,dx*3+18));
+    const maxPenetration=Math.max(36,Math.min(70,travel*3+18),toFeet-fromFeet+tolerance);
     const finalPenetration=toFeet-finalGround;
     if(finalPenetration < -tolerance || finalPenetration > maxPenetration)return null;
     let aboveOnSolid=false,contact=false,wasSolid=false;
@@ -866,7 +866,7 @@ window.GRIM_CONFIG = Object.freeze({
       const t=i/steps,x=fromX+dx*t,ground=groundAt(x);
       if(ground===null||!Number.isFinite(ground)){
         // A gap breaks support; entering its far side requires a new crossing.
-        aboveOnSolid=false;wasSolid=false;continue;
+        aboveOnSolid=false;contact=false;wasSolid=false;continue;
       }
       const foot=fromFeet+(toFeet-fromFeet)*t;
       const separation=foot-ground; // Positive means inside the terrain.
@@ -877,7 +877,7 @@ window.GRIM_CONFIG = Object.freeze({
         wasSolid=true;
       }
       if(separation<=-tolerance)aboveOnSolid=true;
-      if(aboveOnSolid&&separation>=-tolerance){contact=true;break;}
+      if(aboveOnSolid&&separation>=-tolerance)contact=true;
     }
     if(contact)return finalGround;
     // Limited recovery for a previously missed uphill contact. Only solid
@@ -2443,16 +2443,16 @@ window.GRIM_CONFIG = Object.freeze({
   <script src="assets/motion/v0194/animation-data.js?v=3"></script>
   <script src="assets/motion/v0200/animation-data.js?v=run-drag2"></script>
   <script src="assets/motion/v0200/rising-cut-data.js?v=continuous1"></script>
-  <script src="assets/visuals/rising-cut.js?v=a82bb2d5ba96"></script>
-  <script src="assets/visuals/motion-animations.js?v=c1a918ce0f7e"></script>
+  <script src="assets/visuals/rising-cut.js?v=5f5601dc682e"></script>
+  <script src="assets/visuals/motion-animations.js?v=da003a833e81"></script>
   <script src="assets/motion/landing/poses.js?v=1"></script>
-  <script src="assets/visuals/landing-motion.js?v=1"></script>
+  <script src="assets/visuals/landing-motion.js?v=25f6a3b3fe0a"></script>
   <script src="assets/visuals/actor-transition-textures.js?v=eadfe1fa192f"></script>
   <script src="assets/visuals/slide-animations.js?v=rear-carry1"></script>
   <script src="assets/combat/v0170/animation-data.js?v=0.19.3"></script>
   <script src="assets/visuals/bat-flight.js?v=0.19.3"></script>
   <script src="assets/visuals/enemy-motion.js?v=character-motion1"></script>
-  <script src="assets/visuals/combat-animations.js?v=character-motion1"></script>
+  <script src="assets/visuals/combat-animations.js?v=d971c71c2da8"></script>
   <script src="assets/combat/v0201/animation-data.js?v=1"></script>
   <script src="assets/visuals/reaper-reaction.js?v=rear-carry1"></script>
   <script src="assets/ui/v0160/frontispiece.js?v=54c130861868"></script>
@@ -2463,7 +2463,7 @@ window.GRIM_CONFIG = Object.freeze({
   <script src="assets/encounters/v0190/animation-data.js?v=0.19.3"></script>
   <script src="assets/cutscenes/v0197/animation-data.js?v=vendor-greetings1"></script>
   <script src="assets/visuals/cutscene-motion.js?v=1711b998ba01"></script>
-  <script src="assets/visuals/power-animations.js?v=d3c457c34362"></script>
+  <script src="assets/visuals/power-animations.js?v=2f151c47dda6"></script>
   <script src="assets/visuals/bone-bridges.js?v=1"></script>
   <script src="assets/visuals/revision-art.js?v=0.15.1"></script>
   <script src="assets/visuals/vendor-art-data.js?v=0.15.2"></script>
@@ -2861,7 +2861,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=96bb2a8992fd');
+        await import('./assets/campaign/forest.js?v=13ce8987ae43');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -3130,6 +3130,11 @@ window.GRIM_CONFIG = Object.freeze({
       const gate=this.campaign?.guardian||this.player?.gate;
       return Boolean(gate&&!gate.pursuit&&this.player.x>=gate.standX-.5);
     }
+    get gaitDistance(){
+      return (this.campaign?.guardian?.arena ? this.player.arenaGaitDistance : null)
+        ?? this.player.x-this.startX;
+    }
+    get playerFacing(){return this.campaign?.guardian?.arena&&this.campaign.guardian.facing===-1?-1:1;}
     get feetY(){return this.player.y;}
     get onGround(){return this.player.grounded;}
     get clearingOverhead(){return this.player.grounded && this.player.slideRiseMs>0;}
@@ -3645,7 +3650,7 @@ window.GRIM_CONFIG = Object.freeze({
       p.attackCooldownMs = C.attackCooldownMs;
       this.swingSequence++;
       this.motionArt?.rising?.acceptCut();
-      if(this.powerManager.level('soulCleave')>0)this.powerArt?.trigger('soulCleave',p.x+35,this.feetY-(this.lowProfile?30:65));
+      if(this.powerManager.level('soulCleave')>0)this.powerArt?.trigger('soulCleave',p.x+35*this.playerFacing,this.feetY-(this.lowProfile?30:65));
       // Damage is applied only during the visible scythe swing, in update().
     }
     activateSlowTime(){
@@ -4298,6 +4303,10 @@ window.GRIM_CONFIG = Object.freeze({
         }else if(p.gate){
           p.x+=Math.min(Math.max(0,p.gate.standX-p.x),this.speed*dt*worldFactor);
         }else p.x += this.speed*dt*worldFactor*(this.campaign?.guardian?.scrollRate??1);
+        if(this.campaign?.guardian?.arena){
+          // The painted runner faces the direction of travel in an arena.
+          p.arenaGaitDistance=(p.arenaGaitDistance??previousX-this.startX)+Math.abs(p.x-previousX);
+        }
         if(this.powerManager.level('graveRush')||this.rushCooldownMs>0){
           this.rushCooldownMs=Math.max(0,this.rushCooldownMs-frameMs);
           this.rushNoticeMs=Math.max(0,this.rushNoticeMs-frameMs);
@@ -4366,9 +4375,16 @@ window.GRIM_CONFIG = Object.freeze({
           // A rising hillside can cross the feet before the jump reaches its apex.
           const uphillCrossing=previousGround!==null&&localGround!==null&&
             localGround<previousGround&&priorY<=previousGround&&p.y>=localGround;
-          const groundHit=(!landed&&!p.hovering&&(p.velocityY>=0||uphillCrossing))
-            ? (causeway?.armLanding(previousX,p.x,priorY,p.y) ?? Core.sweptTerrainLanding(
-              surface.groundAt.bind(surface),previousX,p.x,priorY,p.y,p.velocityY)) : null;
+          // An interrupted older arena attempt can already be inside its solid floor.
+          // Resolve it as an ordinary touchdown before abyss recovery moves the runner.
+          const insideArenaFloor=this.campaign?.guardian?.arena && Number.isFinite(previousGround) &&
+            Number.isFinite(localGround) && priorY>previousGround && p.y>=localGround;
+          let groundHit=null;
+          if(insideArenaFloor)groundHit=localGround;
+          else if(!landed&&!p.hovering&&(p.velocityY>=0||uphillCrossing)){
+            groundHit=causeway?.armLanding(previousX,p.x,priorY,p.y) ?? Core.sweptTerrainLanding(
+              surface.groundAt.bind(surface),previousX,p.x,priorY,p.y,p.velocityY);
+          }
           const arrivalVy=p.velocityY;
           if(landed){
             p.y=landed.y;p.velocityY=0;p.grounded=true;p.onSoulPlatform=landed.id;p.coyoteMs=0;
@@ -4643,14 +4659,14 @@ window.GRIM_CONFIG = Object.freeze({
       p.visualFireMs=p.attackMs>0?0:(scope.GRIM_COMBAT_ART?.FIRE_MS||180);
       p.visualShotMotion=this.combatArt?.shotReady===true;
       this.motionArt?.rising?.acceptBow();
-      if(this.powerManager.level('rapidFire'))this.powerArt?.trigger('rapidFire',this.player.x+52,this.player.y-(this.lowProfile?36:65));
-      if(this.powerManager.level('powerShot'))this.powerArt?.trigger('powerShot',this.player.x+52,this.player.y-(this.lowProfile?36:65));
+      if(this.powerManager.level('rapidFire'))this.powerArt?.trigger('rapidFire',p.x+52*this.playerFacing,p.y-(this.lowProfile?36:65));
+      if(this.powerManager.level('powerShot'))this.powerArt?.trigger('powerShot',p.x+52*this.playerFacing,p.y-(this.lowProfile?36:65));
       this.ui.showGunCooldown(this.gunCooldownMs);
       return true;
     }
     fireSoulcaster(target){
       const p=this.player,origin=scope.GRIM_COMBAT_ART?.muzzle(this)||{x:p.x+29,y:p.y-58};
-      const facingLeft=this.campaign?.guardian?.arena&&this.campaign.guardian.facing===-1;
+      const facingLeft=this.playerFacing===-1;
       const originX=facingLeft?2*p.x-origin.x:origin.x,originY=origin.y;
       this.bullets.push({x:originX,y:originY,...(facingLeft?{direction:-1}:{}),
         ref:target?target.ref:null,kind:target?target.kind:'free',

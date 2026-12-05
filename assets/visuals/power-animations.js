@@ -191,8 +191,10 @@
         if(p.attackMs>0&&!s.motionArt?.handlesCut()&&!s.motionArt?.rising?.compactFrame()&&
            scope.GRIM_CORE.attackActive(p.attackMs,260,.20,.79)){
           const t=1-p.attackMs/260,cy=s.feetY-(s.lowProfile?30:65);
+          const facing=s.playerFacing??1,angle=3.8+t*2.4;
           this.fx.lineStyle(2,0xa5fbef,.58).beginPath();
-          this.fx.arc(p.x+15,cy,94*(1+s.powerManager.attackBonus()),3.8+t*2.4,4.5+t*2.4).strokePath();
+          const start=facing===1?angle:Math.PI-angle;
+          this.fx.arc(p.x+15*facing,cy,94*(1+s.powerManager.attackBonus()),start,start+.7*facing,facing<0).strokePath();
         }
       }else if(p.visualLandingMs>0&&p.grounded&&!p.sliding){
         // A small visual weight shift; collision and ground contact stay fixed.
@@ -303,7 +305,7 @@
         if(t===null)continue;
         const a=Math.sin(Math.PI*t)*.7;
         const purchase=b.kind==='purchase',blast=b.kind==='blast';
-        const x=purchase?p.x:cleave?p.x+35:b.x;
+        const x=purchase?p.x:cleave?p.x+35*(s.playerFacing??1):b.x;
         const y=purchase?s.feetY-60-t*20:cleave?s.feetY-(s.lowProfile?30:65):b.y;
         const size=purchase?42:blast?115:b.id==='brittleBones'?82:30;
         const sprite=this.pool[used++];
@@ -314,7 +316,7 @@
       }
       // Upgraded abilities add action-local accents; never ten simultaneous auras.
       const t=s.elapsed;
-      if(p.attackMs>0&&this.level('soulCleave')>=2)this.motes(p.x+40,s.feetY-(s.lowProfile?30:70),'soulCleave',this.level('soulCleave')+1,25,t,.55);
+      if(p.attackMs>0&&this.level('soulCleave')>=2)this.motes(p.x+40*(s.playerFacing??1),s.feetY-(s.lowProfile?30:70),'soulCleave',this.level('soulCleave')+1,25,t,.55);
       const {extraJump,hover}=scope.GRIM_POWERS.WING_EFFECT_IDS;
       if(!p.grounded&&p.airJumpUsed&&this.level(extraJump)>=2)this.motes(p.x-30,s.feetY-70,extraJump,this.level(extraJump),24,t,.35);
       if(p.hovering&&this.level(hover)>=2)this.motes(p.x-15,s.feetY-66,hover,this.level(hover),36,t,.4);
@@ -332,7 +334,7 @@
         this.motes(p.x,s.feetY-55,'deathsReversal',3+Math.max(1,s.rewindLevel()),42,-t,.4);
       }
       if(this.level('powerShot')>0)for(const b of s.bullets||[]){
-        g.lineStyle(2,0xffca84,.48);g.lineBetween(b.x,b.y,b.x-19,b.y);
+        g.lineStyle(2,0xffca84,.48);g.lineBetween(b.x,b.y,b.x-19*(b.direction??1),b.y);
         if(this.level('powerShot')>=2){g.fillStyle(0xffe0a6,.3);g.fillCircle(b.x,b.y,6);}
       }
       // Jagged, short-lived arcs preserve every actual chain target.

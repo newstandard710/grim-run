@@ -2345,6 +2345,11 @@ async function defeatBasalt(page,{keyboard=false,checkpoint}={}) {
     await basaltPosition(page,'hand');await jump(32);
     const landing=await basaltPosition(page,'aboard');
     assert.ok(Math.abs(landing.pY-landing.armY)<1,'the top of the visible arm carries the player');
+    const bootOffset=await page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0],body=s.motionArt.body[0];
+      return body.visible ? body.y-s.campaign.encounter.armY(s.player.x) : null;
+    });
+    assert(bootOffset!==null&&Math.abs(bootOffset)<=12,'the painted Reaper lands on the arm with the collider');
     if(checkpoint)page=await checkpoint('aboard',round,page);
     const quick=round===0;
     if(!quick){
@@ -3547,6 +3552,79 @@ async function checkOverhead(page,chapter){
   for(const name of ['entry clearance','held','rising'])assert.equal(trials[name],null,chapter+' '+name);
 }
 
+async function arenaLandingsAndCuts(browser){
+  const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
+  try{
+    const page=await ctx.newPage(),errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    await boot(page);
+    await page.locator('#home-test-save').tap();await page.locator('#home-enter-btn').tap();
+    await page.locator('#bosses-btn').tap();
+    for(const chapter of ['forest','caves','ashlands','finalRealm']){
+      await page.locator('#boss-grid [data-chapter="'+chapter+'"]').tap();
+      await page.locator('#boss-battle').tap();
+      await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian);
+      await page.evaluate(()=>{
+        const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
+        // The full Gatekeeper pilot plays the breach. Start its arena phase here.
+        if(b.gatehouse)s.campaign.encounter.startCourt(b);
+        s.player.invulMs=10000;s.drawScene();
+      });
+      for(const [direction,frameMs] of [[-1,1000/120],[1,1000/30],[0,17]]){
+        await page.evaluate(dir=>{
+          const s=grimRun.scene.scenes[0],bounds=s.campaign.encounter.bounds(s.campaign.guardian);
+          s.player.x=dir<0?bounds.right-8:bounds.left+8;
+          s.player.y=s.terrain.groundAt(s.player.x);
+        },direction);
+        const key=direction<0?'ArrowLeft':'ArrowRight';
+        if(direction)await page.keyboard.down(key);
+        await page.keyboard.press('Space');
+        const jump=await page.evaluate(dt=>{
+          const s=grimRun.scene.scenes[0],p=s.player,start=p.x,fall=s.fallCount;
+          const airborne=!p.grounded;
+          const draw=s.drawScene;let below=0;
+          try{
+            s.drawScene=()=>{};
+            for(let i=0;!p.grounded&&i*dt<1100;i++){
+              s.update(0,dt);
+              below=Math.max(below,p.y-s.terrain.groundAt(p.x));
+            }
+          }finally{s.drawScene=draw;s.drawScene();}
+          return {airborne,landed:p.grounded,below,dx:p.x-start,extraFall:s.fallCount-fall};
+        },frameMs);
+        if(direction)await page.keyboard.up(key);
+        assert(jump.airborne&&jump.landed&&jump.below<=.01&&jump.extraFall===0,chapter+' '+JSON.stringify(jump));
+        assert.equal(Math.sign(jump.dx),direction);
+      }
+      await advance(page,'frames',24);
+      await page.locator('#attack-btn').tap();
+      const swing=await page.evaluate(()=>{
+        const s=grimRun.scene.scenes[0],result=[];
+        for(let i=0;i<24;i++){
+          s.update(0,1000/60);
+          const bodies=[...Object.values(s.visuals.reaperPoseSprites),...s.motionArt.body,
+            ...s.combatArt.reaper,s.powerArt.action,s.slideArt.sprite,s.motionArt.rising.sprite,s.reactionArt.body];
+          result.push({rising:s.motionArt.rising.sprite.visible,count:bodies.filter(v=>v?.visible&&v.alpha>.01).length});
+        }
+        return result;
+      });
+      assert(swing.some(f=>f.rising),chapter+' uses the registered scythe');
+      assert(swing.every(f=>f.count===1),chapter+' draws exactly one Reaper through the full swing and recovery');
+      const recovered=await page.evaluate(()=>{
+        const s=grimRun.scene.scenes[0],frame=s.worldSnapshot(),floor=s.terrain.groundAt(s.player.x);
+        Object.assign(frame.player,{grounded:false,y:floor+95,velocityY:700});
+        s.applyRewindSnapshot(frame);s.update(0,17);
+        return s.player.grounded&&s.player.y===floor&&s.player.x===frame.player.x&&s.player.hp===frame.player.hp;
+      });
+      assert(recovered,chapter+' repairs a previously saved fall at the same arena position');
+      await page.locator('#pause-btn').tap();await page.locator('#campaign-save-menu').tap();
+      await page.locator('#boss-back').tap();
+      console.log(chapter+' left, right and standing landings and single-body Cut passed');
+    }
+    assert.deepEqual(errors,[]);
+  }finally{await ctx.close();}
+}
+
 async function arenaInputs(page){
   await checkArenaLayout(page);
   const touch=await page.context().newCDPSession(page);
@@ -4100,6 +4178,7 @@ async function bossFoley(browser, chosen) {
       await originalForestArena(browser);return;
     }
     if(process.argv.includes('--forest-arena')){
+      await arenaLandingsAndCuts(browser);
       for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320}]){
         const ctx=await browser.newContext({viewport,hasTouch:true});
         try{
