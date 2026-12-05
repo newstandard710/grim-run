@@ -3555,8 +3555,8 @@ async function arenaInputs(page){
 }
 
 
-async function pilotHart(page,stopAtFall=false,missFirst=false) {
-  return page.evaluate(async ({stopAtFall,missFirst})=>{
+async function pilotHart(page,stopAtFall=false,miss="") {
+  return page.evaluate(async ({stopAtFall,miss})=>{
     const {rollingBurr}=await import('./assets/campaign/forest-hunt-art.js');
     const s=grimRun.scene.scenes[0],e=s.campaign.encounter,p=s.player,draw=s.drawScene;
     const holds=new Set(),events=[],seen=new Set(),starting={hp:p.hp,god:s.godMode};
@@ -3577,7 +3577,7 @@ async function pilotHart(page,stopAtFall=false,missFirst=false) {
           for(const a of [...holds])hold(a,false);
           s.update(0,1000/60);continue;
         }
-        const skip=missFirst&&b.pass===0,far=b.dir<0?0:1;
+        const skip=miss==="all"||(miss==="first"&&b.pass===0),far=b.dir<0?0:1;
         const slot=b.armed>=0?b.armed:b.spent===far?1-far:far;
         const knot=e.vinePoint(b,slot);
         const pt=b.phase==='open'?e.heart(b):knot;
@@ -3597,11 +3597,13 @@ async function pilotHart(page,stopAtFall=false,missFirst=false) {
           slide=b.phase==='bound'&&Math.abs(b.ms-passMs)<370;
           if(b.phase==='wind'&&passMs<230&&e.duration(b)-b.ms<95)slide=true;
         }
+        const bounds=e.bounds(b);goal=Math.max(bounds.left+1,Math.min(bounds.right-1,goal));
         hold('left',goal<p.x-6);hold('right',goal>p.x+6);
         hold('jump',jump);hold('slide',slide);
         const aim=e.target(),distance=aim?Math.abs(aim.x-p.x):Infinity;
         if((b.phase==='open'||(!skip&&b.armed<0&&b.phase!=='burr'))&&distance>=22&&distance<=92
           &&p.attackCooldownMs<=0&&Math.sign(aim.x-p.x)===b.facing)s.attack();
+        if(b.returning)seen.add('return charge');
         if(b.caught)seen.add('snare');if(b.phase==='open'&&!b.caught)seen.add('missed opening');
         if(b.phase==='burr')seen.add(b.second?'second burr':'burr');
         if(b.phase==='open'&&b.cuts)seen.add('heart');if(b.armed>=0)seen.add('vine '+b.armed);
@@ -3612,7 +3614,7 @@ async function pilotHart(page,stopAtFall=false,missFirst=false) {
     }
     return {starting,remaining:s.campaign.guardian?.hp??0,minHp,playerHp:p.hp,state:s.state,
       moves:[...seen],events};
-  },{stopAtFall,missFirst});
+  },{stopAtFall,miss});
 }
 
 async function pilotGuardian(page,stopAtFall=false){
@@ -3766,7 +3768,7 @@ async function guardianOverhaul(browser,viewport,hard){
     await tap('boss-battle');
     await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.overhaul===2);
     await checkOverhead(page,'forest');
-    const result=await pilotHart(page,false,hard);
+    const result=await pilotHart(page,false,hard?'first':'');
     assert.equal(result.playerHp,result.starting.hp,'All tested exchanges have a damage-free answer');
     for(const move of ['snare','burr','vine 0','vine 1','heart',...(hard?['missed opening','second burr']:[])])
       assert(result.moves.includes(move),move+' played through');
@@ -3778,6 +3780,13 @@ async function guardianOverhaul(browser,viewport,hard){
     assert.equal(result.remaining,0,'Scythe-only pilot completed the boss');
     assert.equal(result.state,'bossMenu','ordinary victory returned to Bosses');
     assert.match(await page.locator('#boss-result').innerText(),/Victory/);
+    if(hard&&viewport.width===390){
+      await tap('boss-hard');await tap('boss-battle');
+      await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.overhaul===2);
+      const evaded=await pilotHart(page,false,'all');
+      assert.deepEqual([evaded.state,evaded.playerHp],['bossMenu',3]);
+      assert(evaded.moves.includes('return charge')&&!evaded.moves.includes('snare'),'Scythe-only victory through missed openings');
+    }
     assert.deepEqual(errors,[],'no uncaught browser errors');
   }finally{await ctx.close();}
 }
