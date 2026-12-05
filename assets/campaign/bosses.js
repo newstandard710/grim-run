@@ -53,6 +53,7 @@ function portrait(chapter, revealed) {
   if (chapter === 'foothills') art.classList.add('foothills-portrait');
   else if (chapter === 'tundra') art.classList.add('tundra-portrait');
   else if (chapter === 'caves') art.classList.add('caves-portrait');
+  else if (chapter === 'crystals') art.classList.add('crystals-portrait');
   else art.style.backgroundPosition = (frame % 4 * 100 / 3) + '% ' + (frame < 4 ? '0%' : '100%');
   return art;
 }
