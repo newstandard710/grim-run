@@ -283,8 +283,13 @@ export class PrismArt {
     const hudY=Math.max(s.renderCameraY+(s.height<=450?69:95),p.y-p.size*.49-8);
     const width=b.maxHp*11;
     g.fillStyle(ink,.90*p.alpha).fillRoundedRect(hudX-width/2-5,hudY-5,width+10,11,4);
-    for(let i=0;i<b.maxHp;i++)diamond(g,hudX-width/2+i*11+5,hudY,4,3.7,i<b.hp?gold:0x574858,p.alpha);
-    const cue=b.phase==='arrival'?'PRISM SENTINEL':b.cycle<2&&offering?(b.twin?'TWIN FACET · SHOOT':'TURN FACET · SHOOT'):
+    const atRisk=b.phase==='expose' ? (b.twin?2:1) : 0;
+    for(let i=0;i<b.maxHp;i++){
+      const x=hudX-width/2+i*11+5;
+      diamond(g,x,hudY,4,3.7,i<b.hp?gold:0x574858,p.alpha);
+      if(i<b.hp&&i>=b.hp-atRisk)diamond(g,x,hudY,2.5,2.2,pearl,.65+.35*Math.sin(time*9));
+    }
+    const cue=b.phase==='arrival'?'PRISM SENTINEL':b.cycle<2&&offering?(b.twin?'TWIN FACET · SHOOT':'SHOOT OR DODGE AGAIN'):
       b.cycle<2&&b.phase==='expose'?'EXPOSED WICK · CUT':'';
     this.caption.setVisible(Boolean(cue)).setPosition(hudX,hudY-7).setText(cue);
   }
