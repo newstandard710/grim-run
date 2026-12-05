@@ -8,6 +8,7 @@ const sockets={
 // registered new guard has 353 opaque rows from crown to sole.
 const scale=248*.61*1.5/353;
 const brass=0xbd8c54, gold=0xffda85, ivory=0xffefd0, mint=0xa6ffed;
+const lockReminderMs=2000;
 const shade=0x171824, iron=0x3f3d4a, edge=0x827881, blue=0x5bbeba;
 const clamp=t=>Math.max(0,Math.min(1,t));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -206,7 +207,10 @@ export class GatehouseArt {
   caption(b) {
     switch(b.phase) {
       case 'arrival': return 'THE GATEKEEPER';
-      case 'approach': return b.unlocked?'THE LOCK BREAKS':b.court===1?'IRON GATE · SHOOT THE LOCK':'LAST GATE · SHOOT THE LOCK';
+      case 'approach':
+        if(b.unlocked)return 'THE LOCK BREAKS';
+        if(b.court!==1)return 'LAST GATE · SHOOT THE LOCK';
+        return b.lockWaitMs>=lockReminderMs?'SHOOT THE LOCK FIRST':'IRON GATE · SHOOT THE LOCK';
       case 'windGate': case 'bar': return b.high?'HIGH BLADE · SLIDE':'LOW BLADE · JUMP';
       case 'passing': return b.court===1?'CUT THE PASSING LANTERN':'THROUGH THE LAST GATE';
       case 'miss': return 'THE KEEPER WITHDRAWS';
@@ -237,6 +241,13 @@ export class GatehouseArt {
     const floor=s.terrain.anchorAt(b.arena?b.standX:b.anchor),p=keeperPose(fight,b),t=clamp(b.ms/fight.duration(b));
     const pulse=(1+Math.sin(s.elapsed*9))/2;
     this.room(fight,b,floor);
+    if(b.court===1&&!b.unlocked&&(b.phase==='arrival'||b.phase==='approach')){
+      const age=b.phase==='arrival'?b.ms:(b.lockWaitMs??0)-lockReminderMs;
+      if(age>=0&&age<650){
+        const t=age/650;
+        fx.lineStyle(2.5,ivory,1-t).strokeCircle(b.anchor,floor-108,20+15*t);
+      }
+    }
     g.fillStyle(shade,.48).fillEllipse(p.x,floor-1,91,8);
     if (s.textures.exists(bodyKey)) {
       if (!this.body)this.body=s.add.image(0,0,bodyKey).setOrigin(.5,386/400).setDepth(7.82);

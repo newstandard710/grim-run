@@ -1,5 +1,5 @@
 import {Gatekeeper as RoadGate} from './gatekeeper.js?v=996a67800c1e';
-import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=72ed72e4cfbe';
+import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=e0190978e9dd';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -32,7 +32,7 @@ export class Gatekeeper extends RoadGate {
     b.standX=b.anchor-113;
     b.arena=false; b.facing=1; b.dir=-1;
     b.high=(b.court===3)!==this.campaign.hard;
-    b.unlocked=false; b.hit=false;
+    b.unlocked=false; b.hit=false; b.lockWaitMs=0;
     this.phase(b,b.pass===1?'arrival':'approach');
     s.ui.setArena(false);
     sound('bell');
@@ -165,6 +165,8 @@ export class Gatekeeper extends RoadGate {
         if (b.ms>=720) this.phase(b,'approach');
         break;
       case 'approach':
+        if (b.court===1 && !b.unlocked && p.x>=b.standX)
+          b.lockWaitMs=(b.lockWaitMs??0)+dt;
         if (b.unlocked&&p.x>=b.anchor-115) {
           b.standX=b.anchor+215;
           this.phase(b,'windGate'); sound(b.high?'hoist':'chain');

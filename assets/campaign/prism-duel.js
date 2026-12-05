@@ -1,5 +1,5 @@
 import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=72fd2e29ca91';
-import {PrismArt, beamLane, mirrorRig, looseHeart} from './prism-duel-art.js?v=2b76d466565c';
+import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=11156b299435';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-prism-' + name);
 
@@ -124,7 +124,7 @@ export class PrismSentinel extends GalleryPrism {
   cut(hits) {
     const b = this.campaign.guardian;
     if (!b?.mirrorDuel) return super.cut(hits);
-    if (b.phase !== 'expose' || b.ms < 380) return;
+    if (!wickReady(b)) return;
     const h = looseHeart(this,b);
     if (!hits({x:h.x-h.rx,y:h.y-h.ry,width:h.rx*2,height:h.ry*2})) return;
     this.scene.puff(h.x,h.y,0xffc978,b.twin ? 20 : 13);

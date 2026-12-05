@@ -1,13 +1,13 @@
-import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=f80916d8faee';
-import {Gatekeeper} from './gatehouse.js?v=6ba8284cc3c3';
+import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=04e6df458702';
+import {Gatekeeper} from './gatehouse.js?v=795ed723f2aa';
 import {BasaltColossus} from './basalt-causeway.js?v=bc329c432a33';
-import {CinderKeeper} from './cinder-hearth.js?v=f85311089a5c';
-import {PrismSentinel} from './prism-duel.js?v=b3277d36d582';
+import {CinderKeeper} from './cinder-hearth.js?v=8143ca6e29b7';
+import {PrismSentinel} from './prism-duel.js?v=a7d3c2b7c7cc';
 import {Broodmother} from './brood-ambush.js?v=310d16d40b44';
 import {FrostCrown} from './frost-duel.js?v=f80453a4ba54';
 import {StoneGuardian} from './stone-pursuit.js?v=a41440bdbee4';
 import {ForestScore} from '../audio/forest-score.js?v=9c983d924db9';
-import {ForestGuardian} from './forest-hunt.js?v=bc00bab6668f';
+import {ForestGuardian} from './forest-hunt.js?v=224112e4c17d';
 
 import {forestRoute} from './route.js?v=ef10d6aa75ab';
 
@@ -386,10 +386,10 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       this.unlock?.();this.unlock=null;
     }
     leaveRematch(result=''){
-      const chapter=this.chapter,difficulty=this.hard?'Hard':'Normal';
+      const chapter=this.chapter,hard=this.hard;
       this.release();
       this.scene.goToMenu();
-      this.gallery.detail(chapter,result?difficulty+' · '+result:'');
+      this.gallery.detail(chapter,result?(hard?'Hard':'Normal')+' · '+result:'',hard);
     }
     saveBossOutcome(won){
       try{

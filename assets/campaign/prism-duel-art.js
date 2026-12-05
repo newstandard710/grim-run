@@ -63,6 +63,10 @@ function pin(p,u,v) {
   return {x:p.x+dx*Math.cos(a)-dy*Math.sin(a),y:p.y+dx*Math.sin(a)+dy*Math.cos(a)};
 }
 
+export function wickReady(b) {
+  return b.phase==='expose' && b.ms>=380;
+}
+
 export function looseHeart(fight,b,p=pose(fight,b)) {
   const s=fight.scene, socket=pin(p,0,3/384), t=ease(b.ms/465);
   return {x:mix(socket.x,s.player.x+69,t),y:mix(socket.y,p.floor-55,t)-Math.sin(Math.PI*t)*11,
@@ -266,16 +270,18 @@ export class PrismArt {
         plate(g,r.returning[2],plateAngle(r.mirror,r.returning[2],r.shell),11,false,true,time);
       plate(g,r.mirror,angle,offering?17:14,offering,b.twin,time);
     }
+    const ready=wickReady(b);
     if(b.phase==='expose'){
       const h=looseHeart(fight,b,p);
       g.lineStyle(1.3,brass,.79).beginPath().moveTo(r.shell.x,r.shell.y)
         .lineTo(mix(r.shell.x,h.x,.53),mix(r.shell.y,h.y,.53)+9).lineTo(h.x,h.y).strokePath();
-      g.fillStyle(gold,.18).fillCircle(h.x,h.y,h.ry*1.09);
+      if(ready)g.fillStyle(gold,.25).fillCircle(h.x,h.y,h.ry*1.12);
       if(s.textures.exists(atlas)){
         if(!this.heart)this.heart=s.add.image(0,0,atlas,'wick').setDepth(7.92);
-        this.heart.setPosition(h.x,h.y).setDisplaySize(h.ry*2.16,h.ry*2.16).setVisible(true);
-      }else diamond(g,h.x,h.y,h.rx,h.ry,gold);
-      if(b.twin)for(const side of [-1,1])diamond(g,h.x+side*(h.rx+3),h.y-3,2.5,8,pearl);
+        this.heart.setPosition(h.x,h.y).setDisplaySize(h.ry*2.16,h.ry*2.16)
+          .setTint(ready?0xffffff:0x968276).setAlpha(ready?1:.55).setVisible(true);
+      }else diamond(g,h.x,h.y,h.rx,h.ry,ready?gold:brass);
+      if(ready&&b.twin)for(const side of [-1,1])diamond(g,h.x+side*(h.rx+3),h.y-3,2.5,8,pearl);
     }
     if(b.phase==='struck'||!alive){
       fragments(g,s.player.x+69,p.floor-55,47,t,p.alpha);
@@ -285,14 +291,14 @@ export class PrismArt {
     const hudY=Math.max(s.renderCameraY+(s.height<=450?69:95),p.y-p.size*.49-8);
     const width=b.maxHp*11;
     g.fillStyle(ink,.90*p.alpha).fillRoundedRect(hudX-width/2-5,hudY-5,width+10,11,4);
-    const atRisk=b.phase==='expose' ? (b.twin?2:1) : 0;
+    const atRisk=ready ? (b.twin?2:1) : 0;
     for(let i=0;i<b.maxHp;i++){
       const x=hudX-width/2+i*11+5;
       diamond(g,x,hudY,4,3.7,i<b.hp?gold:0x574858,p.alpha);
       if(i<b.hp&&i>=b.hp-atRisk)diamond(g,x,hudY,2.5,2.2,pearl,.65+.35*Math.sin(time*9));
     }
     const cue=b.phase==='arrival'?'PRISM SENTINEL':b.cycle<2&&offering?(b.twin?'TWIN FACET · SHOOT':'SHOOT OR DODGE AGAIN'):
-      b.cycle<2&&b.phase==='expose'?'EXPOSED WICK · CUT':'';
+      b.cycle<2&&ready?'EXPOSED WICK · CUT':'';
     this.caption.setVisible(Boolean(cue)).setPosition(hudX,hudY-7).setText(cue);
   }
 }

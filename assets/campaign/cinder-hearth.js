@@ -1,5 +1,5 @@
 import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=a429eabef6fe';
-import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=91bccb80e4f6';
+import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=f170c01eadab';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const mix = (a, b, t) => a + (b-a)*t;

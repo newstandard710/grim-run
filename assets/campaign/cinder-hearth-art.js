@@ -205,12 +205,24 @@ export class FurnaceArt {
       g.lineStyle(5,soot).lineBetween(at-dir*11,y,at+dir*13,y-12);
       g.lineStyle(2.3,pale).lineBetween(at-dir*11,y,at+dir*13,y-12);
     }
+    let overHotGrate=false;
     if(b.hot>=0 && ['withdraw','stoke','carry','latch'].includes(b.phase)){
       const r=flameShape(fight,b),cx=r.x+r.width/2,ground=r.y+r.height;
+      const player=window.GRIM_CORE.collisionBox(s.player.x,s.feetY,s.lowProfile);
+      overHotGrate=player.x<r.x+r.width && player.x+player.width>r.x;
       if(b.phase==='carry'||b.phase==='latch')flames(fg,r,time);
       else{
         g.lineStyle(2,fire,.50+.35*pulse).strokeEllipse(cx,ground-8,r.width+4,9);
         for(let i=0;i<3;i++)g.fillStyle(amber,.65).fillCircle(cx-10+i*10,ground-13-(time*19+i*8)%17,1.55);
+      }
+      if(overHotGrate){
+        // The outer grates point back into the arena. Either side of the middle grate is safe.
+        for(const dir of [-1,1]){
+          if((b.hot===0&&dir<0)||(b.hot===2&&dir>0))continue;
+          const x=cx+dir*(18+4*pulse),y=ground-18-5*pulse;
+          fg.lineStyle(2.5,pale,.95).beginPath().moveTo(x-dir*5,y-4)
+            .lineTo(x,y).lineTo(x-dir*5,y+4).strokePath();
+        }
       }
     }
     if(s.textures.exists(sheet)){
@@ -258,10 +270,16 @@ export class FurnaceArt {
       hud.fillStyle(i<b.hp?brass:0x554342).fillRoundedRect(x,hy+1,10,6,2);
       if(i<b.hp)hud.fillStyle(i>=b.hp-2&&b.phase==='latch'?pale:amber).fillRect(x+2,hy+2,6,2);
     }
-    const cue=b.phase==='arrival'?'CINDER KEEPER':b.cycle<2?({
-      stoke:b.hot>=0?'JUMP THE BURNING HEARTH':'WATCH THE THROW',carry:'RACE THE COAL  ·  OR SHOOT',
-      latch:'CUT THE COAL  ·  OR JUMP',open:'CUT THE OPEN FURNACE',surface:'QUENCHED'
-    }[b.phase]||''):'';
+    let cue='';
+    if(overHotGrate)cue='MOVE OFF THE HOT GRATE';
+    else if(b.phase==='arrival')cue='CINDER KEEPER';
+    else if(b.cycle<2||b.hot>=0){
+      if(b.phase==='stoke')cue='WATCH THE THROW';
+      if(b.phase==='carry')cue='RACE THE COAL  ·  OR SHOOT';
+      if(b.phase==='latch')cue='CUT THE COAL  ·  OR JUMP';
+      if(b.cycle<2&&b.phase==='open')cue='CUT THE OPEN FURNACE';
+      if(b.cycle<2&&b.phase==='surface')cue='QUENCHED';
+    }
     this.caption.setPosition(cx,hy+10).setVisible(!!cue).setText(cue);
   }
 }

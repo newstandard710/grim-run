@@ -112,7 +112,7 @@ export class BossGallery {
     }
     el('boss-back').textContent = 'Main menu';
   }
-  detail(chapter, result = '') {
+  detail(chapter, result = '', hard = false) {
     const [name, realm, lore] = bosses[chapter];
     const record = this.progress()[chapter];
     const stats = bossStats(record), count = wins(stats);
@@ -132,8 +132,8 @@ export class BossGallery {
     el('boss-result').textContent = result;
     el('boss-battle').disabled = !canBattle(record, false, admin);
     if (!el('boss-battle').disabled) window.GRIM_ACTION_AUDIO?.prepareBoss?.(chapter);
-    el('boss-hard').checked = false;
     el('boss-hard').disabled = !canBattle(record, true, admin);
+    el('boss-hard').checked = hard && !el('boss-hard').disabled;
     el('boss-hint').textContent = !admin && count < 2
       ? (2 - count) + (count === 1 ? ' more win unlocks Battle.' : ' wins unlock Battle.')
       : el('boss-hard').disabled ? 'Defeat this boss in Hard Campaign to unlock Hard Mode.' : '';
