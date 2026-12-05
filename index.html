@@ -5374,15 +5374,15 @@ window.GRIM_CONFIG = Object.freeze({
       this.ui?.setArena?.(Boolean(this.campaign?.guardian?.arena));
       if(this.state==='forestStory')return;
       if(!this.bg)return;
-      if(this.state==='vendorIntro'&&this.vendorArt?.film){
-        this.cameras.main.visible=true;
-        // Entering the sanctuary clears its corridor. Retire removed mounts
-        // even while the opaque film freezes the rest of the world drawing.
+      // Run the normal world transition on entry and rotation. Once the scene
+      // has hidden the scenery, only the merchant film needs to animate.
+      const film=this.vendorArt?.film?.presentation;
+      if(this.state==='vendorIntro'&&film&&film.kind===this.vendorType&&film.w===this.width&&film.h===this.height){
         this.cleanupObstacleSprites();
         this.vendorArt.renderCinema();
         return;
       }
-      this.vendorArt?.film?.end();
+      if(this.state!=='vendorIntro')this.vendorArt?.film?.end();
       // The opaque opening/menu has its own animated canvas. Do not draw a
       // second complete world and fog stack behind it on every display frame.
       if(scope.GRIM_FRONTEND&&['home','menu','bossMenu'].includes(this.state)){
@@ -5432,6 +5432,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.landingArt?.render();
       this.reactionArt?.render();
       this.combatArt?.renderTimeEchoes();
+      if(this.state==='vendorIntro')this.vendorArt?.renderCinema();
       this.reaperFormation?.render();
       this.worldPolish?.endFrame();
     }
