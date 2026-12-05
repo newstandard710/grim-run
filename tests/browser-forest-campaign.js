@@ -689,7 +689,7 @@ async function guardianRevivals(browser){
     await untilBossPhase(page,'bough',350);await page.locator('#attack-btn').tap();
     await untilBossPhase(page,'exposed',150); // No Slide: a second hit. Early Cut cannot damage bark.
     const missed=await saved(page);
-    assert.equal(missed.world.guardian.hp,3);assert.equal(missed.world.player.hp,1);
+    assert.equal(missed.world.guardian.hp,6);assert.equal(missed.world.player.hp,1);
     await holdControl(page,'right',30);await page.locator('#attack-btn').tap();await untilBossPhase(page,'struck');
     await untilBossPhase(page,'roots',800);await advance(page,'frames',185);
     assert.equal((await saved(page)).run.freeLifeUsed,true);
@@ -1290,6 +1290,228 @@ async function tundraClear(browser,viewport,seed){
   }finally{url.searchParams.set('seed','33');await ctx.close();}
 }
 
+// Use the public movement and weapon buttons, including holding a direction
+// with one thumb while the other fires. The clock is advanced at game speed.
+async function moveInNest(page,goal,keyboard=false,action) {
+  const x=await page.evaluate(()=>grimRun.scene.scenes[0].player.x);
+  const right=goal>=x, name=right?'right':'left', key=right?'ArrowRight':'ArrowLeft';
+  const touch=await page.context().newCDPSession(page);
+  const button=async(name,id)=>{
+    const box=await page.locator('#'+name+'-btn').boundingBox();
+    return {id,x:box.x+box.width/2,y:box.y+box.height/2};
+  };
+  const travel=await button(name,1);
+  const event=(type,points)=>touch.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+  try{
+    if(keyboard)await page.keyboard.down(key);else await event('touchStart',[travel]);
+    if(action){
+      if(keyboard)await page.keyboard.press(action==='attack'?'a':'f');
+      else await event('touchStart',[travel,await button(action,2)]);
+    }
+    await page.evaluate(({goal,right})=>{
+      const s=grimRun.scene.scenes[0],draw=s.drawScene;s.drawScene=()=>{};
+      try{
+        for(let i=0;i<120&&s.state==='playing';i++){
+          s.update(0,1000/60);
+          if((right&&s.player.x>=goal)||(!right&&s.player.x<=goal))break;
+        }
+      }finally{s.drawScene=draw;s.drawScene();}
+    },{goal,right});
+  }finally{
+    if(keyboard)await page.keyboard.up(key);else await event('touchEnd',[]);
+    await touch.detach();
+  }
+}
+
+async function nextNestOpening(page) {
+  return page.evaluate(()=>{
+    const s=grimRun.scene.scenes[0],draw=s.drawScene;s.drawScene=()=>{};
+    try{
+      for(let i=0;i<180&&s.state==='playing';i++){
+        const phase=s.campaign.guardian.phase;
+        if(['pinned','vault','fall'].includes(phase))return phase;
+        s.update(0,1000/60);
+      }
+      throw Error('No retaliation window in '+s.state);
+    }finally{s.drawScene=draw;s.drawScene();}
+  });
+}
+
+async function defeatBroodmother(page,{keyboard=false,strategy='mixed',onBolt}={}) {
+  const startHP=await page.evaluate(()=>grimRun.scene.scenes[0].player.hp);
+  const seen=new Set();
+  for(let pass=0;pass<13;pass++){
+    if(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian.phase==='fall'))break;
+    const locked=pass===0&&await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian.phase==='coil');
+    if(!locked)await untilBossPhase(page,'stalk');
+    const plan=strategy==='scythe'?'dodge':['dodge','anchor','clutch'][pass%3];
+    const goal=await page.evaluate(plan=>{
+      const s=grimRun.scene.scenes[0],e=s.campaign.encounter,b=s.campaign.guardian;
+      return e.world(b,plan==='clutch'?b.clutch:.42);
+    },plan);
+    if(!locked)await moveInNest(page,goal,keyboard);
+    let opening;
+    do{
+      await untilBossPhase(page,'coil',260);
+      const info=await page.evaluate(()=>{
+        const s=grimRun.scene.scenes[0],e=s.campaign.encounter,b=s.campaign.guardian;
+        const mark=e.world(b,b.mark),pod=e.world(b,b.pod),{left,right}=e.bounds(b);
+        const choices=[mark-79,mark+79].filter(x=>x>=left&&x<=right);
+        choices.sort((a,z)=>Math.abs(z-pod)-Math.abs(a-pod));
+        return {goal:choices[0],x:s.player.x,loaded:!!e.target(),second:b.second};
+      });
+      assert.ok(info.loaded,'The painted knot can be shot after the web tightens');
+      if(info.second)seen.add('second dive');
+      if(plan==='anchor'){
+        // An actual second pointer fires while the first holds Move.
+        await moveInNest(page,info.x+1,keyboard,'crossbow');seen.add('anchor');
+        if(onBolt){page=await onBolt();onBolt=null;}
+      }else{
+        assert.ok(Number.isFinite(info.goal),'There is a lane out of the committed dive');
+        await moveInNest(page,info.goal,keyboard);
+      }
+      opening=await nextNestOpening(page);
+      if(opening==='vault')await untilBossPhase(page,'coil');
+    }while(opening==='vault');
+    if(opening==='fall')break;
+    const spot=await page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0],e=s.campaign.encounter,b=s.campaign.guardian;
+      return {x:e.world(b,b.landing), bounds:e.bounds(b),player:s.player.x,crushed:b.crushed,severed:b.severed};
+    });
+    if(spot.crushed)seen.add('clutch');
+    if(plan==='anchor')assert.ok(spot.severed,'The bolt broke the anchor and dropped the queen');
+    let side=spot.player<spot.x?-1:1;
+    if(spot.x+side*55<spot.bounds.left||spot.x+side*55>spot.bounds.right)side=-side;
+    const stance=spot.x+side*43;
+    await moveInNest(page,stance,keyboard);
+    // Turn into the exposed breast. The swing must connect on either side.
+    for(let swing=0;swing<(spot.crushed||spot.severed?2:1);swing++){
+      const before=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian.hp);
+      const player=await page.evaluate(()=>grimRun.scene.scenes[0].player.x);
+      await moveInNest(page,player+(spot.x>player?1:-1),keyboard,'attack');
+      await advance(page,'frames',26);
+      const after=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian.hp);
+      assert.equal(after,before-1,'A separate Scythe stroke connects with the exposed breast');
+      if(!after)break;
+    }
+  }
+  const end=await page.evaluate(()=>{
+    const s=grimRun.scene.scenes[0];return {hp:s.campaign.guardian.hp,phase:s.campaign.guardian.phase,player:s.player.hp};
+  });
+  assert.deepEqual(end,{hp:0,phase:'fall',player:startHP});
+  return seen;
+}
+
+async function checkBroodContact(page) {
+  const trials=await page.evaluate(()=>{
+    const s=grimRun.scene.scenes[0],c=s.campaign,e=c.encounter,p=s.player,base=c.guardian;
+    const original={...p},damage=s.takeDamage,values={};
+    try{
+      for(const [name,fraction,sliding,height] of [
+        ['under fangs',.50,false,0],['slide on mark',.50,true,0],
+        ['clear left',.25,false,0],['clear right',.76,false,0],
+        ['cocoon',.05,false,0],['jump over cocoon',.05,false,86]
+      ]){
+        const b=c.guardian={...base,pass:1,perch:.22,mark:.5,landing:.5,slant:true,pod:.05,phase:'dive',ms:0};
+        p.x=e.world(b,fraction);p.y=s.terrain.anchorAt(p.x)-height;p.sliding=sliding;
+        p.grounded=!height;p.invulMs=0;
+        const hits=[];s.takeDamage=(n,source)=>hits.push(source);
+        for(let i=0;i<28;i++)e.step(1000/30);
+        values[name]=hits;
+      }
+    }finally{c.guardian=base;Object.assign(p,original);s.takeDamage=damage;}
+    return {values,hard:c.hard};
+  });
+  assert.deepEqual(trials.values,{
+    'under fangs':['Broodmother fangs'],'slide on mark':['Broodmother fangs'],
+    'clear left':[],'clear right':[],'cocoon':trials.hard?['burst silk cocoon']:[],'jump over cocoon':[]
+  });
+}
+
+async function broodRematches(browser,viewport) {
+  const ctx=await browser.newContext({viewport,hasTouch:true,ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
+  const page=await ctx.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const tap=id=>page.locator('#'+id).tap(),card=page.locator('#boss-grid [data-chapter=caves]');
+  const attempt=()=>page.evaluate(()=>localStorage.getItem('grim-run-caves-attempt-v1'));
+  try{
+    await boot(page);await tap('home-enter-btn');await tap('bosses-btn');
+    assert.equal(await card.innerText(),'???');await card.tap();assert(await page.locator('#boss-battle').isDisabled());
+    await tap('boss-back');await tap('boss-back');
+    await page.evaluate(()=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
+      cavesUnlocked:true,caves:{cleared:true,bonus:1,bonusTotal:4}})));
+    await tap('campaign-btn');await tap('campaign-caves');await page.getByRole('button',{name:'SKIP',exact:true}).tap();
+    await advance(page,'frames',10);await tap('pause-btn');await tap('campaign-save-menu');
+    const suspended=await attempt(),bank=(await wallet(page)).souls;
+    await tap('bosses-btn');await card.tap();
+    assert(await page.locator('#boss-hard').isDisabled());
+    assert.match(await page.locator('#boss-figure .caves-portrait').evaluate(el=>getComputedStyle(el).backgroundImage),/brood-ambush-portrait/);
+    for(const hard of [false,true]){
+      if(hard){
+        await page.evaluate(()=>{const k=GRIM_META.CAMPAIGN_PROGRESS,r=JSON.parse(localStorage.getItem(k));
+          r.caves.hardCleared=true;localStorage.setItem(k,JSON.stringify(r));});
+        await tap('boss-back');await card.tap();await page.locator('#boss-hard').check();
+      }
+      await tap('boss-battle');await page.waitForFunction(()=>{
+        const s=grimRun.scene.scenes[0];return s.campaign.guardian?.silkArena&&s.textures.exists('brood-ambush');
+      });
+      await untilBossPhase(page,'coil',320);
+      await checkBroodContact(page);
+      const buttons=await page.evaluate(()=>['left','right','crossbow','attack','slide','jump'].map(k=>{
+        const el=document.getElementById(k+'-btn'),b=el.getBoundingClientRect();
+        return document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest('button')===el;
+      }));
+      assert.ok(buttons.every(Boolean),'Six distinct touch targets');
+      if(viewport.width===344){
+        const pose=()=>page.evaluate(()=>{const s=grimRun.scene.scenes[0],b=s.campaign.guardian;
+          return [b.phase,b.ms,b.mark,b.perch,s.campaign.encounter.playerFraction(b)];});
+        const before=await pose();
+        await page.setViewportSize({width:882,height:344});
+        await page.waitForFunction(()=>grimRun.scene.scenes[0].width===882);
+        const rotated=await pose();assert.deepEqual(rotated.slice(0,4),before.slice(0,4));
+        assert.ok(Math.abs(rotated[4]-before[4])<.0001);
+        await page.setViewportSize(viewport);await page.waitForFunction(()=>grimRun.scene.scenes[0].width===344);
+      }
+      const used=await defeatBroodmother(page,{keyboard:viewport.width>=1000,strategy:hard?'scythe':'mixed'});
+      assert.ok(hard?used.has('second dive'):used.has('anchor')&&used.has('clutch'));
+      await advance(page,'frames',70);await page.locator('#boss-result').getByText(/Victory/).waitFor();
+      assert.equal(await attempt(),suspended);
+      assert.equal((await wallet(page)).souls,bank);
+    }
+    await tap('boss-back');await tap('boss-back');await tap('campaign-btn');await tap('campaign-caves');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='paused');
+    assert.deepEqual(comparable(JSON.parse(await attempt())),comparable(JSON.parse(suspended)));
+    assert.deepEqual(errors,[]);
+    console.log('Earned Broodmother rematches, six controls, hit geometry and suspended Campaign passed',viewport,renderer);
+  }finally{await ctx.close();}
+}
+
+// Captured during a real campaign on c6567ab, before the arena existed.
+async function originalBroodSave(browser) {
+  const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true});
+  const page=await ctx.newPage(),fixture=require('./fixtures/caves-original-broodmother.json');
+  try{
+    await boot(page);
+    await page.evaluate(data=>{
+      localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({cavesUnlocked:true}));
+      localStorage.setItem('grim-run-caves-attempt-v1',JSON.stringify(data));
+    },fixture);
+    await openChapters(page);await page.getByRole('button',{name:'RESUME CAVES'}).tap();await resume(page);
+    assert.deepEqual(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian),fixture.world.guardian);
+    assert.equal(await page.locator('#controls[data-arena]').count(),0);
+    for(let round=0;round<3;round++){
+      await untilBossPhase(page,'silk',990);await holdControl(page,'slide',45);
+      if(round){await untilBossPhase(page,'rockWarning',880);await holdControl(page,'jump',39);}
+      await untilBossPhase(page,'grounded',190);await page.locator('#attack-btn').tap();
+      await untilBossPhase(page,round===2?'fall':'struck');
+    }
+    await advance(page,'frames',76);await page.getByText('CAVES CLEARED',{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('grim-run-caves-attempt-v1')),null);
+    assert.equal((await wallet(page)).souls,3);
+    console.log('Previous-release Broodmother resumed at the original silk tell and cleared for three Souls');
+  }finally{await ctx.close();}
+}
+
 async function cavesClear(browser,viewport,seed){
   const ctx=await browser.newContext({viewport,hasTouch:true});
   const portrait=viewport.width<viewport.height;
@@ -1307,20 +1529,11 @@ async function cavesClear(browser,viewport,seed){
     await page.getByRole('button',{name:'CONTINUE RUN'}).tap();await touchApproach(page);
   }
   async function fight(reload){
-    for(let round=0;round<3;round++){
-      const attack=await untilBossPhase(page,'silk',990);await holdControl(page,'slide',45);
-      if(attack.cycle){
-        await untilBossPhase(page,'rockWarning',880);await holdControl(page,'jump',39);
-      }
-      await untilBossPhase(page,'grounded',190);
-      if(round===1&&portrait){
-        await page.locator('#crossbow-btn').tap();
-        if(reload){
-          assert.equal((await attempt()).world.bullets.at(-1).kind,'brood');await restore();
-        }
-      }else await page.locator('#attack-btn').tap();
-      await untilBossPhase(page,round===2?'fall':'struck');
-    }
+    const seen=await defeatBroodmother(page,{onBolt:reload&&portrait?async()=>{
+      assert.equal((await attempt()).world.bullets.at(-1).kind,'brood');
+      await restore();return page;
+    }:null});
+    assert.ok(seen.has('anchor')&&seen.has('clutch'),'Both alternative counters work on this route');
   }
   try{
     url.searchParams.set('seed',String(seed));await boot(page);
@@ -1363,9 +1576,9 @@ async function cavesClear(browser,viewport,seed){
     assert.deepEqual(await page.evaluate(()=>{
       const s=grimRun.scene.scenes[0];return [s.gunUnlocked,s.biomeBackdrops.caves.visible,s.hasTeleported];
     }),[true,true,false]);
-    await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign.encounter.shell?.visible);
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign.encounter.art.sprite?.visible);
     await expectScore(page,'brood');assert.ok(await audibleMusic(page));
-    await untilBossPhase(page,'silk',100);await restore();
+    await untilBossPhase(page,'stalk',100);await advance(page,'frames',1);await restore();
     await fight(true);
     const win=await attempt(),balance=(await wallet(page)).souls;
     assert.equal(win.world.player.hp,3);assert.ok(win.world.elapsed>=138&&win.world.elapsed<=199);
@@ -1389,12 +1602,12 @@ async function cavesClear(browser,viewport,seed){
       assert.equal((await wallet(page)).souls,before-3);assert.equal((await attempt()).id,id);
       await advance(page,'frames',300);await approach();
       const bossHP=(await attempt()).world.player.hp;
-      await untilBossPhase(page,'silk',140);await page.locator('#crossbow-btn').tap();
-      await untilBossPhase(page,'grounded',110); // Miss the warning and let the drop land.
+      await untilBossPhase(page,'stalk',140);await page.locator('#crossbow-btn').tap();
+      await untilBossPhase(page,'pinned',110);await advance(page,'frames',1); // Stay under the committed fangs.
       const missed=await attempt();assert.equal(missed.world.player.hp,bossHP-1);
-      assert.equal(missed.world.guardian.hp,3);
-      await untilBossPhase(page,'recover',180);await page.locator('#attack-btn').tap();
-      assert.equal((await attempt()).world.guardian.hp,3);
+      assert.equal(missed.world.guardian.hp,6);
+      await untilBossPhase(page,'climb',180);await page.locator('#attack-btn').tap();
+      assert.equal((await attempt()).world.guardian.hp,6);
       await fight(false);
       const beforeReward=(await wallet(page)).souls;
       await page.evaluate(()=>{
@@ -2306,7 +2519,7 @@ async function hardChapter(browser,viewport,seed,chapter){
               await trial.locator('#crossbow-btn').tap();
             }
             const missed=await snapshot(trial);
-            assert.equal(missed.world.guardian.hp,3);
+            assert.equal(missed.world.guardian.hp,6);
             assert.equal(missed.world.player.hp,2);
             continue;
           }
@@ -2418,21 +2631,8 @@ async function hardChapter(browser,viewport,seed,chapter){
         await untilBossPhase(page,round===2?'fall':'struck');
       }
     }else if(cave){
-      const rounds=[['silk'],['rockWarning','silk'],['silk','rockWarning']];
-      for(const [round,sequence] of rounds.entries()){
-        for(const [index,phase] of sequence.entries()){
-          const silk=phase==='silk';
-          const warning=await untilBossPhase(page,phase,silk?990:880);
-          assert.equal(warning.cycle,round);
-          const cue=await page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.label.text);
-          assert.ok(cue.endsWith(silk?'SLIDE':'JUMP'),cue);
-          if(round===1&&index===1)await restoreFight();
-          await holdControl(page,silk?'slide':'jump',silk?45:39);
-        }
-        await untilBossPhase(page,'grounded',190);
-        await page.locator(round===1?'#crossbow-btn':'#attack-btn').tap();
-        await untilBossPhase(page,round===2?'fall':'struck');
-      }
+      await untilBossPhase(page,'coil',300);await advance(page,'frames',1);await restoreFight();
+      const seen=await defeatBroodmother(page,{strategy:'scythe'});assert.ok(seen.has('second dive'));
     }else if(ice){
       const responses=[['jump'],['slide','jump'],['jump','slide']];
       for(const [round,sequence] of responses.entries()){
@@ -2535,7 +2735,7 @@ async function hardChapter(browser,viewport,seed,chapter){
 // slide box probes the four pixels above the tallest decoded entry pose.
 async function checkOverhead(page,chapter){
   const warning={forest:['bough',600],foothills:['strike',0],tundra:['warning',1100],
-    caves:['silk',1180],crystals:['warning',1230],finalRealm:['warning',1260]}[chapter];
+    crystals:['warning',1230],finalRealm:['warning',1260]}[chapter];
   if(!warning)return;
   if(chapter==='forest'&&await page.evaluate(()=>grimRun.scene.scenes[0].campaign.guardian?.overhaul)){
     const hits=await page.evaluate(()=>{
@@ -2916,6 +3116,11 @@ async function bossGallery(browser, viewport){
       await hardChapter(browser,{width:390,height:844},17,chapter);
       await hardChapter(browser,{width:844,height:390},91,chapter);
       return;
+    }
+    if(process.argv.includes('--brood-rematches')){
+      for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320},{width:1280,height:720}])
+        await broodRematches(browser,viewport);
+      await originalBroodSave(browser);return;
     }
     if(process.argv.includes('--stone-rematches')){
       for(const viewport of [{width:344,height:882},{width:768,height:832},{width:680,height:320},{width:1280,height:720}])

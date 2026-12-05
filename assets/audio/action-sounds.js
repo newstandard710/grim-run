@@ -58,7 +58,10 @@
     'fall':[1.15,65,24,.82,.52],
     'stone-grind':[.71,68,112,.91,.51], 'stone-knock':[.37,295,177,.46,.42],
     'stone-heave':[.48,104,32,.83,.53], 'stone-swing':[.38,190,67,.95,.41],
-    'stone-crack':[.29,540,187,.64,.47], 'stone-break':[1.02,133,30,.88,.59]
+    'stone-crack':[.29,540,187,.64,.47], 'stone-break':[1.02,133,30,.88,.59],
+    'brood-pluck':[.35,486,281,.17,.30], 'brood-rush':[.26,204,53,.90,.38],
+    'brood-land':[.43,83,32,.72,.54], 'brood-snap':[.32,935,212,.56,.46],
+    'brood-crack':[.22,364,97,.74,.43], 'brood-molt':[.72,133,41,.81,.52]
   };
   function makeGuardianSound(audio,name){
     const [seconds,start,end,roughness,amp]=guardianSpecs[name],rate=24000;
@@ -76,6 +79,8 @@
       const crack=(mid-low)*(name==='bark'?1.6:1)+low*1.5;
       const body=Math.sin(phase)+.27*Math.sin(phase*1.97)+.13*Math.sin(phase*3.06);
       let grain=1;
+      if(name==='brood-pluck'||name==='brood-snap')grain=.62+.38*Math.cos(phase*.034);
+      if(name==='brood-molt')grain=.54+.58*Math.pow(Math.sin(t*38),4);
       if(name==='stone-grind')grain=.62+.38*Math.sin(phase*.22)**2;
       if(name==='stone-knock'||name==='stone-break'){
         // Two slate plates knock together as the elbow locks. On defeat the

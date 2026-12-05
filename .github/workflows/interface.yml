@@ -109,6 +109,10 @@ jobs:
         env:
           GRIM_RENDERER: webgl
         run: node tests/browser-forest-campaign.js --stone-rematches
+      - name: Verify Caves arena rematches and previous-release saves on WebGL
+        env:
+          GRIM_RENDERER: webgl
+        run: node tests/browser-forest-campaign.js --brood-rematches
       - name: Verify Crystals touch clears, beam timing and interrupted rewards
         run: node tests/browser-forest-campaign.js --crystals
 
@@ -143,7 +147,7 @@ jobs:
           npx playwright install chromium
       - name: Verify Crystals Hard touch clears, beam patterns and interrupted attempts
         run: node tests/browser-forest-campaign.js --crystals-hard
-      - name: Verify Caves Hard touch clears, reversed attacks and interrupted attempts
+      - name: Verify Caves Hard touch clears, chained dives and interrupted attempts
         run: node tests/browser-forest-campaign.js --caves-hard
       - name: Verify Lava Hard paired jumps, touch clears and interrupted attempts
         run: node tests/browser-forest-campaign.js --lava-hard

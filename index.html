@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.23</title>
+  <title>GRIM RUN — v0.19.24</title>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
 :root { color-scheme: dark; --cyan:#8cebe7; --dark:#0a1020; --ink:#0e1428; --white:#ecf5fa; }
@@ -311,7 +311,7 @@ button {cursor:pointer;}
   #forest-story-film { height:auto; aspect-ratio:1.34; object-fit:cover; object-position:50% center; }
 }
 </style>
-  <link rel="stylesheet" href="assets/ui/v0160/interface.css?v=b36d46b3b1de">
+  <link rel="stylesheet" href="assets/ui/v0160/interface.css?v=26842636ba7d">
   <style>
     .test-save,.test-rank {font:600 14px var(--body,system-ui);color:#e4dac7;background:#131b22;border:1px solid #907b5a;border-radius:3px;min-height:44px;padding:6px 14px}
     .test-save {cursor:pointer}
@@ -320,7 +320,7 @@ button {cursor:pointer;}
     #menu-test-save {margin-top:4px}
     .test-rank {grid-column:1/-1;width:100%;min-width:0;margin-top:auto}
   </style>
-  <link rel="stylesheet" href="assets/campaign/bosses.css?v=2fca4379f87f">
+  <link rel="stylesheet" href="assets/campaign/bosses.css?v=c6e0d9c64eee">
   <link rel="preload" as="script" href="assets/vendor/phaser-3.90.0/phaser.min.js">
 </head>
 <body>
@@ -328,7 +328,7 @@ button {cursor:pointer;}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.23</div>
+    <div class="home-edition">GRIM RUN · v0.19.24</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -381,7 +381,7 @@ button {cursor:pointer;}
         <button id="bosses-btn" class="secondary">BOSSES</button>
       </div>
       <div><button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button></div>
-      <div class="mini">v0.19.23</div>
+      <div class="mini">v0.19.24</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -607,7 +607,7 @@ button {cursor:pointer;}
     };
   })(window);
   </script>
-  <script src="assets/audio/action-sounds.js?v=1d0f57a48e79"></script>
+  <script src="assets/audio/action-sounds.js?v=a2d24ce3efa1"></script>
   <script src="assets/ui/v0160/startup.js?v=1"></script>
   <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title">
     <div id="vendor-intro-title">THE HEAVENLY MERCHANT</div>
@@ -616,7 +616,7 @@ button {cursor:pointer;}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.23',
+  version: '0.19.24',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -2774,7 +2774,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=ef4eb0a8e9c8');
+        await import('./assets/campaign/forest.js?v=905a3f93a9e2');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -4544,6 +4544,8 @@ window.GRIM_CONFIG = Object.freeze({
       const aim=this.campaign?.active&&this.campaign.encounter.target?.();
       const target=aim?{kind:aim.kind??(this.forestRoute.biome==='tundra'?'frost':this.forestRoute.biome==='crystals'?'prism':'brood'),ref:null}:Combat.pickTarget(this.enemies,this.obstacles,p.x,left,right,
         this.powerManager.level('powerShot'),0,this.hasFlameBolts());
+      if(aim&&this.campaign.guardian?.silkArena&&!this.ui.arenaDirection)
+        this.campaign.guardian.facing=aim.x<p.x?-1:1;
       this.fireSoulcaster(target);
       if(aim)this.bullets.at(-1).campaignTarget=aim.id;
       this.gunCooldownMs=Combat.SHOT_MS[this.powerManager.level('rapidFire')];
@@ -4557,8 +4559,9 @@ window.GRIM_CONFIG = Object.freeze({
     }
     fireSoulcaster(target){
       const p=this.player,origin=scope.GRIM_COMBAT_ART?.muzzle(this)||{x:p.x+29,y:p.y-58};
-      const originX=this.campaign?.guardian?.overhaul&&this.campaign.guardian.facing===-1?2*p.x-origin.x:origin.x,originY=origin.y;
-      this.bullets.push({x:originX,y:originY,
+      const facingLeft=this.campaign?.guardian?.arena&&this.campaign.guardian.facing===-1;
+      const originX=facingLeft?2*p.x-origin.x:origin.x,originY=origin.y;
+      this.bullets.push({x:originX,y:originY,...(facingLeft?{direction:-1}:{}),
         ref:target?target.ref:null,kind:target?target.kind:'free',
         flame:this.hasFlameBolts(),damage:Combat.powerShotDamage(this.powerManager.level('powerShot')),ageMs:0,dead:false});
       this.powerArt?.flashCrossbow?.(originX,originY);
@@ -4703,12 +4706,12 @@ window.GRIM_CONFIG = Object.freeze({
         b.ageMs+=frameMs;
         if(b.ageMs>1550){b.dead=true;continue;}
         if(b.kind==='free'){
-          b.x+=1550*dt;
+          b.x+=1550*dt*(b.direction??1);
           const enemy=this.enemies.find(e=>!e.dead&&
             Core.overlaps(Combat.rectFor(e),{x:b.x-25,y:b.y-7,width:50,height:14}));
           if(enemy){
             this.hitWithBolt(enemy,b);b.dead=true;
-          }else if(b.x>right+70)b.dead=true;
+          }else if(this.campaign?.guardian?.arena ? (b.x<this.cameraX-70||b.x>this.cameraX+this.width+70) : b.x>right+70)b.dead=true;
           continue;
         }
         if(b.kind==='seal'||b.kind==='ember'||b.kind==='frost'||b.kind==='brood'||b.kind==='prism'){
@@ -7251,7 +7254,8 @@ window.GRIM_CONFIG = Object.freeze({
       // Fast bright bolts are visually distinct from slow, deflectable fireballs.
       for(const b of this.bullets){
         const origin=scope.GRIM_COMBAT_ART?.muzzle(this)||{x:this.player.x+29,y:this.player.y-58};
-        const dx=b.x-origin.x,dy=b.y-origin.y,len=Math.max(1,Math.hypot(dx,dy));
+        const muzzleX=b.direction===-1?2*this.player.x-origin.x:origin.x;
+        const dx=b.x-muzzleX,dy=b.y-origin.y,len=Math.max(1,Math.hypot(dx,dy));
         const ux=dx/len||1,uy=dy/len,k=C.projectileVisualScale;
         if(b.flame){
           g.lineStyle(7*k,0xff722c,.8);g.lineBetween(b.x,b.y,b.x-ux*20*k,b.y-uy*20*k);

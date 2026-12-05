@@ -1,0 +1,236 @@
+import {Broodmother as OldBroodmother} from './broodmother.js?v=5cdd9a60cca5';
+import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=452a3528c60e';
+
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+const mix = (a, b, t) => a + (b - a) * t;
+const sound = cue => window.GRIM_ACTION_AUDIO?.play('guardian-brood-' + cue);
+
+export class Broodmother extends OldBroodmother {
+  constructor(campaign) {
+    super(campaign);
+    this.art = new AmbushArt(this.scene);
+  }
+
+  prepare() { this.art.prepare(); }
+
+  bounds(b, width = this.scene.width) {
+    // Keep the arena stable when height changes alone (e.g. browser chrome).
+    // Its entire floor lies within the flat ending of all Caves route versions.
+    const span = Math.min(650, Math.max(width * .42, Math.min(260, width * .70)));
+    const left = b.standX - span * .34;
+    return {left, right: left + span, span};
+  }
+
+  world(b, fraction) {
+    const {left, span} = this.bounds(b);
+    return left + span * fraction;
+  }
+
+  playerFraction(b) {
+    const {left, span} = this.bounds(b);
+    return clamp((this.scene.player.x - left) / span, 0, 1);
+  }
+
+  cameraX(b = this.campaign.guardian, width = this.scene.width) {
+    const {left, span} = this.bounds(b, width);
+    const center = width > this.scene.height && width < 1080 ? width * .43 : width / 2;
+    const framed = left - center + span / 2;
+    return b.phase === 'arrival' ? mix(b.standX - width * window.GRIM_CONFIG.reaperXRatio,
+      framed, Math.min(1, b.ms / 600)) : framed;
+  }
+
+  resizeArena(b, player, previousWidth, width) {
+    if (!b?.silkArena || previousWidth === width) return;
+    const before = this.bounds(b, previousWidth), after = this.bounds(b, width);
+    player.x = after.left + clamp((player.x - before.left) / before.span, 0, 1) * after.span;
+    // The queen, both target marks and the silk anchor are already stored as fractions.
+  }
+
+  enter() {
+    this.prepare();
+    const s = this.scene, maxHp = this.campaign.hard ? 8 : 6;
+    this.campaign.guardian = {
+      silkArena: 1, arena: true, standX: s.player.x, facing: 1, musicStart: s.elapsed,
+      phase: 'arrival', ms: 0, hp: maxHp, maxHp, pass: 0, side: 1,
+      perch: .71, from: .71, mark: .34, landing: .34, pod: 0, podMs: 0,
+      slant: false, double: false, second: false, severed: false, molted: false,
+      clutch: .74, crushed: false, burstMs: 0,
+      hit: false, podHit: false, cuts: 0, flash: 0, lastSwing: -1
+    };
+    s.player.spiderX = null;
+    s.enemies = []; s.obstacles = []; s.fireballs = []; s.bullets = []; s.coins = []; s.souls = [];
+    for (const tip of s.tips) tip.label.destroy();
+    s.tips = [];
+    s.ui.setArena(true);
+    s.cameraX = this.cameraX();
+    s.syncWorldScroll();
+  }
+
+  move(dt) {
+    const b = this.campaign.guardian, s = this.scene;
+    if (b.phase === 'fall' || b.phase === 'cleared') return;
+    const direction = s.ui.arenaDirection;
+    if (!direction) return;
+    const {left, right, span} = this.bounds(b);
+    b.facing = direction;
+    s.player.x = clamp(s.player.x + direction * clamp(span * .91, 255, 440) * dt, left, right);
+  }
+
+  duration(b) {
+    const hard = this.campaign.hard;
+    switch (b.phase) {
+      case 'arrival': return 1350;
+      case 'stalk': return b.pass === 0 ? 980 : (hard ? 590 : 750);
+      case 'coil': return b.pass === 0 ? 1460 : b.second ? (hard ? 820 : 970) : (hard ? 980 : 1180);
+      case 'dive': return b.severed ? 480 : (b.slant ? 475 : 405);
+      case 'vault': return 490;
+      case 'pinned': return (b.severed || b.crushed) ? 2350 : (hard ? 1440 : 1700);
+      case 'climb': return 650;
+      case 'molt': return 1100;
+      case 'fall': return 1060;
+      default: return 1;
+    }
+  }
+
+  startCoil(b) {
+    b.mark = clamp(this.playerFraction(b), .06, .94);
+    b.landing = b.mark;
+    b.hit = false;
+    // The nursery occupies the far side of the lock. Even on a cover display
+    // there is a traversable lane between the fangs and this cocoon.
+    if (!b.second) { b.podHit = false; b.pod = b.mark < .5 ? .95 : .05; }
+    b.phase = 'coil';
+    sound('pluck');
+  }
+
+  hasPod(b) { return this.campaign.hard && b.pass > 0 && !b.second && !b.severed; }
+
+  beginClimb(b) {
+    b.from = b.landing;
+    b.perch = b.landing < .5 ? .76 : .24;
+    b.phase = !b.molted && b.hp <= b.maxHp / 2 ? 'molt' : 'climb';
+    if (b.phase === 'molt') { b.molted = true; sound('molt'); }
+    b.ms = 0;
+  }
+
+  advancePhase(b) {
+    switch (b.phase) {
+      case 'arrival':
+      case 'climb':
+      case 'molt':
+        if (b.phase !== 'arrival') b.pass++;
+        if (b.crushed) { b.clutch = b.clutch > .5 ? .23 : .77; b.crushed = false; }
+        b.side = b.perch >= .5 ? 1 : -1;
+        b.slant = b.pass % 2 === 1;
+        b.double = b.molted && b.pass % 2 === 0;
+        b.second = false; b.severed = false; b.cuts = 0;
+        b.phase = 'stalk'; break;
+      case 'stalk':
+      case 'vault':
+        this.startCoil(b); break;
+      case 'coil':
+        b.phase = 'dive'; sound('rush'); break;
+      case 'dive': {
+        const p = ambushPose(this, b, 1);
+        this.scene.puff(p.x, p.floor - 5, b.severed ? 0xe5eaca : 0xb59aab, 11);
+        sound('land');
+        if (this.hasPod(b)) b.podMs = 680;
+        const eggX = this.world(b, b.clutch);
+        if (!b.severed && !b.crushed && Math.abs(eggX-p.x) <= webRadius(this.scene)+9) {
+          b.crushed = true; b.burstMs = 460; b.hp--;
+          this.scene.puff(eggX, p.floor-22, 0xffc67b, 16);
+          sound('crack');
+          if (!b.hp) { b.phase = 'fall'; b.podMs = 0; break; }
+        }
+        if (b.double && !b.second && !b.severed && !b.crushed) {
+          b.second = true; b.slant = true;
+          b.from = b.landing;
+          b.perch = b.landing < .5 ? .69 : .31;
+          b.phase = 'vault';
+        } else { b.cuts = 0; b.phase = 'pinned'; }
+        break;
+      }
+      case 'pinned': this.beginClimb(b); break;
+      case 'fall': b.phase = 'cleared'; break;
+    }
+  }
+
+  step(dt) {
+    const b = this.campaign.guardian, s = this.scene;
+    if (!b.silkArena) return super.step(dt);
+    while (dt > 0 && b.phase !== 'cleared') {
+      const duration = this.duration(b), amount = Math.min(dt, duration - b.ms);
+      b.ms += amount; dt -= amount;
+      b.flash = Math.max(0, b.flash - amount);
+      b.burstMs = Math.max(0, b.burstMs - amount);
+      if (b.phase === 'stalk') {
+        const offset = b.side * (b.slant ? .32 : .10);
+        const goal = clamp(this.playerFraction(b) + offset, .14, .86);
+        b.perch = mix(b.perch, goal, 1 - Math.exp(-amount / 270));
+      }
+      if (b.phase === 'dive' && !b.hit && !b.severed) {
+        const p = ambushPose(this, b, b.ms / duration);
+        if (b.ms >= duration*.38 && p.bottom > p.floor - 102) {
+          // The forward fangs and thorax lead the dive. Silk, raised hind legs
+          // and the wide silhouette after landing are safe to approach.
+          const half = webRadius(this.scene);
+          const shape = {x:p.x-half, y:p.bottom-p.h*.47, width:2*half, height:p.h*.45};
+          if (this.damage(shape, 'Broodmother fangs')) b.hit = true;
+        }
+      }
+      if (b.podMs > 0) {
+        const x = this.world(b, b.pod), floor = s.terrain.anchorAt(x);
+        if (!b.podHit && this.damage({x:x-16, y:floor-26, width:32, height:26}, 'burst silk cocoon')) b.podHit = true;
+        b.podMs = Math.max(0, b.podMs - amount);
+      }
+      if (s.state !== 'playing' || b.ms < duration) break;
+      b.ms = 0;
+      this.advancePhase(b);
+    }
+  }
+
+  target() {
+    const b = this.campaign.guardian;
+    if (!b?.silkArena) return super.target();
+    if (b.phase !== 'coil' || b.ms < 160) return null;
+    return {...anchorPoint(this, b), id:'brood-anchor-' + b.pass + '-' + Number(b.second)};
+  }
+
+  strike(aim) {
+    const b = this.campaign.guardian;
+    if (!b?.silkArena) return super.strike(aim);
+    if (!aim || this.target()?.id !== aim.id) return;
+    b.severed = true; b.landing = b.perch;
+    b.phase = 'dive'; b.ms = 0; b.hit = false;
+    this.scene.puff(aim.x, aim.y, 0xd3f6e9, 12);
+    sound('snap');
+  }
+
+  cut(hits) {
+    const b = this.campaign.guardian, s = this.scene;
+    if (!b?.silkArena) return super.cut(hits);
+    if (b.phase !== 'pinned' || b.lastSwing === s.swingSequence) return;
+    const p = bellyPoint(this, b);
+    const k = {x:p.x-26, y:p.y-23, width:52, height:46};
+    if (b.facing === -1) k.x = 2*s.player.x-k.x-k.width;
+    if (!hits(k)) return;
+    b.hp--; b.cuts++; b.lastSwing = s.swingSequence; b.flash = 265;
+    s.puff(p.x, p.y, 0xffbd73, 12);
+    sound(b.hp ? 'crack' : 'molt');
+    if (!b.hp) { b.phase = 'fall'; b.ms = 0; b.podMs = 0; }
+    else if (b.cuts >= (b.severed || b.crushed ? 2 : 1)) this.beginClimb(b);
+  }
+
+  render() {
+    const b = this.campaign.guardian;
+    if (!this.campaign.active || !b?.silkArena) {
+      this.art.hide();
+      if (b && this.campaign.active && !b.silkArena) super.prepare();
+      return super.render();
+    }
+    super.hide();
+    this.art.draw(this, b);
+  }
+
+  hide() { super.hide(); this.art.hide(); }
+}
