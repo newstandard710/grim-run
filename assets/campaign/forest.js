@@ -529,6 +529,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
     pause(){
       if(!this.frozen){
         if(!MODES.has(this.scene.state))return;
+        this.scene.ui.joystick.release();
         this.resumeMode=this.scene.state;this.frozen=true;
       }
       el('pause-screen').toggleAttribute('data-travel-locked',!this.canTeleport());

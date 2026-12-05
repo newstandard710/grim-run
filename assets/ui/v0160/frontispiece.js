@@ -390,8 +390,6 @@
   const shapes={
     'attack-btn':'<path d="M13 49 36 11M12 46l8 5M31 12c9-8 21-6 24 1-10-3-16 1-23 8l2-8Z"/><path d="m18 40 3 2M23 31l3 2M28 23l3 2"/>',
     'crossbow-btn':'<path d="m13 48 34-34M10 50l7-2-5-5-2 7ZM29 10c20 2 25 8 25 25M29 10l1 16 24 9M30 26l-5 5M43 6l9 2-1 9M32 30l5 5"/>',
-    'left-btn':'<path d="M49 30H12l15-15M12 30l15 15"/>',
-    'right-btn':'<path d="M11 30h37L33 15m15 15L33 45"/>',
     'jump-btn':'<path d="M30 48V16M17 29l13-15 13 15M12 50h36"/><path d="M10 37v-8M50 37v-8"/>',
     'slide-btn':'<path d="M11 49h40M18 42l9-12 13 1 9 10M27 30l-8-4-8 10M10 18h12M7 24h8"/><circle cx="34" cy="18" r="6"/>',
     'rewind-btn':'<path d="M15 22a20 20 0 1 1-2 22M15 10v15H2M32 17v16l-10 6"/>',
