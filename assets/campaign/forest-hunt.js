@@ -1,0 +1,261 @@
+import {ForestGuardian as EarlierGuardian} from './guardian.js?v=b14397102860';
+import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=4da05a13a585';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sound = cue => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue);
+
+// Coordinates on the two gateposts and the hart's path are fractions of the
+// clearing. One scalar snapshot contains a cut vine, a moving burr and a catch.
+export class ForestGuardian extends EarlierGuardian {
+  constructor(campaign) {
+    super(campaign);
+    this.grove = new GroveArt(this.scene);
+  }
+
+  prepare() { this.grove.prepare(); }
+
+  enter() {
+    super.enter();
+    const old = this.campaign.guardian;
+    if (!old?.overhaul) return; // The original 900 m route uses its original clearing.
+    const maxHp = this.campaign.hard ? 9 : 7;
+    this.campaign.guardian = {
+      overhaul:2, arena:true, standX:old.standX, facing:1, musicStart:old.musicStart,
+      phase:'arrival', ms:0, hp:maxHp, maxHp, pass:0, dir:-1, anchor:1, caught:false,
+      armed:-1, spent:-1, second:false, returning:false, hit:false,
+      lastSwing:-1, cuts:0, flash:0
+    };
+    this.prepare();
+  }
+
+  // Put the first vine within reach on arrival. Keep the full travel lane,
+  // but stage the animal between the two landscape touch-control columns.
+  bounds(b, width = this.scene.width) {
+    if (b.overhaul !== 2) return super.bounds(b, width);
+    const start = b.standX - Math.min(220, width * .24);
+    return {left:start+24, right:start+width-24};
+  }
+
+  cameraX(b = this.campaign.guardian, width = this.scene.width) {
+    if (b.overhaul !== 2) return super.cameraX(b, width);
+    const end = this.bounds(b,width).left-24;
+    if (b.phase !== 'arrival') return end;
+    const t = clamp(b.ms/520,0,1);
+    const start = b.standX-width*window.GRIM_CONFIG.reaperXRatio;
+    return start + (end-start)*t*t*(3-2*t);
+  }
+
+  span(width = this.scene.width) {
+    return Math.min(640, width * (width < 500 || width >= 960 ? .52 : .445));
+  }
+
+  world(b, u) {
+    const {left, right} = this.bounds(b);
+    return (left + right) / 2 + (u - .5) * this.span();
+  }
+
+  resizeArena(b, p, previousWidth, width) {
+    if (b?.overhaul !== 2) return super.resizeArena(b, p, previousWidth, width);
+    if (previousWidth === width) return;
+    const before = this.bounds(b, previousWidth), after = this.bounds(b, width);
+    const center = (before.left + before.right) / 2;
+    // Preserve the player's relation to the animal and both gates mid-leap.
+    const u = (p.x - center) / this.span(previousWidth);
+    p.x = clamp((after.left + after.right) / 2 + u * this.span(width), after.left, after.right);
+  }
+
+  move(dt) {
+    const b = this.campaign.guardian;
+    if (b.overhaul !== 2) return super.move(dt);
+    if (b.phase === 'fall' || b.phase === 'cleared') return;
+    const s = this.scene, p = s.player, direction = s.ui.arenaDirection;
+    if (direction) {
+      const {left, right} = this.bounds(b);
+      b.facing = direction;
+      p.x = clamp(p.x + direction * clamp(s.width * .72, 265, 550) * dt, left, right);
+    } else if (p.attackMs <= 0) {
+      const aim = this.target();
+      if (aim && Math.abs(aim.x - p.x) > 4) b.facing = Math.sign(aim.x - p.x);
+    }
+  }
+
+  duration(b) {
+    const hard = this.campaign.hard;
+    switch (b.phase) {
+      case 'arrival': return 1450;
+      case 'hoof': return b.second ? 760 : hard ? 870 : 1080;
+      case 'burr': return hard ? 1090 : 1340;
+      case 'wind': return b.pass === 0 ? 2180 : b.returning ? 1060 : hard ? 1160 : 1480;
+      case 'bound': return hard ? 900 : 1120;
+      case 'snag': return 480;
+      case 'land': return 380;
+      case 'open': return b.caught ? (hard ? 1980 : 2380) : (hard ? 1090 : 1450);
+      case 'rise': return 760;
+      case 'fall': return 1100;
+      default: return 1;
+    }
+  }
+
+  startBound(b) {
+    b.phase = 'bound'; b.hit = false;
+    sound('leap');
+  }
+
+  transition(b) {
+    switch (b.phase) {
+      case 'arrival': b.phase = 'wind'; sound('call'); break;
+      case 'hoof': b.phase = 'burr'; b.hit = false; sound('hoof'); break;
+      case 'burr':
+        if (this.campaign.hard && b.hp <= b.maxHp / 2 && !b.second) {
+          b.second = true; b.phase = 'hoof'; sound('paw');
+        } else { b.phase = 'wind'; sound('call'); }
+        break;
+      case 'wind': this.startBound(b); break;
+      case 'bound':
+        b.anchor = b.dir > 0 ? 1 : 0;
+        b.phase = 'land'; sound('hoof'); break;
+      case 'snag':
+      case 'land': b.phase = 'open'; b.cuts = 0; break;
+      case 'open': b.phase = 'rise'; break;
+      case 'rise': {
+        const again = !b.caught && !b.returning && b.hp <= b.maxHp / 2;
+        b.dir *= -1; b.anchor = b.dir > 0 ? 0 : 1;
+        b.returning = again; b.second = false; b.caught = false;
+        if (!again) { b.spent = b.armed; b.armed = -1; b.pass++; }
+        b.phase = again ? 'wind' : 'hoof';
+        sound(again ? 'call' : 'paw'); break;
+      }
+      case 'fall': b.phase = 'cleared'; break;
+    }
+    b.ms = 0;
+  }
+
+  // The painted antlers reach a gate before the torso passes its post.
+  catchU(b, slot) { return vineU(slot) - b.dir * Math.min(.13, 36 * this.scale() / this.span()); }
+
+  scale() {
+    const s = this.scene;
+    return clamp((s.width > s.height ? s.height * .48 : s.width * .55) / 226, .62, 1.16);
+  }
+
+  vineReady(b, slot) {
+    if (b.armed >= 0 || slot === b.spent) return false;
+    if (b.phase === 'wind' || b.phase === 'hoof' || b.phase === 'burr') return true;
+    return b.phase === 'bound' && (this.catchU(b, slot) - hartPose(this, b).u) * b.dir > 0;
+  }
+
+  vinePoint(b, slot) {
+    const x = this.world(b, vineU(slot));
+    return {x, y:this.scene.terrain.anchorAt(x) - 62};
+  }
+
+  heart(b) {
+    const pose = hartPose(this, b);
+    // As the pinned neck lifts, the painted heart moves from the center of
+    // the chest to its leading edge. Register the target to that atlas pose.
+    let offset = 31;
+    if (b.phase === 'open' && b.caught) {
+      const t = clamp(b.ms / (this.duration(b) * .15), 0, 1);
+      offset = -3 + 34 * Math.round(t*t*(3-2*t)*5)/5;
+    }
+    return {x:pose.x + b.dir * offset * pose.scale, y:pose.y - 51 * pose.scale * pose.stretch};
+  }
+
+  contact(b, burr, overhead) {
+    const s = this.scene, p = s.player;
+    if (b.hit || p.invulMs > 0 || s.graveRush || (overhead && s.clearingOverhead)) return;
+    const box = window.GRIM_CORE.collisionBox(p.x, p.y, s.lowProfile);
+    const dx = burr.x - clamp(burr.x, box.x, box.x + box.width);
+    const dy = burr.y - clamp(burr.y, box.y, box.y + box.height);
+    if (dx * dx + dy * dy >= burr.radius * burr.radius) return;
+    b.hit = true; p.invulMs = window.GRIM_CONFIG.damageInvulnerabilityMs;
+    s.takeDamage(1, overhead ? 'guardian charge' : 'guardian thorn burr');
+  }
+
+  step(dt) {
+    const b = this.campaign.guardian;
+    if (b.overhaul !== 2) return super.step(dt);
+    if (b.phase === 'cleared') return;
+    const s = this.scene;
+    b.flash = Math.max(0, b.flash - dt);
+    b.ms += dt;
+    if (b.phase === 'burr') this.contact(b, rollingBurr(this, b), false);
+    if (b.phase === 'bound') {
+      const pose = hartPose(this, b);
+      if (b.armed >= 0 && (pose.u - this.catchU(b, b.armed)) * b.dir >= 0) {
+        b.anchor = this.catchU(b, b.armed); b.caught = true;
+        b.hp = Math.max(1, b.hp - 1); b.phase = 'snag'; b.ms = 0;
+        const knot = this.vinePoint(b, b.armed);
+        s.puff(knot.x, knot.y - 28, 0xffcd75, 15); sound('catch');
+        return;
+      }
+      this.contact(b, chargeBurr(this, pose), true);
+    }
+    if (s.state === 'playing' && b.ms >= this.duration(b)) this.transition(b);
+  }
+
+  arm(b, slot) {
+    b.armed = slot;
+    const knot = this.vinePoint(b, slot);
+    this.scene.puff(knot.x, knot.y, 0xf7c585, 8); sound('twang');
+  }
+
+  wound(b) {
+    const pt = this.heart(b);
+    b.hp--; b.cuts++; b.flash = 190;
+    this.scene.puff(pt.x, pt.y, 0xffdc91, 10);
+    sound(b.hp ? 'split' : 'release');
+    if (!b.hp) { b.phase = 'fall'; b.ms = 0; }
+    else if (b.cuts === (b.caught ? 2 : 1)) { b.phase = 'rise'; b.ms = 0; }
+  }
+
+  cut(hits) {
+    const b = this.campaign.guardian;
+    if (b?.overhaul !== 2) return super.cut(hits);
+    const s = this.scene;
+    if (b.lastSwing === s.swingSequence) return;
+    for (const aim of this.targets(b)) {
+      const width = aim.slot === undefined ? 46 : 30;
+      const box = {x:aim.x - width / 2, y:aim.y - 24, width, height:48};
+      if (b.facing < 0) box.x = 2 * s.player.x - box.x - box.width;
+      if (!hits(box)) continue;
+      b.lastSwing = s.swingSequence;
+      if (aim.slot === undefined) this.wound(b); else this.arm(b, aim.slot);
+      return;
+    }
+  }
+
+  targets(b) {
+    if (b.phase === 'open') return [{...this.heart(b), id:'hart-heart-' + b.pass + '-' + b.returning, kind:'brood'}];
+    const p = this.scene.player;
+    return [0, 1].filter(slot => this.vineReady(b, slot))
+      .map(slot => ({...this.vinePoint(b, slot), slot, kind:'brood', id:'hart-vine-' + b.pass + '-' + slot}))
+      .sort((a, z) => Math.abs(a.x - p.x) - Math.abs(z.x - p.x));
+  }
+
+  target() {
+    const b = this.campaign.guardian;
+    if (b?.overhaul !== 2) return super.target();
+    return this.targets(b)[0] || null;
+  }
+
+  strike(aim) {
+    const b = this.campaign.guardian;
+    if (b?.overhaul !== 2) return super.strike(aim);
+    const live = this.targets(b).find(point => aim?.id === point.id);
+    if (live?.slot !== undefined) this.arm(b, live.slot);
+    else if (live) this.wound(b);
+  }
+
+  render() {
+    const b = this.campaign.guardian;
+    if (b?.overhaul !== 2 || !this.campaign.active) {
+      this.grove.hide();
+      return super.render();
+    }
+    super.hide();
+    this.grove.draw(this, b);
+  }
+
+  hide() { super.hide(); this.grove.hide(); }
+}

@@ -1,6 +1,6 @@
 // Portraits follow the same chapter order as the Campaign selector.
 const bosses = {
-  forest: ['Forest Guardian', 'Forest', 'A sapling once grew through the latch of the forest gate. No one cut it back. By the time the iron rusted away, the tree remembered the shape of a closed door. It still lowers a bough for every Soul that tries to pass.'],
+  forest: ['Forest Guardian', 'Forest', 'A sapling once grew through the latch of the forest gate. When the iron rusted away, the wood stepped free on four hooves. Its oldest branches still grow in the shape of antlers. Two golden vines bind it to the gateposts. When a wanderer cuts one, the snare meant for fleeing Souls closes on its keeper.'],
   foothills: ['Stone Guardian', 'Foothills', 'The cairns along the ridge used to mark a safe road for the dead. When the first Souls fled, the stones pulled themselves out of the earth and went after them. Even now, a traveler who stands perfectly still can hear the missing cairns walking.'],
   tundra: ['Frost Crown', 'Tundra', 'The king fell through the ice long before the Reaper came north. His crown stayed on the surface. On cold nights the little wisps gather beneath it, and for a moment the lake reflects a court with no one on the throne.'],
   caves: ['Broodmother', 'Caves', 'Deep below the ridge, the Broodmother spun her first web across a crack in the ceiling. It held the mountain together for a thousand winters. Each fleeing Soul plucks a strand, and she comes down to mend the tear.'],
@@ -50,7 +50,8 @@ function portrait(chapter, revealed) {
   const art = document.createElement('span');
   art.className = 'boss-portrait' + (revealed ? '' : ' silhouette');
   art.setAttribute('aria-hidden', 'true');
-  if (chapter === 'foothills') art.classList.add('foothills-portrait');
+  if (chapter === 'forest') art.classList.add('forest-portrait');
+  else if (chapter === 'foothills') art.classList.add('foothills-portrait');
   else if (chapter === 'tundra') art.classList.add('tundra-portrait');
   else if (chapter === 'caves') art.classList.add('caves-portrait');
   else if (chapter === 'crystals') art.classList.add('crystals-portrait');
