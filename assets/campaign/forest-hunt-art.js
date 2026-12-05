@@ -254,6 +254,15 @@ export class GroveArt {
         rope(g,[x+p.dir*h*.37,y-h*.74,x+p.dir*h*.42+d*9,y-h*.90,x+p.dir*h*.35+d*16,y-h],3,ivory,fade);
       }
     }
+    if(b.phase==='hoof') {
+      // Show the same burr forming at the raised hoof before it gains contact.
+      // On a narrow screen a player close to that hoof needs the whole tell.
+      const q=rollingBurr(fight,{...b,phase:'burr',ms:0});
+      const grow=ease((t-.08)/.67),floor=q.y+q.radius;
+      q.radius*=grow;q.y=floor-q.radius;
+      ground.fillStyle(0x302a26,.30*grow).fillEllipse(q.x,floor+1,39*grow,6);
+      if(grow>.02)this.burr(q,-b.dir*32*(1-grow));
+    }
     if(b.phase==='burr') {
       const q=rollingBurr(fight,b); this.burr(q,b.dir*t*545);
       ground.fillStyle(0x251e20,.38).fillEllipse(q.x,q.y+q.radius,34,6);

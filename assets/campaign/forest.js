@@ -7,7 +7,7 @@ import {Broodmother} from './brood-ambush.js?v=02b33939b5fc';
 import {FrostCrown} from './frost-duel.js?v=5022568f1a63';
 import {StoneGuardian} from './stone-pursuit.js?v=4be3d23b2680';
 import {ForestScore} from '../audio/forest-score.js?v=9c983d924db9';
-import {ForestGuardian} from './forest-hunt.js?v=e0dc0d466eea';
+import {ForestGuardian} from './forest-hunt.js?v=5d75dffbd09e';
 
 import {forestRoute} from './route.js?v=ef10d6aa75ab';
 

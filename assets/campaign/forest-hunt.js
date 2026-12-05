@@ -1,5 +1,5 @@
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=b14397102860';
-import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=9434abc01bbf';
+import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=4da05a13a585';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sound = cue => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue);
@@ -151,7 +151,14 @@ export class ForestGuardian extends EarlierGuardian {
 
   heart(b) {
     const pose = hartPose(this, b);
-    return {x:pose.x + b.dir * 31 * pose.scale, y:pose.y - 51 * pose.scale};
+    // As the pinned neck lifts, the painted heart moves from the center of
+    // the chest to its leading edge. Register the target to that atlas pose.
+    let offset = 31;
+    if (b.phase === 'open' && b.caught) {
+      const t = clamp(b.ms / (this.duration(b) * .15), 0, 1);
+      offset = -3 + 34 * Math.round(t*t*(3-2*t)*5)/5;
+    }
+    return {x:pose.x + b.dir * offset * pose.scale, y:pose.y - 51 * pose.scale * pose.stretch};
   }
 
   contact(b, burr, overhead) {

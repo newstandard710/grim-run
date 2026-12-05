@@ -3584,7 +3584,11 @@ async function pilotHart(page,stopAtFall=false,miss="") {
         let goal=pt.x+b.dir*51;
         if(skip&&b.phase!=='open'&&b.phase!=='land')goal=e.world(b,.5);
         let jump=false,slide=false;
-        if(b.phase==='burr'){
+        if(b.phase==='hoof'){
+          const q=rollingBurr(e,{...b,phase:'burr',ms:0});
+          const ahead=(p.x-q.x)*b.dir;
+          jump=e.duration(b)-b.ms<120&&ahead>=-33&&ahead<86;
+        }else if(b.phase==='burr'){
           const burr=rollingBurr(e,b);
           const later=rollingBurr(e,{...b,ms:b.ms+1});
           const speed=Math.abs(later.x-burr.x),distance=(p.x-burr.x)*b.dir;
@@ -3780,7 +3784,7 @@ async function guardianOverhaul(browser,viewport,hard){
     assert.equal(result.remaining,0,'Scythe-only pilot completed the boss');
     assert.equal(result.state,'bossMenu','ordinary victory returned to Bosses');
     assert.match(await page.locator('#boss-result').innerText(),/Victory/);
-    if(hard&&viewport.width===390){
+    if(hard&&viewport.width===344){
       await tap('boss-hard');await tap('boss-battle');
       await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.overhaul===2);
       const evaded=await pilotHart(page,false,'all');
@@ -3962,7 +3966,7 @@ async function bossGallery(browser, viewport){
       return;
     }
     if(process.argv.includes('--guardian-overhaul')){
-      for(const viewport of [{width:390,height:844},{width:844,height:390}])
+      for(const viewport of [{width:344,height:882},{width:390,height:844},{width:844,height:390}])
         for(const hard of [false,true])await guardianOverhaul(browser,viewport,hard);
       await originalForestArena(browser);return;
     }
