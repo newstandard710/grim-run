@@ -696,7 +696,7 @@
       if(image&&p&&!['reliquary','refundConfirm'].includes(s.state)){
         const resolvedMeta=ILLUSTRATED.reaper[resolvedPose],scale=resolvedMeta.scale,[ax,ay]=resolvedMeta.anchor;
         image.setScale(scale).setPosition(p.x-ax*scale,(s.feetY||p.y)-ay*scale)
-          .setVisible(true).setAlpha(p.invulMs>0&&Math.floor(s.frame/5)%2===0?.58:1)
+          .setVisible(true).setAlpha(s.protectionAlpha?.(Math.floor(s.frame/5)) ?? 1)
           .setTint(p.slowMs>0?0xb9ecff:0xffffff);
       }
       let used=0;
@@ -839,7 +839,7 @@
             Math.max(0,s.elapsed||0)/(V2_REAPER_RUN_CYCLE_MS/1000))*V2_REAPER_RUN_BOB_PX
           :0;
         image.setScale(scale).setPosition(p.x-ax*scale,(s.feetY||p.y)-ay*scale+runBob)
-          .setVisible(true).setAlpha(p.invulMs>0&&Math.floor(s.frame/5)%2===0?.58:1)
+          .setVisible(true).setAlpha(s.protectionAlpha?.(Math.floor(s.frame/5)) ?? 1)
           .setTint(p.slowMs>0?0xb9ecff:0xffffff);
       }
       let used=0;
@@ -881,7 +881,7 @@
           // Frame cell is 192px high, feet in drawn art are at Y~176.
           // Origin bottom + 12px offset places boots on gameplay terrain.
           this.reaper.setPosition(p.x,s.feetY+12);
-          this.reaper.setAlpha(p.invulMs>0&&Math.floor(s.frame/5)%2===0?.58:1);
+          this.reaper.setAlpha(s.protectionAlpha?.(Math.floor(s.frame/5)) ?? 1);
           this.reaper.setTint(p.slowMs>0?0xb9ecff:0xffffff);
           this.reaper.setScale(.74);
         }

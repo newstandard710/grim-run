@@ -174,7 +174,7 @@ export class GatehouseArt {
         if (!this.arch) this.arch=s.add.image(0,0,archKey).setOrigin(.5,1).setDepth(7.79);
         this.arch.setPosition(b.anchor,floor+2).setDisplaySize(148,228).setVisible(true);
       }
-      arch(g,b.anchor,floor,open,.5+.5*Math.sin(s.elapsed*8.5),!b.unlocked,!!this.arch);
+      arch(g,b.anchor,floor,open,s.steadyCues ? .5 : .5+.5*Math.sin(s.elapsed*8.5),!b.unlocked,!!this.arch);
     } else {
       this.arch?.setVisible(false);
       const {left:wall,right}=fight.bounds(b);
@@ -199,7 +199,7 @@ export class GatehouseArt {
         g.fillStyle(active?gold:brass).fillRoundedRect(c-6,y-9,12,13,5);
         g.lineStyle(2,active?ivory:edge).lineBetween(c-10,y+5,c+10,y+5);
         g.fillStyle(active?mint:brass).fillCircle(c,y+8,2.8);
-        if(active&&!b.rung)glint(g,c,y,15,mint,(1+Math.sin(s.elapsed*9))*.5);
+        if(active&&!b.rung)glint(g,c,y,15,mint,s.steadyCues ? .5 : (1+Math.sin(s.elapsed*9))*.5);
       }
     }
   }
@@ -239,7 +239,7 @@ export class GatehouseArt {
     }
     const g=this.deck.setVisible(true).clear(),fx=this.fx.setVisible(true).clear();
     const floor=s.terrain.anchorAt(b.arena?b.standX:b.anchor),p=keeperPose(fight,b),t=clamp(b.ms/fight.duration(b));
-    const pulse=(1+Math.sin(s.elapsed*9))/2;
+    const pulse=s.steadyCues ? .5 : (1+Math.sin(s.elapsed*9))/2;
     this.room(fight,b,floor);
     if(b.court===1&&!b.unlocked&&(b.phase==='arrival'||b.phase==='approach')){
       const age=b.phase==='arrival'?b.ms:(b.lockWaitMs??0)-lockReminderMs;
@@ -285,7 +285,7 @@ export class GatehouseArt {
       glint(fx,l.x,l.y,14,mint,pulse);
       fx.fillStyle(ivory,.82).fillCircle(l.x,l.y,2);
     }
-    if (b.phase==='struck'||b.phase==='fall') {
+    if (!s.reducedMotion&&(b.phase==='struck'||b.phase==='fall')) {
       const count=b.phase==='fall'?12:7;
       for(let i=0;i<count;i++) {
         const a=i*2.4,dist=10+(22+i%4*9)*t;

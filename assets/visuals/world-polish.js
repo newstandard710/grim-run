@@ -48,7 +48,7 @@
       this.scene=scene;this.pickups=new Map();this.platforms=new Map();this.effects=[];this.sequence=0;
       this.fragments=[];this.ghosts=[];this.respawn=[];this.ready={};
       this.visibleFragments=0;
-      this.reducedMotion=scope.matchMedia?.('(prefers-reduced-motion: reduce)');
+      this.reducedMotion=scope.GRIM_VISUAL_SETTINGS?.motion ?? scope.matchMedia?.('(prefers-reduced-motion: reduce)');
       if(!scene.add?.image||!scene.textures?.exists)return;
       for(const [key,,,,count]of SHEETS)this.ready[key]=Boolean(scene.textures.exists(key)&&
         Array.from({length:count},(_,i)=>scene.textures.get(key).has(i)).every(Boolean));
@@ -229,7 +229,7 @@
       if(s.state!=='respawning')return;
       const time=1500-s.respawnMs,t=time/1500;
       // A brief dip conceals the old location while the camera eases to safety.
-      this.veil?.fillStyle(0x090e1b,.38*(1-ease(t/.42))).fillRect(0,0,s.width,s.height);
+      if(!s.reducedFlashes)this.veil?.fillStyle(0x090e1b,.38*(1-ease(t/.42))).fillRect(0,0,s.width,s.height);
       if(s.reaperFormation?.ownsFall())return;
       if(!this.respawn.length){
         // Missing optional art still gets a visible smoke gather and exact timing.

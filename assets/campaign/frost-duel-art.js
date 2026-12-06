@@ -197,7 +197,7 @@ export class CrownArt {
         fontSize:'15px',color:'#fff2d5',stroke:'#162137',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
     }
     const back=this.back.setVisible(true).clear(), g=this.front.setVisible(true).clear();
-    const time=s.elapsed-b.musicStart, heart=heartPoint(p), alive=b.phase!=='fall' && b.phase!=='cleared';
+    const time=s.steadyCues?0:s.elapsed-b.musicStart, heart=heartPoint(p), alive=b.phase!=='fall' && b.phase!=='cleared';
     if(alive){
       back.fillStyle(0x26314d,.38).fillEllipse(p.x,p.floor-2,p.size*.54,7);
       // A procession of small attendant lights passes behind the monarch. Only
@@ -266,7 +266,7 @@ export class CrownArt {
         .moveTo(heart.x+side*12,heart.y-6).lineTo(heart.x+side*16,heart.y)
         .lineTo(heart.x+side*12,heart.y+6).strokePath();
     }
-    if(b.phase==='fracture'||b.phase==='fall'||b.phase==='struck')splinters(g,p,t,b.phase==='struck'?gold:ice);
+    if(!s.reducedMotion&&['fracture','fall','struck'].includes(b.phase))splinters(g,p,t,b.phase==='struck'?gold:ice);
     const barX=s.player.x+(p.x-s.player.x)*.54,barY=s.renderCameraY+(s.height<450?69:85);
     const barW=b.maxHp*9;
     g.fillStyle(ink,.92*p.alpha).fillRoundedRect(barX-barW/2-4,barY-4,barW+8,9,4);

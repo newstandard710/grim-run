@@ -25,7 +25,7 @@
   class LavafallDetail {
     constructor(scene) {
       this.scene = scene;
-      this.reducedMotion = scope.matchMedia?.('(prefers-reduced-motion: reduce)');
+      this.reducedMotion = scope.GRIM_VISUAL_SETTINGS?.motion ?? scope.matchMedia?.('(prefers-reduced-motion: reduce)');
       scene.events?.once?.('shutdown', () => this.release());
     }
 

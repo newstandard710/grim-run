@@ -134,7 +134,7 @@ export class PrismSentinel {
     }
     g.fillStyle(edge).fillCircle(0,0,20);
     for(let i=0;i<6;i++){
-      const a=i*Math.PI/3+s.elapsed*(broken?.24:.52);
+      const a=i*Math.PI/3+(s.reducedMotion?0:s.elapsed)*(broken?.24:.52);
       const spread=broken?29:open?16:3;
       g.save().rotateCanvas(a).translateCanvas(0,-spread);
       g.fillStyle(edge).fillTriangle(-14,-9,2,-54,19,-18);
@@ -165,8 +165,8 @@ export class PrismSentinel {
         g.lineStyle(3,teal,1).beginPath().moveTo(arrow-7,lane+dir*6).lineTo(arrow,lane+dir*14).lineTo(arrow+7,lane+dir*6).strokePath();
         g.lineStyle(2,light,1).strokeCircle(x,lane,4+12*(1-clamp(ms/durations.warning)));
       }else{
-        g.lineStyle(9,violet,.9).lineBetween(left,lane,x,lane);
-        g.lineStyle(4,light,1).lineBetween(left,lane,x,lane);
+        g.lineStyle(9,s.reducedFlashes?edge:violet,.9).lineBetween(left,lane,x,lane);
+        g.lineStyle(s.reducedFlashes?2:4,s.reducedFlashes?teal:light,1).lineBetween(left,lane,x,lane);
       }
     }
     const cue=phase==='warning'?(high?'HIGH BEAM · SLIDE':'LOW BEAM · JUMP'):open?'OPEN FACET · SHOOT':

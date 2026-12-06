@@ -1,5 +1,5 @@
 import {Broodmother as OldBroodmother} from './broodmother.js?v=8ae89509237b';
-import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=452a3528c60e';
+import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=5455553a15c5';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const mix = (a, b, t) => a + (b - a) * t;

@@ -165,7 +165,7 @@ export class FurnaceArt {
   draw(fight,b) {
     const s=this.scene,left=s.cameraX,top=s.renderCameraY;
     const floor=s.terrain.anchorAt(b.standX),t=clamp(b.ms/fight.duration(b));
-    const time=s.elapsed-b.musicStart, pulse=(1+Math.sin(time*9))*.5, p=keeperPose(fight,b);
+    const time=s.steadyCues?0:s.elapsed-b.musicStart, pulse=(1+Math.sin(time*9))*.5, p=keeperPose(fight,b);
     if(!this.deck){
       this.deck=s.add.graphics().setDepth(7.40).setVisible(false);
       this.fx=s.add.graphics().setDepth(15.35);
@@ -246,7 +246,7 @@ export class FurnaceArt {
         fg.fillStyle(fire,(1-u*.68)*.76).fillCircle(mix(a.x,prior.x,u),mix(a.y,prior.y,u),7-i);
       }
       coal(fg,a.x,a.y,10,time);
-      if(b.via>=0&&t>.50&&t<.71)sparks(fg,fight.hearth(b,b.via),floor-20,(t-.50)/.21,pale,8,32);
+      if(!s.reducedMotion&&b.via>=0&&t>.50&&t<.71)sparks(fg,fight.hearth(b,b.via),floor-20,(t-.50)/.21,pale,8,32);
     }
     if(b.phase==='latch'){
       const y=s.terrain.anchorAt(dest)-44;
@@ -260,7 +260,7 @@ export class FurnaceArt {
       fg.lineStyle(1.6,color,.65+.30*pulse).strokeEllipse(c.x,c.y,25+3*pulse,15+2*pulse);
       fg.fillStyle(pale,.72+.23*pulse).fillCircle(c.x,c.y,2.6);
     }
-    if(b.phase==='surface'||b.phase==='struck'||b.phase==='fall')
+    if(!s.reducedMotion&&['surface','struck','fall'].includes(b.phase))
       sparks(fg,p.x,p.floor-37,t,b.quenched?ice:amber,b.phase==='fall'?23:15,b.phase==='fall'?112:70);
     const hud=this.hud.clear().setVisible(true),cx=s.width*.5,hy=s.height<=450?27:43;
     const width=b.maxHp*12;

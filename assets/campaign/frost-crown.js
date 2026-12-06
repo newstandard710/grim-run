@@ -127,7 +127,7 @@ export class FrostCrown {
     const g=this.ink.setVisible(true).clear();
     const pos=this.center(),x=pos.x,y=pos.y+(b?.phase==='fall'?b.ms*.055:0);
     const open=b?b.phase==='open':p.wispMs<1440,fade=b?.phase==='fall'?1-fraction(b.ms/1150):1;
-    const radius=b?15:6,pulse=.5+.5*Math.sin(s.elapsed*(open?8:3));
+    const radius=b?15:6,pulse=s.steadyCues ? .5 : .5+.5*Math.sin(s.elapsed*(open?8:3));
     // Split facets and dark edges keep the white crystal readable against snow.
     function shard(cx,cy,w,h,lean,tint){
       g.fillStyle(shadow,fade).fillTriangle(...shardOutline(cx,cy,w,h,lean));

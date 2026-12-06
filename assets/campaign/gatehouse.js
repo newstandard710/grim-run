@@ -1,5 +1,5 @@
 import {Gatekeeper as RoadGate} from './gatekeeper.js?v=996a67800c1e';
-import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=e0190978e9dd';
+import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=49abecf2f74a';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const lerp=(a,b,t)=>a+(b-a)*t;

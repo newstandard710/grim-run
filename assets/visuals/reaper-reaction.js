@@ -44,7 +44,7 @@
   class ReaperReaction{
     constructor(scene){
       this.scene=scene;this.defeat=null;this.impactParticles=null;this.active=false;
-      this.reduced=scope.matchMedia?.('(prefers-reduced-motion: reduce)');
+      this.reduced=scope.GRIM_VISUAL_SETTINGS?.motion ?? scope.matchMedia?.('(prefers-reduced-motion: reduce)');
       this.ready=ready(scene);
       if(!this.ready){
         console.error('Grim Run: required Reaper defeat art failed validation',URL);
@@ -206,7 +206,7 @@
         this.body.setTexture(view.texture.key,view.frame.name).setOrigin(view.originX,view.originY)
           .setPosition(anchorX+dx*cos-dy*sin,anchorY+dx*sin+dy*cos)
           .setScale(view.scaleX,view.scaleY).setRotation(view.rotation+angle)
-          .setFlipX(view.flipX).setAlpha(p.invulMs>0&&Math.floor(s.frame/5)%2===0?.58:1)
+          .setFlipX(view.flipX).setAlpha(s.protectionAlpha?.(Math.floor(s.frame/5)) ?? 1)
           .setTint(view.tintTopLeft).setVisible(true);
         const attached=s.motionArt?.rearWeaponFor?.(view);
         const weapon=takePose(attached,anchorX,anchorY);

@@ -51,7 +51,7 @@
           .setOrigin(art.anchor[0]/art.width,art.anchor[1]/art.height).setScale(forward.scale);
       }else this.sprite.setTexture(KEY,frame).setOrigin(180/WIDTH,132/HEIGHT).setScale(1);
       this.sprite.setPosition(p.x,runner?.y??s.feetY)
-        .setAlpha(runner?.alpha??(p.invulMs>0&&Math.floor(s.frame/5)%2===0?.58:1))
+        .setAlpha(runner?.alpha ?? s.protectionAlpha?.(Math.floor(s.frame/5)) ?? 1)
         .setTint(p.slowMs>0?0xb9ecff:0xffffff).setVisible(true);
       s.motionArt?.hideRearCarry?.();
       if(rising)s.motionArt?.showRearCarry?.(forward.slideRise[Math.floor(recovery/RECOVERY)],this.sprite.y,

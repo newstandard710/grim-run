@@ -83,7 +83,7 @@
   class VendorFilm{
     constructor(scene){
       this.scene=scene;
-      this.motion=scope.matchMedia?.('(prefers-reduced-motion: reduce)');
+      this.motion=scope.GRIM_VISUAL_SETTINGS?.motion ?? scope.matchMedia?.('(prefers-reduced-motion: reduce)');
       this.objects=[];
       const layer=(obj,z)=>{
         obj.setDepth(z).setScrollFactor(0).setVisible(false);
@@ -219,7 +219,7 @@
       }
       this.prop(this.anvil,p.anvil,impact.x, L.ground+4*u,stockWidth);
       const flash=pulse(t,1.54,.31);
-      if(flash){
+      if(flash&&!this.scene.reducedFlashes){
         fx.fillStyle(0xffbe70,.11*flash);fx.fillCircle(impact.x,dieY,44*u*flash);
         const age=t-1.54;
         for(let i=0;i<14;i++){
