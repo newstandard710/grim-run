@@ -6,7 +6,7 @@ import {PrismSentinel} from './prism-duel.js?v=a7d3c2b7c7cc';
 import {Broodmother} from './brood-ambush.js?v=310d16d40b44';
 import {FrostCrown} from './frost-duel.js?v=f80453a4ba54';
 import {StoneGuardian} from './stone-pursuit.js?v=a41440bdbee4';
-import {ForestScore} from '../audio/forest-score.js?v=9c983d924db9';
+import {ForestScore} from '../audio/forest-score.js?v=be763c498a61';
 import {ForestGuardian} from './forest-hunt.js?v=224112e4c17d';
 
 import {forestRoute} from './route.js?v=ef10d6aa75ab';
@@ -79,7 +79,6 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       this.scene=scene;
       this.score=new ForestScore();
       scene.ui.actions.syncCampaignScore=mode=>this.syncScore(mode);
-      el('music-settings').dataset.available='1';
       this.chapter='forest';
       this.encounters={forest:new ForestGuardian(this),foothills:new StoneGuardian(this),tundra:new FrostCrown(this),caves:new Broodmother(this),crystals:new PrismSentinel(this),ashlands:new CinderKeeper(this),lava:new BasaltColossus(this),finalRealm:new Gatekeeper(this)};
       this.encounter=this.encounters.forest;
@@ -109,14 +108,12 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
         if(this.suspendEnding){this.suspendEnding();return true;}
         this.finishStory?.();
         if(!this.active)return false;
-        if(this.guardian?.phase!=='cleared')this.pause();
+        if(this.guardian?.phase!=='cleared'&&scene.state!=='paused')this.pause();
         return true;
       };
       scene.ui.actions.suspendCampaign=suspend;
-      listen(document,'visibilitychange',()=>{if(document.hidden)suspend();},true);
       listen(document,'visibilitychange',()=>{if(!document.hidden)this.resumeEnding?.();});
       listen(scope,'pageshow',()=>{if(!document.hidden)this.resumeEnding?.();});
-      listen(scope,'pagehide',suspend,true);
       // Button actions can happen between simulation frames (including a
       // purchase, a paid revival or the beginning of a jump).
       const a=scene.ui.actions;
@@ -141,7 +138,6 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
         this.stopStory?.();
         this.release();
         this.score.dispose();
-        delete el('music-settings').dataset.available;
       });
     }
     syncScore(mode){
@@ -295,7 +291,6 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
     resetMenu(){
       this.retryForest=false;
       el('campaign-save-menu').textContent='SAVE & RETURN TO MENU';
-      visible('music-settings',false);
       el('retry-btn').textContent='RUN AGAIN ↻';
       visible('campaign-save-menu',false);el('resume-btn').disabled=false;
       this.scene.ui.setTeleportChapter(null);
@@ -341,7 +336,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
             const limit=this.entranceX+1500;
             for(const key of ['coins','souls','obstacles'])s[key]=s[key].filter(o=>o.x<limit);
             el('retry-btn').textContent='RETRY '+label;
-            visible('campaign-save-menu',true);visible('music-settings',true);
+            visible('campaign-save-menu',true);
             s.ui.setTeleportChapter(this.endMeters);
             if(rematch){
               el('campaign-save-menu').textContent='RETURN TO BOSS';
@@ -551,12 +546,16 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
     }
     togglePause(){
       if(this.frozen)this.continueAttempt();
-      else if(['playing','countdown'].includes(this.scene.state))this.pause();
+      else if(['playing','countdown'].includes(this.scene.state)){
+        this.scene.ui.joystick.release();
+        this.pause();
+      }
     }
     pause(){
       if(!this.frozen){
         if(!MODES.has(this.scene.state))return;
-        this.scene.ui.joystick.release();
+        // Freeze first. Detaching the old pointer in setMode must not turn
+        // this saved jump or slide into an in-game release.
         this.resumeMode=this.scene.state;this.frozen=true;
       }
       el('pause-screen').toggleAttribute('data-travel-locked',!this.canTeleport());

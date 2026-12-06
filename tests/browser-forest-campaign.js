@@ -4154,6 +4154,11 @@ async function bossFoley(browser, chosen) {
   const browser=await chromium.launch({executablePath:process.env.GRIM_CHROME||undefined,
     args:[...(renderer==='canvas'?['--disable-webgl']:[]),'--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
   try{
+    if(process.argv.includes('--sound-settings')){
+      await require('./sound-settings-browser.js')(browser,{boot,start,runForest,untilBossPhase,stickPoint,advance,
+        saved,comparable,wallet,reopen,resume,expectScore});
+      return;
+    }
     if(process.argv.includes('--forest-playtest')){
       await require('./forest-playtest-browser.js')(browser,{url,boot,start,runForest,touchApproach,defeatGuardian,advance});
       return;

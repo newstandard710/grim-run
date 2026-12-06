@@ -9,9 +9,10 @@ const requests = [];
 const events = {};
 const toggle = {checked:false,addEventListener:(_,fn)=>{toggle.change=fn;}};
 const document = {hidden:false,currentScript:{src:'https://example.org/grim-run/assets/audio/boss-foley.js'},
-  getElementById:id=>id==='mute-actions'?toggle:{dataset:{available:'1'}},
+  getElementById:id=>id==='mute-actions'?toggle:{addEventListener(){}},
   addEventListener:(name,fn)=>{events[name]=fn;}};
-const env = {window:{}, document, AbortController, URL, performance, atob, localStorage:{getItem:()=>null,setItem(){}},
+const mix = {effects:{get enabled(){return !toggle.checked;},output:context=>context.createGain()},music:{enabled:true}};
+const env = {window:{GRIM_SOUND_MIX:mix}, document, AbortController, URL, performance, atob,
   fetch:(url,opts)=>new Promise(resolve=>requests.push({url,opts,resolve}))};
 for (const file of ['bosses/index.js','boss-foley.js','action-sounds.js'])
   vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),env,{filename:file});
@@ -39,6 +40,7 @@ function param() { return {setValueAtTime(){},linearRampToValueAtTime(){},cancel
 function node() { return {gain:param(),pan:param(),connect(next){return next;},disconnect(){}}; }
 class Audio {
   constructor() { this.state='running'; this.currentTime=0; this.sources=[]; this.destination=node(); }
+  addEventListener() {}
   createGain() { return node(); }
   createStereoPanner() { return node(); }
   createDynamicsCompressor() { return Object.assign(node(),{threshold:param(),ratio:param(),attack:param(),release:param(),knee:param()}); }

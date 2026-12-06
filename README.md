@@ -1,3 +1,13 @@
+# Grim Run — v0.19.37
+
+Open **Sound** from the main menu, or adjust the mix in **Pause**. Sound effects and Campaign music each have their own volume and mute control. **Test mix** plays a short passage of Forest music with two Scythe swings. Your levels carry into the next session.
+
+If the browser interrupts audio during a fight, the game pauses. Press **Resume** when you are ready. A Campaign interruption during a held joystick jump or slide preserves that move in the saved attempt.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.37)
+
+---
+
 # Grim Run — v0.19.36
 
 [Play Grim Run](https://newstandard710.github.io/grim-run/) · [Start the Forest playtest](https://newstandard710.github.io/grim-run/?playtest=forest)

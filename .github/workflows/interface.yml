@@ -8,6 +8,8 @@ on:
       - assets/campaign/**
       - tests/browser-forest-campaign.js
       - tests/forest-playtest-browser.js
+      - tests/sound-settings-browser.js
+      - assets/audio/**
       - tests/browser-reliquary-loadout.js
       - tests/beyond-death.cjs
       - tests/browser-beyond-death.js
@@ -45,6 +47,8 @@ jobs:
           npx playwright install chromium
       - name: Verify Forest playtest isolation, first purchase and interrupted attempts
         run: node tests/browser-forest-campaign.js --forest-playtest
+      - name: Verify the sound mix and interruption recovery
+        run: node tests/browser-forest-campaign.js --sound-settings
       - name: Verify four screen sizes, two thumbs, finger swipes and resurrection scenes
         if: steps.scope.outputs.interface == 'true'
         run: node tests/browser-beyond-death.js

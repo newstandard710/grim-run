@@ -14,11 +14,8 @@
     knot:   ['sine', 660, 990, .115, .19],
     damage: ['triangle', 182, 46, .21, .20]
   };
-  const key = 'grimRun.actionSoundsMuted';
-  let muted = false;
-  try { muted = localStorage.getItem(key) === '1'; } catch {}
-  const toggle = document.getElementById('mute-actions');
-  toggle.checked = muted;
+  const mix = window.GRIM_SOUND_MIX;
+  if (!mix) return;
   let context, output, bladeSwing, cueBuffers, bossFoley, bossChapter, playing = false;
   const active = new Set();
   // Bake a mono swish once on audio unlock. The passing blade pushes air first,
@@ -92,51 +89,70 @@
     for (const source of active) source.stop();
     active.clear();
   }
+  function swing(when) {
+    const source = context.createBufferSource();
+    source.buffer = bladeSwing;
+    source.playbackRate.value = .97 + .06 * Math.random();
+    source.connect(output);
+    track(source);
+    source.start(when);
+    return source;
+  }
   function unlock(event) {
     if (!event.isTrusted || document.hidden) return;
-    if (muted && !document.getElementById('music-settings')?.dataset.available) return;
+    if (!mix.effects.enabled && !mix.music.enabled) return;
     try {
       if (!context) {
         const Audio = window.AudioContext || window.webkitAudioContext;
         if (!Audio) return;
         context = new Audio();
-        output = context.createGain();
-        output.gain.value = .68;
-        output.connect(context.destination);
+        output = mix.effects.output(context);
         bladeSwing = makeBladeSwing(context);
         cueBuffers = new Map();
+        // Initial autoplay blocking is normal. Only a loss after playback was
+        // running can interrupt a live attempt. Returning focus never resumes it.
+        let wasRunning = context.state === 'running';
+        context.addEventListener('statechange', () => {
+          const running = context.state === 'running';
+          if (wasRunning && !running) {
+            silence();
+            mix.stopPreview();
+            if (!document.hidden && (mix.effects.enabled || mix.music.enabled)) {
+              document.dispatchEvent(new Event('grimaudiointerruption'));
+            }
+          }
+          wasRunning = running;
+        });
       }
       if (context.state !== 'running') context.resume().catch(() => {});
-      if (bossChapter && !muted) bossAudio()?.prepare(bossChapter);
+      if (bossChapter && mix.effects.enabled) bossAudio()?.prepare(bossChapter);
+      return context;
     } catch { /* Gameplay can continue when device audio is unavailable. */ }
   }
   for (const event of ['pointerup', 'keydown']) document.addEventListener(event, unlock, true);
-  toggle.addEventListener('change', event => {
-    muted = toggle.checked;
-    if (muted) silence(); else unlock(event);
-    try { localStorage.setItem(key, muted ? '1' : '0'); } catch {}
-  });
+  function changeEffects(event) {
+    if (!mix.effects.enabled) silence(); else unlock(event);
+  }
+  document.getElementById('mute-actions').addEventListener('change', changeEffects);
+  document.getElementById('actions-volume').addEventListener('input', changeEffects);
   document.addEventListener('visibilitychange', () => { if (document.hidden) silence(); });
   window.GRIM_ACTION_AUDIO = {
     get context() { return context; },
+    unlock,
+    previewSwing: swing,
     setPlaying(value) {
       playing = value;
       if (!value) silence();
     },
     prepareBoss(chapter) {
       bossChapter = chapter;
-      if (chapter && !muted) return bossAudio()?.prepare(chapter);
+      if (chapter && mix.effects.enabled) return bossAudio()?.prepare(chapter);
       bossFoley?.prepare(null);
     },
     play(name, position = 0) {
-      if (!playing || muted || document.hidden || context?.state !== 'running') return;
+      if (!playing || !mix.effects.enabled || document.hidden || context?.state !== 'running') return;
       if (name === 'swing') {
-        const blade = context.createBufferSource();
-        blade.buffer = bladeSwing;
-        blade.playbackRate.value = .97 + .06 * Math.random();
-        blade.connect(output);
-        track(blade);
-        blade.start();
+        swing(context.currentTime);
         return;
       }
       if (name.startsWith('guardian-')) {
