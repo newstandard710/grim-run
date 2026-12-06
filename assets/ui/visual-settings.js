@@ -7,7 +7,12 @@
     const key = 'grimRun.visual.' + name;
     const setting = new EventTarget();
     let choice = 'device';
-    let select;
+    let select, lastApplied;
+
+    // A cutscene can draw before the browser delivers its media-query change event.
+    Object.defineProperty(setting, 'matches', {
+      get: () => choice === 'device' ? device.matches : choice === 'reduced'
+    });
 
     function read() {
       try {
@@ -16,14 +21,14 @@
       } catch {}
     }
     function apply() {
-      const reduced = choice === 'device' ? device.matches : choice === 'reduced';
+      const reduced = setting.matches;
       document.documentElement.dataset[name] = reduced ? 'reduced' : 'full';
       if (select) {
         select.options[0].textContent = 'Device · ' + (device.matches ? 'Reduced' : 'Full');
         select.value = choice;
       }
-      if (setting.matches === reduced) return;
-      setting.matches = reduced;
+      if (lastApplied === reduced) return;
+      lastApplied = reduced;
       setting.dispatchEvent(new Event('change'));
     }
     read();
