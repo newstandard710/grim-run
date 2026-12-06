@@ -1,7 +1,10 @@
 // Apply the player's display preferences before the title screen paints.
 (() => {
   'use strict';
-  const device = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const query = '(prefers-reduced-motion: reduce)';
+  const device = window.matchMedia(query);
+  // Reading matches during a draw can consume the pending change on that query in Chromium.
+  const deviceChanges = window.matchMedia(query);
 
   function preference(name) {
     const key = 'grimRun.visual.' + name;
@@ -33,7 +36,7 @@
     }
     read();
     apply();
-    device.addEventListener('change', apply);
+    deviceChanges.addEventListener('change', apply);
     window.addEventListener('storage', event => {
       if (event.key === key || event.key === null) { read(); apply(); }
     });
