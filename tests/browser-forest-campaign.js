@@ -872,6 +872,9 @@ async function merchantAndInterruption(browser){
     console.log('Merchant, renderer crash, exclusive tab, guardian victory, unlock and declined revival passed.');
   }finally{await ctx.close();}
 }
+async function rewindSaveMigration(browser){
+  return require('./rewind-save-migration.js')(browser,{boot,start,runForest,advance,saved,wallet,openChapters,comparable,reopen,resume});
+}
 async function saveRecovery(browser){
   const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true});
   try{
@@ -916,6 +919,14 @@ async function saveRecovery(browser){
     });
     const journal=await page.evaluate(()=>JSON.parse(localStorage.getItem(GRIM_META.KEY)));
     assert.ok(journal.forestRecovery);assert.equal(journal.brambleSouls,1);
+    const observer=await ctx.newPage();
+    try{
+      await boot(observer);await openChapters(observer);
+      await observer.getByRole('button',{name:'RESUME FOREST'}).tap();
+      await observer.getByText('FOREST IS OPEN',{exact:true}).waitFor();
+      assert.equal(await observer.evaluate(()=>JSON.parse(localStorage.getItem(GRIM_META.KEY)).forestRecovery),
+        journal.forestRecovery,'A second tab must not fold the active writer’s journal');
+    }finally{await observer.close();}
     page=await reopen(ctx,page);
     assert.equal((await wallet(page)).souls,journal.souls);
     assert.equal((await saved(page)).run.brambleSoulClaimed,true);
@@ -4159,6 +4170,10 @@ async function bossFoley(browser, chosen) {
   const browser=await chromium.launch({executablePath:process.env.GRIM_CHROME||undefined,
     args:[...(renderer==='canvas'?['--disable-webgl']:[]),'--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
   try{
+    if(process.argv.includes('--rewind-saves')){
+      await rewindSaveMigration(browser);
+      return;
+    }
     if(process.argv.includes('--visual-settings')){
       await require('./visual-settings-browser.js')(browser,{boot,advance,saved,comparable,wallet,reopen,resume,untilBossPhase});
       return;
@@ -4291,6 +4306,7 @@ async function bossFoley(browser, chosen) {
     console.log('Forest pickup, revivals, retry, loadout and Endless passed.');
     await merchantAndInterruption(browser);
     await saveRecovery(browser);
+    await rewindSaveMigration(browser);
     await freshClear(browser,{width:844,height:390},33);
     await freshClear(browser,{width:390,height:844},91);
     await guardianRevivals(browser);

@@ -1,3 +1,13 @@
+# Grim Run — v0.19.39
+
+Campaign saves now release expired Rewind frames as you play. Opening a chapter saved by an earlier version frees the space used by its old frames and keeps the full playable Rewind, including a reversal already in progress.
+
+If a save is interrupted while you rotate the screen, the last saved Rewind still opens with its original positions. Opening Chapters in another tab can show an interrupted attempt while the playing tab keeps control of its save.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.39)
+
+---
+
 # Grim Run — v0.19.38
 
 Open **Visual effects** from the main menu or Pause. **Motion** and **Flashes** each follow your device’s reduced-motion preference until you choose Full or Reduced. The game remembers each choice.

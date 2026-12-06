@@ -10,6 +10,7 @@ import {ForestScore} from '../audio/forest-score.js?v=be763c498a61';
 import {ForestGuardian} from './forest-hunt.js?v=014b9cef8369';
 
 import {forestRoute} from './route.js?v=ef10d6aa75ab';
+import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8ccc39d';
 
 (function(scope){
   'use strict';
@@ -43,34 +44,53 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
   // The wallet and the exact frame containing its pickup/debit are committed in
   // one atomic write. Fold the frame into its ordinary slot before clearing the
   // recovery copy. Any interruption between those writes is safe to repeat.
-  function recoverWallet(){
+  function walletJournal(){
     let record;
     try{record=JSON.parse(localStorage.getItem(meta().KEY)||'null');}catch(error){
-      if(error instanceof SyntaxError)return; // The wallet has its own legacy fallback.
+      if(error instanceof SyntaxError)return null; // The wallet has its own legacy fallback.
       throw error;
     }
-    if(!record?.forestRecovery)return;
-    const {chapter,difficulty}=JSON.parse(record.forestRecovery);
-    if(!['forest','foothills','tundra','caves','crystals','ashlands','lava','finalRealm'].includes(chapter))throw Error('Invalid Campaign recovery record.');
-    localStorage.setItem(attemptSlot(chapter,difficulty==='hard'),record.forestRecovery);
+    if(!record?.forestRecovery)return null;
+    const attempt=JSON.parse(record.forestRecovery);
+    if(!supportsHard(attempt?.chapter))throw Error('Invalid Campaign recovery record.');
+    return {record,attempt,slot:attemptSlot(attempt.chapter,attempt.difficulty==='hard')};
+  }
+  function recoverWallet(){
+    const journal=walletJournal();
+    if(!journal)return;
+    const {record,attempt,slot}=journal;
+    try{localStorage.setItem(slot,record.forestRecovery);}
+    catch(error){
+      if(error.name!=='QuotaExceededError')throw error;
+      // The journal already owns the wallet and exact frame. Free expired
+      // history from this slot before asking the player to free more space.
+      validateAttempt(attempt,attempt.chapter,attempt.difficulty==='hard');
+      pruneRewindSlot(slot,attempt);
+      localStorage.setItem(slot,record.forestRecovery);
+    }
     delete record.forestRecovery;
     localStorage.setItem(meta().KEY,JSON.stringify(record));
     try{localStorage.setItem(meta().LEGACY,String(record.souls));}catch(_){}
   }
-  function readAttempt(chapter,hard=false){
-    recoverWallet();
-    const raw=localStorage.getItem(attemptSlot(chapter,hard));
-    if(!raw)return null;
-    const d=JSON.parse(raw);
+  function validateAttempt(d,chapter,hard){
+    if((d.difficulty==='hard')!==hard)throw Error('Unexpected difficulty in this save.');
+    if((d.routeVersion!==undefined&&![1,2,3].includes(d.routeVersion))||d.version!==1||d.chapter!==chapter||typeof d.id!=='string'||!Number.isInteger(d.seed)||
+      !MODES.has(d.mode)||!Number.isFinite(d.world?.player?.x)||!Array.isArray(d.history))
+      throw Error('This '+title(chapter)+' save could not be read.');
+  }
+  function readAttempt(chapter,hard=false,journal=walletJournal()){
+    // Opening the chapter list in a second tab must never write to the active
+    // tab's attempt. Only the tab holding the Campaign lock folds the journal.
+    const key=attemptSlot(chapter,hard);
+    const raw=journal?.slot===key?journal.record.forestRecovery:localStorage.getItem(key);
+    if(raw===null)return null;
+    const d=journal?.slot===key?journal.attempt:JSON.parse(raw);
     // Completion is authoritative even if cleanup was interrupted during a menu transition.
     const campaignRecord=progress(),record=campaignRecord[chapter];
     if(meta().forestPlaytest && campaignRecord.forestStudy?.some(row=>row.id===d?.id))return null;
     if(typeof d?.id==='string'&&[hard?record?.hardAttempt:record?.attempt,
       record?.bossStats?.[hard?'hardCampaignLoss':'normalCampaignLoss']].includes(d.id))return null;
-    if((d.difficulty==='hard')!==hard)throw Error('Unexpected difficulty in this save.');
-    if((d.routeVersion!==undefined&&![1,2,3].includes(d.routeVersion))||d.version!==1||d.chapter!==chapter||typeof d.id!=='string'||!Number.isInteger(d.seed)||
-      !MODES.has(d.mode)||!Number.isFinite(d.world?.player?.x)||!Array.isArray(d.history))
-      throw Error('This '+title(chapter)+' save could not be read.');
+    validateAttempt(d,chapter,hard);
     return d;
   }
 
@@ -84,8 +104,6 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       this.encounter=this.encounters.forest;
       this.active=false;
       this.frozen=false;
-      this.historyIds=new WeakMap();
-      this.historySerial=0;
       this.actions=[];
       const listen=(node,event,fn,options)=>{
         node.addEventListener(event,fn,options);
@@ -348,10 +366,9 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
             return;
           }
           if(rematch&&!canBattle(progress()[chapter],hard,meta().testSave)){this.gallery.detail(chapter);return;}
-          // Fold an interrupted Campaign wallet transaction into its own slot
-          // before a paid rematch revival can write to the same wallet.
-          if(rematch)recoverWallet();
-          const d=rematch?null:readAttempt(chapter,hard),s=this.scene;
+          recoverWallet();
+          const key=attemptSlot(chapter,hard);
+          const d=rematch?null:readAttempt(chapter,hard,null),s=this.scene;
           if(s.reactionLoadFailed||s.portalArtLoadFailed){s.goToMenu();return;}
           const held=new Promise(resolve=>{this.unlock=resolve;});
           try{
@@ -359,6 +376,9 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
             this.id=d?.id||crypto.randomUUID();
             this.study=scope.GRIM_FOREST_STUDY?.begin(d,s.meta);
             this.active=true;this.rematch=rematch;this.frozen=false;this.walletDirty=false;this.retryForest=!rematch;
+            this.walletJournalPending=false;
+            this.rewindStore=rematch?null:new RewindHistoryStore(key,d);
+            if(!rematch&&!d)pruneRewindSlot(key,null);
             this.encounter.prepare?.();
             s.frame=0;s.lastRevivePayment=null;s.lastResurrection=null;
             this.routeVersion=d?(d.routeVersion??1):3;
@@ -372,8 +392,11 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
             if(rematch){
               el('campaign-save-menu').textContent='RETURN TO BOSS';
               if(!s.moveToDistance(this.endMeters)||!this.guardian)throw Error('Boss entrance unavailable.');
-            }else if(d){this.openingSeen=true;this.restore(d);this.pause();}
-            else if(this.save()){
+            }else if(d){
+              this.openingSeen=true;this.restore(d);
+              pruneRewindSlot(key,d);
+              this.pause();
+            }else if(this.save()){
               if(['tundra','caves','crystals','ashlands','lava','finalRealm'].includes(chapter)&&!localStorage.getItem(openingKey(chapter)))this.chapterOpening();
               if(chapter==='forest'&&!hard&&!this.openingSeen&&!progress().forest&&localStorage.getItem(openingKey('forest'))!=='1'){
                 this.openingSeen=true;
@@ -416,6 +439,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       if(!keepVictory)this.score.select(null);
       this.finalePrepared=false;
       this.active=false;this.rematch=false;this.frozen=false;this.walletDirty=false;this.reconnect=null;
+      this.rewindStore=null;this.walletJournalPending=false;
       this.guardian=null;this.study=null;this.encounter.hide();
       this.requiredArt=null;cancelAnimationFrame(this.artWait);
       this.unlock?.();this.unlock=null;
@@ -457,8 +481,9 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
           return false;
         }
       }
-      localStorage.removeItem(attemptSlot(this.chapter,this.hard));
-      for(let i=0;i<256;i++)localStorage.removeItem(attemptSlot(this.chapter,this.hard)+'-rewind-'+i);
+      const key=attemptSlot(this.chapter,this.hard);
+      localStorage.removeItem(key);
+      pruneRewindSlot(key,null);
       this.release(keepVictory);
     }
     prepareRoute(seed,origin,unit){
@@ -613,7 +638,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
     rotateHistory(dy,widthDelta){
       const s=this.scene,dx=widthDelta*scope.GRIM_CONFIG.reaperXRatio;
       for(const f of new Set([...s.rewindFrames,...(s.rewindPlayback?.frames||[])])){
-        this.historyIds.delete(f);
+        this.rewindStore?.ids.delete(f);
         f.player.y+=dy;f.cameraY+=dy;
         if(f.guardian?.arena){
           this.encounter.resizeArena(f.guardian,f.player,s.width-widthDelta,s.width);
@@ -629,12 +654,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       if(s.graveRush){s.graveRush.fromY+=dy;s.graveRush.departure.y+=dy;}
     }
     historyId(frame){
-      if(this.historyIds.has(frame))return this.historyIds.get(frame);
-      // At 10Hz the active Rewind window retains at most 86 frames.
-      const id=this.historySerial%256;
-      localStorage.setItem(attemptSlot(this.chapter,this.hard)+'-rewind-'+id,JSON.stringify([frame,this.scene.downhillCamera?.rewindOffsets.get(frame)||0]));
-      this.historySerial++;this.historyIds.set(frame,id);
-      return id;
+      return this.rewindStore.write(frame,this.scene.downhillCamera?.rewindOffsets);
     }
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
@@ -653,22 +673,26 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
         art:this.requiredArt||artAssets.filter(k=>s.motionArt?.[k]),
         particles:s.particles,chainArcs:s.chainArcs,defeat:s.reactionArt?.defeat,
         tipped:[...s.tipped],tips:s.tips.map(t=>[t.atX,t.baseY,t.label.x,t.label.text]),
-        nextHistory:this.historySerial};
+        nextHistory:this.rewindStore.nextId};
     }
     save(){
       if(this.rematch)return true;
       if(!this.active||this.guardian?.phase==='cleared')return false;
       try{
-        const raw=JSON.stringify(this.snapshot());
+        if(this.walletJournalPending){recoverWallet();this.walletJournalPending=false;}
+        const attempt=this.snapshot(),raw=JSON.stringify(attempt);
         if(this.walletDirty){
           const record=meta().normalize(this.scene.meta);
           record.forestRecovery=raw;
           localStorage.setItem(meta().KEY,JSON.stringify(record));
-          recoverWallet();
+          this.walletJournalPending=true;
           this.walletDirty=false;
         }else localStorage.setItem(attemptSlot(this.chapter,this.hard),raw);
+        this.rewindStore.commit(attempt);
+        if(this.walletJournalPending){recoverWallet();this.walletJournalPending=false;}
         return true;
       }catch(e){
+        this.rewindStore.rollback();
         if(!this.frozen)this.resumeMode=this.scene.state;
         this.frozen=true;
         this.screen(title(this.chapter).toUpperCase()+' SAVE PAUSED','Free some browser storage, then retry saving this attempt.',
@@ -708,12 +732,11 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       const frames=new Map();
       const frame=id=>{
         if(!frames.has(id)){
-          const [value,offset]=JSON.parse(localStorage.getItem(attemptSlot(this.chapter,this.hard)+'-rewind-'+id));
-          frames.set(id,value);this.historyIds.set(value,id);s.downhillCamera?.rewindOffsets.set(value,offset);
+          const [value,offset]=this.rewindStore.load(id);
+          frames.set(id,value);s.downhillCamera?.rewindOffsets.set(value,offset);
         }
         return frames.get(id);
       };
-      this.historySerial=d.nextHistory;
       s.rewindFrames=d.history.map(frame);
       s.rewindPlayback=d.playback?{...d.playback,frames:d.playback.frames.map(frame),target:frame(d.playback.target)}:null;
       s.state=d.mode;
