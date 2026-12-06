@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.35</title>
+  <title>GRIM RUN — v0.19.36</title>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
 :root { color-scheme: dark; --cyan:#8cebe7; --dark:#0a1020; --ink:#0e1428; --white:#ecf5fa; }
@@ -322,6 +322,17 @@ button {cursor:pointer;}
     .test-save[aria-pressed="true"] {color:#c5f5eb;border-color:#87bdb3;background:#162d31}
     #home-test-save {position:absolute;right:max(12px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))}
     #menu-test-save {margin-top:4px}
+    #study-dialog {box-sizing:border-box;width:min(38rem,94vw);max-height:90dvh;padding:clamp(16px,4vw,28px);color:#f1e6cf;background:#152027;border:1px solid #a28d66;border-radius:6px;text-align:left;overflow:auto}
+    #study-dialog::backdrop {background:#050a10dc}
+    #study-dialog h2 {margin:0;color:#f1dbad;font-size:1.65rem}
+    #study-dialog h3,#study-dialog label {display:block;margin:1.1rem 0 .35rem;font-size:1rem;font-weight:700;color:#e6c993}
+    #study-dialog p,#study-dialog li,#study-dialog textarea {font:1rem/1.45 var(--body,system-ui)}
+    #study-dialog p {margin:.4rem 0;color:inherit}
+    #study-attempts {padding-left:1.5rem;margin:.4rem 0}
+    #study-dialog textarea {box-sizing:border-box;width:100%;padding:.6rem;color:#f1e6cf;background:#0d161d;border:1px solid #81765f;border-radius:3px;resize:vertical}
+    #study-dialog .study-actions {display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-top:.7rem}
+    #study-dialog a,#study-entry a {color:#ade4d7}
+    #study-dialog .test-save:focus-visible,#study-dialog a:focus-visible,#study-dialog textarea:focus-visible {outline:2px solid #bde9da;outline-offset:2px}
     .test-rank {grid-column:1/-1;width:100%;min-width:0;margin-top:auto}
   </style>
   <link rel="stylesheet" href="assets/campaign/bosses.css?v=4206a97900c5">
@@ -332,7 +343,7 @@ button {cursor:pointer;}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.35</div>
+    <div class="home-edition">GRIM RUN · v0.19.36</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -387,12 +398,34 @@ button {cursor:pointer;}
         <button id="reliquary-btn" class="secondary">RELIQUARY ✦</button>
         <button id="bosses-btn" class="secondary">BOSSES</button>
       </div>
-      <div><button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button></div>
-      <div class="mini">v0.19.35</div>
+      <div><button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
+      <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Open Forest playtest</a></div>
+      <div class="mini" id="menu-edition">v0.19.36</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
   </div>
+  <dialog id="study-dialog" aria-labelledby="study-title">
+    <h2 id="study-title" tabindex="-1">Forest playtest</h2>
+    <p>Play Forest and visit the Reliquary on a separate save. The notebook stays in this browser.</p>
+    <div id="study-milestones"></div>
+    <h3>Forest attempts</h3>
+    <p id="study-empty">Your first Normal Forest attempt will appear here.</p>
+    <ol id="study-attempts"></ol>
+    <label for="study-notes">Player observations</label>
+    <p id="study-prompt">Which Guardian cues did you recognize? What hit you unexpectedly? Was your first upgrade worth saving for?</p>
+    <textarea id="study-notes" rows="3" maxlength="4000" aria-describedby="study-prompt"></textarea>
+    <label for="study-device">Device notes</label>
+    <p id="study-device-prompt">On a phone, note the screen used, thumb reach, speaker clarity, and any stutters.</p>
+    <textarea id="study-device" rows="2" maxlength="2000" aria-describedby="study-device-prompt"></textarea>
+    <div class="study-actions">
+      <button type="button" id="study-close" class="test-save">Back to menu</button>
+      <button type="button" id="study-copy" class="test-save">Copy report</button>
+      <a id="study-new" target="_blank" rel="noopener">Start a new participant</a>
+    </div>
+    <p id="study-status" role="status"></p>
+    <textarea id="study-export" class="hidden" aria-label="Report to copy" readonly rows="6"></textarea>
+  </dialog>
   <div id="boss-screen" class="modal-wrap hidden" role="dialog" aria-modal="true" aria-labelledby="boss-title">
     <div class="modal">
       <h2 id="boss-title" tabindex="-1">Bosses</h2>
@@ -627,7 +660,7 @@ button {cursor:pointer;}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.35',
+  version: '0.19.36',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -921,10 +954,15 @@ window.GRIM_CONFIG = Object.freeze({
   // The selected profile belongs to this tab. Reloads keep it and concurrent
   // tabs can play different profiles without redirecting one another's writes.
   const profileSetting='grim-run-test-profile';
+  const query=scope.location?.search && typeof URLSearchParams!=='undefined' ? new URLSearchParams(scope.location.search) : null;
+  const forestPlaytest=query?.get('playtest')==='forest';
+  const participant=query?.get('session')||'first';
+  const studyPrefix=forestPlaytest?'forest-study:'+(/^[a-zA-Z0-9_-]{1,48}$/.test(participant)?participant:'first')+':':'';
   let testSave=false;
-  try{testSave=scope.sessionStorage?.getItem(profileSetting)==='1';}catch{}
-  const saveKey=key=>testSave?'test:'+key:key;
+  try{testSave=!forestPlaytest&&scope.sessionStorage?.getItem(profileSetting)==='1';}catch{}
+  const saveKey=key=>studyPrefix+(testSave?'test:':'')+key;
   function setTestSave(on){
+    if(forestPlaytest)return;
     testSave=Boolean(on);
     try{scope.sessionStorage.setItem(profileSetting,testSave?'1':'0');}catch{}
   }
@@ -967,6 +1005,7 @@ window.GRIM_CONFIG = Object.freeze({
     const owned=DEFINITIONS.map(entry=>entry.id).filter(id=>levels[id]>0);
     const selected=Array.isArray(obj.equipped)?owned.filter(id=>obj.equipped.includes(id)):owned;
     return {version:1,souls:boundedInt(obj.souls,0,MAX_SOULS),levels,equipped:selected.slice(0,SLOT_LIMIT),
+      ...(forestPlaytest && obj.firstStudyPurchase ? {firstStudyPurchase:obj.firstStudyPurchase} : {}),
       finalRealmBonusBanked:boundedInt(obj.finalRealmBonusBanked,0,Number.MAX_SAFE_INTEGER),
       lavaBonusBanked:boundedInt(obj.lavaBonusBanked,0,Number.MAX_SAFE_INTEGER),
       ashlandsBonusBanked:boundedInt(obj.ashlandsBonusBanked,0,Number.MAX_SAFE_INTEGER),
@@ -1034,6 +1073,8 @@ window.GRIM_CONFIG = Object.freeze({
     state.souls-=cost;
     state.levels[id]=level+1;
     if(level===0&&state.equipped.length<SLOT_LIMIT)state.equipped.push(id);
+    if(forestPlaytest && !state.firstStudyPurchase)
+      state.firstStudyPurchase=scope.GRIM_FOREST_STUDY.purchase(entry.name,cost,state.souls);
     save(state);
     return {ok:true,entry,level:level+1,cost};
   }
@@ -1093,7 +1134,7 @@ window.GRIM_CONFIG = Object.freeze({
   }
   scope.GRIM_META={get KEY(){return saveKey(KEY);},get LEGACY(){return saveKey(LEGACY);},
     get CAMPAIGN_PROGRESS(){return saveKey(CAMPAIGN_PROGRESS);},get testSave(){return testSave;},
-    saveKey,setTestSave,setTestRank,COSTS,DEFINITIONS,SLOT_LIMIT,normalize,load,save,earn,spendSouls,purchase,setEquipped,activeLoadout,investedSouls,refundAll,slideDuration,healthBonus,startingGold,jumpVelocity};
+    forestPlaytest,saveKey,setTestSave,setTestRank,COSTS,DEFINITIONS,SLOT_LIMIT,normalize,load,save,earn,spendSouls,purchase,setEquipped,activeLoadout,investedSouls,refundAll,slideDuration,healthBonus,startingGold,jumpVelocity};
 })(typeof window!=='undefined'?window:globalThis);
   </script>
   <script>
@@ -2013,6 +2054,7 @@ window.GRIM_CONFIG = Object.freeze({
     showPortal(on) { show('portal-overlay',on); }
     showTestSave(){
       const on=scope.GRIM_META.testSave;
+      show('study-entry',on);
       for(const id of ['home-test-save','menu-test-save']){
         const button=el(id);
         button.setAttribute('aria-pressed',String(on));
@@ -2861,7 +2903,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=1e02441a6f89');
+        await import('./assets/campaign/forest.js?v=355c13dd5f25');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -2948,7 +2990,7 @@ window.GRIM_CONFIG = Object.freeze({
     confirmAbandon(){
       if(this.state!=='abandonConfirm')return;
       if(this.campaign?.rematch){this.campaign.leaveRematch();return;}
-      if(this.campaign?.active)this.campaign.endAttempt();
+      if(this.campaign?.active && this.campaign.endAttempt()===false)return;
       this.goToMenu();
     }
     practiceScale(){return this.godMode?C.practiceTimeScales[this.practiceTimeMode||0]:1;}
@@ -3572,6 +3614,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.powerManager.setPracticeLevels(null);
     }
     setGodMode(on){
+      if(Meta.forestPlaytest && on)return;
       const had=this.rewindLevel();
       const previous=this.practicePowerLevels?this.practiceAbilityEffects():null;
       this.godMode=Boolean(on);
@@ -3872,6 +3915,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!this.teleportUsed){
         this.runSoulsAvailable++;
         this.totalSouls=Meta.earn(this.meta,1,kind,!this.campaign?.active);
+        if(this.campaign?.study)scope.GRIM_FOREST_STUDY.afford(this.campaign.study,this.totalSouls,this.distance,'pickup');
         if(this.campaign?.active)this.campaign.walletDirty=true;
         document.getElementById('banked-souls').textContent=String(this.totalSouls);
       }
@@ -4978,6 +5022,7 @@ window.GRIM_CONFIG = Object.freeze({
       const previousHp=this.player.hp;
       this.player.hp=Math.max(0,previousHp-amount);
       if(this.player.hp<previousHp){
+        if(this.campaign?.study)scope.GRIM_FOREST_STUDY.hit(this,kind,previousHp-this.player.hp);
         scope.GRIM_ACTION_AUDIO?.play('damage');
         try {scope.navigator?.vibrate?.(30);} catch (_) { /* Optional device feedback. */ }
       }
@@ -5265,7 +5310,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(forest){
         if(this.campaign.guardian&&!this.campaign.saveBossOutcome(false))return;
         if(this.campaign.rematch){this.campaign.leaveRematch('Defeat');return;}
-        this.campaign.endAttempt();
+        if(this.campaign.endAttempt(false,'Defeated')===false)return;
       }
       this.state='dead';this.countdownMs=0;this.goFlashMs=0;
       this.ui.hideCountdown();this.ui.showTimeSlow(false);this.ui.showFallNotice(false);
@@ -7704,8 +7749,17 @@ window.GRIM_CONFIG = Object.freeze({
       scene: [window.GrimGameScene]
     });
   }
-  if(window.Phaser)launch(window.Phaser);
-  else window.GRIM_STARTUP.start(launch);
+  function start(){
+    if(window.Phaser)launch(window.Phaser);
+    else window.GRIM_STARTUP.start(launch);
+  }
+  if(window.GRIM_META?.forestPlaytest){
+    import('./assets/campaign/forest-playtest.js?v=45743193640d').then(start).catch(()=>{
+      document.getElementById('error-message').textContent='The Forest playtest could not load. Refresh to try again.';
+      document.getElementById('engine-retry-btn').onclick=()=>location.reload();
+      document.getElementById('error').classList.remove('hidden');
+    });
+  }else start();
 })();
 
 </script>
