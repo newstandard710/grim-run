@@ -117,7 +117,7 @@
     }
     renderCrossbowFlash(){
       const s=this.scene,flash=this.crossbowFlash;
-      if(!flash||s.state!=='playing')return;
+      if(s.reducedFlashes||!flash||s.state!=='playing')return;
       const age=(s.elapsed-flash.started)/CROSSBOW_FLASH_SECONDS;
       if(age<0||age>=1)return;
       const {x,y}=flash,g=this.fx,alpha=1-age;
@@ -185,7 +185,7 @@
       if(frame!==null&&this.action&&s.visuals?.reaperReady){
         this.hideBase();
         this.action.setFrame(frame).setScale(frame<4?.375*1.24:.375).setPosition(p.x,s.feetY).setVisible(true)
-          .setAlpha(p.invulMs>0&&Math.floor(s.frame/5)%2===0?.58:1)
+          .setAlpha(s.protectionAlpha?.(Math.floor(s.frame/5)) ?? 1)
           .setTint(p.slowMs>0?0xb9ecff:0xffffff);
         // Keep the attack trail even when the normal procedural actor is suppressed.
         if(p.attackMs>0&&!s.motionArt?.handlesCut()&&!s.motionArt?.rising?.compactFrame()&&
@@ -261,6 +261,7 @@
         .setRotation(tucked?-.12:0).setVisible(true);
     }
     motes(x,y,id,count,spread,phase,alpha){
+      if(this.scene.reducedMotion)return;
       const g=this.fx,index=ORDER.indexOf(id);if(index<0)return;
       g.fillStyle(COLORS[index],alpha);
       for(let i=0;i<count;i++){
@@ -280,6 +281,7 @@
       let boneUsed=0;
       if(s.state!=='rewinding')for(const b of this.bursts){
         if(b.bones){
+          if(s.reducedMotion)continue;
           const seconds=b.age/1000,alpha=clamp((b.duration-b.age)/660,0,1);
           for(const piece of b.bones){
             const x=b.x+piece.vx*seconds,y=b.y+piece.vy*seconds+47.5*seconds*seconds;
@@ -356,7 +358,7 @@
       this.cinema?.clear();this.cinemaFX?.clear();
       for(const sprite of [this.cinemaShrine,this.cinemaShrineOpen,this.cinemaReaper,this.cinemaBow,this.cinemaHands,this.cinemaChestFront])sprite?.setVisible(false);
       if(!active)return;
-      const w=s.width,h=s.height,t=clamp((SHRINE_MS-s.chestMs)/1000,0,4),motion=relicMotionAt(t),reveal=motion.glow;
+      const w=s.width,h=s.height,t=s.reducedMotion?4:clamp((SHRINE_MS-s.chestMs)/1000,0,4),motion=relicMotionAt(t),reveal=motion.glow;
       this.cinema.fillStyle(0x030914,.76);this.cinema.fillRect(0,0,w,h);
       this.cinema.fillStyle(0x03101c,.65);this.cinema.fillRect(0,0,w,h*.115);this.cinema.fillRect(0,h*.88,w,h*.12);
       const shrineX=w*.55,ground=h*.82,reaperX=shrineX-h*.135,reaperY=ground-h*.05;

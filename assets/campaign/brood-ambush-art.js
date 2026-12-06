@@ -221,7 +221,7 @@ export class AmbushArt {
     const hud=this.hud.clear().setVisible(true), t=clamp(b.ms/fight.duration(b));
     const p=ambushPose(fight,b,t),top=s.renderCameraY,left=s.cameraX;
     const phase=b.phase,coiling=phase==='coil', diving=phase==='dive';
-    const pulse=Math.sin(s.elapsed*8), r=webRadius(s), mark=fight.world(b,b.mark);
+    const pulse=s.steadyCues?0:Math.sin(s.elapsed*8), r=webRadius(s), mark=fight.world(b,b.mark);
     const socketX=p.x, socketY=p.bottom-p.h*.87;
     this.ceiling(g,left,top,s.width,Math.min(s.height*.38,148));
     const shadow=clamp(1-(p.floor-p.bottom)/260);
@@ -264,7 +264,7 @@ export class AmbushArt {
       fg.lineStyle(1.6,0xffdc99,.61+.21*pulse).beginPath()
         .arc(at.x,at.y,w*.49,.20,2.92).strokePath();
     }
-    if((phase==='pinned'||phase==='vault')&&b.ms<260) {
+    if(!s.reducedMotion&&(phase==='pinned'||phase==='vault')&&b.ms<260) {
       const k=clamp(b.ms/260),at=fight.world(b,b.landing);
       fg.lineStyle(2,ivory,.7*(1-k)).strokeEllipse(at,p.floor-3,22+78*k,7+9*k);
     }

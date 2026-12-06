@@ -184,7 +184,7 @@ export class GroveArt {
       const hx=p.x+p.dir*(b.phase==='snag'?48:34)*p.scale,hy=p.y-(b.phase==='snag'?100:157)*p.scale;
       const cords=[knot.x,top,knot.x-d*3,top+10,hx-d*(9+4*yank),hy+9,hx,hy+15,hx+d*8,hy+3];
       rope(g,cords,5,0x4b4031,strain);rope(g,cords,2,amber,strain);
-      if(b.phase==='snag') leaves(this.glow,hx,hy,limit(b.ms/480),16,amber,53);
+      if(b.phase==='snag'&&!s.reducedMotion) leaves(this.glow,hx,hy,limit(b.ms/480),16,amber,53);
       return;
     }
     if(set && !b.caught) {
@@ -198,7 +198,7 @@ export class GroveArt {
     }
     const hanging=bright||b.phase==='arrival';
     const height=hanging?(knot.y-top)/.84:Math.max(23,(knot.y-top)*.52);
-    const swaying=Math.sin(s.elapsed*2.8+slot*2)*(hanging?1.5:3);
+    const swaying=s.reducedMotion?0:Math.sin(s.elapsed*2.8+slot*2)*(hanging?1.5:3);
     const vine=this.image('vine'+slot,grove,'vine',7.72);
     vine?.setOrigin(.5,0).setPosition(knot.x,top).setDisplaySize(height*1.17,height)
       .setAngle(swaying).setAlpha(hanging?1:.65).setTint(hanging?0xffffff:0x9e9b7d);
@@ -225,7 +225,7 @@ export class GroveArt {
       this.active=true; document.getElementById('game').classList.add('forest-hunt');
     }
     const s=this.scene, p=hartPose(fight,b), t=limit(b.ms/fight.duration(b));
-    const pulse=.5+.5*Math.sin((s.elapsed-b.musicStart)*6.1), fade=p.alpha;
+    const pulse=s.steadyCues ? .5 : .5+.5*Math.sin((s.elapsed-b.musicStart)*6.1), fade=p.alpha;
     for(const g of [this.ground,this.ink,this.glow,this.hud]) g.setVisible(true).clear();
     for(const v of this.images.values()) v.setVisible(false);
     const ground=this.ground,fx=this.glow;
@@ -243,7 +243,7 @@ export class GroveArt {
     if(body) {
       body.setOrigin(.5,247/cellH).setPosition(p.x,p.y).setScale(p.scale,p.scale*p.stretch)
         .setAngle(p.angle).setFlipX(p.dir>0).setAlpha(fade);
-      if(b.flash>0) body.setTint(0xffd89c); else body.clearTint();
+      if(b.flash>0&&!s.reducedFlashes) body.setTint(0xffd89c); else body.clearTint();
     } else {
       // A slow texture download still shows the animal and the active targets.
       const g=this.ink, h=152*p.scale, x=p.x, y=p.y;
@@ -266,7 +266,7 @@ export class GroveArt {
     if(b.phase==='burr') {
       const q=rollingBurr(fight,b); this.burr(q,b.dir*t*545);
       ground.fillStyle(0x251e20,.38).fillEllipse(q.x,q.y+q.radius,34,6);
-      if(t<.32) leaves(fx,fight.world(b,b.dir>0?0:1)+b.dir*36*p.scale,p.floor-6,t/.32,8,moss,34);
+      if(t<.32&&!s.reducedMotion) leaves(fx,fight.world(b,b.dir>0?0:1)+b.dir*36*p.scale,p.floor-6,t/.32,8,moss,34);
     }
     if(b.phase==='bound'||(b.phase==='wind'&&t>.80)) {
       const q=chargeBurr(fight,p), show=b.phase==='wind'?ease((t-.8)/.2):1;
@@ -275,7 +275,7 @@ export class GroveArt {
       rope(this.ink,[attachX,attachY,q.x+5, mix(attachY,q.y,.52),q.x,q.y],3.3,0x8d8054);
       this.burr(q,p.dir*(25+Math.sin(t*Math.PI)*22));
     }
-    if(b.phase==='snag'||b.phase==='fall') {
+    if(!s.reducedMotion&&(b.phase==='snag'||b.phase==='fall')) {
       for(let i=0;i<5;i++) {
         const u=limit((t-i*.05)/.76),a=i*2.39996;
         const x=p.x+Math.cos(a)*(22+i*6)*u, y=p.floor-69*p.scale+Math.sin(a)*24*u-39*u+73*u*u;
@@ -290,7 +290,7 @@ export class GroveArt {
       fx.lineStyle(1.6,ivory,.87).strokeEllipse(k.x,k.y,12+pulse*5,17+pulse*5);
       fx.fillStyle(0xffe09a,.95).fillTriangle(k.x-4,k.y-4,k.x+5,k.y-5,k.x,k.y+7);
     }
-    if(b.phase==='fall') {
+    if(b.phase==='fall'&&!s.reducedMotion) {
       leaves(fx,p.x,p.floor-58*p.scale,limit(t/.88),21,amber,86);
       for(let i=0;i<8;i++) {
         const u=limit((t-i*.045)/.68),x=p.x+(i-3.5)*8+Math.sin(u*6+i)*10,y=p.floor-27-u*(68+i*7);

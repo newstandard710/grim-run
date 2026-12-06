@@ -61,7 +61,7 @@
     constructor(s){
       this.scene=s;this.ready={};this.corpses=[];this.sequence=0;this.reaperState=null;
       this.enemyFlashReady=false;
-      this.reducedMotion=scope.matchMedia?.('(prefers-reduced-motion: reduce)');
+      this.reducedMotion=scope.GRIM_VISUAL_SETTINGS?.motion ?? scope.matchMedia?.('(prefers-reduced-motion: reduce)');
       this.batHandoffs=new WeakMap();
       this.reaper=[];this.bats=[];this.responses=[];this.effects=[];this.echoes=[];
       if(!s.add?.image||!s.textures?.exists)return;
@@ -91,7 +91,7 @@
     snapshot(){return this.corpses.map(v=>({...v}));}
     restore(values=[]){this.corpses=values.map(v=>({...v}));}
     resizeDefeats(dy){for(const corpse of this.corpses)corpse.y+=dy;}
-    enemyFlashing(e){return !e.dead&&(e.visualHitUntil||0)>(this.scene.elapsed||0);}
+    enemyFlashing(e){return !this.scene.reducedFlashes&&!e.dead&&(e.visualHitUntil||0)>(this.scene.elapsed||0);}
     paintEnemyFlash(view,frame){
       if(!this.enemyFlashReady)return;
       // The original pose is still the entry image if this hit turns lethal.
@@ -200,7 +200,7 @@
       const frame=band*9+Math.round(progress*8);
       const rise=p.grounded&&!s.lowProfile?scope.GRIM_MOTION_ART?.runSupportRise(s,p,gait)||0:0;
       this.reaper[0].setTexture(SHOT.key,frame).setOrigin(112/192,132/144).setScale(1)
-        .setPosition(p.x,s.feetY+rise).setAlpha(p.invulMs>0&&Math.floor(s.frame/5)%2===0?.58:1)
+        .setPosition(p.x,s.feetY+rise).setAlpha(s.protectionAlpha?.(Math.floor(s.frame/5)) ?? 1)
         .setRotation(0).setFlipX(false).clearTint().setVisible(true);
       this.reaper[1].setVisible(false);
     }
@@ -220,7 +220,7 @@
         t=progress*((frames?.length||DATA[name].frames)-1);
       }
       if(name&&this.ready[name]){
-        this.hideReaper();const alpha=p.invulMs>0&&Math.floor(s.frame/5)%2===0?.58:1;
+        this.hideReaper();const alpha=s.protectionAlpha?.(Math.floor(s.frame/5)) ?? 1;
         if(this.ready[SHOT.key]&&p.visualShotMotion!==false&&name.includes('crossbow'))this.renderShot(clamp(1-p.visualFireMs/FIRE_MS));
         else this.renderSolidAction(name,t,p.x,s.feetY,scale,alpha,frames);
         this.reaperState={name,frame:t};
@@ -326,7 +326,12 @@
         const cleave=b.id==='soulCleave';
         if(cleave){count=8;w=180*(1+s.powerManager.attackBonus());h=w*.58;x=s.player.x+(s.playerFacing??1)*w*.30;y=s.feetY-(s.lowProfile?31:65);}
         if(b.id==='rapidFire'){start=8;w=65;h=34;}
-        if(b.id==='powerShot'){start=12;w=b.kind==='blast'?s.width*.65:80+b.level*9;h=w*.66;}
+        if(b.id==='powerShot'){
+          start=12;
+          w=b.kind==='blast'?s.width*.65:80+b.level*9;
+          if(s.reducedFlashes)w=Math.min(w,85);
+          h=w*.66;
+        }
         if(b.id==='chainShot'){start=16;w=64+b.level*5;h=w;}
         if(b.id==='infernalBoots'){start=20;w=90;h=65;}
         const frames=Array.from({length:count},(_,i)=>start+i);
@@ -343,7 +348,7 @@
     }
     renderTimeEchoes(){
       const s=this.scene,p=s.player;
-      if(!p||!['playing','paused','rewinding'].includes(s.state)||!(p.slowMs>0||s.state==='rewinding'))return;
+      if(s.reducedMotion||!p||!['playing','paused','rewinding'].includes(s.state)||!(p.slowMs>0||s.state==='rewinding'))return;
       // Keep the echoes on contact and early recovery when Slide covers
       // the landing pose that previously supplied them.
       const slide=s.slideArt;

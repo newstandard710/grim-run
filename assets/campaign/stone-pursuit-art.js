@@ -246,9 +246,10 @@ export class PursuitArt {
     this.leg(p,true);
     const boot=this.leg(p,false);
     if(b.phase==='arrival'&&t>.5&&t<.88) this.debris(g,boot.x,floor,(t-.5)/.38,1,60);
-    this.drawArm(p,true,farLead,b.flash);
-    this.piece('torso','body',torso,p.width,p.h*.61,p.radians,b.flash>135?0xffddb0:0xffffff,7.66);
-    this.drawArm(p,false,0,b.flash);
+    const tintMs=this.s.reducedFlashes?0:b.flash;
+    this.drawArm(p,true,farLead,tintMs);
+    this.piece('torso','body',torso,p.width,p.h*.61,p.radians,tintMs>135?0xffddb0:0xffffff,7.66);
+    this.drawArm(p,false,0,tintMs);
 
     if(b.phase==='wind'&&b.attack==='ridge'&&t>=.36) {
       const drag=ease((t-.36)/.42),start=p.x+p.waveStart+p.width*.22;
@@ -284,7 +285,7 @@ export class PursuitArt {
   }
 
   bearing(ink,p,b) {
-    const {wrist:w,gap}=p,light=b.flash>0?1:.85+.12*Math.sin(b.ms/105);
+    const {wrist:w,gap}=p,light=this.s.steadyCues ? .90 : b.flash>0?1:.85+.12*Math.sin(b.ms/105);
     const size=13*gap;
     const shell=[point(w.x-size*1.35,w.y+size*.36),point(w.x-size*.58,w.y-size*.74),
       point(w.x+size*.36,w.y-size),point(w.x+size*1.3,w.y-size*.12),
@@ -316,6 +317,7 @@ export class PursuitArt {
   }
 
   debris(g,x,y,t,alpha,reach) {
+    if(this.s.reducedMotion)return;
     for(let i=0;i<8;i++){
       const life=clamp(t*1.3-i*.055);
       if(life<=0||life>=1)continue;

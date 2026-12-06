@@ -1,5 +1,5 @@
 import {BasaltColossus as OriginalColossus} from './basalt-colossus.js?v=b14d9dd45e51';
-import {CausewayArt} from './basalt-causeway-art.js?v=97bc707cb9a7';
+import {CausewayArt} from './basalt-causeway-art.js?v=abb6963a6627';
 
 const clamp = t => Math.max(0, Math.min(1, t));
 const mix = (a,b,t) => a+(b-a)*t;

@@ -111,7 +111,7 @@
       const anchor=low?[170,146]:[105,106];
       const flicker=low||s.lowProfile?Math.floor(s.frame/5):Math.floor(s.elapsed/.083333);
       view.setTexture(spec.key,frame).setOrigin(anchor[0]/spec.width,anchor[1]/spec.height)
-        .setPosition(x,y).setScale(1).setAlpha(p.invulMs>0&&flicker%2===0?.58:1)
+        .setPosition(x,y).setScale(1).setAlpha(s.protectionAlpha?.(flicker) ?? 1)
         .setTint(p.slowMs>0?0xb9ecff:0xffffff).setVisible(true);
       m.weapon.setVisible(false);m.rearOwner=null;
       return view;

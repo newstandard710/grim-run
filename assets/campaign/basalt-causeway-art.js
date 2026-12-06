@@ -72,7 +72,7 @@ export class CausewayArt {
     if (s.textures.exists(riverKey)) {
       const source=s.textures.get(riverKey).getSourceImage();
       const h=Math.max(height+4,width*source.height/source.width+4), w=h*source.width/source.height;
-      const offset=w*.26+(left-b.origin)*.18, tile=Math.floor(offset/w);
+      const offset=w*.26+(s.reducedMotion?0:(left-b.origin)*.18), tile=Math.floor(offset/w);
       for (let i=0;i<2;i++) {
         const x=left+(tile+i)*w-offset, v=this.view('river'+i,riverKey,6.5);
         v.setOrigin(0,0).setDisplaySize(w+1,h).setPosition(x,top-(h-height)*.50-1)
@@ -125,7 +125,7 @@ export class CausewayArt {
       g.fillStyle(0xff823b,.30+.27*t).fillRect(a,floor-3,z-a,18);
       g.lineStyle(3,0xffcf83,.9).lineBetween(a,floor-2,z,floor-2);
       for (let i=0;i<6;i++) {
-        const age=(s.elapsed*1.7+i*.17)%1,x=mix(a+3,z-3,i/5);
+        const age=((s.steadyCues?0:s.elapsed*1.7)+i*.17)%1,x=mix(a+3,z-3,i/5);
         g.fillStyle(gold,(1-age)*.87).fillCircle(x+3*Math.sin(age*4+i),floor-4-age*(9+12*t),1.4);
       }
       for (let i=0;i<3;i++) {
@@ -226,7 +226,7 @@ export class CausewayArt {
         const height=clamp((surface-feet)/110);
         g.fillStyle(0x1b1720,.34*(1-height)).fillEllipse(s.player.x,surface+2,31-14*height,4);
       }
-      const hinge=f.targetPart(b,'elbow'), core=f.targetPart(b,'shoulder'), pulse=s.elapsed*8;
+      const hinge=f.targetPart(b,'elbow'), core=f.targetPart(b,'shoulder'), pulse=s.steadyCues?0:s.elapsed*8;
       // A small removable cotter pin rises out of the elbow bearing.
       g.lineStyle(4,0x715644).lineBetween(hinge.x,hinge.y+17,hinge.x,hinge.y+4);
       g.fillStyle(0xe5aa6d).fillCircle(hinge.x,hinge.y,5.4);
@@ -238,7 +238,7 @@ export class CausewayArt {
         g.lineStyle(2.5,pale).lineBetween(land.x,land.y-2,land.x+9,land.y-3);
       }
     }
-    if (b.phase==='struck'||b.phase==='fall') {
+    if (!s.reducedMotion&&(b.phase==='struck'||b.phase==='fall')) {
       const t=clamp(b.ms/440),point=f.targetPart(b,b.hitPart);
       for (let i=0;i<8;i++) {
         const a=i*Math.PI/4,x=point.x+Math.cos(a)*(12+t*27),y=point.y+Math.sin(a)*(12+t*27)+20*t*t;

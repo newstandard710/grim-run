@@ -1,5 +1,5 @@
-import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=72fd2e29ca91';
-import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=11156b299435';
+import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=bb4dcca1226d';
+import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=78cd0875e6a8';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-prism-' + name);
 

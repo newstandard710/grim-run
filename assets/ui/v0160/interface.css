@@ -127,7 +127,11 @@ p{font-size:clamp(13px,2.9vh,17px);color:#d3d0c6;line-height:1.35;margin:7px aut
 @media(orientation:landscape) and (max-height:340px){
   #hud{--pause-edge:calc(var(--edge-right) + var(--action-size) * 1.2 + 12px)}
 }
-@media(prefers-reduced-motion:reduce){.veil-enter,.title-mist,.home-copy{animation:none}.action,.primary,.secondary{transition:none}}
+html[data-motion="reduced"] :is(.veil-enter,.title-mist,.home-copy),
+html[data-motion="reduced"] #campaign-screen[data-silk] .modal::before,
+html:is([data-motion="reduced"],[data-flashes="reduced"]) #vendor-stats.healing{animation:none}
+html[data-motion="reduced"] :is(.action,.primary,.secondary){transition:none}
+@media(prefers-reduced-motion:reduce){html:not([data-motion]) :is(.veil-enter,.title-mist,.home-copy){animation:none}}
 
 /* Keep unavailable prices readable and practice settings in the same materials. */
 .meta-buy:disabled{opacity:1;color:#bdb7a9;border-color:#6d6659;background:linear-gradient(135deg,#222831da,#151c24ef),var(--stone) center/cover}

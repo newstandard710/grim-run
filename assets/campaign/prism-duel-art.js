@@ -192,7 +192,7 @@ export class PrismArt {
 
   draw(fight,b) {
     const s=this.scene,p=pose(fight,b),r=mirrorRig(fight,b,p),t=clamp(b.ms/fight.duration(b));
-    const time=s.elapsed-b.musicStart, tint=b.twin?gold:mint;
+    const time=s.steadyCues?0:s.elapsed-b.musicStart, tint=b.twin?gold:mint;
     if(!this.back){
       this.back=s.add.graphics().setDepth(7.55).setVisible(false);
       this.front=s.add.graphics().setDepth(7.87);
@@ -248,9 +248,11 @@ export class PrismArt {
         if(t>.68)glint(g,r.source,4+11*ease((t-.68)/.32),pearl);
       }
       if(firing){
-        strokePath(g,r.outgoing,r.lane.half*2,b.high?violet:mint,.96);
-        strokePath(g,r.outgoing,3.8,pearl,1);
-        glint(g,r.source,15*(1-t)+5,pearl);
+        // Keep the complete solid danger lane, with a dark body and a thin core in the reduced palette.
+        const laneColor=b.high?violet:mint;
+        strokePath(g,r.outgoing,r.lane.half*2,s.reducedFlashes?ink:laneColor,.96);
+        strokePath(g,r.outgoing,s.reducedFlashes?2:3.8,s.reducedFlashes?laneColor:pearl,1);
+        if(!s.reducedFlashes)glint(g,r.source,15*(1-t)+5,pearl);
       }
       if(offering||turning){
         strokePath(g,r.returning,3,ink,.70,true);
@@ -283,7 +285,7 @@ export class PrismArt {
       }else diamond(g,h.x,h.y,h.rx,h.ry,ready?gold:brass);
       if(ready&&b.twin)for(const side of [-1,1])diamond(g,h.x+side*(h.rx+3),h.y-3,2.5,8,pearl);
     }
-    if(b.phase==='struck'||!alive){
+    if(!s.reducedMotion&&(b.phase==='struck'||!alive)){
       fragments(g,s.player.x+69,p.floor-55,47,t,p.alpha);
       if(!alive)fragments(g,p.x,p.y,p.size*.60,t,p.alpha);
     }

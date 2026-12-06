@@ -23,7 +23,7 @@
       this.layouts=new WeakMap();
       this.slots=[];
       this.epoch=0;
-      this.reduced=scope.matchMedia?.('(prefers-reduced-motion: reduce)');
+      this.reduced=scope.GRIM_VISUAL_SETTINGS?.motion ?? scope.matchMedia?.('(prefers-reduced-motion: reduce)');
       scene.events.once('shutdown',()=>{
         for(const slot of this.slots){slot.rear.destroy();slot.front.destroy();}
         this.slots.length=0;

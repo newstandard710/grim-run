@@ -423,7 +423,7 @@
       ctx.restore();
     }
     light.refresh();
-    sprite.setPosition(p.x-X,s.feetY+f.rise-Y).setAlpha(p.invulMs>0&&Math.floor(s.elapsed/.083333)%2===0?.58:1)
+    sprite.setPosition(p.x-X,s.feetY+f.rise-Y).setAlpha(s.protectionAlpha?.(Math.floor(s.elapsed/.083333)) ?? 1)
       .setTint(p.slowMs>0?0xb9ecff:0xffffff).setVisible(true);
   }
   const angle=(x,y)=>Math.atan2(y,x);

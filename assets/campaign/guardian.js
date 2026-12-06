@@ -563,7 +563,7 @@ export class ForestGuardian extends LegacyForestGuardian {
       this.body.setVisible(true).setPosition(x,y+6+bob+fall*24)
         .setScale(h/this.body.height).setAngle(d*(moving?7:wind*-5)-d*recoil+stagger+fall*d*25)
         .setAlpha(1-fall).setFlipX(d>0);
-      if(b.damageFlash>0)this.body.setTint(0xffd2a1);else this.body.clearTint();
+      if(b.damageFlash>0&&!s.reducedFlashes)this.body.setTint(0xffd2a1);else this.body.clearTint();
     }else g.fillStyle(0x243b3b,1-fall).fillTriangle(x-48,y,x,y-h,x+48,y);
     const alpha=1-fall;
     // Articulated roots and boughs layer over the original painted trunk.

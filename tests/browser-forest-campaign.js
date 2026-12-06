@@ -4084,7 +4084,9 @@ async function bossGallery(browser, viewport){
 // Follow the existing touch pilots and inspect the Web Audio sources they start.
 // Gameplay frames are accelerated; audio-source clocks still use real time.
 async function bossFoley(browser, chosen) {
-  const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,ignoreHTTPSErrors:true});
+  const reduced=process.argv.includes('--reduce-effects');
+  const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,ignoreHTTPSErrors:true,
+    reducedMotion:reduced?'reduce':'no-preference'});
   const page=await ctx.newPage(), errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   const fights={
@@ -4099,6 +4101,9 @@ async function bossFoley(browser, chosen) {
   };
   try {
     await boot(page);
+    if(reduced)assert(await page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0];return s.reducedMotion&&s.reducedFlashes;
+    }));
     await page.evaluate(()=>{
       const Base=window.GrimBossFoley;
       window.GrimBossFoley=class extends Base {
@@ -4154,6 +4159,10 @@ async function bossFoley(browser, chosen) {
   const browser=await chromium.launch({executablePath:process.env.GRIM_CHROME||undefined,
     args:[...(renderer==='canvas'?['--disable-webgl']:[]),'--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
   try{
+    if(process.argv.includes('--visual-settings')){
+      await require('./visual-settings-browser.js')(browser,{boot,advance,saved,comparable,wallet,reopen,resume,untilBossPhase});
+      return;
+    }
     if(process.argv.includes('--sound-settings')){
       await require('./sound-settings-browser.js')(browser,{boot,start,runForest,untilBossPhase,stickPoint,advance,
         saved,comparable,wallet,reopen,resume,expectScore});

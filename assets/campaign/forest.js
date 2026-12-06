@@ -1,13 +1,13 @@
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=04e6df458702';
-import {Gatekeeper} from './gatehouse.js?v=795ed723f2aa';
-import {BasaltColossus} from './basalt-causeway.js?v=bc329c432a33';
-import {CinderKeeper} from './cinder-hearth.js?v=8143ca6e29b7';
-import {PrismSentinel} from './prism-duel.js?v=a7d3c2b7c7cc';
-import {Broodmother} from './brood-ambush.js?v=310d16d40b44';
-import {FrostCrown} from './frost-duel.js?v=f80453a4ba54';
-import {StoneGuardian} from './stone-pursuit.js?v=a41440bdbee4';
+import {Gatekeeper} from './gatehouse.js?v=1486d9de7c4d';
+import {BasaltColossus} from './basalt-causeway.js?v=748fb864034d';
+import {CinderKeeper} from './cinder-hearth.js?v=bb4e3e59f279';
+import {PrismSentinel} from './prism-duel.js?v=af9c87dd07b6';
+import {Broodmother} from './brood-ambush.js?v=ae5fe5fb3968';
+import {FrostCrown} from './frost-duel.js?v=a7cd709b17f7';
+import {StoneGuardian} from './stone-pursuit.js?v=91cc9de2eedc';
 import {ForestScore} from '../audio/forest-score.js?v=be763c498a61';
-import {ForestGuardian} from './forest-hunt.js?v=224112e4c17d';
+import {ForestGuardian} from './forest-hunt.js?v=014b9cef8369';
 
 import {forestRoute} from './route.js?v=ef10d6aa75ab';
 
@@ -150,25 +150,51 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
     }
     playStory(ending,done,chapter='forest'){
       const s=this.scene,film=el('forest-story-film');
+      const still=el('forest-story-still'),skip=el('forest-story-skip');
+      const passage=({finalRealm:'souls-crossing',lava:'final-realm-passage',ashlands:'lava-passage',crystals:'ashlands-passage'})[chapter]
+        || (ending?'passage-open':'passage-sealed');
       const camera=s.cameras.main,worldVisible=camera.visible;
       s.state='forestStory';s.ui.setMode(s.state);
       camera.visible=false;
-      el('forest-story').setAttribute('aria-label',chapter==='finalRealm'?'The Reaper steps aside. Freed Souls cross the open gate.':chapter==='lava'?'Beyond the cooling river, the gates of the final realm appear.':chapter==='ashlands'?'The last coals blow across the ash and reveal a river of lava.':chapter==='crystals'?'A seam of ember light opens through the crystals onto the Ashlands.':ending
+      const caption=chapter==='finalRealm'?'The Reaper steps aside. Freed Souls cross the open gate.':chapter==='lava'?'Beyond the cooling river, the gates of the final realm appear.':chapter==='ashlands'?'The last coals blow across the ash and reveal a river of lava.':chapter==='crystals'?'A seam of ember light opens through the crystals onto the Ashlands.':ending
         ? 'The roots part. Escaped Souls climb into the Foothills.'
-        : 'Escaped Souls slip past tangled roots before the passage closes.');
-      el('forest-story-skip').focus({preventScroll:true});
+        : 'Escaped Souls slip past tangled roots before the passage closes.';
+      el('forest-story').setAttribute('aria-label',caption);
+      skip.focus({preventScroll:true});
       // A missing or stalled decorative film must always yield to the run or reward.
       const finish=()=>{
         if(this.finishStory!==finish)return;
         this.stopStory();
         done();
       };
-      let timer=setTimeout(finish,8000);
+      const prefs=window.GRIM_VISUAL_SETTINGS;
+      let timer,suspended=false,showingStill=false;
+      const startTimer=()=>{
+        clearTimeout(timer);
+        if(!suspended)timer=setTimeout(finish,showingStill?5000:8000);
+      };
+      const play=()=>film.play().catch(()=>{if(!showingStill&&!suspended)finish();});
+      const stopFilm=()=>{
+        film.onended=null;film.onerror=null;
+        film.pause();
+        if(film.hasAttribute('src')){film.removeAttribute('src');film.load();}
+      };
+      const useStill=()=>{
+        if(!s.steadyCues||showingStill)return;
+        showingStill=true;
+        stopFilm();
+        film.hidden=true;
+        still.querySelector('img').src=new URL('./'+passage+'-still.webp',import.meta.url).href;
+        el('forest-story-caption').textContent=caption;
+        still.hidden=false;
+        skip.textContent='CONTINUE';
+        startTimer();
+      };
       if(chapter==='finalRealm'){
-        this.suspendEnding=()=>{clearTimeout(timer);film.pause();};
+        this.suspendEnding=()=>{suspended=true;clearTimeout(timer);film.pause();};
         this.resumeEnding=()=>{
-          clearTimeout(timer);timer=setTimeout(finish,8000);
-          film.play().catch(finish);
+          suspended=false;startTimer();
+          if(!showingStill)play();
         };
       }
       this.finishStory=finish;
@@ -176,12 +202,17 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
         this.finishStory=null;this.stopStory=null;this.suspendEnding=null;this.resumeEnding=null;
         camera.visible=worldVisible;
         clearTimeout(timer);
-        film.onended=null;film.onerror=null;
-        film.pause();film.removeAttribute('src');film.load();
+        prefs?.motion.removeEventListener('change',useStill);
+        prefs?.flashes.removeEventListener('change',useStill);
+        stopFilm();
+        still.hidden=true;film.hidden=false;skip.textContent='SKIP';
       };
+      prefs?.motion.addEventListener('change',useStill);
+      prefs?.flashes.addEventListener('change',useStill);
+      if(s.steadyCues){useStill();return;}
       film.onended=finish;film.onerror=finish;
-      film.src=new URL(chapter==='finalRealm'?'./souls-crossing.webm':chapter==='lava'?'./final-realm-passage.webm':chapter==='ashlands'?'./lava-passage.webm':chapter==='crystals'?'./ashlands-passage.webm':ending?'./passage-open.webm':'./passage-sealed.webm',import.meta.url).href;
-      film.play().catch(finish);
+      film.src=new URL('./'+passage+'.webm',import.meta.url).href;
+      startTimer();play();
     }
     screen(title,detail,primary,secondary,back){
       const s=this.scene;

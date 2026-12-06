@@ -594,7 +594,7 @@
       for(const v of s.combatArt?.reaper||[])v.setVisible(false);
       const lowFlicker=tucked||name==='reaper-tuck-slide'||(release&&name==='reaper-jump');
       const flicker=lowFlicker?Math.floor(s.frame/5):Math.floor((s.elapsed||0)/.083333);
-      const alpha=p.invulMs>0&&flicker%2===0?.58:1;
+      const alpha=s.protectionAlpha?.(flicker) ?? 1;
       const solidRun=name==='reaper-run'&&this.runReady;
       const air=name==='reaper-jump'||name==='reaper-tuck'||name==='reaper-tuck-slide'?airPose(t,registered):null;
       const registeredFrame=registered&&air?(tuckLanding?

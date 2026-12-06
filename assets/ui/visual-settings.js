@@ -1,0 +1,63 @@
+// Apply the player's display preferences before the title screen paints.
+(() => {
+  'use strict';
+  const device = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function preference(name) {
+    const key = 'grimRun.visual.' + name;
+    const setting = new EventTarget();
+    let choice = 'device';
+    let select;
+
+    function read() {
+      try {
+        const stored = localStorage.getItem(key);
+        choice = stored === 'full' || stored === 'reduced' ? stored : 'device';
+      } catch {}
+    }
+    function apply() {
+      const reduced = choice === 'device' ? device.matches : choice === 'reduced';
+      document.documentElement.dataset[name] = reduced ? 'reduced' : 'full';
+      if (select) {
+        select.options[0].textContent = 'Device · ' + (device.matches ? 'Reduced' : 'Full');
+        select.value = choice;
+      }
+      if (setting.matches === reduced) return;
+      setting.matches = reduced;
+      setting.dispatchEvent(new Event('change'));
+    }
+    read();
+    apply();
+    device.addEventListener('change', apply);
+    window.addEventListener('storage', event => {
+      if (event.key === key || event.key === null) { read(); apply(); }
+    });
+    document.addEventListener('DOMContentLoaded', () => {
+      select = document.getElementById('visual-' + name);
+      select.addEventListener('change', () => {
+        choice = select.value;
+        try {
+          if (choice === 'device') localStorage.removeItem(key);
+          else localStorage.setItem(key, choice);
+        } catch {}
+        apply();
+      });
+      apply();
+    });
+    return setting;
+  }
+  window.GRIM_VISUAL_SETTINGS = {motion: preference('motion'), flashes: preference('flashes')};
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const dialog = document.getElementById('visual-dialog');
+    let opener;
+    for (const id of ['menu-visual', 'pause-visual']) {
+      document.getElementById(id).addEventListener('click', event => {
+        opener = event.currentTarget;
+        dialog.showModal();
+      });
+    }
+    document.getElementById('visual-done').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => opener?.focus({preventScroll: true}));
+  });
+})();

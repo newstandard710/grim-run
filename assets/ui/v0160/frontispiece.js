@@ -12,7 +12,7 @@
   for(const file of new Set(bats))files[file]='enemies/illustrated-v2/bat/'+file;
   const images={},bounds={};let mode='home',frame=0,last=0,clock=0,loaded=false;
   stage.dataset.mode=mode;
-  const motionPreference=scope.matchMedia('(prefers-reduced-motion: reduce)');
+  const motionPreference=scope.GRIM_VISUAL_SETTINGS?.motion ?? scope.matchMedia('(prefers-reduced-motion: reduce)');
   let reduced=motionPreference.matches;
   function alphaBounds(im,sx=0,sy=0,sw=im.width,sh=im.height){
     const c=document.createElement('canvas');c.width=sw;c.height=sh;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,sx,sy,sw,sh,0,0,sw,sh);
@@ -349,8 +349,8 @@
   function schedule(){
     if(!frame&&!document.hidden&&['home','menu'].includes(mode)){last=performance.now();frame=requestAnimationFrame(draw);}
   }
-  motionPreference.addEventListener('change',event=>{
-    reduced=event.matches;
+  motionPreference.addEventListener('change',()=>{
+    reduced=motionPreference.matches;
     if(reduced)releaseHomeArt(['cloak','reaper-plate']);
     homeDirty=true;
     if(frame){cancelAnimationFrame(frame);frame=0;}

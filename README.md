@@ -1,3 +1,13 @@
+# Grim Run — v0.19.38
+
+Open **Visual effects** from the main menu or Pause. **Motion** and **Flashes** each follow your device’s reduced-motion preference until you choose Full or Reduced. The game remembers each choice.
+
+Reduce motion to steady the scenery, remove particle trails and cover reverse travel with a still screen. Reduce flashes to replace screen-wide hits with edge marks and keep the Reaper at a steady opacity during protection. Boss attack lanes, target outlines and prompts stay visible. With either setting reduced, the chapter films use captioned stills you can advance with **Continue**.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.38)
+
+---
+
 # Grim Run — v0.19.37
 
 Open **Sound** from the main menu, or adjust the mix in **Pause**. Sound effects and Campaign music each have their own volume and mute control. **Test mix** plays a short passage of Forest music with two Scythe swings. Your levels carry into the next session.
