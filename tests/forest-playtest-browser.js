@@ -1,0 +1,177 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+
+module.exports = async function forestPlaytest(browser, game) {
+  const {url, boot, start, runForest, touchApproach, defeatGuardian, advance} = game;
+  const context = await browser.newContext({viewport:{width:344,height:882},hasTouch:true});
+  const errors = [];
+  context.on('page', p => p.on('pageerror', e => errors.push(e.message)));
+  const page = await context.newPage();
+  const sceneIs = state => page.waitForFunction(state => grimRun.scene.scenes[0].state === state, state);
+  const rows = () => page.evaluate(() => JSON.parse(localStorage.getItem(GRIM_META.CAMPAIGN_PROGRESS)).forestStudy);
+  const bank = () => page.evaluate(() => GRIM_META.load().souls);
+  const active = () => page.evaluate(() => JSON.parse(localStorage.getItem(GRIM_META.saveKey('grim-run-forest-attempt-v1'))));
+  async function retry() {
+    await page.locator('#retry-btn').tap();
+    await sceneIs('playing');
+  }
+  async function stopWithoutInputs() {
+    for (let stage = 0; stage < 6; stage++) {
+      const state = await page.evaluate(() => {
+        const s = grimRun.scene.scenes[0], draw = s.drawScene;
+        try {
+          s.drawScene = () => {};
+          for (let i = 0; i < 17000 && ['playing','dying','respawning','countdown'].includes(s.state); i++)
+            s.update(0,1000/60);
+        } finally { s.drawScene = draw; }
+        s.drawScene();
+        return s.state;
+      });
+      if (state === 'revive' || state === 'dead') return state;
+      if (state === 'vendorIntro') await page.locator('#vendor-intro-skip').tap();
+      else assert.equal(state,'upgrade');
+      await page.getByRole('button',{name:'CONTINUE RUN'}).tap();
+    }
+    throw Error('Expected an unaided run to end');
+  }
+  async function buyBoneheart() {
+    await page.locator('#reliquary-btn').tap();
+    await page.locator('.meta-card').filter({hasText:'BONEHEART'}).locator('.meta-buy').tap();
+    await page.locator('#reliquary-back-btn').tap();
+  }
+  try {
+    // Represent both an existing player wallet and their independent Admin profile.
+    url.searchParams.delete('playtest');
+    await boot(page);
+    await page.evaluate(() => {
+      GRIM_META.save(GRIM_META.normalize({souls:41,levels:{boneheart:1}}));
+      GRIM_META.setTestSave(true);
+      GRIM_META.save(GRIM_META.normalize({souls:71}));
+    });
+    url.searchParams.set('playtest','forest');
+    await boot(page);
+    assert.equal(await bank(),0);
+    assert.equal(await page.locator('#home-test-save').isVisible(),false);
+    await start(page);
+    assert.equal(await stopWithoutInputs(),'revive');
+    await page.locator('#revive-no-btn').tap();
+    const [loss] = await rows();
+    assert.equal(loss.outcome,'Defeated');
+    assert.ok(loss.hits.length && loss.hits.every(h => h.hp > 0));
+    assert.equal(loss.bank,await bank());
+
+    await retry();
+    await touchApproach(page,260);
+    assert.equal(await stopWithoutInputs(),'revive');
+    await page.locator('#revive-no-btn').tap();
+    const practicedLoss = (await rows()).at(-1);
+    assert.ok(practicedLoss.pickups > 0);
+    await retry();
+    await advance(page,'meters',10);
+    const before = await active();
+    await boot(page);
+    await page.locator('#home-enter-btn').tap();
+    await page.locator('#study-open').tap();
+    assert.equal(await page.locator('#study-attempts li').count(),3);
+    assert.match(await page.locator('#study-attempts li').last().innerText(),/In progress/);
+    await page.locator('#study-close').tap();
+    await page.locator('#campaign-btn').tap();
+    await page.getByRole('button',{name:'RESUME FOREST'}).tap();
+    await sceneIs('paused');
+    assert.equal((await active()).id,before.id);
+    await page.locator('#resume-btn').tap(); await advance(page,'frames',210);
+    await runForest(page);
+    if (await page.locator('#vendor-intro-skip').isVisible()) await page.locator('#vendor-intro-skip').tap();
+    await page.getByRole('button',{name:'CONTINUE RUN'}).tap();
+    await runForest(page);
+    await defeatGuardian(page);
+    await advance(page,'frames',100);
+    if (await page.locator('#forest-story-skip').isVisible()) await page.locator('#forest-story-skip').tap();
+    await page.locator('#campaign-back').tap();
+    const [first,,clear] = await rows();
+    assert.equal(first.id,loss.id);
+    assert.equal(clear.id,before.id);
+    assert.equal(clear.outcome,'Cleared');
+    assert.equal(clear.bonus,3);
+    assert.ok(clear.guardianAt > 0 && clear.vineAt >= clear.guardianAt && clear.heartAt >= clear.vineAt);
+    assert.equal(clear.bank,await bank());
+    assert.equal(clear.bank,clear.openingBank+clear.pickups+clear.bonus);
+    assert.ok(clear.affordable, JSON.stringify([loss,practicedLoss,clear]));
+    await buyBoneheart();
+    assert.equal(await bank(),clear.bank-5);
+    await page.locator('#study-open').tap();
+    assert.match(await page.locator('#study-milestones').innerText(),/BONEHEART for 5 Souls/);
+    const note='Recognized the vine. <b> is plain text.';
+    await page.locator('#study-notes').pressSequentially(note);
+    await page.locator('#study-device').fill('Scripted portrait browser run');
+    await page.evaluate(() => Object.defineProperty(navigator,'clipboard',{value:{
+      writeText:async () => {throw Error('Clipboard disabled');}
+    }, configurable:true}));
+    await page.locator('#study-copy').tap();
+    assert.match(await page.locator('#study-export').inputValue(),/Attempt 3 · Cleared/);
+    assert.ok((await page.locator('#study-export').inputValue()).includes(note));
+    console.log('No input and skilled clear:',JSON.stringify([loss,practicedLoss,clear]));
+
+    url.searchParams.set('session',new URL(await page.locator('#study-new').getAttribute('href')).searchParams.get('session'));
+    await boot(page);
+    assert.equal(await bank(),0);
+    await start(page);
+    // Repeat the ordinary opening, then stop responding to later hazards.
+    for (let n = 0; n < 5; n++) {
+      await touchApproach(page,260);
+      assert.equal(await stopWithoutInputs(),'revive');
+      if (await bank() >= 5) break;
+      await page.locator('#revive-no-btn').tap(); await retry();
+    }
+    assert.ok(await bank() >= 5);
+    const beforeDebit = await bank(), pending = await active();
+    await page.locator('#revive-yes-btn').tap();
+    await boot(page);
+    await page.locator('#home-enter-btn').tap(); await page.locator('#campaign-btn').tap();
+    await page.getByRole('button',{name:'RESUME FOREST'}).tap(); await sceneIs('paused');
+    assert.equal((await active()).id,pending.id);
+    assert.equal((await active()).run.reviveUsed,true);
+    assert.equal(await bank(),beforeDebit-3);
+    await page.locator('#quit-btn').tap();
+    await page.evaluate(() => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key,value) {
+        if(key === GRIM_META.CAMPAIGN_PROGRESS) {
+          Storage.prototype.setItem = original;
+          throw new DOMException('Interrupted final write','QuotaExceededError');
+        }
+        return original.call(this,key,value);
+      };
+    });
+    await page.locator('#abandon-confirm-btn').tap();
+    assert.equal(await page.locator('#campaign-title').textContent(),'PLAYTEST RECORD PENDING');
+    assert.equal((await active()).id,pending.id);
+    await page.getByRole('button',{name:'RETRY SAVE'}).tap();
+    const early = await rows(), last = early.at(-1);
+    assert.equal(last.outcome,'Abandoned'); assert.equal(last.paid,true);
+    assert.equal(last.bank,beforeDebit-3);
+    assert.equal(last.affordable.source,'pickup');
+    console.log('Opening-only attempts:',JSON.stringify(early));
+    url.searchParams.delete('session');
+    await boot(page); await page.locator('#home-enter-btn').tap(); await page.locator('#study-open').tap();
+    assert.equal(await page.locator('#study-notes').inputValue(),note);
+    assert.equal(await page.locator('#study-attempts li').count(),3);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#study-dialog').isVisible(),false);
+    assert.equal(await page.locator('#study-open').evaluate(el => el === document.activeElement),true);
+    await page.locator('#reliquary-btn').tap();
+    await page.locator('#reliquary-reset-btn').tap(); await page.locator('#reset-confirm-btn').tap();
+    await page.locator('#reliquary-back-btn').tap();
+    await page.locator('#campaign-btn').tap(); await page.getByRole('button',{name:'REPLAY FOREST'}).tap();
+    await sceneIs('playing');
+    assert.equal((await active()).study,undefined,'measurement stops after the clear and first purchase, even after a refund');
+    url.searchParams.delete('playtest');
+    await boot(page);
+    assert.equal(await bank(),71);
+    await page.locator('#home-test-save').tap();
+    assert.equal(await bank(),41);
+    assert.equal(await page.locator('#study-open').isVisible(),false);
+    assert.deepEqual(errors,[]);
+  } finally { await context.close(); }
+};

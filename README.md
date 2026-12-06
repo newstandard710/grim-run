@@ -1,3 +1,11 @@
+# Grim Run — v0.19.36
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/) · [Start the Forest playtest](https://newstandard710.github.io/grim-run/?playtest=forest)
+
+The Forest playtest opens Normal Campaign and the Reliquary with a separate save. Reopening the link resumes that playtest. Play a few attempts, then open **Playtest notebook** from the main menu. It records Souls collected, revival spending, damage, the first Forest clear, and when the first permanent upgrade becomes affordable and gets purchased. Add player or device observations and use **Copy report** to share them. **Start a new participant** opens another fresh save on the same device.
+
+---
+
 # Grim Run — v0.19.20
 
 [Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.20)

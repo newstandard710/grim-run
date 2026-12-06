@@ -63,7 +63,8 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
     if(!raw)return null;
     const d=JSON.parse(raw);
     // Completion is authoritative even if cleanup was interrupted during a menu transition.
-    const record=progress()[chapter];
+    const campaignRecord=progress(),record=campaignRecord[chapter];
+    if(meta().forestPlaytest && campaignRecord.forestStudy?.some(row=>row.id===d?.id))return null;
     if(typeof d?.id==='string'&&[hard?record?.hardAttempt:record?.attempt,
       record?.bossStats?.[hard?'hardCampaignLoss':'normalCampaignLoss']].includes(d.id))return null;
     if((d.difficulty==='hard')!==hard)throw Error('Unexpected difficulty in this save.');
@@ -254,6 +255,12 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
           el(chapter+'-hard-mark').textContent=record[chapter]?.hardCleared?' · Cleared':'';
           this.selectDifficulty(chapter);
         }
+        if(meta().forestPlaytest){
+          for(const [chapter,button] of Object.entries(difficultyButtons)){
+            if(chapter!=='forest')visible(button,false);
+            visible(chapter+'-difficulty',false);
+          }
+        }
         visible('campaign-story-replay',Boolean(forest==='RESUME FOREST'||record.forest?.cleared||record.foothillsUnlocked||this.openingSeen||localStorage.getItem(openingKey('forest'))==='1'));
       }catch(e){this.unreadable(e);}
     }
@@ -296,6 +303,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
     }
     async enter(chapter=this.chapter,hard=false,rematch=false){
       if(this.busy||this.active)return;
+      if(meta().forestPlaytest && (chapter!=='forest'||hard||rematch))return;
       const record=progress();
       const allowed=rematch?canBattle(record[chapter],hard,meta().testSave)
         :canEnter(chapter,record)&&(!hard||supportsHard(chapter)&&(record[chapter]?.cleared||meta().testSave));
@@ -323,6 +331,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
           try{
             s.meta=meta().load();
             this.id=d?.id||crypto.randomUUID();
+            this.study=scope.GRIM_FOREST_STUDY?.begin(d,s.meta);
             this.active=true;this.rematch=rematch;this.frozen=false;this.walletDirty=false;this.retryForest=!rematch;
             this.encounter.prepare?.();
             s.frame=0;s.lastRevivePayment=null;s.lastResurrection=null;
@@ -381,7 +390,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       if(!keepVictory)this.score.select(null);
       this.finalePrepared=false;
       this.active=false;this.rematch=false;this.frozen=false;this.walletDirty=false;this.reconnect=null;
-      this.guardian=null;this.encounter.hide();
+      this.guardian=null;this.study=null;this.encounter.hide();
       this.requiredArt=null;cancelAnimationFrame(this.artWait);
       this.unlock?.();this.unlock=null;
     }
@@ -396,6 +405,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
         const record=progress(),chapter=recordBossResult(record[this.chapter],this.hard,won,this.id);
         if(!won&&!this.rematch)chapter.bossStats[this.hard?'hardCampaignLoss':'normalCampaignLoss']=this.id;
         record[this.chapter]=chapter;
+        if(this.study&&!won)scope.GRIM_FOREST_STUDY.finish(record,this,'Defeated');
         localStorage.setItem(meta().CAMPAIGN_PROGRESS,JSON.stringify(record));
         return true;
       }catch{
@@ -405,7 +415,22 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
         return false;
       }
     }
-    endAttempt(keepVictory=false){
+    endAttempt(keepVictory=false,outcome='Abandoned'){
+      if(this.study&&!keepVictory){
+        try{
+          const record=progress();
+          if(scope.GRIM_FOREST_STUDY.finish(record,this,outcome))
+            localStorage.setItem(meta().CAMPAIGN_PROGRESS,JSON.stringify(record));
+        }catch{
+          this.frozen=true;
+          this.screen('PLAYTEST RECORD PENDING','Free some browser storage, then retry to finish this attempt.',
+            ['RETRY SAVE',()=>{
+              if(outcome==='Defeated')this.scene.finishDeath();
+              else{this.scene.state='abandonConfirm';this.scene.confirmAbandon();}
+            }]);
+          return false;
+        }
+      }
       localStorage.removeItem(attemptSlot(this.chapter,this.hard));
       for(let i=0;i<256;i++)localStorage.removeItem(attemptSlot(this.chapter,this.hard)+'-rewind-'+i);
       this.release(keepVictory);
@@ -439,6 +464,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
       if(this.guardian?.phase==='cleared'){this.finishChapter();return;}
       if(!this.guardian&&s.player.x>=this.entranceX&&s.state==='playing'&&!s.graveRush)
         this.encounter.enter();
+      if(this.study&&this.guardian)scope.GRIM_FOREST_STUDY.guardian(this.study,this.guardian,s.elapsed);
       if(!this.finalePrepared&&s.player.x>=this.entranceX-200*scope.GRIM_CONFIG.pxPerMeter&&this.score.enabled){
         this.score.prepareFinale(tracks[this.chapter][1]);this.finalePrepared=true;
       }
@@ -468,6 +494,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
             if(nextChapter[chapter])record[nextChapter[chapter]+'Unlocked']=true;
           }
           if(chapter==='finalRealm')record[chapter].endingPending=hard?'hard':true;
+          if(this.study)scope.GRIM_FOREST_STUDY.finish(record,this,'Cleared',bonus);
           localStorage.setItem(meta().CAMPAIGN_PROGRESS,JSON.stringify(record));
         }else bonus=hard?1:record[chapter].bonus;
         // The wallet can derive its balance from the committed chapter record
@@ -582,6 +609,7 @@ import {forestRoute} from './route.js?v=ef10d6aa75ab';
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
+        ...(this.study ? {study:this.study} : {}),
         width:s.width,height:s.height,world:s.worldSnapshot(),
         run:Object.fromEntries(fields.map(k=>[k,s[k]])),powers:s.powerManager.levels,
         practice:{enabled:s.godMode,time:s.practiceTimeMode,levels:s.practicePowerLevels,
