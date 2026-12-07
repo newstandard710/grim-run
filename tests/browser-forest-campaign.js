@@ -4170,6 +4170,11 @@ async function bossFoley(browser, chosen) {
   const browser=await chromium.launch({executablePath:process.env.GRIM_CHROME||undefined,
     args:[...(renderer==='canvas'?['--disable-webgl']:[]),'--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
   try{
+    if(process.argv.includes('--frame-pacing')){
+      await require('./frame-pacing-browser.js')(browser,{url,boot,start,runForest,untilBossPhase,saved,comparable,
+        wallet,resume,restoreForest,advance},process.argv.includes('--baseline'));
+      return;
+    }
     if(process.argv.includes('--rewind-saves')){
       await rewindSaveMigration(browser);
       return;

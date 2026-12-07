@@ -1,3 +1,13 @@
+# Grim Run — v0.19.40
+
+Canvas now paints mist straight onto open ground. At chasms and the snow line, it blends only the visible part of each fog bank.
+
+Open the [frame pacing playtest](https://newstandard710.github.io/grim-run/?pacing=1) to measure your device. Play Campaign or Endless, then open **Frame pacing** from Pause or the main menu. **Copy report** includes frame intervals for chapter approaches, boss fights, Endless and the first two seconds of play after returning to the tab. Measurements stay in that tab.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.40)
+
+---
+
 # Grim Run — v0.19.39
 
 Campaign saves now release expired Rewind frames as you play. Opening a chapter saved by an earlier version frees the space used by its old frames and keeps the full playable Rewind, including a reversal already in progress.
