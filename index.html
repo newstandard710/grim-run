@@ -3074,7 +3074,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=732d529cb4d9');
+        await import('./assets/campaign/forest.js?v=c341adb09a84');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -5546,7 +5546,10 @@ window.GRIM_CONFIG = Object.freeze({
         this.ui.updateReviveWallet(this.meta.souls,this.runSoulsAvailable,'Could not save the revival. Free some browser storage and try again.');
         return false;
       }
-      if(this.campaign?.active)this.campaign.walletDirty=true;
+      if(this.campaign?.active&&!this.campaign.rematch){
+        this.campaign.revivalOffer=this.campaign.snapshot();
+        this.campaign.walletDirty=true;
+      }
       this.runSoulsAvailable-=spentFromRun;
       this.lastRevivePayment={currentRun:spentFromRun,priorRuns:cost-spentFromRun};
       this.reviveUsed=true;

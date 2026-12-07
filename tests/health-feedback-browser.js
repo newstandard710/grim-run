@@ -187,6 +187,36 @@ async function decline(page,h,muted) {
   await expectSounds(page,muted);
 }
 
+async function competingWallet(page,h) {
+  const other=await page.context().newPage();
+  try{
+    await h.boot(other);
+    const earn=n=>other.evaluate(n=>GRIM_META.earn(GRIM_META.load(),n),n);
+    assert.equal(await earn(3),6);
+    await page.bringToFront();await tap(page,'retry-btn');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
+    await page.evaluate(()=>{grimRun.scene.scenes[0].freeLifeAvailable=false;});
+    await rock(page,true);await clock(page,250,10);await expectSounds(page,false,'fallen');
+    const bank=await page.evaluate(()=>GRIM_META.KEY);
+    await failWrites(page,bank);await tap(page,'revive-yes-btn');
+    const purchase=await other.evaluate(()=>GRIM_META.purchase(GRIM_META.load(),'boneheart'));
+    assert(purchase.ok);assert.equal((await h.wallet(other)).souls,1);
+    await releaseWrites(page);await tap(page,'campaign-primary');await expectSounds(page,false);
+    assert.equal(await state(page),'revive');assert(await page.locator('#revive-yes-btn').isDisabled());
+    assert.match(await page.locator('#revive-wallet').innerText(),/Wallet 1 .* 2 more needed/);
+    assert.deepEqual(await page.evaluate(()=>{const s=grimRun.scene.scenes[0];return [s.player.hp,s.reviveUsed,s.lastRevivePayment];}),[0,false,null]);
+
+    assert.equal(await earn(5),6);
+    await page.waitForFunction(()=>!document.querySelector('#revive-yes-btn').disabled);
+    await failWrites(page,bank);await tap(page,'revive-yes-btn');
+    assert.equal(await earn(1),7);
+    await releaseWrites(page);await tap(page,'campaign-primary');await h.resume(page);
+    await expectSounds(page,false,'revive-paid');await receipt(page,'Revived · −3 Souls · 3 HP');
+    const wallet=await h.wallet(page);assert.equal(wallet.souls,4);assert.equal(wallet.levels.boneheart,1);
+    console.log('A competing purchase returned the unpaid offer. A later retry debited 7 → 4 and retained Boneheart.');
+  }finally{await other.close();}
+}
+
 async function run(browser,h,campaign,muted) {
   const viewport=muted?{width:768,height:832}:{width:344,height:882};
   const ctx=await browser.newContext({viewport,hasTouch:true,reducedMotion:'reduce',ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
@@ -209,6 +239,7 @@ async function run(browser,h,campaign,muted) {
     await damageAndRewind(page,h,campaign,muted);
     await revivals(page,h,campaign,muted);
     if(campaign)await decline(page,h,muted);else await lavaFalls(page,muted);
+    if(campaign&&!muted)await competingWallet(page,h);
     assert.deepEqual(errors,[]);
     console.log((campaign?'Campaign':'Endless')+' · '+(muted?'muted':'audible')+' · '+viewport.width+'×'+viewport.height+' and rotated · health, two revivals, wallet 6 → 6 → 3, final defeat passed');
   }finally{await ctx.close();}

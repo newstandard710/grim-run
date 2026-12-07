@@ -443,7 +443,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       this.finalePrepared=false;
       this.active=false;this.rematch=false;this.frozen=false;this.walletDirty=false;this.reconnect=null;
       this.pendingFeedback.length=0;
-      this.rewindStore=null;this.walletJournalPending=false;
+      this.rewindStore=null;this.walletJournalPending=false;this.revivalOffer=null;
       this.guardian=null;this.study=null;this.encounter.hide();
       this.requiredArt=null;cancelAnimationFrame(this.artWait);
       this.unlock?.();this.unlock=null;
@@ -706,6 +706,21 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         tipped:[...s.tipped],tips:s.tips.map(t=>[t.atX,t.baseY,t.label.x,t.label.text]),
         nextHistory:this.rewindStore.nextId};
     }
+    refreshRevivalPayment(){
+      const s=this.scene,wallet=meta().load();
+      s.meta=wallet;
+      if(meta().spendSouls(wallet,scope.GRIM_CONFIG.reviveCost,false)){
+        s.totalSouls=wallet.souls;el('banked-souls').textContent=String(wallet.souls);
+        return true;
+      }
+      // Another tab spent the balance while the journal write was blocked.
+      // Return to the same unspent offer, including its original defeat pose.
+      const offer=this.revivalOffer;
+      this.revivalOffer=null;this.walletDirty=false;this.pendingFeedback.length=0;
+      this.frozen=false;this.restore(offer);
+      s.ui.offerRevive(wallet.souls,s.runSoulsAvailable);
+      return false;
+    }
     save(){
       if(this.rematch)return true;
       if(!this.active||this.guardian?.phase==='cleared')return false;
@@ -714,13 +729,14 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(this.frozen&&this.scene.state==='campaignMenu')return false;
       try{
         if(this.walletJournalPending){recoverWallet();this.walletJournalPending=false;}
+        if(this.revivalOffer&&!this.refreshRevivalPayment())return false;
         const attempt=this.snapshot(),raw=JSON.stringify(attempt);
         if(this.walletDirty){
           const record=meta().normalize(this.scene.meta);
           record.forestRecovery=raw;
           localStorage.setItem(meta().KEY,JSON.stringify(record));
           this.walletJournalPending=true;
-          this.walletDirty=false;
+          this.walletDirty=false;this.revivalOffer=null;
         }else localStorage.setItem(attemptSlot(this.chapter,this.hard),raw);
         this.rewindStore.commit(attempt);
         if(this.walletJournalPending){recoverWallet();this.walletJournalPending=false;}

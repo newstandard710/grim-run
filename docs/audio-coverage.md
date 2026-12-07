@@ -14,6 +14,8 @@ In v0.19.44, a hit and a lethal blow played the same sound. In both modes, Rewin
 
 The effects volume and mute setting apply to all five sounds. Each caption lasts through the relevant animation and countdown, then expires after 2.2 seconds of active play. Pausing freezes its remaining time. Campaign saves the caption with its frame and confirms the sound after the save succeeds. A retry can confirm the event once. Reopening restores the caption silently. Older Campaign saves made during a revival can reconstruct the caption from the recorded revival type.
 
+If another tab spends Souls while a Campaign revival is waiting to save, the retry checks the current wallet. If fewer than 3 Souls remain, the original offer returns with the updated balance. A later payment retains purchases made in the other tab.
+
 Run `node tests/browser-forest-campaign.js --health-feedback` for effects-on and muted touch checks in Campaign and Endless. Use `GRIM_RENDERER=webgl` for the second renderer. The suite counts real Web Audio starts and checks HP, wallet balances, rotation, Rewind, both revivals, the defeat result and interrupted saves.
 
 ## Ability readiness, pickups and shops · v0.19.44
