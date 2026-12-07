@@ -1,5 +1,21 @@
 # Audio coverage
 
+## Fire, silk and chasms · v0.19.46
+
+| Encounter | Warning | Successful counter | Impact |
+| --- | --- | --- | --- |
+| An open chasm in Campaign or Endless | Loose stone rattles on approach. The trail shows “Chasm ahead” and “Chasm · hold Jump” near the rim. The takeoff cue accounts for the gap width and the height of the far bank. A hanging bramble or tuck gate names the second action. | A solid landing beyond the open gap plays a single stone footfall and shows “Chasm cleared.” | A fall uses the existing HP-loss or defeat sound and names the abyss, broken basalt or lava. The next warning waits until the Reaper can act again. |
+| Ground fire in Endless | Two crackles announce the patch. “Flames ahead” changes to “Fire · hold Jump” on approach. | Clearing the back of the flames from above leaves a brief hiss and “Flames cleared.” Infernal Boots ring on a block and show “Fire shield held.” | Unblocked contact names the fire and the HP lost. Immunity alone earns no clearance cue. |
+| Ember Imp in Endless | The rising charge and “Imp charging” precede the bolt. The incoming fireball gives a Cut prompt at close range. | A reflected fireball rings off the blade and the HUD names the deflection. A shield block uses the Boots cue. | The HP notice identifies a fireball. A reflected bolt that hits its owner also uses the existing enemy hit or defeat sound. |
+| Cave spider on the Caves road | A plucked strand and “Silk ahead” precede the drop. The label offers Cut while the blade can reach the spider and Hold Slide through its passage. | A cut snaps the silk. Sliding under the fangs produces a softer brush once the spider has passed. The HUD names each outcome. | The HP notice identifies the cave spider. The slide confirmation requires avoiding an otherwise standing-height contact. |
+| Roadside ember in Ashlands | The fire crackles once when the ember starts travelling. A ready Crossbow gets a Shoot prompt. An unloaded bow shows the approaching ember. The final approach calls for a jump. | Shooting the ember produces a quench. Jumping the eruption produces a brief hiss. The HUD distinguishes the two. | A wraith eruption uses the HP-loss or defeat cue. The old generic impact is gone. |
+
+Each approach sounds once. Approaching a second ledge in a chain can produce another warning while the previous landing receipt is still visible. A filled rubble bridge produces neither a warning nor a chasm landing. The effects volume applies to all the new sounds. The short landing and counter captions use active play time. Campaign preserves their remaining time, the warning already given and the state of an unfinished crossing. Restoring a frame redraws the cues silently.
+
+On v0.19.45, jumping an Ashlands eruption played the generic impact. The first Lava crossing had one early world label and an ordinary landing sound. Shooting or slipping past other roadside hazards often gave no named confirmation. On the cover layout, reopening a cave warning in landscape could also put the label below the visible playfield. The camera now keeps the runner and warning framed across that rotation, including in stored Rewind frames.
+
+Run `node tests/browser-forest-campaign.js --hazard-feedback` with Canvas and again with `GRIM_RENDERER=webgl`. The suite uses touch input in Normal and Hard Caves, Ashlands and Lava, plus controlled Endless encounters. It checks Web Audio output, visible warnings, actual HP, failed counters, a rubble bridge and Campaign resume at a different orientation.
+
 ## Damage, recovery and revival · v0.19.45
 
 In v0.19.44, a hit and a lethal blow played the same sound. In both modes, Rewind could restore HP silently. Free and paid revivals shared an animation and gave no immediate confirmation of the price. A lethal Endless lava fall could display a loss of 2 HP when only 1 HP remained.

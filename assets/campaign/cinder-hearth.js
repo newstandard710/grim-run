@@ -1,4 +1,4 @@
-import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=a429eabef6fe';
+import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=c7360eb20656';
 import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=4ea85ace0d55';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.45</title>
+  <title>GRIM RUN — v0.19.46</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -360,7 +360,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   #forest-story-film { height:auto; aspect-ratio:1.34; object-fit:cover; object-position:50% center; }
 }
 </style>
-  <link rel="stylesheet" href="assets/ui/v0160/interface.css?v=a1ddbb75a439">
+  <link rel="stylesheet" href="assets/ui/v0160/interface.css?v=9597472d2ed4">
   <style>
     .test-save,.test-rank {font:600 14px var(--body,system-ui);color:#e4dac7;background:#131b22;border:1px solid #907b5a;border-radius:3px;min-height:44px;padding:6px 14px}
     .test-save {cursor:pointer}
@@ -388,14 +388,14 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.45</div>
+    <div class="home-edition">GRIM RUN · v0.19.46</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
   <div id="hud" class="hidden">
     <div id="hearts" class="top-left" role="img" aria-label="Health">♥ ♥ ♥</div>
     <div class="top-center"><span id="distance">0</span><small> METERS</small><span class="score-inline"> / <span id="score">0</span> PTS</span><div id="power-strip" class="power-strip" aria-live="off"></div><div id="time-status" class="time-status hidden">◷ TIME SLOWED</div><div id="god-mode-status" class="god-mode-status hidden">♜ GOD MODE</div><div id="gun-status" class="gun-status hidden">⌁ BONE CROSSBOW</div>
-      <div class="run-notices"><span id="health-notice" role="status" aria-atomic="true"></span><span id="pickup-notice"></span><span id="ability-notice"></span></div>
+      <div class="run-notices"><span id="health-notice" role="status" aria-atomic="true"></span><span id="trail-warning" role="status"></span><span id="trail-result"></span><span id="pickup-notice"></span><span id="ability-notice"></span></div>
     </div>
     <div class="top-right"><span class="coin-icon">●</span> <span id="coins">0</span><span class="collect-divider"> · </span><span class="soul-icon">✦</span> <span id="souls">0</span></div>
     <button id="pause-btn" class="top-pause" aria-label="Pause game"><span aria-hidden="true" class="pause-bars"></span></button>
@@ -447,7 +447,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Open Forest playtest</a></div>
-      <div class="mini" id="menu-edition">v0.19.45</div>
+      <div class="mini" id="menu-edition">v0.19.46</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -757,7 +757,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <script defer src="assets/audio/bosses/index.js?v=85e00536a4db"></script>
   <script defer src="assets/audio/boss-foley.js?v=3b181a741bce"></script>
   <script src="assets/audio/sound-settings.js?v=836e9e30a54c"></script>
-  <script src="assets/audio/action-sounds.js?v=133e9afa7192"></script>
+  <script src="assets/audio/action-sounds.js?v=061bdd595292"></script>
   <script src="assets/ui/v0160/startup.js?v=1"></script>
   <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title" aria-describedby="vendor-intro-caption">
     <div class="vendor-film-credit">
@@ -768,7 +768,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.45',
+  version: '0.19.46',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -1775,6 +1775,15 @@ window.GRIM_CONFIG = Object.freeze({
       return Array.from({length:count+1},(_,i)=>{const x=lerp(from,to,i/count);return {x,y:surfaceAt(s,x)};});
     }
     function groundAt(x){const s=findSection(x);return !s||s.kind==='gap'?null:surfaceAt(s,x);}
+    function nextOpenGap(x,limit){
+      const section=findSection(x);
+      if(!section)return null;
+      // A group can contain several ledges, some already bridged by Brittle Bones.
+      for(let i=segmentIndices.get(section);i<segments.length&&segments[i].start<=limit;i++){
+        if(segments[i].kind==='gap')return segments[i];
+      }
+      return null;
+    }
     function fillGaps(from,to){
       // Genuine, permanent rubble bridges. Only gaps entirely within the blast get filled.
       // Endpoints connect to adjacent platforms; gaps elsewhere remain hazardous.
@@ -1807,7 +1816,7 @@ window.GRIM_CONFIG = Object.freeze({
     // only when its requested range approaches the generated edge.
     if(route)route.terrain(add,()=>cursor,baseY,sequences);
     else advance(finishX+1000);
-    return {segments,sequences,groundAt,sectionAt:findSection,surfaceAt,surfaceSlopes,surfacePoints,fillGaps,anchorAt,groupNear,canPlace,visibleSections,advance,shiftY,profileAt,
+    return {segments,sequences,groundAt,sectionAt:findSection,nextOpenGap,surfaceAt,surfaceSlopes,surfacePoints,fillGaps,anchorAt,groupNear,canPlace,visibleSections,advance,shiftY,profileAt,
       get firstGapX(){return route?sequences[0].startX:startX+766*pxPerMeter;},get portalX(){return portalX;},get portalExitX(){return portalX+310;},
       get finishX(){return finishX;},get worldEndX(){return worldEndX;},get generatedThrough(){return cursor;},get groupCount(){return sequences.length;}};
   }
@@ -2167,6 +2176,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(mode==='paused')el('pause-screen').firstElementChild.scrollTop=0;
       show('upgrade-screen', mode === 'upgrade');
       show('controls',mode==='playing');
+      show('trail-warning',mode==='playing');show('trail-result',mode==='playing');
       show('hud', mode==='playing'||mode==='paused'||mode==='upgrade'||mode==='countdown'||mode==='portal'||mode==='rewinding'||mode==='respawning'||mode==='dying');
       this.updateCriticalHealthHalo();
       this.releaseAll();
@@ -2185,6 +2195,10 @@ window.GRIM_CONFIG = Object.freeze({
     showTimeSlow(on) { show('time-status', on); }
     showFallNotice(on) { show('fall-notice', on); }
     showHealthNotice(message='') { writeText('health-notice',message); }
+    showTrailFeedback(warning='',result=''){
+      if(this.trailWarning!==warning){this.trailWarning=warning;writeText('trail-warning',warning);}
+      if(this.trailResult!==result){this.trailResult=result;writeText('trail-result',result);}
+    }
     showPortal(on) { show('portal-overlay',on); }
     showTestSave(){
       const on=scope.GRIM_META.testSave;
@@ -3074,7 +3088,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=c341adb09a84');
+        await import('./assets/campaign/forest.js?v=518f6668b5c8');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -3252,6 +3266,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.rewindPlayback=null;this.rewindFlashMs=0;this.ui.rewindFlash(false);
       this.ui.showRewindPlayback(false);
       this.portalMs=0;this.chestMs=0;this.ui.showPortal(false);
+      this.clearTrailFeedback();
       p.x=x;p.y=y;p.velocityY=0;p.grounded=true;p.coyoteMs=0;
       p.onSoulPlatform=false;p.airJumpUsed=false;p.jumpsUsed=0;
       p.jumpHeld=false;p.holdSlide=false;p.slideConsumed=false;p.sliding=false;
@@ -3299,17 +3314,19 @@ window.GRIM_CONFIG = Object.freeze({
       return true;
     }
     handleResize(size) {
-      const previousY=this.groundY,previousWidth=this.width;
+      const previousY=this.groundY,previousWidth=this.width,previousHeight=this.height;
       this.width=size.width;this.height=size.height;
       this.groundY=Math.round(this.height*C.groundRatio);
       this.resizeBiomeBackdrops();
       const dy=this.groundY-previousY;
+      const cameraDy=dy+this.cameraFloorY(previousWidth,previousHeight)-this.cameraFloorY(this.width,this.height);
+      const cameraDx=(previousWidth-this.width)*C.reaperXRatio;
       this.terrain.shiftY(dy);
       // Existing snapshots are screen-size specific; invalidate on rotation.
       if(this.rewindTerrainBase)for(const item of this.rewindTerrainBase.values()){
         item.y0+=dy;item.y1+=dy;
       }
-      if(this.campaign?.active)this.campaign.rotateHistory(dy,this.width-previousWidth);
+      if(this.campaign?.active)this.campaign.rotateHistory(dy,previousWidth,previousHeight);
       else if(this.rewindFrames)this.resetRewindHistory();
       for(const enemy of this.enemies){enemy.y+=dy;enemy.homeY+=dy;}
       for(const bullet of this.bullets)bullet.y+=dy;
@@ -3318,16 +3335,18 @@ window.GRIM_CONFIG = Object.freeze({
       this.player.y+=dy;
       this.reactionArt?.resize(dy);
       if(dy){this.worldPolish?.resizeCutEffects?.(dy);this.combatArt?.resizeDefeats?.(dy);}
-      this.cameraY+=dy;
-      if(this.appliedDownhillOffset)this.syncWorldScroll();
+      this.cameraY+=cameraDy;
+      this.cameraX+=cameraDx;
       if(this.respawnCamera){
-        this.respawnCamera.fromY+=dy;this.respawnCamera.toY=this.player.y-this.groundY;
+        this.respawnCamera.fromY+=cameraDy;this.respawnCamera.fromX+=cameraDx;
+        this.respawnCamera.toY=this.player.y-this.groundY;
         this.respawnCamera.toX=this.player.x-this.width*C.reaperXRatio;
       }
       if(this.campaign?.guardian?.arena){
         this.campaign.encounter.resizeArena?.(this.campaign.guardian,this.player,previousWidth,this.width);
-        this.cameraX=this.campaign.encounter.cameraX();this.syncWorldScroll();
+        this.cameraX=this.campaign.encounter.cameraX();
       }
+      this.syncWorldScroll();
       this.resizeObstacles(this.obstacles,dy);
       for(const obj of [...this.coins,...this.souls])obj.baseY+=dy;
       if(this.soulPlatform)for(const plat of this.soulPlatform)plat.y+=dy;
@@ -3511,6 +3530,7 @@ window.GRIM_CONFIG = Object.freeze({
       }
       this.rng.setState(saved.rngState);
       this.particles=[];this.chainArcs=[];
+      this.refreshTrailFeedback();
       this.syncWorldScroll();
       this.ui.showTimeSlow(this.player.slowMs>0);
       this.ui.showGunCooldown(this.gunCooldownMs);
@@ -3718,6 +3738,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.ui.showGunCooldown(this.gunCooldownMs);
       this.healthNotice=null;this.ui.showHealthNotice();
       this.ui.runNotice('pickup-notice','');this.ui.runNotice('ability-notice','');
+      this.ui.showTrailFeedback();
       this.ui.vendorFeedback();
       this.ui.rewindFlash(false);this.ui.showRewindPlayback(false);this.captureRewind();this.updateRewindButton();
       this.ui.update(this.player.hp, this.player.maxHp,0, 0, this.coinCount, 0, []);
@@ -4215,15 +4236,17 @@ window.GRIM_CONFIG = Object.freeze({
         if(ball.reflected||ball.dead)continue;
         if(!hits({x:ball.x-9,y:ball.y-9,width:18,height:18},ball))continue;
         ball.reflected=true;ball.ageMs=0;
+        this.trailCounter('fire-reflect','Fireball reflected');
         this.puff(ball.x,ball.y,0x9aefff,9);
       }
     }
     makeTip(type,ob) {
+      if(type==='fire')return; // Ground fire has a timed warning at every approach.
       const lesson=this.forestRoute?.encounters.get(ob.x)?.lesson;
       const tipKey=lesson||type;
       if (this.tipped.has(tipKey)) return;
       this.tipped.add(tipKey);
-      const title=lesson||{rock:'JUMP ↑',fire:'JUMP FIRE ↑',branch:'SLIDE ↓',bramble:'CUT ⚔',
+      const title=lesson||{rock:'JUMP ↑',branch:'SLIDE ↓',bramble:'CUT ⚔',
         tuckGate:'JUMP + SLIDE',airBramble:'JUMP + CUT',snappingBramble:'CUT OR JUMP AS JAWS OPEN'}[type];
       if(!title) return;
       const label=this.add.text(ob.x+ob.width/2,this.terrain.anchorAt(ob.x)-145,title,{
@@ -4496,7 +4519,9 @@ window.GRIM_CONFIG = Object.freeze({
         this.tipped.add('abyss');
         const x=this.terrain.firstGapX-360;
         const y=this.terrain.anchorAt(x)-150;
-        const hint=route?.biome==='lava'?'JUMP THE SPLIT': ['caves','crystals','ashlands'].includes(route?.biome)?'JUMP THE RAVINE':route?.biome==='tundra'?(this.campaign.hard?'JUMP THE GAP':'JUMP · LAND · SHOOT'):route?.pursuit||this.campaign?.active&&this.campaign.hard?'JUMP · LAND · SLIDE':'JUMP THE ABYSS ↑';
+        const hint=route?.biome==='tundra'&&!this.campaign.hard?'GAP THEN WISP':
+          route?.biome==='foothills'||route?.biome==='forest'&&this.campaign.hard?'GAP THEN OVERHANG':'';
+        if(!hint)return;
         const label=this.add.text(x,y,hint,{fontFamily:'system-ui,Arial,sans-serif',
           fontSize:'20px',fontStyle:'900',color:'#b9fff1',stroke:'#061521',strokeThickness:6,align:'center'})
           .setOrigin(.5).setDepth(35);
@@ -4639,6 +4664,10 @@ window.GRIM_CONFIG = Object.freeze({
           if(p.jumpHeld)p.hoverHoldMs+=frameMs;
         }
         const localGround=surface.groundAt(p.x);
+        if(localGround===null&&!rushing&&!this.campaign?.guardian){
+          const section=this.terrain.sectionAt(p.x);
+          if(section?.kind==='gap')p.crossingGapEnd=section.end;
+        }
         const platforms=this.soulPlatform||[];
         const currentPlatform=platforms.find(plat=>plat.id===p.onSoulPlatform);
         if(!rushing&&p.grounded){
@@ -4693,7 +4722,11 @@ window.GRIM_CONFIG = Object.freeze({
             p.y=groundHit;p.velocityY=0;p.grounded=true;p.onSoulPlatform=false;p.coyoteMs=0;
           }
           if(p.grounded){
-            if(arrivalVy>115)scope.GRIM_ACTION_AUDIO?.play('land');
+            if(p.crossingGapEnd!=null&&p.x>=p.crossingGapEnd&&
+               this.terrain.sectionAt(p.crossingGapEnd-1)?.kind==='gap'){
+              this.trailCounter('chasm-land','Chasm cleared');
+            }else if(arrivalVy>115)scope.GRIM_ACTION_AUDIO?.play('land');
+            delete p.crossingGapEnd;
             this.landingArt?.contact(arrivalVy);
             snowLanding=groundHit!==null&&groundHit!==undefined;
             if(this.motionArt?.ready)p.visualLandingMs=scope.GRIM_MOTION_ART.LAND_MS;
@@ -4762,6 +4795,7 @@ window.GRIM_CONFIG = Object.freeze({
           if(this.state==='playing'&&p.spiderX!=null)this.campaign.encounter.contact();
         }
         if(this.state!=='playing'){this.drawScene();return;}
+        this.updateTrailFeedback(rushing);
         if(slowWasCharging||guardWasCharging||blastWasCharging){
           const slow=slowWasCharging&&!p.slowCooldownMs&&this.powerManager.level('deathsDelay');
           const guard=guardWasCharging&&!p.fireproofCooldownMs&&this.powerManager.level('infernalBoots');
@@ -4813,14 +4847,7 @@ window.GRIM_CONFIG = Object.freeze({
       const anchor=this.terrain.anchorAt(this.campaign?.guardian?.arena ? this.campaign.guardian.standX : this.player.x);
       // Full vertical tracking is essential: a 1,500px climb must visibly leave
       // the treeline behind. A small dead zone avoids camera jitter on short hills.
-      const arena=this.campaign?.guardian?.arena;
-      const pursuit=this.campaign?.guardian?.ridgeVersion===2 || Boolean(this.campaign?.guardian?.causeway||this.campaign?.guardian?.gatehouse);
-      let floorOnScreen=this.groundY;
-      if((arena||pursuit)&&this.height>this.width)floorOnScreen=this.height*.68;
-      else if(this.campaign?.guardian?.overhaul===2)floorOnScreen=Math.min(this.groundY,Math.max(186,this.height*.64));
-      else if(this.campaign?.guardian?.gatehouse)floorOnScreen=Math.min(this.groundY,Math.max(235,this.height*.64));
-      else if(pursuit)floorOnScreen=Math.max(this.groundY,Math.min(this.height*.90,454));
-      const target=anchor-floorOnScreen;
+      const target=anchor-this.cameraFloorY(this.width,this.height);
       const delta=target-this.cameraY;
       if(Math.abs(delta)>8){
         const referenceEase=this.state==='portal'?.28:.115;
@@ -4828,6 +4855,14 @@ window.GRIM_CONFIG = Object.freeze({
       }
       this.syncWorldScroll();
       this.drawScene();
+    }
+    cameraFloorY(width,height,boss=this.campaign?.guardian){
+      const ground=Math.round(height*C.groundRatio);
+      const pursuit=boss?.ridgeVersion===2||boss?.causeway||boss?.gatehouse;
+      if((boss?.arena||pursuit)&&height>width)return height*.68;
+      if(boss?.overhaul===2)return Math.min(ground,Math.max(186,height*.64));
+      if(boss?.gatehouse)return Math.min(ground,Math.max(235,height*.64));
+      return pursuit?Math.max(ground,Math.min(height*.90,454)):ground;
     }
 
     hitEnemy(enemy,damage,fromGun=false){
@@ -4909,6 +4944,7 @@ window.GRIM_CONFIG = Object.freeze({
         departure:{x:p.x,y:p.y,velocityY:p.velocityY,grounded:p.grounded,onSoulPlatform:p.onSoulPlatform,
           hovering:p.hovering,jumpHeld:p.jumpHeld,holdSlide:p.holdSlide,sliding:p.sliding,airTuck:p.airTuck,
           slideReleaseBufferMs:p.slideReleaseBufferMs},hit:new Set()};
+      delete p.crossingGapEnd;
       this.rushNoticeMs=0;this.rushCooldownMs=C.rushCooldownMs;
       p.grounded=false;p.onSoulPlatform=false;p.velocityY=0;p.hovering=false;
       p.jumpHeld=false;p.holdSlide=false;p.sliding=false;p.airTuck=false;p.slideReleaseBufferMs=0;
@@ -5282,12 +5318,99 @@ window.GRIM_CONFIG = Object.freeze({
       }
       this.bonesBlastMs=850;
     }
+    refreshTrailFeedback(){
+      const p=this.player;
+      this.ui.showTrailFeedback(p.trailWarning,p.trailResultUntil>this.elapsed?p.trailResult:'');
+    }
+    clearTrailFeedback(){
+      const p=this.player;
+      delete p.warnedGapStart;delete p.crossingGapEnd;
+      delete p.trailWarning;delete p.trailResult;delete p.trailResultUntil;
+      this.ui.showTrailFeedback();
+    }
+    trailCounter(sound,message){
+      this.player.trailResult=message;
+      this.player.trailResultUntil=this.elapsed+1.35;
+      scope.GRIM_ACTION_AUDIO?.play(sound);
+      this.refreshTrailFeedback();
+    }
+    approachingFire(limit,rushing){
+      const p=this.player,box=Core.collisionBox(p.x,p.y,this.lowProfile);
+      let nearest=null;
+      for(const ob of this.obstacles){
+        if(ob.type!=='fire'||ob.destroyed||ob.dealtDamage||ob.x>limit)continue;
+        const end=ob.x+ob.width;
+        if(p.x-27>=end){
+          if(ob.firePass==='above'){
+            ob.firePass='past';
+            if(!rushing)this.trailCounter('fire-clear','Flames cleared');
+          }
+        }else if(box.x<end&&box.x+box.width>ob.x){
+          // An invulnerable player can pass through the flames without losing HP.
+          if(rushing||p.y>ob.y||p.grounded)ob.firePass='contact';
+          else if(!ob.firePass)ob.firePass='above';
+        }else if(ob.x>p.x&&(!nearest||ob.x<nearest.x))nearest=ob;
+      }
+      return nearest;
+    }
+    chasmWarning(gap,speed){
+      const p=this.player,lead=gap.start-p.x;
+      if(lead>=0&&p.warnedGapStart!==gap.start){
+        p.warnedGapStart=gap.start;
+        scope.GRIM_ACTION_AUDIO?.play('chasm-warn');
+      }
+      const overhead=this.obstacles.find(o=>!o.destroyed&&!o.dealtDamage&&o.x>=gap.start&&o.x<gap.end&&
+        (o.type==='tuckGate'||o.type==='airBramble')&&o.x+o.width>p.x-27);
+      if(overhead){
+        if(!p.grounded&&lead<0)return overhead.type==='tuckGate'?'Tuck under the gate':'Cut the hanging bramble';
+        return overhead.type==='tuckGate'?'Chasm · jump and tuck':'Chasm · jump and cut';
+      }
+      if(lead<0)return p.coyoteMs>0?'Chasm · hold Jump':'';
+      if(lead>speed*.23)return 'Chasm ahead';
+      if(!p.grounded)return '';
+      // A wide gap with a rising far bank needs a later takeoff.
+      const rise=gap.y0-this.terrain.anchorAt(gap.end);
+      const v=-C.jumpVelocity,flight=(v+Math.sqrt(Math.max(0,v*v-2*C.gravity*rise)))/C.gravity;
+      const reach=speed*flight-(gap.end-gap.start)-12;
+      return lead<=Math.max(0,reach)?'Chasm · hold Jump':'Chasm ahead';
+    }
+    updateTrailFeedback(rushing){
+      const p=this.player;
+      let warning='';
+      if(!this.campaign?.guardian){
+        const speed=this.speed*(p.slowMs>0?this.powerManager.slowEffect().multiplier:1);
+        const limit=p.x+speed*1.1;
+        const fire=this.forestRoute?null:this.approachingFire(limit,rushing);
+        // The next ledge is no longer actionable once a missed landing has
+        // put the runner below its bank. Resume warnings on the recovery runway.
+        if(!rushing&&(p.grounded||p.coyoteMs>0||p.y<=this.terrain.anchorAt(p.x)+1.5)){
+          const gap=this.terrain.nextOpenGap(p.x,limit);
+          if(fire&&(!gap||fire.x<gap.start)){
+            if(!fire.fireWarned){fire.fireWarned=true;scope.GRIM_ACTION_AUDIO?.play('fire-warn');}
+            warning=fire.x-p.x>speed*.34?'Flames ahead':p.grounded?'Fire · hold Jump':'';
+          }else if(gap)warning=this.chasmWarning(gap,speed);
+          if(!warning&&this.gunUnlocked){
+            const ball=this.fireballs.find(b=>!b.dead&&!b.reflected&&b.x>=p.x-18);
+            if(ball){
+              const distance=ball.x-p.x;
+              warning=distance>=105&&distance<=185&&p.attackCooldownMs<=0?'Fireball · cut to reflect':'Fireball incoming';
+            }
+            else if(this.enemies.some(e=>e.kind==='imp'&&!e.dead&&e.warningMs>0))warning='Imp charging';
+          }
+        }
+      }
+      if(warning)p.trailWarning=warning;
+      else if(p.trailWarning)delete p.trailWarning;
+      if(p.trailResultUntil<=this.elapsed){delete p.trailResult;delete p.trailResultUntil;}
+      this.refreshTrailFeedback();
+    }
     blockFireHit(){
       const p=this.player;
       if(this.powerManager.level('infernalBoots')<=0||p.fireproofCooldownMs>0)return false;
       p.fireproofCooldownMs=this.powerManager.fireCooldownMs();
       p.invulMs=Math.max(p.invulMs,420);
       this.powerArt?.trigger('infernalBoots',p.x,p.y-18);
+      this.trailCounter('fire-block','Fire shield held');
       this.puff(p.x,p.y-30,0xffcf7c,15);
       return true;
     }
@@ -5378,6 +5501,7 @@ window.GRIM_CONFIG = Object.freeze({
       const fromCamera={x:this.cameraX,y:this.cameraY};
       const group=this.terrain.groupNear(p.x) || [...this.terrain.sequences].reverse().find(s=>s.startX<p.x);
       if(!group){p.y=this.terrain.anchorAt(p.x);p.grounded=true;return;}
+      this.clearTrailFeedback();
       const hell=!this.forestRoute&&this.distance>=8000;
       const damage=hell?this.powerManager.lavaDamage():1;
       this.fallCount++;
@@ -5563,6 +5687,7 @@ window.GRIM_CONFIG = Object.freeze({
       document.getElementById('banked-souls').textContent=String(this.totalSouls);
       const p=this.player;
       p.maxHp=3;p.hp=3;
+      this.clearTrailFeedback();
       // Move to immediately solid ground if death occurred inside a chasm.
       if(this.terrain.groundAt(p.x)===null){
         const group=this.terrain.groupNear(p.x);
