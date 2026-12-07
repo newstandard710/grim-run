@@ -4197,6 +4197,10 @@ async function bossFoley(browser, chosen) {
       await require('./visual-settings-browser.js')(browser,{boot,advance,saved,comparable,wallet,reopen,resume,untilBossPhase});
       return;
     }
+    if(process.argv.includes('--health-feedback')){
+      await require('./health-feedback-browser.js')(browser,{boot,start,restoreForest,resume,wallet,advance});
+      return;
+    }
     if(process.argv.includes('--run-feedback')){
       await require('./run-feedback-browser.js')(browser,{boot,openChapters,wallet,advance});
       return;

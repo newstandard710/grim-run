@@ -127,6 +127,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(this.suspendEnding){this.suspendEnding();return true;}
         this.finishStory?.();
         if(!this.active)return false;
+        if(this.frozen&&scene.state==='campaignMenu')return true;
         if(this.guardian?.phase!=='cleared'&&scene.state!=='paused')this.pause();
         return true;
       };
@@ -485,8 +486,16 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         }
       }
       const key=attemptSlot(this.chapter,this.hard);
-      localStorage.removeItem(key);
-      pruneRewindSlot(key,null);
+      try{
+        localStorage.removeItem(key);
+        pruneRewindSlot(key,null);
+      }catch(error){
+        if(outcome!=='Defeated')throw error;
+        this.frozen=true;
+        this.screen(title(this.chapter).toUpperCase()+' RESULT PENDING','Your run has ended. Retry to finish saving the result.',
+          ['RETRY SAVE',()=>this.scene.finishDeath()]);
+        return false;
+      }
       this.release(keepVictory);
     }
     prepareRoute(seed,origin,unit){
@@ -653,7 +662,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(s.state==='countdown')s.ui.updateCountdown(s.countdownMs/1000);
       s.ui.showRewindPlayback(s.state==='rewinding');
       s.ui.showTimeSlow(s.player.slowMs>0);
-      s.ui.showFallNotice(s.fallFeedbackMs>0);s.refreshHud();s.updateRewindButton();
+      s.ui.showFallNotice(s.godMode&&s.fallFeedbackMs>0);s.refreshHud();s.updateRewindButton();
       s.syncWorldScroll();s.drawScene();s.wakeGameLoop();
     }
     rotateHistory(dy,widthDelta){
@@ -681,6 +690,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
         ...(this.study ? {study:this.study} : {}),
+        ...(s.healthNotice ? {healthNotice:s.healthNotice} : {}),
         width:s.width,height:s.height,world:s.worldSnapshot(),
         run:Object.fromEntries(fields.map(k=>[k,s[k]])),powers:s.powerManager.levels,
         practice:{enabled:s.godMode,time:s.practiceTimeMode,levels:s.practicePowerLevels,
@@ -699,6 +709,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     save(){
       if(this.rematch)return true;
       if(!this.active||this.guardian?.phase==='cleared')return false;
+      // A failed outcome owns its Retry button. An input or frame ending on
+      // that screen must not overwrite the last playable snapshot.
+      if(this.frozen&&this.scene.state==='campaignMenu')return false;
       try{
         if(this.walletJournalPending){recoverWallet();this.walletJournalPending=false;}
         const attempt=this.snapshot(),raw=JSON.stringify(attempt);
@@ -742,6 +755,12 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       s.applyRewindSnapshot(w);
       if(this.guardian&&!Number.isFinite(this.guardian.musicStart))this.guardian.musicStart=s.elapsed;
       Object.assign(s.player,w.player); // Rewind cancels held actions. A resumed frame preserves them.
+      s.healthNotice=d.healthNotice||null;
+      // Older snapshots know which revival was taken, even without a caption.
+      if(!s.healthNotice&&d.mode==='respawning'&&s.respawnNextMode==='countdown'&&s.lastResurrection){
+        s.healthNotice={message:s.revivalCaption(),remainingMs:2200};
+      }
+      s.ui.showHealthNotice(s.healthNotice?.message);
       s.goFlashMs=d.run.goFlashMs;s.downhillCamera&&(s.downhillCamera.offset=d.downhill);
       s.graveRush=d.rush?{...d.rush,hit:new Set(d.rush.hit.map(i=>s.enemies[i]))}:null;
       s.particles=d.particles;s.chainArcs=d.chainArcs;

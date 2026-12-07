@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.44</title>
+  <title>GRIM RUN — v0.19.45</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -360,7 +360,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   #forest-story-film { height:auto; aspect-ratio:1.34; object-fit:cover; object-position:50% center; }
 }
 </style>
-  <link rel="stylesheet" href="assets/ui/v0160/interface.css?v=fb1c077940cf">
+  <link rel="stylesheet" href="assets/ui/v0160/interface.css?v=a1ddbb75a439">
   <style>
     .test-save,.test-rank {font:600 14px var(--body,system-ui);color:#e4dac7;background:#131b22;border:1px solid #907b5a;border-radius:3px;min-height:44px;padding:6px 14px}
     .test-save {cursor:pointer}
@@ -388,14 +388,14 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.44</div>
+    <div class="home-edition">GRIM RUN · v0.19.45</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
   <div id="hud" class="hidden">
-    <div id="hearts" class="top-left" aria-label="Health">♥ ♥ ♥</div>
+    <div id="hearts" class="top-left" role="img" aria-label="Health">♥ ♥ ♥</div>
     <div class="top-center"><span id="distance">0</span><small> METERS</small><span class="score-inline"> / <span id="score">0</span> PTS</span><div id="power-strip" class="power-strip" aria-live="off"></div><div id="time-status" class="time-status hidden">◷ TIME SLOWED</div><div id="god-mode-status" class="god-mode-status hidden">♜ GOD MODE</div><div id="gun-status" class="gun-status hidden">⌁ BONE CROSSBOW</div>
-      <div class="run-notices" aria-live="off"><span id="pickup-notice"></span><span id="ability-notice"></span></div>
+      <div class="run-notices"><span id="health-notice" role="status" aria-atomic="true"></span><span id="pickup-notice"></span><span id="ability-notice"></span></div>
     </div>
     <div class="top-right"><span class="coin-icon">●</span> <span id="coins">0</span><span class="collect-divider"> · </span><span class="soul-icon">✦</span> <span id="souls">0</span></div>
     <button id="pause-btn" class="top-pause" aria-label="Pause game"><span aria-hidden="true" class="pause-bars"></span></button>
@@ -411,7 +411,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="rewind-playback" class="rewind-playback hidden" aria-hidden="true">
     <span>◀◀ TIME REVERSES ◀◀</span>
   </div>
-  <div id="fall-notice" class="fall-notice hidden">ABYSS · −1 HP</div>
+  <div id="fall-notice" class="fall-notice hidden">GOD MODE · FALL RECOVERED</div>
   <div id="controls" class="hidden" aria-label="Touch controls">
     <button id="attack-btn" class="action attack" aria-label="Cut with scythe"><span class="symbol">⚔</span><span>CUT</span></button>
     <button id="crossbow-btn" class="action crossbow hidden" aria-label="Shoot Bone Crossbow"><span class="symbol">⌁</span><span>SHOOT</span><span id="crossbow-cd" class="crossbow-cd hidden"></span></button>
@@ -447,7 +447,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Open Forest playtest</a></div>
-      <div class="mini" id="menu-edition">v0.19.44</div>
+      <div class="mini" id="menu-edition">v0.19.45</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -757,7 +757,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <script defer src="assets/audio/bosses/index.js?v=85e00536a4db"></script>
   <script defer src="assets/audio/boss-foley.js?v=3b181a741bce"></script>
   <script src="assets/audio/sound-settings.js?v=836e9e30a54c"></script>
-  <script src="assets/audio/action-sounds.js?v=a5bd9e76f440"></script>
+  <script src="assets/audio/action-sounds.js?v=133e9afa7192"></script>
   <script src="assets/ui/v0160/startup.js?v=1"></script>
   <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title" aria-describedby="vendor-intro-caption">
     <div class="vendor-film-credit">
@@ -768,7 +768,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.44',
+  version: '0.19.45',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -2134,7 +2134,7 @@ window.GRIM_CONFIG = Object.freeze({
     setMode(mode) {
       scope.GRIM_SOUND_MIX?.stopPreview();
       this.actions.syncCampaignScore?.(mode);
-      scope.GRIM_ACTION_AUDIO?.setPlaying(mode==='playing'||mode==='dying'||mode==='vendorIntro');
+      scope.GRIM_ACTION_AUDIO?.setPlaying(mode==='playing'||mode==='dying'||mode==='respawning'||mode==='vendorIntro');
       if(this.abilitiesLauncher&&this.mode!==mode)this.closeAbilities(false);
       this.mode=mode;
       if(mode==='dying'){
@@ -2184,6 +2184,7 @@ window.GRIM_CONFIG = Object.freeze({
     hideCountdown() { show('countdown-overlay', false); }
     showTimeSlow(on) { show('time-status', on); }
     showFallNotice(on) { show('fall-notice', on); }
+    showHealthNotice(message='') { writeText('health-notice',message); }
     showPortal(on) { show('portal-overlay',on); }
     showTestSave(){
       const on=scope.GRIM_META.testSave;
@@ -2523,6 +2524,7 @@ window.GRIM_CONFIG = Object.freeze({
       const previous=this.hudValues||(this.hudValues={});
       if(previous.hp!==hp||previous.maxHp!==maxHp){
         writeText('hearts',maxHp>5 ? `♥ ${hp}/${maxHp}` : '♥ '.repeat(Math.max(0,hp)).trim() + ' ♡'.repeat(Math.max(0,maxHp-hp)));
+        el('hearts').setAttribute('aria-label',`Health ${hp} of ${maxHp}`);
         previous.hp=hp;previous.maxHp=maxHp;
         this.updateCriticalHealthHalo();
       }
@@ -3072,7 +3074,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=433b8fb3a1a1');
+        await import('./assets/campaign/forest.js?v=732d529cb4d9');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -3530,6 +3532,7 @@ window.GRIM_CONFIG = Object.freeze({
       }
       if(fraction>=1){
         this.applyRewindSnapshot(clip.target);
+        const restored=this.player.hp-clip.frames[0].player.hp;
         this.rewindPlayback=null;
         this.state='playing';
         // God Mode bypasses recharge without erasing an existing normal cooldown.
@@ -3540,6 +3543,7 @@ window.GRIM_CONFIG = Object.freeze({
         this.updateRewindButton();
         this.rewindFlashMs=550;this.ui.rewindFlash(true);
         this.puff(this.player.x,this.player.y-55,0xd5a8ff,20);
+        if(restored>0)this.confirmHealthFeedback('rewind-heal',`Rewind · +${restored} HP`);
       }
     }
     wakeGameLoop(){
@@ -3607,6 +3611,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.snowTread?.clear();
       this.surfaceDressing?.clear();
       this.state='rewinding';
+      this.healthNotice=null;this.ui.showHealthNotice();
       this.powerArt?.reset();this.combatArt?.reset();this.worldPolish?.reset();
       this.ui.setMode('rewinding');
       this.ui.showRewindPlayback(true);
@@ -3711,6 +3716,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.ui.setMode('playing');
       this.ui.showGodMode(false);this.ui.showGun(this.gunUnlocked);
       this.ui.showGunCooldown(this.gunCooldownMs);
+      this.healthNotice=null;this.ui.showHealthNotice();
       this.ui.runNotice('pickup-notice','');this.ui.runNotice('ability-notice','');
       this.ui.vendorFeedback();
       this.ui.rewindFlash(false);this.ui.showRewindPlayback(false);this.captureRewind();this.updateRewindButton();
@@ -4015,15 +4021,23 @@ window.GRIM_CONFIG = Object.freeze({
         this.lastVendorNumber*this.vendorInterval,this.player.hp,this.player.maxHp,this.coinCount,
         {purchased:this.vendorPurchased,acquiredId:this.vendorAcquiredId,rerolls:this.rerollsRemaining,canReroll:this.canRerollVendor()});
     }
-    confirmRunFeedback(cue,message){
+    confirmRunFeedback(cue,display){
       const present=()=>{
-        if(cue.startsWith('shop-'))this.ui.vendorFeedback(message);
-        else this.ui.runNotice('pickup-notice',message);
+        display();
         scope.GRIM_ACTION_AUDIO?.feedback?.(cue);
       };
       // Campaign commits the world and wallet at the end of the input or frame.
       if(this.campaign?.active&&!this.campaign.rematch)this.campaign.pendingFeedback.push(present);
       else present();
+    }
+    confirmVendorFeedback(cue,message){
+      this.confirmRunFeedback(cue,()=>this.ui.vendorFeedback(message));
+    }
+    confirmHealthFeedback(cue,message){
+      // Save the caption with the event. Audio is a one-time confirmation and
+      // stays out of the snapshot. The reading time counts only active play.
+      this.healthNotice={message,remainingMs:2200};
+      this.confirmRunFeedback(cue,()=>this.ui?.showHealthNotice(message));
     }
     rejectVendorQuote(quote){
       this.ui.vendorFeedback(quote.message);
@@ -4045,7 +4059,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.pendingOffers=this.vendorType==='devil'?Powers.devilOffers(this.powerManager,this.rng,3,old):
         Powers.rewardOffers(this.powerManager,this.player,this.rng,3,old);
       this.rerollsRemaining--;this.resetRewindHistory();this.showVendor();
-      this.confirmRunFeedback('shop-reroll',`New offers · ${this.rerollsRemaining} reroll${this.rerollsRemaining===1?'':'s'} left`);
+      this.confirmVendorFeedback('shop-reroll',`New offers · ${this.rerollsRemaining} reroll${this.rerollsRemaining===1?'':'s'} left`);
       return true;
     }
     chooseUpgrade(id){
@@ -4064,7 +4078,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.powerArt?.purchase(offer.completesCombo?'gravewingAscension':id,this.powerManager.levels[id]||1);
       this.puff(this.player.x,this.feetY-45,devil?0xff765e:0xffd98e,14);
       this.vendorPurchased=true;this.vendorAcquiredId=id;this.refreshHud();this.showVendor();
-      this.confirmRunFeedback('shop-purchase',`${offer.name} · −${quote.price} ${devil?'HP':'Gold'}`);
+      this.confirmVendorFeedback('shop-purchase',`${offer.name} · −${quote.price} ${devil?'HP':'Gold'}`);
     }
     declineDeal(){
       if(this.state!=='upgrade'||this.vendorType!=='devil'||this.vendorPhase!=='deal')return;
@@ -4079,7 +4093,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.powerArt?.purchase('soulMend',1);
       this.resetRewindHistory();
       this.refreshHud();this.showVendor();
-      this.confirmRunFeedback('shop-heal',`Healed 1 HP · −${quote.price} Gold`);
+      this.confirmVendorFeedback('shop-heal',`Healed 1 HP · −${quote.price} Gold`);
       return true;
     }
     leaveVendor(){
@@ -4148,7 +4162,8 @@ window.GRIM_CONFIG = Object.freeze({
       const parts=[];
       if(gold)parts.push('+'+gold+' Gold');
       if(soul)parts.push(banked?'+1 Soul':'Soul · score only');
-      this.confirmRunFeedback(soul?(banked?'soul-pickup':'soul-score'):'gold-pickup',parts.join(' · '));
+      this.confirmRunFeedback(soul?(banked?'soul-pickup':'soul-score'):'gold-pickup',
+        ()=>this.ui.runNotice('pickup-notice',parts.join(' · ')));
     }
     runSoulResult(){
       const pickups=this.runSoulsAvailable+(this.lastRevivePayment?.currentRun||0);
@@ -4561,6 +4576,10 @@ window.GRIM_CONFIG = Object.freeze({
         // Cap large frame steps after browser interruptions to avoid tunneling through hazards.
         const frameMs = clamp(deltaMs*this.practiceScale(),0,34);
         const dt = frameMs/1000;
+        if(this.healthNotice){
+          this.healthNotice.remainingMs-=frameMs;
+          if(this.healthNotice.remainingMs<=0){this.healthNotice=null;this.ui.showHealthNotice();}
+        }
         const p=this.player;
         const slowWasCharging=p.slowCooldownMs>0,guardWasCharging=p.fireproofCooldownMs>0,blastWasCharging=this.blastCooldownMs>0;
         this.elapsed += dt;
@@ -5283,8 +5302,13 @@ window.GRIM_CONFIG = Object.freeze({
       const previousHp=this.player.hp;
       this.player.hp=Math.max(0,previousHp-amount);
       if(this.player.hp<previousHp){
-        if(this.campaign?.study)scope.GRIM_FOREST_STUDY.hit(this,kind,previousHp-this.player.hp);
-        scope.GRIM_ACTION_AUDIO?.play('damage');
+        const lost=previousHp-this.player.hp,fatal=this.player.hp===0;
+        const source=({branch:'Overhang',tuckGate:'Overhead gate',airBramble:'Hanging bramble',
+          snappingBramble:'Snapping bramble',skeletalBat:'Skeletal bat'})[kind]||kind||'Hit';
+        const label=source.charAt(0).toUpperCase()+source.slice(1);
+        this.ui?.updateHealth?.(this.player.hp,this.player.maxHp);
+        if(this.campaign?.study)scope.GRIM_FOREST_STUDY.hit(this,kind,lost);
+        this.confirmHealthFeedback(fatal?'fallen':'damage',`${fatal?'Fallen · ':''}${label} · −${lost} HP`);
         try {scope.navigator?.vibrate?.(30);} catch (_) { /* Optional device feedback. */ }
       }
       if(amount>0)this.player.visualHurtMs=scope.GRIM_REAPER_REACTION?.HURT_MS||340;
@@ -5357,8 +5381,6 @@ window.GRIM_CONFIG = Object.freeze({
       const hell=!this.forestRoute&&this.distance>=8000;
       const damage=hell?this.powerManager.lavaDamage():1;
       this.fallCount++;
-      document.getElementById('fall-notice').textContent=this.godMode?'GOD MODE · FALL RECOVERED':
-        hell?`LAVA · −${damage} HP`:this.forestRoute?.biome==='lava'?'BASALT FALL · −1 HP':'ABYSS · −1 HP';
       p.x=group.respawnX;
       this.takeDamage(damage,hell?'lava':this.forestRoute?.biome==='lava'?'broken basalt':'abyss',group.endX);
       // Free resurrection owns its landing, invulnerability and smoke scene.
@@ -5375,7 +5397,7 @@ window.GRIM_CONFIG = Object.freeze({
       for(const tip of this.tips){if(tip.atX>p.x-200&&tip.atX<p.x+270)tip.label.destroy();}
       this.tips=this.tips.filter(t=>t.atX<=p.x-200||t.atX>=p.x+270);
       this.distance=(p.x-this.startX)/C.pxPerMeter;
-      this.fallFeedbackMs=1550;this.ui.showFallNotice(true);
+      this.fallFeedbackMs=1550;this.ui.showFallNotice(this.godMode);
       // Retain the old visual RNG advancement without its instant teleport puff.
       this.puff(p.x,p.y-40,0xe57b9a,20,true);
       // Lethal falls keep the existing death / paid-revive flow.
@@ -5568,7 +5590,12 @@ window.GRIM_CONFIG = Object.freeze({
       this.respawnCamera=null;this.damageFlashMs=0;this.fallFeedbackMs=0;
       this.worldPolish?.reset();this.powerArt?.reset();this.combatArt?.reset();
       this.ui.showFallNotice(false);this.ui.setMode('respawning');
+      if(this.lastResurrection)this.confirmHealthFeedback(this.lastResurrection==='free'?'revive-free':'revive-paid',this.revivalCaption());
       return true;
+    }
+    revivalCaption(){
+      const price=this.lastResurrection==='free'?'Death Denied · Free':`Revived · −${C.reviveCost} Souls`;
+      return `${price} · ${this.player.hp} HP`;
     }
     declineRevive(){
       if(this.state!=='revive')return;

@@ -11,8 +11,7 @@
     impact: ['triangle', 345, 175, .07, .11],
     defeat: ['triangle', 245, 66, .14, .13],
     silk:   ['triangle', 730, 240, .125, .065],
-    knot:   ['sine', 660, 990, .115, .19],
-    damage: ['triangle', 182, 46, .21, .20]
+    knot:   ['sine', 660, 990, .115, .19]
   };
   const mix = window.GRIM_SOUND_MIX;
   if (!mix) return;
@@ -80,6 +79,11 @@
   // distinguish a drawn string, minted gold and a banked Soul on a small speaker.
   // Notes are [onset, fundamental Hz, decay length, peak amplitude].
   const phrases = {
+    damage:           ['hide',  [[0, 170, .16, .30], [.015, 284, .085, .12]]],
+    fallen:           ['metal', [[0, 220, .22, .21], [.09, 165, .28, .19], [.21, 110, .40, .22]]],
+    'rewind-heal':    ['glass', [[0, 392, .17, .16], [.09, 587, .20, .19], [.17, 784, .21, .13]]],
+    'revive-free':    ['glass', [[0, 262, .32, .20], [.15, 392, .30, .18], [.28, 523, .36, .19]]],
+    'revive-paid':    ['metal', [[0, 1047, .085, .15], [.085, 784, .10, .16], [.19, 330, .23, .18], [.30, 495, .30, .18]]],
     'bow-shot':       ['wood',  [[0, 244, .13, .21], [.015, 732, .072, .09]]],
     'bow-ready':      ['wood',  [[0, 835, .077, .12]]],
     'rush-ready':     ['metal', [[0, 392, .12, .18], [.075, 588, .17, .19]]],
@@ -95,7 +99,7 @@
     'shop-refund':    ['metal', [[0, 660, .12, .17], [.08, 495, .15, .17], [.15, 330, .18, .16]]],
     'shop-denied':    ['wood',  [[0, 232, .09, .17], [.083, 196, .10, .15]]]
   };
-  const timbres = {wood:[1.52, .28, .40], metal:[2.74, .38, .24], glass:[2.01, .29, .025]};
+  const timbres = {wood:[1.52, .28, .40], metal:[2.74, .38, .24], glass:[2.01, .29, .025], hide:[1.59, .18, .79]};
   function makePhrase(audio, name) {
     const [material, notes] = phrases[name], [ratio, overtone, strike] = timbres[material];
     const rate = 24000, end = Math.max(...notes.map(([at,,length]) => at + length));

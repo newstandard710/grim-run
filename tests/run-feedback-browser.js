@@ -1,33 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
+const {observe,failWrites,readable} = require('./fixtures/run-feedback.js');
 const tap = (page,id) => page.locator('#'+id).tap();
-
-async function observe(page) {
-  await page.evaluate(() => {
-    // Tie each real Web Audio source to the action that started it. Counting
-    // calls alone would also count muted effects and silently discarded voices.
-    const api = GRIM_ACTION_AUDIO, starts = [], calls = [];
-    let current;
-    for (const method of ['play','feedback']) {
-      const original = api[method].bind(api);
-      api[method] = (name,...args) => {
-        current = name; calls.push(name);
-        try { return original(name,...args); } finally { current = null; }
-      };
-    }
-    const start = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function(...args) {
-      if (current && this.buffer) {
-        const pcm = this.buffer.getChannelData(0);
-        let peak = 0;
-        for (const sample of pcm) peak = Math.max(peak,Math.abs(sample));
-        starts.push({name:current,peak,duration:this.buffer.duration});
-      }
-      return start.apply(this,args);
-    };
-    window.cueAudit = {calls,starts};
-  });
-}
 
 async function expectCues(page,expected,muted=false,audible=expected) {
   const report = await page.evaluate(() => {
@@ -40,17 +14,6 @@ async function expectCues(page,expected,muted=false,audible=expected) {
   for (const cue of report.starts) assert(cue.peak>.035 && cue.peak<1 && cue.duration<.5,cue.name);
 }
 
-async function failWrites(page,key) {
-  await page.evaluate(key=>{
-    const set = Storage.prototype.setItem;
-    Storage.prototype.setItem = function(k,v) {
-      if(k===key)throw new DOMException('Storage full','QuotaExceededError');
-      return set.call(this,k,v);
-    };
-    window.releaseWrites = () => { Storage.prototype.setItem=set; };
-  },key);
-}
-
 async function contact(page,gold,soul) {
   await page.evaluate(({gold,soul})=>{
     const s=grimRun.scene.scenes[0],item={x:s.player.x,baseY:s.feetY,offset:-38,taken:false};
@@ -58,14 +21,6 @@ async function contact(page,gold,soul) {
     s.souls=soul?[{...item,kind:'optional'}]:[];
     s.update(0,16);
   },{gold,soul});
-}
-
-async function readable(page,id,text) {
-  const report=await page.locator('#'+id).evaluate(el=>{
-    const b=el.getBoundingClientRect();
-    return {text:el.textContent,visible:b.width>0 && b.left>=0 && b.right<=innerWidth && b.top>=0 && b.bottom<=innerHeight};
-  });
-  assert.deepEqual(report,{text,visible:true},id);
 }
 
 async function pickups(page,h,campaign,muted) {

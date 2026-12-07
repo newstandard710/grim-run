@@ -1,3 +1,13 @@
+# Grim Run — v0.19.45
+
+Hits name the hazard and show how much HP it took. A falling three-note sound marks a lethal hit. When Rewind brings back lost hearts, it shows how many you recovered.
+
+Death Denied returns you with 3 HP for free. A paid revival shows the 3 Souls spent. You can read either caption through the return countdown, including after reopening a Campaign attempt.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.45) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.44
 
 Shoot, Rush and Rewind show a check when charged. Listen for the Crossbow latch or the distinct Rush and Rewind chimes. Time slow, fire shield and the automatic Crossbow blast briefly name themselves when available again.
