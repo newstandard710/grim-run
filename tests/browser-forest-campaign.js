@@ -4205,6 +4205,10 @@ async function bossFoley(browser, chosen) {
       await require('./hazard-feedback-browser.js')(browser,{boot,openChapters,resume,advance,holdControl,touchApproach});
       return;
     }
+    if(process.argv.includes('--enemy-feedback')){
+      await require('./enemy-feedback-browser.js')(browser,{boot,resume,advance});
+      return;
+    }
     if(process.argv.includes('--run-feedback')){
       await require('./run-feedback-browser.js')(browser,{boot,openChapters,wallet,advance});
       return;

@@ -263,8 +263,11 @@
           .setScale(m.scale).setRotation(.1*weight);
       }else{
         const m=DATA['bat-flight'],frame=batMotion(elapsed,phase).a;
+        // Bank around the face anchor before committing to the dive. Both ends
+        // meet the normal flight pose so the existing dive handoff stays continuous.
+        const bank=e.mode==='telegraph'?.30*Math.sin(Math.PI*clamp(timer/.85)):0;
         view.setTexture('combat-bat-flight',frame).setOrigin(m.anchor[0]/m.cell[0],m.anchor[1]/m.cell[1])
-          .setScale(.32/(BAT?.SOURCE_SCALE||1)).setRotation(0);
+          .setScale(.32/(BAT?.SOURCE_SCALE||1)).setRotation(bank);
       }
       view.__grimEntity=e;
       view.setPosition(e.x,e.y).setAlpha(1).setVisible(true);
