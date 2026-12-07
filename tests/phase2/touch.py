@@ -25,7 +25,8 @@ with sync_playwright() as w:
       };
       const startBuffer=AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start=function(...args){
-        notes.push({frame:window.sample?.frame,state:this.context.state,type:'buffer'});
+        notes.push({frame:window.sample?.frame,state:this.context.state,type:'buffer',
+          cue:window.auditedCue,buffer:this.buffer});
         return startBuffer.apply(this,args);
       };""")
     page.goto(base + "?seed=33")
@@ -33,6 +34,13 @@ with sync_playwright() as w:
     page.locator("#start-btn").tap()
     page.wait_for_function("grimRun.scene.scenes[0].motionArt?.cutWeaponReady")
     assert page.evaluate("grimRun.renderer.type===Phaser.CANVAS") == (renderer=="canvas")
+    page.evaluate("""() => {
+      const audio=GRIM_ACTION_AUDIO,play=audio.play;
+      audio.play=function(name,...args){
+        window.auditedCue=name;
+        try{return play.call(this,name,...args);}finally{window.auditedCue=null;}
+      };
+    }""")
     page.evaluate(Path(__file__).with_name("encounter.js").read_text())
     cdp = page.context.new_cdp_session(page)
 
@@ -91,9 +99,13 @@ with sync_playwright() as w:
 
     run("foothills","timed",capture=os.getenv("CAPTURE")=="1")
     if not baseline:
-        # This Endless encounter has one Cut and no score. The blade plays one
-        # sampled swish even when a separate oscillator supplies the contact.
-        assert page.evaluate("notes.filter(n=>n.type==='buffer' && n.frame!=null).length") == 1
+        # One Cut starts one blade recording. Pickups on the same approach
+        # have their own buffers and a hit may start a contact oscillator.
+        assert page.evaluate("""() => {
+          const samples=notes.filter(n=>n.type==='buffer' && n.frame!=null);
+          const swings=samples.filter(n=>n.cue==='swing');
+          return swings.length===1 && samples.filter(n=>n.buffer===swings[0].buffer).length===1;
+        }""")
     if baseline: run("chain","timed")
     if not baseline:
         if renderer=="canvas":
