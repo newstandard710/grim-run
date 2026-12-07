@@ -240,3 +240,36 @@ for battle in (False, True):
             gate.note(at+beat, root-7, .45, "drum", .16 if battle else .06)
         gate.note(at+4.5, color+7, .86, "harp", .102)
     gate.write("gatekeeper" if battle else "last-gate", True)
+
+# The Lantern Crossing and the Brass Mint share the Forest call. In the shop the
+# melody leaves space for the lantern, footsteps, coin strikes and purchase sound.
+for mint in (False, True):
+    merchant = Score(84 if mint else 72, 24)
+    for bar, root in enumerate([50, 46, 48, 45, 53, 48, 43, 45]):
+        at = bar * 3
+        merchant.note(at, root, 2.4, "bow", .058 if mint else .044)
+        merchant.note(at + .5, root + 7, .83, "harp", .074)
+        if mint:
+            merchant.note(at + 1.75, root - 5, .38, "drum", .063)
+        for pos, pitch, length in phrases[bar]:
+            merchant.note(at + pos, pitch - (12 if mint else 0), length * .82,
+                          "reed" if mint else "harp", .075 if mint else .092)
+        if bar in (3, 7):
+            merchant.note(at + 2, root + 19, .55, "bell", .038)
+    merchant.write("brass-mint" if mint else "lantern-crossing", True)
+
+# Four seconds from opening the shrine to taking up the Crossbow. The answer
+# resolves as the weapon is held aloft. The portal turns those intervals downward.
+shrine = Score(120, 8)
+shrine.note(0, 50, 5.8, "bow", .081)
+for at, pitch, length in [(0, 62, 1.5), (1.65, 69, 1.2), (3.3, 67, 1.3), (5.5, 65, 1.5)]:
+    shrine.note(at, pitch, length, "harp", .14)
+shrine.note(5.9, 77, .8, "bell", .092)
+shrine.write("summit-reliquary", False)
+
+portal = Score(60 / 1.45 * 4, 4)
+for at, pitch, length in [(0, 62, 1.1), (.8, 57, 1.1), (1.65, 55, 1.2), (2.5, 53, .7)]:
+    portal.note(at, pitch, length, "bow", .135)
+portal.note(.1, 38, 2.6, "reed", .12)
+portal.note(1.7, 43, .5, "drum", .12)
+portal.write("underworld-descent", False)

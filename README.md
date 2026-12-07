@@ -1,3 +1,13 @@
+# Grim Run — v0.19.49
+
+The Angel plays a quiet harp variation of the Forest theme. The Devil answers it with low reeds and a struck drum. Their music carries from the introduction into the shop. Leaving a Campaign vendor brings the chapter score back where you left it. At a boss entrance the two scores crossfade as the boss makes its first sound.
+
+In Endless, the summit shrine has a four-second melody and a distinct sound when the Bone Crossbow is ready. At 5,000 m, a descending phrase accompanies the portal. You can pause during either passage and resume where you stopped.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.49) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.48
 
 On the Tundra, Crystals and Last Gate roads, watch the attack form, then hold Jump for a low lane or Slide for a high one. A rising pair of notes calls for Jump. A falling pair calls for Slide. On Hard, listen or look for the next lane in a sequence.

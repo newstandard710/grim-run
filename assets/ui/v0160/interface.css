@@ -1,7 +1,7 @@
 /* Beyond Death — painted stone, aged bronze, ivory lettering. */
 @font-face{font-family:Cinzel;src:url('fonts/cinzel.ttf') format('truetype');font-weight:400 900;font-display:swap}
 @font-face{font-family:'Source Sans 3';src:url('fonts/source-sans-3.ttf') format('truetype');font-weight:200 900;font-display:swap}
-:root{--ivory:#f0e5ce;--muted:#c0baae;--bronze:#ae8655;--cyan:#a9ddd5;--stone:url('reliquary-stone.webp');--heading:Cinzel,Georgia,serif;--body:'Source Sans 3',sans-serif;--action-size:calc(clamp(70px,21vh,91px)*1.15);--control-gap:calc(26px*1.15);--right-bottom:max(env(safe-area-inset-bottom),19.55px);--edge-left:max(env(safe-area-inset-left),21px);--edge-right:max(env(safe-area-inset-right),21.85px)}
+:root{--pause-edge:max(env(safe-area-inset-right),18px);--pause-width:calc(48.3px * 1.2);--ivory:#f0e5ce;--muted:#c0baae;--bronze:#ae8655;--cyan:#a9ddd5;--stone:url('reliquary-stone.webp');--heading:Cinzel,Georgia,serif;--body:'Source Sans 3',sans-serif;--action-size:calc(clamp(70px,21vh,91px)*1.15);--control-gap:calc(26px*1.15);--right-bottom:max(env(safe-area-inset-bottom),19.55px);--edge-left:max(env(safe-area-inset-left),21px);--edge-right:max(env(safe-area-inset-right),21.85px)}
 html,body{background:#080d15;color:var(--ivory);font-family:var(--body);touch-action:manipulation}
 .modal-wrap,.modal{touch-action:pan-y;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
 button,input{font-family:inherit}button{touch-action:manipulation}button:focus-visible,input:focus-visible{outline:2px solid #f5e4ba;outline-offset:4px}button:disabled{cursor:default}
@@ -110,7 +110,7 @@ p{font-size:clamp(13px,2.9vh,17px);color:#d3d0c6;line-height:1.35;margin:7px aut
 #trail-warning{color:#fff0cf;border-inline-start:3px solid #e7be72;font-weight:750}
 #trail-result{color:#d4eee4}
 .top-pause{border:1px solid #b29a75;border-radius:3px;background:linear-gradient(140deg,#24303add,#111923ee),var(--stone) center/cover;color:#edddbe;width:var(--pause-width);height:calc(44.85px * 1.2);top:max(env(safe-area-inset-top),10px);right:var(--pause-edge)}
-#hud{--pause-edge:max(env(safe-area-inset-right),18px);--pause-width:calc(48.3px * 1.2);font-family:var(--body);color:#e4dfce}.top-left{color:#e2aab5}.top-center{font-family:var(--heading);letter-spacing:.035em}.top-right{right:calc(var(--pause-edge) + var(--pause-width) + 18.7px);font-family:var(--body)}.power-strip{font-family:var(--body);letter-spacing:.025em;color:#d1daca}.time-status{font-family:var(--body)}
+#hud{font-family:var(--body);color:#e4dfce}.top-left{color:#e2aab5}.top-center{font-family:var(--heading);letter-spacing:.035em}.top-right{right:calc(var(--pause-edge) + var(--pause-width) + 18.7px);font-family:var(--body)}.power-strip{font-family:var(--body);letter-spacing:.025em;color:#d1daca}.time-status{font-family:var(--body)}
 .portal-rune{color:#c8d8c2}.portal-title{color:#e8dfc9}.countdown-number{font-family:var(--heading);color:#f1e7d1}.countdown-caption{color:#d0bc93}.chest-continue-btn{font-family:var(--heading)}
 @keyframes homeReveal{from{opacity:0}to{opacity:1}}
 @keyframes titleMist{from{transform:translate(-2%,3%) scale(1.06)}to{transform:translate(4%,-2%) scale(1.12)}}

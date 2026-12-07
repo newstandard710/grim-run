@@ -69,7 +69,7 @@
       if(!this.ready||this.scene.state!=='portal')return;
       const age=1450-this.scene.portalMs;
       this.overlay.style.setProperty('--portal-veil',1-ease((age-100)/260));
-      this.overlay.style.setProperty('--portal-heading',1-ease((age-100)/180));
+      this.overlay.style.setProperty('--portal-heading',1-ease((age-1080)/300));
     }
   }
 

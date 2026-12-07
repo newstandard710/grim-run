@@ -522,7 +522,7 @@ async function freshClear(browser,viewport,seed){
     await readOpeningCues(page);
     await touchApproach(page);
     assert.equal((await saved(page)).mode,'vendorIntro');
-    await expectScore(page,null);
+    await expectScore(page,seed===91?null:'lantern');
     await page.locator('#vendor-intro-skip').tap();
     await page.getByRole('button',{name:'CONTINUE RUN'}).tap();
     // Stop on a clear trail between phrases, reload, and finish the same seed.
@@ -4207,6 +4207,10 @@ async function bossFoley(browser, chosen) {
     }
     if(process.argv.includes('--enemy-feedback')){
       await require('./enemy-feedback-browser.js')(browser,{boot,resume,advance});
+      return;
+    }
+    if(process.argv.includes('--transition-audio')){
+      await require('./transition-audio-browser.js')(browser,{boot,runForest,saved,comparable,wallet,reopen,resume});
       return;
     }
     if(process.argv.includes('--road-feedback')){

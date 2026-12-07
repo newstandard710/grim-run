@@ -75,6 +75,10 @@
   // distinguish a drawn string, minted gold and a banked Soul on a small speaker.
   // Notes are [onset, fundamental Hz, decay length, peak amplitude, optional pitch change in Hz].
   const phrases = {
+    'shrine-open':    ['shale', [[0, 204, .26, .24, -52], [.12, 340, .25, .16]]],
+    'bow-acquired':   ['wood',  [[0, 246, .16, .20], [.045, 740, .11, .14], [.15, 494, .22, .19]]],
+    'portal-enter':   ['gust',  [[0, 840, .48, .26, -640], [.19, 510, .35, .21, -320]]],
+    'portal-land':    ['shale', [[0, 135, .22, .29], [.043, 248, .16, .18]]],
     'road-jump':      ['wood',  [[0, 410, .075, .17], [.065, 735, .11, .19, 92]]],
     'road-slide':     ['wood',  [[0, 735, .075, .17], [.065, 410, .12, .19, -80]]],
     'wisp-form':      ['glass', [[0, 930, .22, .15], [.09, 1395, .21, .12]]],
