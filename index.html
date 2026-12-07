@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.46</title>
+  <title>GRIM RUN — v0.19.47</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -388,7 +388,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.46</div>
+    <div class="home-edition">GRIM RUN · v0.19.47</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -447,7 +447,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Open Forest playtest</a></div>
-      <div class="mini" id="menu-edition">v0.19.46</div>
+      <div class="mini" id="menu-edition">v0.19.47</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -757,7 +757,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <script defer src="assets/audio/bosses/index.js?v=85e00536a4db"></script>
   <script defer src="assets/audio/boss-foley.js?v=3b181a741bce"></script>
   <script src="assets/audio/sound-settings.js?v=836e9e30a54c"></script>
-  <script src="assets/audio/action-sounds.js?v=061bdd595292"></script>
+  <script src="assets/audio/action-sounds.js?v=3ef667bc6d74"></script>
   <script src="assets/ui/v0160/startup.js?v=1"></script>
   <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title" aria-describedby="vendor-intro-caption">
     <div class="vendor-film-credit">
@@ -768,7 +768,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.46',
+  version: '0.19.47',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -2668,7 +2668,7 @@ window.GRIM_CONFIG = Object.freeze({
   <script src="assets/motion/v0194/animation-data.js?v=3"></script>
   <script src="assets/motion/v0200/animation-data.js?v=run-drag2"></script>
   <script src="assets/motion/v0200/rising-cut-data.js?v=continuous1"></script>
-  <script src="assets/visuals/rising-cut.js?v=83f6ac927225"></script>
+  <script src="assets/visuals/rising-cut.js?v=a5cffb4cd4ef"></script>
   <script src="assets/visuals/motion-animations.js?v=40ed7a9e572e"></script>
   <script src="assets/motion/landing/poses.js?v=1"></script>
   <script src="assets/visuals/landing-motion.js?v=3b87641e8c4a"></script>
@@ -2677,7 +2677,7 @@ window.GRIM_CONFIG = Object.freeze({
   <script src="assets/combat/v0170/animation-data.js?v=0.19.3"></script>
   <script src="assets/visuals/bat-flight.js?v=0.19.3"></script>
   <script src="assets/visuals/enemy-motion.js?v=character-motion1"></script>
-  <script src="assets/visuals/combat-animations.js?v=4b08cd3000e0"></script>
+  <script src="assets/visuals/combat-animations.js?v=f19722021f6b"></script>
   <script src="assets/combat/v0201/animation-data.js?v=1"></script>
   <script src="assets/visuals/reaper-reaction.js?v=8b496e1f9907"></script>
   <script src="assets/ui/v0160/frontispiece.js?v=d98652aae018"></script>
@@ -2711,6 +2711,8 @@ window.GRIM_CONFIG = Object.freeze({
   const Powers = scope.GRIM_POWERS;
   const Meta = scope.GRIM_META;
   const Combat = scope.GRIM_COMBAT;
+  const trailEnemyNames={bat:'Bat',skeletalBat:'Skeletal bat',crawler:'Crawler'};
+  const plantPhases={windup:[420,'strike'],strike:[260,'recover'],recover:[600,'cooldown'],cooldown:[1100,'idle']};
   const Terrain = scope.GRIM_TERRAIN;
   const CYAN = 0x8cebe7;
   const GOLD = 0xffcf68;
@@ -4204,6 +4206,10 @@ window.GRIM_CONFIG = Object.freeze({
       if(ob.destroyed)return false;
       ob.destroyed=true;
       if(Combat.cuttable(ob))this.worldPolish?.destroyObstacle(ob,cutBox);
+      if(ob.type==='snappingBramble'&&!ob.dealtDamage&&ob.x+ob.width>this.player.x-27&&
+          ob.x<this.player.x+this.width*(1-C.reaperXRatio)){
+        this.enemyOutcome('ground','bramble-break',cutBox?'Bramble cut':'Bramble broken');
+      }
       return true;
     }
     cutNearby(previousRoot) {
@@ -4220,7 +4226,7 @@ window.GRIM_CONFIG = Object.freeze({
         this.destroyObstacle(ob,target);
         if(ob.x===this.cutLessons?.[0] && !ob.dealtDamage && this.player.invulMs<=0 &&
            this.canEarnBrambleSoul())this.revealForestSoul(ob,'bramble');
-        scope.GRIM_ACTION_AUDIO?.play('cut');
+        if(ob.type!=='snappingBramble')scope.GRIM_ACTION_AUDIO?.play('cut');
         // Cutting removes the obstruction; only placed gold pickups grant currency.
         this.puff(ob.x+ob.width/2,ob.y+ob.height*.67,GOLD,12,Boolean(this.worldPolish?.ready['polish-fragments']));
         this.puff(ob.x+ob.width/2,ob.y+ob.height-45,0x9bc3a2,13,Boolean(this.worldPolish?.ready['polish-fragments']));
@@ -4444,17 +4450,18 @@ window.GRIM_CONFIG = Object.freeze({
         if(ob.plantState==='idle'){
           if(ahead>0&&ahead<=180+this.speed*.48){
             ob.plantState='windup';ob.plantMs=0;
-            scope.GRIM_ACTION_AUDIO?.play('plant');
           }
           continue;
         }
-        ob.plantMs+=frameMs;
-        const durations={windup:420,strike:260,recover:600,cooldown:1100};
-        for(let i=0;i<4&&ob.plantMs>=durations[ob.plantState];i++){
-          ob.plantMs-=durations[ob.plantState];
-          ob.plantState={windup:'strike',strike:'recover',recover:'cooldown',cooldown:'idle'}[ob.plantState];
-          if(ob.plantState==='idle'){ob.plantMs=0;break;}
-        }
+        this.advancePlantPhase(ob,frameMs);
+      }
+    }
+    advancePlantPhase(ob,frameMs){
+      ob.plantMs+=frameMs;
+      while(plantPhases[ob.plantState]&&ob.plantMs>=plantPhases[ob.plantState][0]){
+        const [duration,next]=plantPhases[ob.plantState];
+        ob.plantMs-=duration;ob.plantState=next;
+        if(next==='idle')ob.plantMs=0;
       }
     }
     plantFrame(ob){
@@ -4868,7 +4875,12 @@ window.GRIM_CONFIG = Object.freeze({
     hitEnemy(enemy,damage,fromGun=false){
       if(enemy.dead)return;
       enemy.hp-=damage;
-      scope.GRIM_ACTION_AUDIO?.play(enemy.hp<=0?'defeat':'impact');
+      const name=trailEnemyNames[enemy.kind];
+      if(name&&!this.forestRoute){
+        const flying=Combat.enemyIsFlying(enemy),down=enemy.hp<=0;
+        this.enemyOutcome(flying?'air':'ground',(flying?'bat':'crawler')+(down?'-down':'-hit'),
+          name+(down?' down':' hit'));
+      }else scope.GRIM_ACTION_AUDIO?.play(enemy.hp<=0?'defeat':'impact');
       const painted=this.combatArt?.enemyHit(enemy,enemy.hp<=0);
       this.puff(enemy.x,enemy.y,enemy.kind==='skeletalBat'?0xe5d6cb:0x9edbf2,6,painted);
       if(enemy.hp<=0){
@@ -4993,12 +5005,16 @@ window.GRIM_CONFIG = Object.freeze({
     hasFlameBolts(){
       return this.gunUnlocked && this.powerManager.level('powerShot')>=1;
     }
+    roadBowTarget(){
+      const x=this.player.x,left=x-this.width*C.reaperXRatio;
+      return Combat.pickTarget(this.enemies,this.obstacles,x,left,left+this.width,
+        this.powerManager.level('powerShot'),0,this.hasFlameBolts());
+    }
     fireCrossbow(){
       if(this.state!=='playing'||this.practiceScale()===0||!this.gunUnlocked||this.gunCooldownMs>0)return false;
-      const p=this.player,left=p.x-this.width*C.reaperXRatio,right=left+this.width;
+      const p=this.player;
       const aim=this.campaign?.active&&this.campaign.encounter.target?.();
-      const target=aim?{kind:aim.kind??(this.forestRoute.biome==='tundra'?'frost':this.forestRoute.biome==='crystals'?'prism':'brood'),ref:null}:Combat.pickTarget(this.enemies,this.obstacles,p.x,left,right,
-        this.powerManager.level('powerShot'),0,this.hasFlameBolts());
+      const target=aim?{kind:aim.kind??(this.forestRoute.biome==='tundra'?'frost':this.forestRoute.biome==='crystals'?'prism':'brood'),ref:null}:this.roadBowTarget();
       if(aim&&(this.campaign.guardian?.overhaul===2||this.campaign.guardian?.silkArena||this.campaign.guardian?.hearthHunt||(this.campaign.guardian?.gatehouse&&this.campaign.guardian.arena))&&!this.ui.arenaDirection)
         this.campaign.guardian.facing=aim.x<p.x?-1:1;
       this.fireSoulcaster(target);
@@ -5103,7 +5119,6 @@ window.GRIM_CONFIG = Object.freeze({
             ground-(e.kind==='skeletalBat'?170:155)));
           if(e.mode==='glide'&&ahead<450&&ahead>85){
             e.mode='telegraph';e.timer=0;
-            if(e.kind==='skeletalBat')scope.GRIM_ACTION_AUDIO?.play('bat');
           }
           if(e.mode==='telegraph'){
             e.timer+=dt;
@@ -5190,7 +5205,7 @@ window.GRIM_CONFIG = Object.freeze({
           if(b.kind==='enemy')this.hitWithBolt(b.ref,b);
           else {
             this.destroyObstacle(b.ref);
-            if(b.flame)scope.GRIM_ACTION_AUDIO?.play('cut');
+            if(b.flame&&b.ref.type!=='snappingBramble')scope.GRIM_ACTION_AUDIO?.play('cut');
             this.puff(tx,ty,b.flame?0xff873f:0xffd79e,12,!b.flame&&Combat.cuttable(b.ref)&&Boolean(this.worldPolish?.ready['polish-fragments']));
           }
         }else {b.x+=dx/distance*step;b.y+=dy/distance*step;}
@@ -5320,13 +5335,30 @@ window.GRIM_CONFIG = Object.freeze({
     }
     refreshTrailFeedback(){
       const p=this.player;
-      this.ui.showTrailFeedback(p.trailWarning,p.trailResultUntil>this.elapsed?p.trailResult:'');
+      let result=p.trailResultUntil>this.elapsed?p.trailResult:'';
+      if(p.airOutcome||p.groundOutcome){
+        for(const outcome of [p.airOutcome,p.groundOutcome]){
+          if(!outcome||this.elapsed>=outcome.until)continue;
+          const text=outcome.count>1?outcome.text+' ×'+outcome.count:outcome.text;
+          result=result?result+' / '+text:text;
+        }
+      }
+      this.ui.showTrailFeedback(p.trailWarning,result);
     }
     clearTrailFeedback(){
       const p=this.player;
       delete p.warnedGapStart;delete p.crossingGapEnd;
       delete p.trailWarning;delete p.trailResult;delete p.trailResultUntil;
+      delete p.airOutcome;delete p.groundOutcome;
       this.ui.showTrailFeedback();
+    }
+    enemyOutcome(lane,sound,text){
+      const p=this.player,key=lane==='air'?'airOutcome':'groundOutcome',previous=p[key];
+      const same=previous?.at===this.elapsed&&previous.text===text;
+      // Rewind snapshots keep the previous receipt. Replace it in full on each hit.
+      p[key]={text,at:this.elapsed,until:this.elapsed+1.15,count:same?previous.count+1:1};
+      if(!same)scope.GRIM_ACTION_AUDIO?.play(sound);
+      this.refreshTrailFeedback();
     }
     trailCounter(sound,message){
       this.player.trailResult=message;
@@ -5374,6 +5406,87 @@ window.GRIM_CONFIG = Object.freeze({
       const reach=speed*flight-(gap.end-gap.start)-12;
       return lead<=Math.max(0,reach)?'Chasm · hold Jump':'Chasm ahead';
     }
+    crawlerApproach(enemy){
+      const ahead=enemy.x-this.player.x,half=Combat.CRAWLER_HITBOX.width/2;
+      if(ahead+half<=-27)return 0;
+      // The crawler travels forward at 49% of the runner's speed, unless stopped at a ledge.
+      const clearance=ahead-half-22,closing=this.speed*.51;
+      if(clearance<=closing*.40)return 2;
+      return clearance<=closing*1.15?1:0;
+    }
+    canCutTrailThreat(actor){
+      const p=this.player;
+      if(!p.grounded||p.onSoulPlatform!==false||this.lowProfile||p.attackCooldownMs>0)return false;
+      const plant=actor.type==='snappingBramble';
+      // Sample the swing against the approaching target. The jaws extend
+      // during windup, and a crawler at a ledge can stop moving forward.
+      const rate=p.slowMs>0?this.powerManager.slowEffect().multiplier:1;
+      const forward=this.speed*rate;
+      const projected={...actor};
+      let connects=false;
+      for(let age=30;age<=240;age+=30){
+        const x=p.x+forward*age/1000,floor=this.terrain.groundAt(x);
+        if(floor===null)return false;
+        const body=Core.collisionBox(x,floor,false);
+        if(plant){
+          this.advancePlantPhase(projected,30*rate);
+          if(this.plantHits(body,projected))return false;
+        }else{
+          const next=projected.x+this.speed*.49*.030,y=this.terrain.groundAt(next);
+          if(y!==null){projected.x=next;projected.y=y-Combat.CRAWLER_HITBOX.footOffset;}
+          if(Core.overlaps(body,Combat.rectFor(projected)))return false;
+        }
+        // Reserve one further sample for the input to reach a game frame.
+        if(connects)return true;
+        if(age<120||age>210)continue;
+        const target=plant?this.snappingBox(projected):Combat.rectFor(projected);
+        const local={x:target.x-x+5,y:target.y-floor+5,width:target.width-10,height:target.height-10};
+        connects=this.motionArt?.rising?.groundContactAt(age,x,floor,local)??
+          Core.overlaps(Core.attackBox(0,0),local);
+      }
+      return false;
+    }
+    enemyWarnings(){
+      const p=this.player;
+      let bat,crawler;
+      for(const e of this.enemies){
+        if(e.dead||e.contactDone)continue;
+        if(Combat.enemyIsFlying(e)&&(e.mode==='telegraph'||e.mode==='dive')&&e.x+23>p.x-27){
+          if(!bat||e.x<bat.x)bat=e;
+        }else if(e.kind==='crawler'&&this.crawlerApproach(e)&&(!crawler||e.x<crawler.x))crawler=e;
+      }
+      const plant=this.obstacles.find(ob=>ob.type==='snappingBramble'&&!ob.destroyed&&!ob.dealtDamage&&
+        ob.plantState&&ob.plantState!=='idle'&&ob.x+ob.width/2+18>p.x-27);
+      if(!bat&&!crawler&&!plant)return '';
+      const target=this.gunUnlocked&&this.gunCooldownMs<=0?this.roadBowTarget()?.ref:null;
+      const labels=[];
+      // Choose and announce the final, surviving threats after this frame's collisions.
+      // Each lane keeps its own tell even when a ledge or fireball also needs attention.
+      const warn=(actor,sound,label,canCut=false)=>{
+        if(sound&&actor.lastThreatSound!==sound){
+          actor.lastThreatSound=sound;
+          scope.GRIM_ACTION_AUDIO?.play(sound);
+        }
+        labels.push(label+(canCut?' · Cut':actor===target?' · Shoot':''));
+      };
+      if(bat){
+        const dive=bat.mode==='dive';
+        const sound=dive?'bat-dive':bat.kind==='skeletalBat'?'skeletal-warn':'bat-warn';
+        warn(bat,sound,trailEnemyNames[bat.kind]+(dive?' diving':' winding up'));
+      }
+      if(crawler){
+        const near=this.crawlerApproach(crawler)===2;
+        const sound=near?'crawler-close':crawler.lastThreatSound==='crawler-close'?null:'crawler-warn';
+        warn(crawler,sound,near?'Crawler close':'Crawler approaching',near&&this.canCutTrailThreat(crawler));
+      }
+      if(plant){
+        const windup=plant.plantState==='windup',strike=plant.plantState==='strike';
+        warn(plant,windup?'bramble-warn':strike?'bramble-snap':null,
+          windup?'Bramble winding up':strike?'Bramble snapping':'Bramble root',
+          this.canCutTrailThreat(plant));
+      }
+      return labels.join(' / ');
+    }
     updateTrailFeedback(rushing){
       const p=this.player;
       let warning='';
@@ -5397,11 +5510,17 @@ window.GRIM_CONFIG = Object.freeze({
             }
             else if(this.enemies.some(e=>e.kind==='imp'&&!e.dead&&e.warningMs>0))warning='Imp charging';
           }
+          if(!this.forestRoute){
+            const enemies=this.enemyWarnings();
+            if(enemies)warning=warning?warning+' / '+enemies:enemies;
+          }
         }
       }
       if(warning)p.trailWarning=warning;
       else if(p.trailWarning)delete p.trailWarning;
       if(p.trailResultUntil<=this.elapsed){delete p.trailResult;delete p.trailResultUntil;}
+      if(p.airOutcome?.until<=this.elapsed)delete p.airOutcome;
+      if(p.groundOutcome?.until<=this.elapsed)delete p.groundOutcome;
       this.refreshTrailFeedback();
     }
     blockFireHit(){
@@ -7803,6 +7922,18 @@ window.GRIM_CONFIG = Object.freeze({
       for(const e of this.enemies){
         if(e.dead)continue;
         const x=e.x,y=e.y,t=this.elapsed*13+e.phase;
+        if(e.kind==='crawler'&&e.lastThreatSound==='crawler-close'&&this.crawlerApproach(e)===2){
+          const claw=x-Combat.CRAWLER_HITBOX.width/2,ground=this.terrain.groundAt(claw);
+          if(ground!==null){
+            const ink=this.obstacleFront||g;
+            const reach=this.reducedMotion?1:.8+.2*Math.sin(t);
+            ink.lineStyle(2,0xe4d6b1,.88);
+            for(let n=0;n<3;n++){
+              const toe=claw+n*6;
+              ink.lineBetween(toe,ground-2,toe-(13-n*2)*reach,ground-5-n*4);
+            }
+          }
+        }
         if(e.burnMs>0){
           g.fillStyle(0xff8138,.93);g.fillTriangle(x-10,y-30,x-4,y-49-4*Math.sin(t),x+7,y-31);
         }

@@ -93,8 +93,11 @@ with sync_playwright() as playwright:
                                 assert row.get(field) == rows[key].get(field), (key,field,row,rows[key])
                             if timing is None:
                                 assert sum(event in ("damage","fallen") for event in row["events"]) == 3-row["hp"]
-                                if enemy != "crawler":
-                                    assert row["events"].count({"plant":"plant","imp":"imp","skeletalBat":"bat"}[enemy]) >= 1
+                                cues = {"plant": ("bramble-warn", "bramble-snap"),
+                                        "crawler": ("crawler-warn", "crawler-close"),
+                                        "skeletalBat": ("skeletal-warn", "bat-dive"), "imp": ("imp",)}
+                                for cue in cues[enemy]:
+                                    assert cue in row["events"], (key, cue, row)
                             if not muted and row["events"]:
                                 assert row["voices"] > 0
             # On the steeper approach, measure where a safe Cut or Jump is available.

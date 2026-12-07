@@ -158,14 +158,14 @@
     const frame=GRIM_POWER_ART.actionFrame(s);
     return compactPaint?.[frame]?.edge?frame:null;
   }
-  function carryFrame(){
+  function carryFrame(runnerX=s.player.x,feet=s.feetY){
     const p=s.player;
-    const frame=GRIM_MOTION_ART.runAtlasFrame(s.gaitDistance??p.x-(s.startX||0));
+    const frame=GRIM_MOTION_ART.runAtlasFrame((s.gaitDistance??p.x-(s.startX||0))+(runnerX-p.x));
     let rise=0;
     if(p.grounded&&(p.visualLandingMs||0)<=0){
-      const ground=s.terrain.groundAt(p.x),toe=s.terrain.groundAt(p.x+GRIM_RUN_DATA.groundX[frame]);
+      const ground=s.terrain.groundAt(runnerX),toe=s.terrain.groundAt(runnerX+GRIM_RUN_DATA.groundX[frame]);
       if(p.onSoulPlatform===false&&Number.isFinite(ground)&&Number.isFinite(toe)&&
-        Math.abs(s.feetY-ground)<=2)rise=G.clamp(toe-ground,-12,12);
+        Math.abs(feet-ground)<=2)rise=G.clamp(toe-ground,-12,12);
       return {frame:frame%96,rise};
     }
     const age=175-(p.visualLandingMs||0),t=GRIM_MOTION_ART.jumpFrame(p);
@@ -176,17 +176,17 @@
     const cell=part===0?18+left:part===4?18+right:left*3+part-1;
     return {frame:96+cell,rise};
   }
-  function at(time){
-    const key=carryFrame(),carried=paint.poses[key.frame],p=s.player;
+  function at(time,runnerX=s.player.x,feet=s.feetY){
+    const key=carryFrame(runnerX,feet),carried=paint.poses[key.frame],p=s.player;
     const [x,y,hipX,hipY,lean,turn,yaw,pitch]=G.pose(SWING,time);
     const w=Math.min(smooth(time/36),smooth((END-time)/50));
     const carryHand=forward.rear.hands[key.frame], [cx,cy]=carryHand;
     const drag=key.frame<96&&p.grounded;
     const join=Math.min(smooth(time/95),smooth((END-time)/85));
-    const rest=join<1?m.trailingRotation(p.x+cx,s.feetY+cy+key.rise,drag):0;
+    const rest=join<1?m.trailingRotation(runnerX+cx,feet+cy+key.rise,drag):0;
     // On a slope, aim the low arc along the surface so the blade clears
     // the ground without pulling the hand away from the shoulder.
-    const behind=s.terrain.groundAt(p.x-32),ahead=s.terrain.groundAt(p.x+32);
+    const behind=s.terrain.groundAt(runnerX-32),ahead=s.terrain.groundAt(runnerX+32);
     const grade=p.grounded&&p.onSoulPlatform===false&&Number.isFinite(behind)&&Number.isFinite(ahead)
       ?G.clamp(Math.atan2(ahead-behind,64),-.55,.55):0;
     const bank=turn*DEG+(1-join)*(rest+104*DEG)+grade*w;
@@ -202,7 +202,7 @@
     const maxLift=Math.max(0,hand[1]-shoulder[1]+Math.sqrt(Math.max(0,28**2-reachX**2)));
     const platform=p.onSoulPlatform===false?null:(s.soulPlatform||[]).find(q=>q.id===p.onSoulPlatform);
     let gap=Infinity,depthScale=1;
-    const rootX=p.x+hand[0],rootY=s.feetY+key.rise+hand[1];
+    const rootX=runnerX+hand[0],rootY=feet+key.rise+hand[1];
     const [a,b,c,d]=matrix,slope=Math.tan(grade);
     for(const [u,v] of GRIM_MOTION_ART.shaft){
       const run=a*u+b*v,x=rootX+run,drop=c*u+d*v,ground=s.terrain.groundAt(x);
@@ -224,12 +224,23 @@
     matrix[2]=G.mix(slope*a,c,depth);matrix[3]=G.mix(slope*b,d,depth);
     return {...key,carried,hand,shoulder,matrix,w,hip,tilt};
   }
-  function acceptCut(){
+  function eligibleCut(){
     const p=s.player;
-    const eligible=m.ready&&s.visuals?.reviewV2&&m.forwardActive&&m.cutHandoffReady&&m.cutWeaponReady&&
+    return m.ready&&s.visuals?.reviewV2&&m.forwardActive&&m.cutHandoffReady&&m.cutWeaponReady&&
       (p.grounded||m.forwardAir&&m.registeredAirCut)&&!compact(p)&&!hurt(p)&&
       s.powerManager.level('soulCleave')===0;
-    p.risingCut=eligible?Object.freeze({sequence:s.swingSequence,mode:'rise'}):null;
+  }
+  function acceptCut(){
+    s.player.risingCut=eligibleCut()?Object.freeze({sequence:s.swingSequence,mode:'rise'}):null;
+  }
+  function bladeEdge(time,x,feet){
+    const pose=at(time,x,feet);
+    return G.transform(spec.edge,pose).map(([u,v])=>[u,v+pose.rise]);
+  }
+  function groundContactAt(time,x,feet,box){
+    if(!eligibleCut())return null;
+    if(time<spec.active[0]||time>spec.active[1]||!G.inBounds(spec.bounds,box))return false;
+    return G.contact(spec,[{ms:time,edge:bladeEdge(time,x,feet)}],box)!==null;
   }
   function acceptSlide(){
     const p=s.player,owner=auth();
@@ -260,9 +271,7 @@
         if(!G.inBounds(spec.bounds,local))return false;
         // The scene tests every obstacle, enemy and projectile. Sample the
         // blade once, on the first target inside its reachable area this tick.
-        edges??=G.samples(spec,previous,now,t=>{
-          const pose=at(t);return G.transform(spec.edge,pose).map(([x,y])=>[x,y+pose.rise]);
-        }).map(sample=>{
+        edges??=G.samples(spec,previous,now,t=>bladeEdge(t)).map(sample=>{
           if(!previousRoot||now===previous)return sample;
           const remaining=(now-sample.ms)/(now-previous);
           return {...sample,origin:[(p.x-previousRoot[0])*(s.playerFacing??1)*remaining,(s.feetY-previousRoot[1])*remaining]};
@@ -571,7 +580,7 @@
     sprite.destroy();ink.destroy();s.textures.remove('motion-rising-reaper');
     body.close?.();
   }
-  return {acceptCut,acceptSlide,acceptBow,wantsContactTest,contactTest,compactFrame,clear,upright,renderUpright,renderHandoff,destroy,sprite,ink};
+  return {acceptCut,acceptSlide,acceptBow,wantsContactTest,contactTest,groundContactAt,compactFrame,clear,upright,renderUpright,renderHandoff,destroy,sprite,ink};
   }
   scope.GRIM_RISING_CUT={preload};
 })(typeof window!=='undefined'?window:globalThis);

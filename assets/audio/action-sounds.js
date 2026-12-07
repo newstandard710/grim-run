@@ -5,8 +5,6 @@
     land:   ['triangle', 138, 62, .085, .18],
     rush:   ['triangle', 560, 126, .095, .085],
     cut:    ['sawtooth', 315, 82, .075, .11],
-    plant:  ['triangle', 410, 215, .11, .09],
-    bat:    ['sine', 820, 1160, .12, .08],
     impact: ['triangle', 345, 175, .07, .11],
     defeat: ['triangle', 245, 66, .14, .13],
     knot:   ['sine', 660, 990, .115, .19]
@@ -75,8 +73,20 @@
 
   // Each phrase is a single, cached voice. Short attacks and different registers
   // distinguish a drawn string, minted gold and a banked Soul on a small speaker.
-  // Notes are [onset, fundamental Hz, decay length, peak amplitude].
+  // Notes are [onset, fundamental Hz, decay length, peak amplitude, optional pitch change in Hz].
   const phrases = {
+    'bat-warn':       ['wing',  [[0, 1140, .075, .14, 650], [.12, 1490, .105, .17, 510]]],
+    'skeletal-warn':  ['bone',  [[0, 970, .085, .14, 430], [.10, 1460, .13, .16, 570]]],
+    'bat-dive':       ['gust',  [[0, 540, .21, .21, -320], [.071, 325, .16, .13, -130]]],
+    'bat-hit':        ['wing',  [[0, 1830, .12, .20, -950]]],
+    'bat-down':       ['gust',  [[0, 850, .19, .21, -550], [.082, 370, .20, .17, -180]]],
+    'crawler-warn':   ['bone',  [[0, 350, .09, .16], [.065, 456, .08, .14], [.16, 385, .105, .13]]],
+    'crawler-close':  ['thorn', [[0, 242, .14, .20, -83], [.037, 468, .12, .16, -220]]],
+    'crawler-hit':    ['bone',  [[0, 610, .115, .22], [.018, 370, .11, .13]]],
+    'crawler-down':   ['bone',  [[0, 515, .12, .23], [.056, 325, .16, .18], [.125, 215, .15, .16]]],
+    'bramble-warn':   ['thorn', [[0, 319, .16, .18, 135], [.105, 415, .17, .15, 170]]],
+    'bramble-snap':   ['thorn', [[0, 890, .07, .30, -440], [.022, 218, .115, .20]]],
+    'bramble-break':  ['thorn', [[0, 610, .09, .23, -265], [.051, 377, .14, .18, -185], [.14, 245, .13, .13]]],
     imp:              ['ember', [[0, 204, .18, .24], [.081, 409, .15, .21]]],
     'chasm-warn':     ['shale', [[0, 510, .11, .17], [.072, 380, .12, .16], [.17, 245, .17, .16]]],
     'chasm-land':     ['shale', [[0, 144, .18, .33], [.039, 259, .12, .17]]],
@@ -111,17 +121,19 @@
   // Longer noise tails give the shale its grit and the embers a sustained hiss.
   const timbres = {wood:[1.52, .28, .40], metal:[2.74, .38, .24], glass:[2.01, .29, .025],
     hide:[1.59, .18, .79], shale:[2.39, .29, 1.25, 43, .65], ember:[1.71, .16, 1.55, 21, .20],
-    silk:[3.04, .34, .55, 105, .9]};
+    silk:[3.04, .34, .55, 105, .9], wing:[1.99, .18, .38, 82, .92],
+    gust:[1.47, .13, 1.38, 19, .28], bone:[2.82, .38, .78, 96, .77],
+    thorn:[1.76, .25, 1.17, 54, .47]};
   function makePhrase(audio, name) {
     const [material, notes] = phrases[name], [ratio, overtone, strike, noiseDecay=170, tone=1] = timbres[material];
     const rate = 24000, end = Math.max(...notes.map(([at,,length]) => at + length));
     const buffer = audio.createBuffer(1, Math.ceil(end * rate) + 1, rate);
     const samples = buffer.getChannelData(0);
     let seed = 71281;
-    for (const [at, hz, length, level] of notes) {
+    for (const [at, hz, length, level, pitchChange=0] of notes) {
       const start = Math.round(at * rate), count = Math.floor(length * rate);
       for (let i = 0; i < count; i++) {
-        const t = i / rate, u = t / length, phase = 2 * Math.PI * hz * t;
+        const t = i / rate, u = t / length, phase = 2 * Math.PI * (hz + .5 * pitchChange * u) * t;
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
         const tap = strike * (seed / 2147483648 - 1) * Math.exp(-noiseDecay * t);
         const ring = Math.sin(phase) + overtone * Math.sin(ratio * phase) * Math.exp(-5 * u);

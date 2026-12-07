@@ -1,5 +1,17 @@
 # Audio coverage
 
+## Endless bats, crawlers and snapping brambles · v0.19.47
+
+| Encounter | Approach and attack | Outcome |
+| --- | --- | --- |
+| Cavern bat and skeletal bat | A high double call marks the windup. The skeletal variant adds a bone rattle. A rush of air starts with the dive. The cavern bat banks and the skeletal bat takes its warning pose. The HUD names the bat and its phase. | A surviving hit gives a clipped cry and a hit receipt. A defeat gives a falling wing sound and a “down” receipt. Contact with the runner uses the HP-loss cue. |
+| Ground crawler | Paired claw taps announce the approach. A closer scrape and three marks at the leading claw signal closing distance. A stopped crawler can still hurt the runner at a ledge. | The shell cracks on a hit and rattles apart on defeat. An ordinary crawler falls in one hit. A collision names the crawler and the HP lost. |
+| Snapping bramble | A creak marks windup and a sharp crack marks the start of the jaw strike. The caption follows the jaws, then calls out the root if it still lies ahead. | A successful Scythe cut snaps the stem and shows “Bramble cut.” Other destructive powers show “Bramble broken.” Taking a hit names the plant and the HP lost. |
+
+The Shoot hint uses the Crossbow's current target and clears during reload. The grounded Cut hint checks the blade's reach while the runner and target advance. An airborne threat, a ground threat and a terrain warning can appear together. Air and ground hits also have separate receipts. Same-frame defeats of identical enemies in one lane share a sound and show a count. Pause and Rewind restore the display silently.
+
+Run `node tests/browser-forest-campaign.js --enemy-feedback` with Canvas and with `GRIM_RENDERER=webgl`. The touch scenarios cover simultaneous threats, actual audio playback and mute, a surviving skeletal bat, contact damage, early and late Scythe input, a screen rotation and a restored Rewind frame.
+
 ## Fire, silk and chasms · v0.19.46
 
 | Encounter | Warning | Successful counter | Impact |

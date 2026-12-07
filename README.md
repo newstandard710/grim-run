@@ -1,3 +1,11 @@
+# Grim Run — v0.19.47
+
+In Endless, listen for the bat's paired call before its dive, the crawler's claws drawing close, and the crack as a snapping bramble bites. With effects muted, the same moments appear on the HUD. When a bat and a crawler approach together, you can see which one the Crossbow will shoot and when a grounded Scythe cut can reach the other in time.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.47) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.46
 
 Watch the chasm warning as you approach the rim. “Hold Jump” marks the takeoff window for an open gap. Tuck gates and hanging brambles name the extra move. Landing on the far side has its own sound.
