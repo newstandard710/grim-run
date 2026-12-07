@@ -146,7 +146,6 @@ html[data-motion="reduced"] :is(.action,.primary,.secondary){transition:none}
 .reward-state{position:absolute;bottom:5px;left:4px;right:4px;font-size:10px;letter-spacing:.1em;color:#ead9b6;line-height:1.1}
 
 /* The encounter switches this layout on while the player controls horizontal travel. */
-body:has(#controls[data-arena]) #game::after{content:none}
 #arena-joystick{display:none}
 #controls[data-arena] .right-buttons{display:none}
 #controls[data-arena] #arena-joystick{

@@ -193,11 +193,12 @@ export class CrownArt {
     if(!this.back){
       this.back=s.add.graphics().setDepth(7.55);
       this.front=s.add.graphics().setDepth(7.85);
-      this.title=s.add.text(0,0,'THE FROST CROWN',{fontFamily:'Georgia, serif',fontStyle:'bold',
-        fontSize:'15px',color:'#fff2d5',stroke:'#162137',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
+      this.title=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontStyle:'bold',fontSize:'15px',
+        color:'#fff2d5',backgroundColor:'#172136',padding:{x:6,y:2}}).setOrigin(.5,1).setDepth(12);
     }
     const back=this.back.setVisible(true).clear(), g=this.front.setVisible(true).clear();
     const time=s.steadyCues?0:s.elapsed-b.musicStart, heart=heartPoint(p), alive=b.phase!=='fall' && b.phase!=='cleared';
+    let caption=b.phase==='arrival'?'THE FROST CROWN':'';
     if(alive){
       back.fillStyle(0x26314d,.38).fillEllipse(p.x,p.floor-2,p.size*.54,7);
       // A procession of small attendant lights passes behind the monarch. Only
@@ -240,10 +241,24 @@ export class CrownArt {
           g.lineStyle(1.3,pale,.32+strength*.34).lineBetween(to.x-19,to.y-5,to.x-49,to.y-5);
         }
       }
-      wisp(g,pos.x,pos.y,b.kind,9+7*strength,time,fight.bound(b));
+      const bound=fight.bound(b);
+      wisp(g,pos.x,pos.y,b.kind,9+7*strength,time,bound);
+      if(bound&&fight.canCueShot(fight.duration(b)-b.ms)){
+        caption='SHOOT THE WISP';
+        fight.drawShotBrackets(g,pos.x,pos.y,22);
+      }else{
+        caption=b.kind==='halo'?'HIGH SWEEP FORMING':'LOW WAVE FORMING';
+      }
     }
-    if(b.phase==='flight')paintWave(g,waveShape(fight,b,t),b.kind,t);
+    if(b.phase==='flight'){
+      const wave=waveShape(fight,b,t);
+      paintWave(g,wave,b.kind,t);
+      const runnerLeft=window.GRIM_CORE.collisionBox(s.player.x,s.feetY,false).x;
+      if(!b.hit&&wave.points.some((v,i)=>i%2===0&&v>=runnerLeft))
+        caption=b.kind==='halo'?'HIGH SWEEP · HOLD SLIDE':'LOW WAVE · JUMP';
+    }
     if(b.phase==='return'){
+      caption='WISP REFLECTED';
       const x0=s.player.x+b.returnFrom*s.width,y0=p.floor-b.returnY;
       const drift=ease(t), arc=Math.sin(Math.PI*drift);
       const x=mix(x0,heart.x,drift),y=mix(y0,heart.y,drift)-arc*p.size*.34;
@@ -265,13 +280,20 @@ export class CrownArt {
       for(const side of [-1,1])g.lineStyle(1.7,gold,.84).beginPath()
         .moveTo(heart.x+side*12,heart.y-6).lineTo(heart.x+side*16,heart.y)
         .lineTo(heart.x+side*12,heart.y+6).strokePath();
+      const ready=fight.canCueShot(fight.duration(b)-b.ms);
+      caption=ready?'SHOOT THE HEART':'EXPOSED HEART';
+      if(ready)fight.drawShotBrackets(g,heart.x,heart.y,21);
     }
     if(!s.reducedMotion&&['fracture','fall','struck'].includes(b.phase))splinters(g,p,t,b.phase==='struck'?gold:ice);
-    const barX=s.player.x+(p.x-s.player.x)*.54,barY=s.renderCameraY+(s.height<450?69:85);
+    // Keep the caption with the fight on tall screens and below the HUD
+    // on short ones. A steady anchor lets the Crown move beneath the words.
+    const {lead,size,floor}=layout(s);
+    const barX=s.player.x+lead*.54,barY=Math.max(s.renderCameraY+96,floor-size-17);
     const barW=b.maxHp*9;
     g.fillStyle(ink,.92*p.alpha).fillRoundedRect(barX-barW/2-4,barY-4,barW+8,9,4);
     for(let i=0;i<b.maxHp;i++)g.fillStyle(i<b.hp?(b.fractured?violet:ice):0x495270,p.alpha)
       .fillRoundedRect(barX-barW/2+i*9,barY-1,7,3,1.5);
-    this.title.setPosition(barX,barY-7).setVisible(b.phase==='arrival').setAlpha(1-ease((t-.72)/.28));
+    if(this.title.text!==caption)this.title.setText(caption);
+    this.title.setPosition(barX,barY-7).setVisible(Boolean(caption));
   }
 }

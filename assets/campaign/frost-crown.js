@@ -2,6 +2,10 @@ import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
 // Wisp timing lives on the runner. The ordinary world snapshot consequently
 // restores the warning, shot and next scheduled encounter together.
 const duration={arrival:1450,warning:1120,cast:380,open:1750,recover:720,struck:740,fall:1150};
+const wispReleaseMs=1440;
+// A bolt must reach the moving target before it closes. Leave travel time
+// even for the farthest Crown heart across a wide landscape screen.
+const shotTravelAllowanceMs=300;
 const ice=0xa4def5,white=0xf5ffff,shadow=0x304568,signal=0xffce79;
 // The shard's opaque outer triangle is shared by painting and impact.
 function shardOutline(x,y,w,h,lean){return [x-w,y+4,x+lean,y-h,x+w,y];}
@@ -30,7 +34,7 @@ export class FrostCrown {
     }
     if(p.wispMs==null)return;
     p.wispMs+=dt;
-    if(p.wispMs>=1440&&p.wispMs<1780&&(this.campaign.hard||p.nextWisp>1)&&!p.wispHit){
+    if(p.wispMs>=wispReleaseMs&&p.wispMs<1780&&(this.campaign.hard||p.nextWisp>1)&&!p.wispHit){
       const dart=this.dart(),box=window.GRIM_CORE.collisionBox(p.x,p.y,s.lowProfile);
       const high=p.nextWisp%2===0;
       if(!(high&&s.clearingOverhead)&&touchesOutline(box,shardOutline(dart.x,dart.y+6,9,14,-7))){
@@ -43,7 +47,7 @@ export class FrostCrown {
     if(p.wispMs>=1800){p.wispMs=null;p.wispHit=false;}
   }
   dart(){
-    const s=this.scene,p=s.player,center=this.center(),t=fraction((p.wispMs-1440)/300);
+    const s=this.scene,p=s.player,center=this.center(),t=fraction((p.wispMs-wispReleaseMs)/300);
     return {x:center.x+(p.x-54-center.x)*t,
       y:s.terrain.anchorAt(p.x)-(p.nextWisp===1&&!this.campaign.hard?107:p.nextWisp%2?16:87)};
   }
@@ -61,8 +65,21 @@ export class FrostCrown {
   }
   target(){
     const b=this.campaign.guardian,p=this.scene.player;
-    if(b?b.phase!=='open':p.wispMs==null||p.wispMs>=1440)return null;
+    if(b?b.phase!=='open':p.wispMs==null||p.wispMs>=wispReleaseMs)return null;
     return {...this.center(),id:b?'core'+b.cycle:'wisp'+p.nextWisp};
+  }
+  canCueShot(remainingMs){
+    return this.scene.gunUnlocked&&this.scene.gunCooldownMs<=0&&remainingMs>=shotTravelAllowanceMs;
+  }
+  drawShotBrackets(g,x,y,r){
+    // The same four stationary corners mark the target on rock, snow and sky.
+    for(const [width,color] of [[4.5,0x142238],[2,0xffedb3]]){
+      g.lineStyle(width,color,1).beginPath();
+      for(const dx of [-r,r])for(const dy of [-r,r]){
+        g.moveTo(x+dx*.53,y+dy).lineTo(x+dx,y+dy).lineTo(x+dx,y+dy*.53);
+      }
+      g.strokePath();
+    }
   }
   strike(aim){
     const s=this.scene,b=this.campaign.guardian;
@@ -122,11 +139,11 @@ export class FrostCrown {
     if(!this.ink){
       this.ink=s.add.graphics().setDepth(7.8);
       this.label=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontStyle:'bold',fontSize:'14px',
-        color:'#fff3d4',stroke:'#162133',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
+        color:'#fff3d4',stroke:'#162133',strokeThickness:4,align:'center'}).setOrigin(.5,1).setDepth(12);
     }
     const g=this.ink.setVisible(true).clear();
     const pos=this.center(),x=pos.x,y=pos.y+(b?.phase==='fall'?b.ms*.055:0);
-    const open=b?b.phase==='open':p.wispMs<1440,fade=b?.phase==='fall'?1-fraction(b.ms/1150):1;
+    const open=b?b.phase==='open':p.wispMs<wispReleaseMs,fade=b?.phase==='fall'?1-fraction(b.ms/1150):1;
     const radius=b?15:6,pulse=s.steadyCues ? .5 : .5+.5*Math.sin(s.elapsed*(open?8:3));
     // Split facets and dark edges keep the white crystal readable against snow.
     function shard(cx,cy,w,h,lean,tint){
@@ -156,22 +173,35 @@ export class FrostCrown {
     const charge=b?pulse:fraction(p.wispMs/1480);
     g.fillStyle(open?signal:0x6a97ba,fade).fillCircle(x,y,radius*(open?.72+.2*charge:.7));
     if(open)g.lineStyle(2,white,.6+.4*charge).strokeCircle(x,y,radius+4+4*charge);
-    let cue=b?({arrival:'THE FROST CROWN',open:'EXPOSED CORE · SHOOT',warning:this.highWave(b)?'HIGH SWEEP · SLIDE':'LOW WAVE · JUMP'}[b.phase]||''):'FROST WISP · SHOOT';
+    let cue=b?({arrival:'THE FROST CROWN',warning:this.highWave(b)?'HIGH SWEEP · SLIDE':'LOW WAVE · JUMP'}[b.phase]||''):'';
+    if(b?.phase==='open'){
+      const ready=this.canCueShot(duration.open-b.ms);
+      cue=ready?'SHOOT THE CORE':'EXPOSED CORE';
+      if(ready)this.drawShotBrackets(g,x,y,22);
+    }
     if(!b){
-      const dart=this.dart(),charging=p.wispMs<1440;
-      g.lineStyle(charging?1.5:3,ice,charging?.65:1).lineBetween(s.player.x-18,dart.y,dart.x,dart.y);
+      const dart=this.dart();
+      g.lineStyle(open?1.5:3,ice,open?.65:1).lineBetween(s.player.x-18,dart.y,dart.x,dart.y);
       shard(dart.x,dart.y+6,9,14,-7,white);
-      const counter=p.nextWisp%2?'JUMP':'SLIDE';
-      if(this.campaign.hard)cue=charging?'SHOOT OR '+counter:counter;
-      else if(!charging)cue=p.nextWisp===1?'':p.nextWisp%2?'LOW WAVE · JUMP':'HIGH SWEEP · SLIDE';
+      const dangerous=this.campaign.hard||p.nextWisp>1,high=p.nextWisp%2===0;
+      const counter=high?'SLIDE':'JUMP';
+      if(this.canCueShot(wispReleaseMs-p.wispMs)){
+        cue=dangerous?'SHOOT THE WISP\nOR '+counter+' AS IT FIRES':'SHOOT THE WISP';
+        this.drawShotBrackets(g,x,y,18);
+      }else if(dangerous&&!p.wispHit&&dart.x+9>=window.GRIM_CORE.collisionBox(p.x,p.y,false).x){
+        cue=open?counter+' AS IT FIRES':(high?'HIGH SWEEP · HOLD SLIDE':'LOW WAVE · JUMP');
+      }
     }
     if(b&&['warning','cast'].includes(b.phase)){
       const wave=this.wave(b);
       g.lineStyle(b.phase==='cast'?5:2,ice,b.phase==='cast'?1:.6).lineBetween(s.player.x-18,wave.y,wave.x,wave.y);
       shard(wave.x,wave.y+8,13,19,-9,white);
     }
-    const lx=Math.min(s.cameraX+s.width-85,x),ly=Math.max(s.renderCameraY+80,y-(b?63:22));
-    this.label.setText(cue).setPosition(lx,ly).setVisible(Boolean(cue));
+    if(this.label.text!==cue)this.label.setText(cue);
+    const margin=this.label.width/2+8;
+    const lx=Math.max(s.cameraX+margin,Math.min(s.cameraX+s.width-margin,x));
+    const ly=Math.max(s.renderCameraY+80,y-(b?63:22));
+    this.label.setPosition(lx,ly).setVisible(Boolean(cue));
     if(b)for(let i=0;i<3;i++)g.fillStyle(i<b.hp?signal:shadow,fade).fillRoundedRect(lx-24+i*17,ly+3,13,4,2);
   }
 }

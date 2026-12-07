@@ -1,3 +1,13 @@
+# Grim Run — v0.19.43
+
+In Tundra, four gold corners mark the wisp or exposed heart you can shoot. When the Frost Crown releases a wave, its caption tells you whether to jump or hold Slide. A reflected wisp has its own confirmation. You can follow these cues with the sound muted and visual effects reduced.
+
+The first Jump, Slide and Cut warnings in Hard Forest now come fully into view on narrow screens. Portrait play also keeps the middle of the trail clear.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.43)
+
+---
+
 # Grim Run — v0.19.42
 
 At the end of an Endless run or a Campaign defeat, the results show banked pickups, any free or paid revival, the net Souls from that attempt and your wallet. A pickup at the wallet limit still counts toward your score. The results show it separately.
