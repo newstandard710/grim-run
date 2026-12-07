@@ -91,7 +91,7 @@ async function advance(page,condition,n){
       else for(let i=0;s.distance<n&&s.state==='playing'&&i<5000;i++)s.update(0,clock);
     }finally{s.drawScene=draw;}
     s.drawScene();
-    if(s.campaign.active)s.campaign.save();
+    if(s.campaign?.active)s.campaign.save();
     if(condition==='meters'&&s.distance<n)throw Error('Stopped at '+s.distance+' in '+s.state);
   },{condition,n,clock});
 }
@@ -4177,7 +4177,7 @@ async function bossFoley(browser, chosen) {
   const browser=await chromium.launch({executablePath:process.env.GRIM_CHROME||undefined,
     args:[...(renderer==='canvas'?['--disable-webgl']:[]),'--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
   try{
-    if(process.argv.includes('--campaign-souls')){
+    if(['--campaign-souls','--loadout-economy','--endless-wallet'].some(flag=>process.argv.includes(flag))){
       await require('./campaign-souls-browser.js')(browser,{boot,wallet,advance,touchApproach,finishRevival,soulResult,
         fights:{forest:defeatGuardian,foothills:defeatStoneGuardian,tundra:defeatFrostCrown,caves:defeatBroodmother,
           crystals:defeatPrism,ashlands:defeatCinder,lava:defeatBasalt,finalRealm:defeatGatekeeper}});

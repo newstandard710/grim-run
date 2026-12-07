@@ -1,3 +1,13 @@
+# Grim Run — v0.19.42
+
+At the end of an Endless run or a Campaign defeat, the results show banked pickups, any free or paid revival, the net Souls from that attempt and your wallet. A pickup at the wallet limit still counts toward your score. The results show it separately.
+
+If your browser runs out of storage while collecting an Endless Soul, the run pauses at the pickup. Choose **Retry save** to bank it after freeing space, or **Leave Soul** to continue. The retry credits the pickup once.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.42)
+
+---
+
 # Grim Run — v0.19.41
 
 Campaign clears now show trail pickups, the clear bonus, revivals, the net Souls from the run and the wallet balance. Each chapter awards 3 bonus Souls for its first Normal clear and 1 for every Normal replay or Hard clear. A paid revival costs 3 Souls. Death Denied shows as free.
