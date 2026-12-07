@@ -48,24 +48,18 @@
           radius:1.1+1.6*r,weight,life,maxLife:life,color:COLORS[i%COLORS.length]});
       }
     }
-    step(dt,previousX,wasRunning,landed){
+    step(dt,plant,landed){
       if(dt<=0)return;
       for(const p of this.flecks){
         if(p.life<=0)continue;
         p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=205*dt;
       }
-      const s=this.scene,p=s.player,run=scope.GRIM_RUN_DATA;
+      const s=this.scene,p=s.player;
       if(landed&&p.onSoulPlatform===false){
         this.emit(p.x,0,733,true);return;
       }
-      if(!run?.contacts||!s.motionArt?.runReady||!wasRunning||!isRunning(p)||!s.snowCoverAt(p.x))return;
-      const stride=run.distancePerSheet,from=previousX-s.startX,to=p.x-s.startX;
-      const lap=Math.floor(from/stride);
-      for(const [frame,offset] of run.contacts){
-        let at=(lap+frame/run.frames)*stride;
-        if(at<=from)at+=stride;
-        if(at<=to)this.emit(s.startX+at,offset,frame);
-      }
+      if(plant&&p.onSoulPlatform===false&&s.motionArt?.runReady&&s.snowCoverAt(p.x))
+        this.emit(plant.x,plant.soleX-plant.x,plant.frame);
     }
     draw(){
       const g=this.graphics;g.clear();

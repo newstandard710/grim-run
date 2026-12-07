@@ -1,5 +1,21 @@
 # Audio coverage
 
+## Running, sliding and landing · v0.19.52
+
+Both modes use the four boot plants in the Reaper’s painted run cycle. On the live v0.19.51 Forest opening, 65 running frames and a ground slide produced no movement cue. An ordinary touchdown played a triangle tone.
+
+| Contact | Sound and timing | Visible counterpart |
+| --- | --- | --- |
+| Run | The near and far boots alternate every 101 world pixels. Slow time and arena movement follow distance travelled. The next plant after a landing follows the pose that blends back into the run. | The supporting boot meets the floor. Tundra powder uses the same contact point. |
+| Slide | A continuous scrape follows ground travel. Its speed follows the runner, and it fades when the Reaper rises, jumps or leaves a ledge. A held airborne tuck starts scraping on touchdown. | The braced slide, airborne tuck and recovery poses follow the physical state. |
+| Land | An ordinary landing produces one impact, with more weight on a harder fall. An open chasm keeps its existing clearance sound. | The landing pose and dust mark ordinary contact. A successful chasm crossing also shows “Chasm cleared.” |
+
+Forest uses leaf litter, Foothills loose gravel, Tundra compressed snow, Caves hollow stone, Crystals a glass-edged tap, Ashlands dry ash, Lava basalt and The Last Gate iron. Merchant floors and raised stone ledges have a hard contact. Brittle Bones bridges have loose bone and stone. The original effects are synthesized into short, reusable mono buffers in `assets/audio/terrain-foley.js`.
+
+Movement feeds the Effects control. Foreground cues briefly lower the boots. In a two-channel browser measurement of a sliding Forest runner and an approaching fire patch, the warning was 32.9 dB above the scrape during the measured overlap. Pausing, hiding the game or muting effects stops the movement voices. Physical Android speaker balance remains a field check.
+
+Run `node tests/browser-forest-campaign.js --terrain-audio` in Canvas and with `GRIM_RENDERER=webgl`. The touch scenarios cover all eight Campaign roads and Endless, normal and muted effects, alternating painted contacts at 30 and 60 updates per second, raising a slide, tucking into a landing, and the separate chasm confirmation. Use `--hazard-feedback` for natural chasm, fire and silk encounters.
+
 ## Title, menus and the return from a run · v0.19.51
 
 On v0.19.50 the first tap unlocked audio, but the main menu, Chapters and Reliquary had no score. **At the Threshold** is an original 38.4-second loop. A bell carries the Forest call over bowed strings. A lower reed answers, and a harp returns to the opening. The notes and instruments are in `scripts/score-forest.py`.

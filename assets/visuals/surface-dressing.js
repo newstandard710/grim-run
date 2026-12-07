@@ -84,19 +84,11 @@
         slot.rear.setVisible(false);slot.front.setVisible(false);
       }
     }
-    step(previousX,wasRunning){
-      const s=this.scene,p=s.player,run=scope.GRIM_RUN_DATA;
+    step(previousX,wasRunning,plant){
+      const s=this.scene,p=s.player;
       if(this.reduced?.matches||!wasRunning||!scope.GRIM_SNOW_TREAD.isRunning(p)||p.x<=previousX)return;
       // Compare the registered sole position with the loose material at the instant of plant.
-      let sole=null;
-      if(run?.contacts&&s.motionArt?.runReady){
-        const stride=run.distancePerSheet,lap=Math.floor((previousX-s.startX)/stride);
-        for(const [frame,offset] of run.contacts){
-          let at=s.startX+(lap+frame/run.frames)*stride;
-          if(at<=previousX)at+=stride;
-          if(at<=p.x){sole=at+offset;break;}
-        }
-      }
+      const sole=s.motionArt?.runReady&&plant?plant.soleX:null;
       for(const slot of this.slots){
         const patch=slot.patch;
         if(!patch)continue;
