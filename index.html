@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.51</title>
+  <title>GRIM RUN — v0.19.52</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -388,7 +388,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.51</div>
+    <div class="home-edition">GRIM RUN · v0.19.52</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -447,7 +447,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Open Forest playtest</a></div>
-      <div class="mini" id="menu-edition">v0.19.51</div>
+      <div class="mini" id="menu-edition">v0.19.52</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -760,7 +760,8 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <script defer src="assets/audio/boss-foley.js?v=3b181a741bce"></script>
   <script src="assets/audio/sound-settings.js?v=48ba5abf5bc3"></script>
   <script type="module" src="assets/audio/forest-score.js?v=03588c9b57d5"></script>
-  <script src="assets/audio/action-sounds.js?v=5578501c0917"></script>
+  <script src="assets/audio/terrain-foley.js?v=8da90d05eb09"></script>
+  <script src="assets/audio/action-sounds.js?v=8c96b8b55326"></script>
   <script src="assets/ui/v0160/startup.js?v=1"></script>
   <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title" aria-describedby="vendor-intro-caption">
     <div class="vendor-film-credit">
@@ -771,7 +772,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.51',
+  version: '0.19.52',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -2148,7 +2149,7 @@ window.GRIM_CONFIG = Object.freeze({
     setMode(mode) {
       scope.GRIM_SOUND_MIX?.stopPreview();
       this.actions.syncScore?.(mode);
-      scope.GRIM_ACTION_AUDIO?.setPlaying(mode==='playing'||mode==='dying'||mode==='respawning'||mode==='vendorIntro'||mode==='chest'||mode==='portal');
+      scope.GRIM_ACTION_AUDIO?.setPlaying(mode==='playing'||mode==='dying'||mode==='respawning'||mode==='vendorIntro'||mode==='chest'||mode==='portal',mode==='playing');
       if(this.abilitiesLauncher&&this.mode!==mode)this.closeAbilities(false);
       this.mode=mode;
       if(mode==='dying'){
@@ -2666,9 +2667,9 @@ window.GRIM_CONFIG = Object.freeze({
   <!-- Optional artwork layer. Core mechanics and procedural visuals work if unavailable. -->
   <script src="assets/visuals/world-art.js?v=surface1"></script>
   <script src="assets/visuals/lavafall-detail.js?v=4e5f2d1d9c0b"></script>
-  <script src="assets/visuals/snow-tread.js?v=85b5712a800f"></script>
+  <script src="assets/visuals/snow-tread.js?v=1e40f9be9414"></script>
   <script src="assets/visuals/downhill-camera.js?v=1"></script>
-  <script src="assets/visuals/surface-dressing.js?v=d84f7a44c806"></script>
+  <script src="assets/visuals/surface-dressing.js?v=84ed4a309bcc"></script>
   <script src="assets/visuals/ridge-shoulder.js?v=1"></script>
   <script src="assets/visuals/midground-terrain.js?v=downhill1"></script>
   <script src="assets/visuals/forest-midground.js?v=b2667f2d1990"></script>
@@ -2678,11 +2679,11 @@ window.GRIM_CONFIG = Object.freeze({
   <script src="assets/motion/v0200/animation-data.js?v=run-drag2"></script>
   <script src="assets/motion/v0200/rising-cut-data.js?v=continuous1"></script>
   <script src="assets/visuals/rising-cut.js?v=a5cffb4cd4ef"></script>
-  <script src="assets/visuals/motion-animations.js?v=40ed7a9e572e"></script>
+  <script src="assets/visuals/motion-animations.js?v=a23ecb7dd655"></script>
   <script src="assets/motion/landing/poses.js?v=1"></script>
-  <script src="assets/visuals/landing-motion.js?v=3b87641e8c4a"></script>
+  <script src="assets/visuals/landing-motion.js?v=74e4f1102270"></script>
   <script src="assets/visuals/actor-transition-textures.js?v=eadfe1fa192f"></script>
-  <script src="assets/visuals/slide-animations.js?v=98179ed1e2f5"></script>
+  <script src="assets/visuals/slide-animations.js?v=7c09d76b97a3"></script>
   <script src="assets/combat/v0170/animation-data.js?v=0.19.3"></script>
   <script src="assets/visuals/bat-flight.js?v=0.19.3"></script>
   <script src="assets/visuals/enemy-motion.js?v=character-motion1"></script>
@@ -3423,6 +3424,50 @@ window.GRIM_CONFIG = Object.freeze({
       return (this.campaign?.guardian?.arena ? this.player.arenaGaitDistance : null)
         ?? this.player.x-this.startX;
     }
+    bootStrideDistance(){
+      const p=this.player;
+      if(!p.grounded||p.sliding||p.airTuck||p.attackMs||p.visualFireMs||p.visualHurtMs||
+         p.slideRiseMs||this.slideArt?.recovering||this.guardianStance)return null;
+      return this.landingArt?this.landingArt.gaitDistance():this.gaitDistance;
+    }
+    bootMaterial(x){
+      const p=this.player;
+      if(p.onSoulPlatform!==false){
+        const ledge=this.soulPlatform?.find(v=>v.id===p.onSoulPlatform);
+        if(ledge)return ledge.biome==='hell'?'lava':'caves';
+      }
+      if(this.campaign?.guardian?.causeway)return 'lava';
+      const section=this.terrain.sectionAt(x);
+      if(section?.kind==='gap')return null;
+      if(section?.kind==='rubble')return 'rubble';
+      const meters=(x-this.startX)/C.pxPerMeter,shop=Math.round(meters/this.vendorInterval);
+      if(shop>=1&&shop<=this.vendorCount&&Math.abs(meters-shop*this.vendorInterval)<C.vendorSanctuaryHalfMeters)return 'caves';
+      const weights=this.terrainBiomeWeights(meters);
+      return Object.keys(weights).reduce((a,b)=>weights[a]>=weights[b]?a:b);
+    }
+    bootPlant(previousX,previousStride){
+      const stride=this.bootStrideDistance();
+      const plant=scope.GRIM_MOTION_ART?.crossedRunContact(previousStride,stride);
+      if(plant){
+        plant.x=previousX+(this.player.x-previousX)*(plant.at-previousStride)/(stride-previousStride);
+        plant.soleX=plant.x+plant.offset*this.playerFacing;
+      }
+      return plant;
+    }
+    soundGroundContact(plant,landing,travel,dt,rushing){
+      const boots=scope.GRIM_ACTION_AUDIO?.terrain;
+      if(!boots||dt<=0)return;
+      const p=this.player,dragging=!rushing&&p.grounded&&p.sliding&&travel>.01;
+      if(dragging)boots.slide(this.bootMaterial(p.x),travel/(dt*C.initialSpeed),p.slideMs/1000);
+      else boots.slide(null);
+      if(landing!==null){
+        const material=this.bootMaterial(p.x);
+        if(material)boots.contact('land',material,clamp(.59+Math.abs(landing)/1050,.62,1.35));
+      }else if(plant){
+        const material=this.bootMaterial(plant.soleX);
+        if(material)boots.contact('step',material,1,plant.farBoot);
+      }
+    }
     get playerFacing(){return this.campaign?.guardian?.arena&&this.campaign.guardian.facing===-1?-1:1;}
     get feetY(){return this.player.y;}
     get onGround(){return this.player.grounded;}
@@ -3918,6 +3963,7 @@ window.GRIM_CONFIG = Object.freeze({
       const airAvailable=extraJumpVelocity<0&&!p.airJumpUsed;
       const canHover=p.hoverBudgetMs>0&&this.powerManager.hoverBudgetMs()>0;
       if(!grounded&&!airAvailable&&!canHover)return;
+      scope.GRIM_ACTION_AUDIO?.terrain?.slide(null);
       if(Core.canAirTuck(p.holdSlide,p.slideReleaseBufferMs))p.airTuck=true;
       p.slideReleaseBufferMs=0;
       if(grounded||airAvailable)scope.GRIM_ACTION_AUDIO?.play('jump');
@@ -4605,7 +4651,10 @@ window.GRIM_CONFIG = Object.freeze({
     }
     stepWorld(_,deltaMs) {
       this.lastUpdateHeartbeatAt=Date.now();
-      if(['playing','rewinding'].includes(this.state)&&this.practiceScale()===0){this.drawScene();return;}
+      if(['playing','rewinding'].includes(this.state)&&this.practiceScale()===0){
+        scope.GRIM_ACTION_AUDIO?.terrain?.slide(null);
+        this.drawScene();return;
+      }
       if(this.state==='rewinding')this.playRewindFrame(Math.min(250,Math.max(0,deltaMs))*this.practiceScale());
       else if(this.state==='portal'){
         this.portalMs=Math.max(0,this.portalMs-Math.min(250,Math.max(0,deltaMs)));
@@ -4682,8 +4731,9 @@ window.GRIM_CONFIG = Object.freeze({
         const previousGround=surface.groundAt(p.x);
         const previousX=p.x;
         const previousFeet=this.feetY;
+        const previousStride=this.bootStrideDistance();
         const snowRun=this.snowTread&&scope.GRIM_SNOW_TREAD.isRunning(p);
-        let snowLanding=false;
+        let snowLanding=false,ordinaryLanding=null;
         const rushing=Boolean(this.graveRush);
         if(rushing)this.advanceGraveRush(frameMs);
         else if(this.campaign?.guardian?.arena||this.campaign?.guardian?.gatehouse)this.campaign.encounter.move(dt,worldFactor);
@@ -4791,7 +4841,7 @@ window.GRIM_CONFIG = Object.freeze({
             if(p.crossingGapEnd!=null&&p.x>=p.crossingGapEnd&&
                this.terrain.sectionAt(p.crossingGapEnd-1)?.kind==='gap'){
               this.trailCounter('chasm-land','Chasm cleared');
-            }else if(arrivalVy>115)scope.GRIM_ACTION_AUDIO?.play('land');
+            }else ordinaryLanding=arrivalVy;
             delete p.crossingGapEnd;
             this.landingArt?.contact(arrivalVy);
             snowLanding=groundHit!==null&&groundHit!==undefined;
@@ -4829,8 +4879,10 @@ window.GRIM_CONFIG = Object.freeze({
         if(this.hasTeleported && this.distance>=C.finishMeters&&!this.godMode){
           this.completeRun();this.drawScene();return;
         }
-        this.snowTread?.step(dt,previousX,snowRun,snowLanding);
-        this.surfaceDressing?.step(previousX,snowRun);
+        const plant=rushing?null:this.bootPlant(previousX,previousStride);
+        this.snowTread?.step(dt,plant,snowLanding);
+        this.surfaceDressing?.step(previousX,snowRun,plant);
+        this.soundGroundContact(plant,ordinaryLanding,Math.abs(p.x-previousX),dt,rushing);
         // A real foot contact on the decorated floor owns encounter timing.
         while(this.nextVendorNumber<=this.vendorCount&&p.x-14>this.startX+(this.nextVendorNumber*this.vendorInterval+C.vendorSanctuaryHalfMeters)*C.pxPerMeter)
           this.nextVendorNumber++;

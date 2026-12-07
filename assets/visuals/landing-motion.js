@@ -9,6 +9,10 @@
   const cycle=run.frames/run.gaitsPerSheet,step=run.pixelsPerGait/cycle;
   const lookAhead=.100,joinDistance=24*step,settledDistance=132;
   function phase(s,x){return (x-s.startX)/step;}
+  function settlingPhase(s,entry,distance){
+    const offset=phase(s,entry.x)-entry.lead;
+    return entry.lead+distance/step+offset*ease((distance-joinDistance)/(settledDistance-joinDistance));
+  }
   function ground(s,x,platform){
     if(platform&&x>=platform.x&&x<=platform.x+platform.width)return platform.y;
     return s.terrain.groundAt(x);
@@ -145,6 +149,14 @@
       const angle=mix(start,air,ease(t*.76));
       this.weapon(view,hand,angle,false);
     }
+    gaitDistance(){
+      const s=this.scene,p=s.player,entry=p.visualTouchdown;
+      if(!entry||entry.held||entry.platform!==p.onSoulPlatform||usesTimedLanding(s))
+        return p.visualLandingMs>0?null:s.gaitDistance;
+      const d=p.x-entry.x;
+      if(d<0||d>=settledDistance)return s.gaitDistance;
+      return d<joinDistance?null:settlingPhase(s,entry,d)*step;
+    }
     landed(entry,platform){
       const s=this.scene,p=s.player,m=s.motionArt;
       const d=p.x-entry.x,age=(s.elapsed-entry.at)*1000;
@@ -158,8 +170,7 @@
       }
       if(p.sliding)return;
       const key=entry.load+entry.side;
-      const offset=phase(s,entry.x)-entry.lead;
-      const corrected=entry.lead+d/step+offset*ease((d-joinDistance)/(settledDistance-joinDistance));
+      const corrected=settlingPhase(s,entry,d);
       const cell=((Math.floor(corrected)%cycle)+cycle)%cycle;
       if(d>=settledDistance||d<-.01||age<-.01)return;
       if(d>=joinDistance){

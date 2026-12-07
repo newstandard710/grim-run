@@ -36,6 +36,10 @@
       return this.player===p&&this.fromTuck&&p.grounded&&!s.lowProfile&&s.state==='playing'&&
         (this.painted||this.recoveryAt!==null);
     }
+    get recovering(){
+      return this.player===this.scene.player&&(this.painted||
+        this.recoveryAt!==null&&this.scene.elapsed*1000-this.recoveryAt<RECOVERY_MS);
+    }
     draw(frame,runner=null,covered=null){
       const s=this.scene,p=s.player;
       for(const v of Object.values(s.visuals?.reaperPoseSprites||{}))v.setVisible(false);

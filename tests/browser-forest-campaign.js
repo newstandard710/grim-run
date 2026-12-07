@@ -4210,6 +4210,10 @@ async function bossFoley(browser, chosen) {
       await require('./hazard-feedback-browser.js')(browser,{boot,openChapters,resume,advance,holdControl,touchApproach});
       return;
     }
+    if(process.argv.includes('--terrain-audio')){
+      await require('./terrain-audio-browser.js')(browser,{boot,openChapters,resume,advance,holdControl});
+      return;
+    }
     if(process.argv.includes('--enemy-feedback')){
       await require('./enemy-feedback-browser.js')(browser,{boot,resume,advance});
       return;

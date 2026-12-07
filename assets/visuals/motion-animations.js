@@ -36,6 +36,17 @@
     const a=Math.floor(t);return {a,b:loop?(a+1)%COUNT:Math.min(COUNT-1,a+1),mix:t-a};
   }
   function runFrame(distance){return ((distance/STRIDE_PX*COUNT)%COUNT+COUNT)%COUNT;}
+  // Physics advances less than one plant per frame, even at full Endless speed.
+  function crossedRunContact(from,to){
+    if(from==null||to==null||to<=from||!RUN?.contacts)return null;
+    const stride=RUN.distancePerSheet,lap=Math.floor(from/stride);
+    for(const [index,[frame,offset]] of RUN.contacts.entries()){
+      let at=(lap+frame/RUN.frames)*stride;
+      if(at<=from)at+=stride;
+      if(at<=to)return {at,frame,offset,farBoot:index%2===1};
+    }
+    return null;
+  }
   function runAtlasFrame(distance){
     const count=RUN?.frames||COUNT;
     return Math.floor(((distance/STRIDE_PX*count)%count+count)%count);
@@ -652,5 +663,5 @@
     }
     destroy(){for(const v of this.body)v.destroy();this.body=[];this.weapon?.destroy();this.trail?.destroy();this.rising?.destroy();}
   }
-  scope.GRIM_MOTION_ART={MotionAnimations,shaft,floorAt,levelDragAngle,preload,queueAirDetails,runFrame,runAtlasFrame,runSupportRise,jumpFrame,cutFrame,cutRig,visualCutRig,weaponPoint,sweepPoint,drawSwingArc,sweepBoxes,sample,STRIDE_PX,PIXELS_PER_GAIT,GAITS_PER_SHEET,WEAPON_SCALE,LAND_MS};
+  scope.GRIM_MOTION_ART={MotionAnimations,shaft,floorAt,levelDragAngle,preload,queueAirDetails,runFrame,runAtlasFrame,crossedRunContact,runSupportRise,jumpFrame,cutFrame,cutRig,visualCutRig,weaponPoint,sweepPoint,drawSwingArc,sweepBoxes,sample,STRIDE_PX,PIXELS_PER_GAIT,GAITS_PER_SHEET,WEAPON_SCALE,LAND_MS};
 })(typeof window!=='undefined'?window:globalThis);

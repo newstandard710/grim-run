@@ -11,7 +11,7 @@
   };
   const mix = window.GRIM_SOUND_MIX;
   if (!mix) return;
-  let context, output, bladeSwing, cueBuffers, bossFoley, bossChapter, playing = false;
+  let context, output, bladeSwing, cueBuffers, bossFoley, bossChapter, terrainFoley, playing = false;
   const active = new Set();
   // Bake a mono swish once on audio unlock. The passing blade pushes air first,
   // then its edge hisses and rings briefly as it reaches the active cut.
@@ -176,6 +176,7 @@
     if (!cueBuffers.has(name)) cueBuffers.set(name, makePhrase(context, name));
     const source = context.createBufferSource();
     source.buffer = cueBuffers.get(name);
+    terrainFoley?.duck(source.buffer.duration);
     source.connect(output);
     track(source);
     source.start(now);
@@ -190,6 +191,7 @@
     };
   }
   function silence() {
+    terrainFoley?.stop();
     bossFoley?.stop();
     for (const source of active) source.stop();
     active.clear();
@@ -212,6 +214,7 @@
         if (!Audio) return;
         context = new Audio();
         output = mix.effects.output(context);
+        if (window.GrimTerrainFoley) terrainFoley = new window.GrimTerrainFoley(context, output);
         bladeSwing = makeBladeSwing(context);
         cueBuffers = new Map();
         // Initial autoplay blocking is normal. Only a loss after playback was
@@ -247,12 +250,16 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) silence(); });
   window.GRIM_ACTION_AUDIO = {
     get context() { return context; },
+    get terrain() {
+      return playing && mix.effects.enabled && !document.hidden && context?.state === 'running' ? terrainFoley : null;
+    },
     unlock,
     feedback,
     previewSwing: swing,
-    setPlaying(value) {
+    setPlaying(value, ground = value) {
       playing = value;
       if (!value) silence();
+      else if (!ground) terrainFoley?.stop();
     },
     prepareBoss(chapter) {
       bossChapter = chapter;
@@ -263,10 +270,12 @@
       if (!playing || !mix.effects.enabled || document.hidden || context?.state !== 'running') return;
       if (phrases[name]) { feedback(name); return; }
       if (name === 'swing') {
+        terrainFoley?.duck(bladeSwing.duration);
         swing(context.currentTime);
         return;
       }
       if (name.startsWith('guardian-')) {
+        terrainFoley?.duck(.36);
         bossAudio()?.play(name.slice(9), position);
         return;
       }
@@ -283,6 +292,7 @@
       }
       if(!voices[name])return;
       const [type, start, end, length, volume] = voices[name];
+      terrainFoley?.duck(length);
       const oscillator = context.createOscillator(), envelope = context.createGain();
       const now = context.currentTime;
       oscillator.type = type;

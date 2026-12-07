@@ -1,3 +1,11 @@
+# Grim Run — v0.19.52
+
+The Reaper’s boots now sound different on leaf litter, loose gravel, snow and the roads below the portal. Each footfall follows the planted boot. A ground slide scrapes for as long as the Reaper is moving on the surface, and an ordinary landing carries the weight of the drop. Hazard warnings briefly lower these sounds so the next counter stays audible.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.52) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.51
 
 The first tap or keypress brings in **At the Threshold**. A bell plays the four-note Forest call, a low reed answers, and a harp carries it back to the beginning. The theme keeps its place through Chapters, Bosses and the Reliquary.
