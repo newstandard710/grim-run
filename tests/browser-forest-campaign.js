@@ -97,6 +97,8 @@ async function advance(page,condition,n){
 }
 const saved=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
 const wallet=page=>page.evaluate(()=>GRIM_META.load());
+const soulResult=page=>page.locator('#campaign-souls dt').evaluateAll(terms=>
+  Object.fromEntries(terms.map(term=>[term.textContent,term.nextElementSibling.textContent])));
 async function reopen(ctx,page){
   await page.close();
   const next=await ctx.newPage();
@@ -615,8 +617,10 @@ async function freshClear(browser,viewport,seed){
       await playingStory(page,'passage-open.webm');
       assert.equal((await wallet(page)).souls,before.souls+1);
       await page.getByRole('button',{name:'SKIP',exact:true}).tap();
-      assert.match(await page.locator('#campaign-detail').innerText(),
-        new RegExp('Forest cleared · \\+1 Soul · Wallet: '+(before.souls+1)+' Souls'));
+      const result=await soulResult(page);
+      assert.equal(result['Replay clear bonus'],'+1');
+      assert.equal(result['Paid revival'],'−3');
+      assert.equal(result.Wallet,String(before.souls+1));
       await boot(page);
       assert.equal((await wallet(page)).souls,before.souls+1);
       console.log('Replay earned',pickups,'pickups + 1 clear bonus after a paid revival.');
@@ -684,7 +688,8 @@ async function originalAttempt(browser){
     assert.equal((await wallet(page)).souls,bank.souls+3);
     await page.getByRole('heading',{name:'FOREST CLEARED'}).waitFor();
     assert.equal(await page.locator('#campaign-primary').innerText(),'CHAPTERS');
-    assert.match(await page.locator('#campaign-detail').innerText(),/First Forest clear · \+3 Souls.*Foothills and Forest Hard/);
+    assert.match(await page.locator('#campaign-detail').innerText(),/Foothills and Forest Hard/);
+    assert.equal((await soulResult(page))['First clear bonus'],'+3');
     await page.getByRole('button',{name:'REPLAY FOREST'}).tap();
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
     const replay=await saved(page);assert.equal(replay.routeVersion,3);
@@ -2673,7 +2678,8 @@ async function originalGatekeeperSave(browser) {
     }
     await advance(page,'frames',100);await playingStory(page,'souls-crossing.webm');
     await page.locator('#forest-story-skip').tap();
-    assert.match(await page.locator('#campaign-detail').innerText(),/Campaign Complete.*3 Souls/);
+    assert.match(await page.locator('#campaign-detail').innerText(),/Campaign Complete/);
+    assert.equal((await soulResult(page))['First clear bonus'],'+3');
     assert.equal((await wallet(page)).finalRealmBonusBanked,3);
     console.log('v0.19.28 in-flight Gatekeeper save completed its original fight and ending.');
   }finally{await ctx.close();}
@@ -2875,7 +2881,8 @@ async function lastGateClear(browser,viewport,seed,hard=false){
     assert.equal((await wallet(page)).souls,before+(hard?1:3));
     if(portrait){await boot(page);await openChapters(page);}
     await page.locator('#forest-story-skip').tap();
-    assert.match(await page.locator('#campaign-detail').innerText(),hard?/Hard cleared.*1 Soul/:/Campaign Complete.*3 Souls/);
+    assert.match(await page.locator('#campaign-detail').innerText(),/Campaign Complete/);
+    assert.equal((await soulResult(page))[hard?'Hard clear bonus':'First clear bonus'],hard?'+1':'+3');
     if(hard){
       assert.match(await page.locator('#finalRealm-hard-mark').innerText(),/Cleared/);
       assert.equal(await normalAttempt(),savedNormal);
@@ -2904,7 +2911,7 @@ async function lastGateClear(browser,viewport,seed,hard=false){
       await advance(page,'frames',100);await page.getByText(label+' CLEAR PENDING',{exact:true}).waitFor();
       await boot(page);await openChapters(page);await playingStory(page,'souls-crossing.webm');
       await page.locator('#forest-story-skip').tap();
-      assert.match(await page.locator('#campaign-detail').innerText(),hard?/Hard cleared.*1 Soul/:/Replay clear.*1 Soul/);
+      assert.equal((await soulResult(page))[hard?'Hard clear bonus':'Replay clear bonus'],'+1');
       assert.equal((await wallet(page)).souls,beforeRepeat+1);await boot(page);
       assert.equal((await wallet(page)).souls,beforeRepeat+1);
     }else{
@@ -4170,6 +4177,12 @@ async function bossFoley(browser, chosen) {
   const browser=await chromium.launch({executablePath:process.env.GRIM_CHROME||undefined,
     args:[...(renderer==='canvas'?['--disable-webgl']:[]),'--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader']});
   try{
+    if(process.argv.includes('--campaign-souls')){
+      await require('./campaign-souls-browser.js')(browser,{boot,wallet,advance,touchApproach,finishRevival,soulResult,
+        fights:{forest:defeatGuardian,foothills:defeatStoneGuardian,tundra:defeatFrostCrown,caves:defeatBroodmother,
+          crystals:defeatPrism,ashlands:defeatCinder,lava:defeatBasalt,finalRealm:defeatGatekeeper}});
+      return;
+    }
     if(process.argv.includes('--frame-pacing')){
       await require('./frame-pacing-browser.js')(browser,{url,boot,start,runForest,untilBossPhase,saved,comparable,
         wallet,resume,restoreForest,advance},process.argv.includes('--baseline'));

@@ -31,6 +31,23 @@ assert(M.setEquipped(account,'soulReach',true));
 assert.equal(M.activeLoadout(M.load()).levels.soulReach,1);
 assert.equal(M.load().levels.deathDenied,1);assert.equal(M.refundAll(account).ok,true);assert.equal(account.souls,299);assert.equal(M.investedSouls(account),0);
 const poor=M.normalize({souls:14});assert.equal(M.purchase(poor,'deathDenied').ok,false);assert.equal(poor.souls,14);
+// A failed authoritative write must leave an upgrade, refund or paid revival available to retry.
+const blocked=M.normalize({souls:8,levels:{graveWealth:1}});
+M.save(blocked);
+const beforeBlocked=JSON.stringify(blocked),write=w.localStorage.setItem;
+w.localStorage.setItem=(key,value)=>{
+ if(key===M.KEY)throw Error('Storage full');
+ return write(key,value);
+};
+try{
+ assert.equal(M.purchase(blocked,'boneheart').ok,false);
+ assert.equal(M.refundAll(blocked).ok,false);
+ assert.equal(M.spendSouls(blocked,3),false);
+ assert.equal(JSON.stringify(blocked),beforeBlocked);
+ assert.equal(JSON.stringify(M.load()),beforeBlocked);
+}finally{w.localStorage.setItem=write;}
+assert.equal(M.purchase(blocked,'boneheart').ok,true);
+assert.equal(M.load().souls,3);
 // Owned levels and selected effects have distinct lifetimes.
 const legacy={version:1,souls:40,levels:{boneheart:2,deathsLeap:2,deathDenied:1},openingSouls:4,brambleSouls:3};
 store.set(M.KEY,JSON.stringify(legacy));

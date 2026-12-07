@@ -1,3 +1,13 @@
+# Grim Run — v0.19.41
+
+Campaign clears now show trail pickups, the clear bonus, revivals, the net Souls from the run and the wallet balance. Each chapter awards 3 bonus Souls for its first Normal clear and 1 for every Normal replay or Hard clear. A paid revival costs 3 Souls. Death Denied shows as free.
+
+The revival offer shows how much spending 3 Souls would leave. Reliquary purchases and refunds now confirm when the wallet save succeeds. If storage is full, you can retry the transaction with your original balance and rank.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.41)
+
+---
+
 # Grim Run — v0.19.40
 
 Canvas now paints mist straight onto open ground. At chasms and the snow line, it blends only the visible part of each fog bank.

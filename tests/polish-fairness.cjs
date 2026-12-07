@@ -14,7 +14,7 @@ w.window=w;vm.createContext(w);
 for(const [,attrs,script] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g))
  if(!/\bsrc\s*=/.test(attrs))vm.runInContext(script,w,{filename:'index.html'});
 const C=w.GRIM_CONFIG,Core=w.GRIM_CORE,M=w.GRIM_META,P=w.GRIM_POWERS;
-assert.equal(C.version,'0.19.40');let power=P.makePowerManager();
+assert.equal(C.version,'0.19.41');let power=P.makePowerManager();
 for(const distance of [150,200,250,300]){
  power.apply('brittleBones',{},()=>{},1);
  assert.equal(power.brittleRangeMeters(),distance);
@@ -40,7 +40,7 @@ function scene(seed){
  g.create();g.drawScene=()=>{};g.startRun();return g;
 }
 const g=scene(33);g.goToMenu();
-g.meta.souls=0;g.meta.levels.boneheart=2;
+g.meta.souls=0;g.meta.levels.boneheart=2;M.save(g.meta);
 g.openReliquary();g.ui.updateReliquary(g.meta);
 assert.equal(el('reliquary-reset-btn').disabled,true);
 assert.equal(g.openRefund(),false);

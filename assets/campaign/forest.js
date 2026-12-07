@@ -236,6 +236,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       const s=this.scene;
       s.state='campaignMenu';s.ui.setMode('campaignMenu');
       el('campaign-title').textContent=title;el('campaign-detail').textContent=detail;
+      visible('campaign-souls',false);
       visible('campaign-story-replay',false);visible('campaign-tundra',false);visible('campaign-caves',false);visible('campaign-crystals',false);visible('campaign-ashlands',false);visible('campaign-lava',false);visible('campaign-final',false);
       this.actions=[primary[1],secondary?.[1]];
       this.back=back;
@@ -522,6 +523,30 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       this.syncScore(s.state);
       this.save();
     }
+    showSoulResult(clear,hard){
+      const receipt=clear.lastClearSouls;
+      const known=receipt&&receipt.attempt===(hard?clear.hardAttempt:clear.attempt);
+      const award=hard?1:clear.bonus,credited=known?receipt.bonus:award;
+      const list=el('campaign-souls');
+      list.replaceChildren();
+      const row=(label,value,total=false)=>{
+        const term=document.createElement('dt'),amount=document.createElement('dd');
+        term.textContent=label;amount.textContent=value;
+        if(total){term.className='soul-net';amount.className='soul-net';}
+        list.append(term,amount);
+      };
+      if(known)row('Trail pickups','+'+receipt.pickups);
+      const label=hard?'Hard clear bonus':award===3?'First clear bonus':'Replay clear bonus';
+      if(Number.isFinite(credited))row(credited<award?label+' (wallet full)':label,'+'+credited);
+      if(known){
+        if(receipt.free)row('Death Denied','Free');
+        if(receipt.spent)row('Paid revival','−'+receipt.spent);
+        const net=receipt.pickups+credited-receipt.spent;
+        row('Souls this run',net>0?'+'+net:net<0?'−'+(-net):'0',true);
+      }
+      row('Wallet',meta().load().souls.toLocaleString());
+      visible('campaign-souls',true);
+    }
     finishChapter(){
       if(!this.active||this.guardian?.phase!=='cleared')return;
       if(this.rematch){
@@ -529,14 +554,14 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         return;
       }
       const chapter=this.chapter,hard=this.hard,name=title(chapter)+(hard?' Hard':''),label=name.toUpperCase();
-      let bonus,balance;
+      let clear;
       try{
         const record=progress();
         const previous=record[chapter];
         if((hard?previous?.hardAttempt:previous?.attempt)!==this.id){
           const prior=record[chapter]?.bonusTotal||0;
           const paidNormal=previous?.bonus||(!previous?.hardAttempt&&prior);
-          bonus=hard||paidNormal?1:3;
+          const bonus=hard||paidNormal?1:3;
           const result=recordBossResult(previous,hard,true,this.id);
           if(hard){
             record[chapter]={...result,hardCleared:true,hardAttempt:this.id,bonusTotal:prior+bonus};
@@ -544,16 +569,25 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             record[chapter]={...result,cleared:true,attempt:this.id,bonus,bonusTotal:prior+bonus};
             if(nextChapter[chapter])record[nextChapter[chapter]+'Unlocked']=true;
           }
+          // Store the breakdown with the winning attempt so a retried save or
+          // interrupted ending can show it without recalculating or paying again.
+          const s=this.scene,payment=s.lastRevivePayment;
+          record[chapter].lastClearSouls={
+            attempt:this.id,pickups:s.runSoulsAvailable+(payment?.currentRun??0),
+            bonus:Math.min(bonus,meta().MAX_SOULS-meta().load().souls),
+            spent:s.reviveUsed?scope.GRIM_CONFIG.reviveCost:0,free:Boolean(s.freeLifeUsed)
+          };
           if(chapter==='finalRealm')record[chapter].endingPending=hard?'hard':true;
           if(this.study)scope.GRIM_FOREST_STUDY.finish(record,this,'Cleared',bonus);
           localStorage.setItem(meta().CAMPAIGN_PROGRESS,JSON.stringify(record));
-        }else bonus=hard?1:record[chapter].bonus;
+        }
+        clear=record[chapter];
         // The wallet can derive its balance from the committed chapter record
         // even if the tab closes before the wallet mirror or cleanup finishes.
         this.scene.meta=meta().load();
         meta().save(this.scene.meta);
-        balance=this.scene.totalSouls=this.scene.meta.souls;
-        el('banked-souls').textContent=String(balance);
+        this.scene.totalSouls=this.scene.meta.souls;
+        el('banked-souls').textContent=String(this.scene.totalSouls);
         this.endAttempt(true);
       }catch(e){
         this.frozen=true;
@@ -561,19 +595,20 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           ['RETRY SAVE',()=>this.finishChapter()]);
         return;
       }
-      const reward=bonus===3?'First '+name+' clear · +3 Souls':name+' cleared · +1 Soul';
       if(chapter==='finalRealm'){
         this.playEnding(this.id,hard);
         return;
       }
-      let destination=hard?'Hard clear recorded.':title(nextChapter[chapter])+' unlocked.';
-      const firstForest=chapter==='forest'&&bonus===3;
+      const first=!hard&&clear.bonus===3;
+      let destination=first?title(nextChapter[chapter])+' unlocked.':'';
+      const firstForest=chapter==='forest'&&first;
       if(firstForest)destination='Foothills and Forest Hard are available in Chapters.';
       const victory=()=>{
         const chapters=['CHAPTERS',()=>this.chapters()];
         const replay=['REPLAY '+label,()=>this.enter(chapter,hard)];
-        this.screen(label+' CLEARED',reward+' · Wallet: '+balance+' Souls. '+destination,
+        this.screen(label+' CLEARED',destination,
           firstForest?chapters:replay,firstForest?replay:chapters,()=>this.scene.goToMenu());
+        this.showSoulResult(clear,hard);
         this.showingVictory=false;
       };
       this.showingVictory=true;
@@ -597,7 +632,10 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         }
         this.showingVictory=false;
         this.chapters();
-        if(matchingClear)el('campaign-detail').textContent='Campaign Complete · The Souls have crossed. '+(hard?'The Last Gate Hard cleared · +1 Soul.':clear.bonus===3?'First clear · +3 Souls.':'Replay clear · +1 Soul.');
+        if(matchingClear){
+          el('campaign-detail').textContent='Campaign Complete · The Souls have crossed.';
+          this.showSoulResult(clear,hard);
+        }
       },'finalRealm');
     }
     togglePause(){
