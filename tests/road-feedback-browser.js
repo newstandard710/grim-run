@@ -71,11 +71,15 @@ async function resumeRotated(page, h, name, hard, muted, text) {
 
 // Fire on the last marked frame. Confirm that the real bolt acquired the same target.
 async function shoot(page, h, name, text, result) {
-  const timing = await page.evaluate(name => {
+  const frames = await page.evaluate(({name,frame}) => {
     const p=grimRun.scene.scenes[0].player;
-    return name==='tundra'?1440-p.wispMs:name==='crystals'?1500-p.prismMs:1750-p.gate.ms;
-  },name);
-  await h.advance(page,'frames',Math.max(0,Math.floor((timing-300)/frame)));
+    const end=name==='tundra'?1440:name==='crystals'?1500:1750;
+    let ms=name==='tundra'?p.wispMs:name==='crystals'?p.prismMs:p.gate.ms, count=0;
+    // Accumulate the same fractional frames as the simulation at a 300 ms boundary.
+    while(end-(ms+frame)>=300){ms+=frame;count++;}
+    return count;
+  },{name,frame});
+  await h.advance(page,'frames',frames);
   await caption(page,text);
   const id = await page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.target().id);
   await tap(page,'crossbow-btn');
@@ -106,7 +110,11 @@ async function wisps(page, h, hard, muted, markers) {
     await hear(page,muted,high?'wisp-high':'wisp-low',high?'road-slide':'road-jump','wisp-pass');
   }
   await h.touchApproach(page,markers[3]-3);
-  await caption(page,'HIGH SWEEP · HOLD SLIDE'); await h.advance(page,'frames',52);
+  await caption(page,'HIGH SWEEP · HOLD SLIDE');
+  const untilRelease=await page.evaluate(()=>1440-grimRun.scene.scenes[0].player.wispMs);
+  await h.advance(page,'frames',Math.ceil(untilRelease/frame)-1);
+  await tap(page,'crossbow-btn');  // The shard launches before this bolt can intercept it.
+  await h.advance(page,'frames',40);
   await readable(page,'health-notice','Frost wisp · −1 HP');
   await hear(page,muted,'wisp-high','road-slide','damage');
 }
