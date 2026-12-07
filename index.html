@@ -4247,13 +4247,13 @@ window.GRIM_CONFIG = Object.freeze({
       }
     }
     makeTip(type,ob) {
-      if(type==='fire'||type==='snappingBramble')return; // These have timed warnings on every approach.
+      if(type==='fire')return; // Ground fire has a timed warning at every approach.
       const lesson=this.forestRoute?.encounters.get(ob.x)?.lesson;
       const tipKey=lesson||type;
       if (this.tipped.has(tipKey)) return;
       this.tipped.add(tipKey);
       const title=lesson||{rock:'JUMP ↑',branch:'SLIDE ↓',bramble:'CUT ⚔',
-        tuckGate:'JUMP + SLIDE',airBramble:'JUMP + CUT'}[type];
+        tuckGate:'JUMP + SLIDE',airBramble:'JUMP + CUT',snappingBramble:'CUT OR JUMP AS JAWS OPEN'}[type];
       if(!title) return;
       const label=this.add.text(ob.x+ob.width/2,this.terrain.anchorAt(ob.x)-145,title,{
         fontFamily:'system-ui,Arial,sans-serif',fontSize:'20px',fontStyle:'900',
