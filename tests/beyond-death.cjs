@@ -137,7 +137,7 @@ rankCheck.chooseUpgrade('ravenWings');rankCheck.chooseUpgrade('ravenWings');
 assert.equal(snapshot(rankCheck),frozenOffer);assert.match(get('vendor-feedback').textContent,/Not enough gold.*You have 4/);
 rankCheck.coinCount=5;rankCheck.chooseUpgrade('ravenWings');
 assert.equal(rankCheck.player.hoverBudgetMs,1750);assert.equal(rankCheck.coinCount,0);
-assert.equal(get('vendor-feedback').textContent,'');rankCheck.leaveVendor();
+assert.equal(get('vendor-feedback').textContent,capped.name+' · −5 Gold');rankCheck.leaveVendor();
 rankCheck.player.hp=2;rankCheck.coinCount=7;vendor(rankCheck,8);
 rankCheck.pendingOffers=[rankCheck.powerManager.devilEligible().find(o=>o.id==='skeletalWings')];rankCheck.showVendor();
 frozenOffer=snapshot(rankCheck);rankCheck.chooseUpgrade('skeletalWings');
