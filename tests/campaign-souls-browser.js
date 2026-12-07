@@ -174,9 +174,13 @@ module.exports = async function campaignSouls(browser, h) {
         await h.advance(page,'frames',160);
         if (chapter === 'finalRealm' && pass === 'First Hard') {
           // Closing during the ending must retain this run's paid revival and award.
+          const ending=await page.evaluate(()=>JSON.parse(localStorage.getItem(GRIM_META.CAMPAIGN_PROGRESS)).finalRealm);
+          assert.equal(ending.endingPending,'hard');
+          assert.equal(ending.lastClearSouls.attempt,run.id);
           await h.boot(page); await tap(page,'home-enter-btn'); await tap(page,'campaign-btn');
-        }
-        if (await page.locator('#forest-story-skip').isVisible()) await tap(page,'forest-story-skip');
+          await tap(page,'forest-story-skip');
+        } else if (await page.locator('#forest-story-skip').isVisible()) await tap(page,'forest-story-skip');
+        await page.locator('#campaign-souls').waitFor();
         expected += run.pickups + bonus - (paid ? 3 : 0);
         const record = await page.evaluate(chapter=>JSON.parse(localStorage.getItem(GRIM_META.CAMPAIGN_PROGRESS))[chapter],chapter);
         assert.equal(record.bonusTotal,{'First Normal':3,'Normal replay':4,'First Hard':5,'Hard replay':6}[pass]);
