@@ -1,5 +1,18 @@
 # Audio coverage
 
+## Vendors, boss entrances and the Endless summit · v0.19.49
+
+| Scene | Music | Effects and visible cues |
+| --- | --- | --- |
+| The Lantern Crossing and The Devil’s Mint | Two quiet variations on the Forest call. The same recording continues from the first film through the deal. The chapter recording resumes at its travel time when the player leaves. | The lantern, water, steps and star follow the Angel’s film. The chain, hammer and coin follow the Devil’s. Skipping the film bypasses its remaining sounds. The shop names its vendor and shows purchase receipts. |
+| Campaign boss entrance | The chapter score plays until the boss recording is ready, then the two crossfade over 280 ms. | The boss’s entrance pose and its own arrival effect mark the encounter. Reopening the fight resumes the arrangement at its saved position. The entrance effect plays on arrival only. |
+| Endless summit shrine at 4,900 m | A four-second harp phrase resolves as the Reaper lifts the Crossbow. | Stone grinds as the shrine opens. The string and latch sound when control returns, including after a skip. “Bone Crossbow ready” accompanies the Shoot control. |
+| Endless portal at 5,000 m | A descending string phrase accompanies the crossing. | A rush of air marks entry. The Underworld title stays legible through the reveal. A stone footfall and “Underworld reached” mark the return to play. |
+
+Music and effects use the two Sound controls in all four scenes. Pause freezes the film or passage and silences both channels. Resuming restores its remaining time. Campaign also saves the vendor music position while the player considers the deal. The four original recordings use the instruments and notes in `scripts/score-forest.py`.
+
+Run `node tests/browser-forest-campaign.js --transition-audio` in Chromium with Canvas and with `GRIM_RENDERER=webgl`. The touch scenarios measure both audio channels with four mute combinations, cross the shrine and portal, rotate and reopen a vendor visit, and resume the Guardian entrance. Delayed downloads exercise the first Endless Devil visit, silence on Pause and the crossfade into a boss.
+
 ## Tundra, Crystals and The Last Gate roads · v0.19.48
 
 | Crossing | What to listen or look for | What confirms the counter |

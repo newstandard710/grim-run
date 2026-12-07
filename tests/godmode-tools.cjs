@@ -15,7 +15,7 @@ s.window=s;vm.createContext(s);
 for(const [,attrs,source] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g))
  if(!/\bsrc\s*=/.test(attrs))vm.runInContext(source,s,{filename:'index.html'});
 const C=s.GRIM_CONFIG;
-assert.equal(C.version,'0.19.48');
+assert.equal(C.version,'0.19.49');
 assert.ok(html.includes('id="god-teleport-range"'));
 assert.ok(html.includes('step="500"'), '500m increments are explicit');
 function game(seed){
@@ -252,17 +252,19 @@ assert.equal(sameRun.askTeleport(500),true);
 assert.equal(sameRun.confirmTeleport(),true);
 assert.equal(sameRun.powerManager.level('chainShot'),2);
 sameRun.startChest();
-sameRun.togglePause();
-assert.equal(sameRun.state,'chest');
-sameRun.finishChest();
-assert.equal(sameRun.state,'playing');
-assert.equal(sameRun.powerManager.level('chainShot'),2);
-sameRun.enterUnderworld();
-sameRun.togglePause();
-assert.equal(sameRun.state,'portal');
-sameRun.finishPortal();
-assert.equal(sameRun.state,'playing','Portal does not queue Pause');
-assert.equal(sameRun.powerManager.level('chainShot'),2);
+for (const [mode, remaining, finish] of [['chest','chestMs','finishChest'], ['portal','portalMs','finishPortal']]) {
+  if (mode==='portal') sameRun.enterUnderworld();
+  const before = sameRun[remaining];
+  sameRun.togglePause();
+  assert.equal(sameRun.state,'paused');
+  assert.equal(sameRun.askTeleport(500),false,'Cannot travel during a suspended transition');
+  sameRun.resume();
+  assert.equal(sameRun.state,mode);
+  assert.equal(sameRun[remaining],before);
+  sameRun[finish]();
+  assert.equal(sameRun.state,'playing');
+  assert.equal(sameRun.powerManager.level('chainShot'),2);
+}
 sameRun.setGodMode(false);
 sameRun.resurrect();
 assert.equal(sameRun.state,'respawning');

@@ -1,6 +1,18 @@
-// Forest Campaign music streams in once per track. A single shared AudioContext
-// owns both the independent music bus and the existing action-sound bus.
-const files = {lastGate:'last-gate.ogg',gatekeeper:'gatekeeper.ogg',causeway:'lava-causeway.ogg',colossus:'lava-colossus.ogg',march:'ashlands-march.ogg',keeper:'ashlands-keeper.ogg',gallery:'crystals-gallery.ogg',sentinel:'crystals-sentinel.ogg',descent:'caves-descent.ogg',brood:'caves-brood.ogg',crossing:'tundra-crossing.ogg',crown:'tundra-crown.ogg',climb:'foothills-climb.ogg',pursuit:'foothills-pursuit.ogg',walk:'forest-walk.ogg', guardian:'forest-guardian.ogg', victory:'forest-victory.ogg'};
+// Each recording decodes once, on the same AudioContext as the effects bus.
+const files = {
+  walk:'forest-walk.ogg', guardian:'forest-guardian.ogg', victory:'forest-victory.ogg',
+  climb:'foothills-climb.ogg', pursuit:'foothills-pursuit.ogg',
+  crossing:'tundra-crossing.ogg', crown:'tundra-crown.ogg',
+  descent:'caves-descent.ogg', brood:'caves-brood.ogg',
+  gallery:'crystals-gallery.ogg', sentinel:'crystals-sentinel.ogg',
+  march:'ashlands-march.ogg', keeper:'ashlands-keeper.ogg',
+  causeway:'lava-causeway.ogg', colossus:'lava-colossus.ogg',
+  lastGate:'last-gate.ogg', gatekeeper:'gatekeeper.ogg',
+  lantern:'lantern-crossing.ogg', mint:'brass-mint.ogg',
+  shrine:'summit-reliquary.ogg', portal:'underworld-descent.ogg'
+};
+const urls = Object.fromEntries(Object.entries(files).map(([section, file]) => [section, new URL(file, import.meta.url)]));
+const oneShots = new Set(['shrine', 'portal', 'victory']);
 const mute = document.getElementById('mute-music');
 const volume = document.getElementById('music-volume');
 const mix = window.GRIM_SOUND_MIX;
@@ -19,65 +31,87 @@ export class ForestScore {
 
   get enabled() { return Boolean(mix?.music.enabled) && !document.hidden; }
 
-  load(section, context) {
-    return mix.loadTrack(new URL(files[section], import.meta.url), context);
+  prepare(section) {
+    const context = window.GRIM_ACTION_AUDIO?.context;
+    if (context && this.enabled) return mix.loadTrack(urls[section], context);
   }
 
   prepareFinale(boss='guardian') {
-    const context = window.GRIM_ACTION_AUDIO?.context;
-    if (!context || !this.enabled) return;
-    this.load(boss, context);
-    this.load('victory', context);
+    this.prepare(boss);
+    this.prepare('victory');
   }
 
   select(section, position = 0, intensity = 0) {
-    this.intensity = Math.max(0,Math.min(2,intensity));
-    this.updateIntensity();
+    if (this.intensity !== intensity) {
+      this.intensity = Math.max(0, Math.min(2, intensity));
+      this.updateIntensity();
+    }
     this.position = Math.max(0, position);
-    const context = window.GRIM_ACTION_AUDIO?.context;
-    if (this.section === section && this.context === context) return;
     this.section = section;
-    this.context = context;
+    this.context = window.GRIM_ACTION_AUDIO?.context;
     this.refresh();
+  }
+
+  fadeOut(voice, duration) {
+    if (!voice) return;
+    const {source, gain} = voice, now = gain.context.currentTime;
+    const end = now + (gain.context.state === 'running' ? duration : 0);
+    const level = gain.gain;
+    if (level.cancelAndHoldAtTime) level.cancelAndHoldAtTime(now);
+    else {
+      const current = level.value;
+      level.cancelScheduledValues(now);
+      level.setValueAtTime(current, now);
+    }
+    level.linearRampToValueAtTime(0, end);
+    source.stop(end);
+  }
+
+  quiet() {
+    this.fadeOut(this.retiring, .025);
+    this.fadeOut(this.voice, .025);
+    this.retiring = this.voice = null;
+    this.stopTension();
   }
 
   refresh() {
     const context = this.context;
-    const target = this.enabled ? this.section : null;
-    if (target === this.target) return;
+    const target = this.enabled && context ? this.section : null;
+    if (target === this.target && !(this.retryAt && performance.now() >= this.retryAt)) return;
     this.target = target;
+    this.retryAt = 0;
     const generation = this.generation = (this.generation || 0) + 1;
-    if (this.voice) {
-      const {source, gain} = this.voice;
-      gain.gain.cancelAndHoldAtTime?.(context.currentTime);
-      gain.gain.setTargetAtTime(0, context.currentTime, .009);
-      source.stop(context.currentTime + (context.state === 'running' ? .045 : 0));
-      this.voice = null;
-    }
-    this.stopTension();
-    if (!target || !context) {
-      this.target = null;
-      return;
-    }
-    this.load(target, context).then(buffer => {
+    if (!target) { this.quiet(); return; }
+    // Keep the outgoing arrangement until its replacement is decoded. A skip,
+    // mute, pause or a newer scene invalidates the pending handoff.
+    this.prepare(target).then(buffer => {
       if (generation !== this.generation || !this.enabled) return;
-      if (!buffer) return;
+      if (!buffer) {
+        this.quiet();
+        this.retryAt = performance.now() + 4000;
+        return;
+      }
+      const loop = !oneShots.has(target);
+      if (!loop && this.position >= buffer.duration) { this.quiet(); return; }
+      const now = context.currentTime, overlap = this.voice ? .28 : .045;
+      this.fadeOut(this.retiring, 0);
+      this.retiring = this.voice;
+      this.fadeOut(this.retiring, overlap);
+      this.stopTension();
       this.bus = mix.music.output(context);
-      const loop = target !== 'victory';
-      if (!loop && this.position >= buffer.duration) return;
       const source = context.createBufferSource(), gain = context.createGain();
       source.buffer = buffer;
       source.loop = loop;
-      const now = context.currentTime;
-      gain.gain.value = 0;
-      gain.gain.setTargetAtTime(1, now, .014);
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(1, now + overlap);
       source.connect(gain).connect(this.bus);
-      this.voice = {source, gain};
-      if(target==='guardian')this.startTension(context,now);
+      const voice = this.voice = {section:target, source, gain};
+      if (target === 'guardian') this.startTension(context, now);
       source.onended = () => {
         source.disconnect();
         gain.disconnect();
-        if (this.voice?.source === source) this.voice = null;
+        if (this.voice === voice) this.voice = null;
+        if (this.retiring === voice) this.retiring = null;
       };
       source.start(now, loop ? this.position % buffer.duration : this.position);
     });
@@ -126,3 +160,6 @@ export class ForestScore {
     volume.removeEventListener('input', this.onSettings);
   }
 }
+
+// Shared by Endless and the lazily loaded Campaign.
+export const gameScore = mix.score = new ForestScore();

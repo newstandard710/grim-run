@@ -6,7 +6,7 @@ import {PrismSentinel} from './prism-duel.js?v=076290055d38';
 import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
 import {FrostCrown} from './frost-duel.js?v=6cae696d7e83';
 import {StoneGuardian} from './stone-pursuit.js?v=91cc9de2eedc';
-import {ForestScore} from '../audio/forest-score.js?v=be763c498a61';
+import {gameScore} from '../audio/forest-score.js?v=0f310c004727';
 import {ForestGuardian} from './forest-hunt.js?v=014b9cef8369';
 
 import {forestRoute} from './route.js?v=ef10d6aa75ab';
@@ -32,7 +32,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     'runLoadout','soulCount','runSoulsAvailable','freeLifeAvailable','freeLifeUsed','reviveUsed',
     'lastRevivePayment','lastResurrection','openingSoulClaimed','brambleSoulClaimed','rerollsRemaining',
     'lastVendorNumber','nextVendorNumber','vendorType','vendorPhase','vendorPurchased','vendorAcquiredId',
-    'pendingOffers','vendorIntroMs','vendorIntroSeen','rushCooldownMs','rushNoticeMs','rewindClockMs',
+    'pendingOffers','vendorIntroMs','vendorIntroSeen','vendorMusicMs','rushCooldownMs','rushNoticeMs','rewindClockMs',
     'rewindSampleMs','rewindCooldownMs','rewindFlashMs','respawnMs','respawnCamera','respawnNextMode',
     'deathPoseMs','fallCount','countdownMs','goFlashMs','encounterTelemetry'
   ];
@@ -98,8 +98,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     constructor(scene){
       this.scene=scene;
       this.pendingFeedback=[];
-      this.score=new ForestScore();
-      scene.ui.actions.syncCampaignScore=mode=>this.syncScore(mode);
+      this.score=gameScore;
       this.chapter='forest';
       this.encounters={forest:new ForestGuardian(this),foothills:new StoneGuardian(this),tundra:new FrostCrown(this),caves:new Broodmother(this),crystals:new PrismSentinel(this),ashlands:new CinderKeeper(this),lava:new BasaltColossus(this),finalRealm:new Gatekeeper(this)};
       this.encounter=this.encounters.forest;
@@ -157,7 +156,6 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       scene.events.once('shutdown',()=>{
         this.stopStory?.();
         this.release();
-        this.score.dispose();
       });
     }
     syncScore(mode){
@@ -531,7 +529,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(!this.finalePrepared&&s.player.x>=this.entranceX-200*scope.GRIM_CONFIG.pxPerMeter&&this.score.enabled){
         this.score.prepareFinale(tracks[this.chapter][1]);this.finalePrepared=true;
       }
-      this.syncScore(s.state);
+      s.syncScore(s.state);
       this.save();
     }
     showSoulResult(clear,hard){
@@ -632,7 +630,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     }
     togglePause(){
       if(this.frozen)this.continueAttempt();
-      else if(['playing','countdown'].includes(this.scene.state)){
+      else if(['playing','countdown','vendorIntro','upgrade'].includes(this.scene.state)){
         this.scene.ui.joystick.release();
         this.pause();
       }
@@ -657,7 +655,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(s.player.holdSlide)this.reconnect.add('slideStart');
       this.frozen=false;s.state=this.resumeMode;s.cutsceneLastAt=null;
       s.ui.setMode(s.state);
-      if(s.state==='upgrade')s.showVendor();
+      if(s.state==='upgrade'){s.showVendor();s.ui.focusVendorMenu();}
       if(s.state==='revive')s.ui.offerRevive(s.meta.souls,s.runSoulsAvailable);
       if(s.state==='countdown')s.ui.updateCountdown(s.countdownMs/1000);
       s.ui.showRewindPlayback(s.state==='rewinding');
@@ -764,6 +762,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       s.rewindTerrainBase=new Map(d.terrain);
       Object.assign(s.powerManager.levels,d.powers);
       for(const name of fields)s[name]=d.run[name];
+      if(d.mode==='vendorIntro' && !Number.isFinite(s.vendorMusicMs))
+        s.vendorMusicMs=scope.GRIM_CONFIG.vendorIntroDurationMs-s.vendorIntroMs;
       const practice=d.practice;
       s.godMode=Boolean(practice?.enabled);s.teleportUsed=Boolean(practice?.teleported);
       s.forestPracticeUsed=Boolean(practice?.used);s.practiceTimeMode=s.godMode?(practice.time||0):0;

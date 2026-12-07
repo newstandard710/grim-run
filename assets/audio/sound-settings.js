@@ -57,7 +57,8 @@
         if (!response.ok) throw Error('Score unavailable');
         return response.arrayBuffer();
       }).then(bytes => context.decodeAudioData(bytes)).catch(() => {
-        recordings.delete(key);
+        // An approaching scene can request this track every frame. Share failures briefly too.
+        setTimeout(() => recordings.delete(key), 4000);
         return null;
       });
       recordings.set(key, loading);
