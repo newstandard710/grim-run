@@ -17,7 +17,7 @@ for(const [,attrs,body] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)
  if(!/\bsrc\s*=/.test(attrs))vm.runInContext(body,w,{filename:'index.html'});
 }
 const M=w.GRIM_META,C=w.GRIM_CONFIG,Combat=w.GRIM_COMBAT;
-assert.equal(C.version,'0.19.41');
+assert.equal(C.version,'0.19.42');
 const wallet=M.load();assert.equal(wallet.souls,60);
 assert.equal(wallet.levels.graveGlide,0);
 for(const [lvl,cost] of [[1,5],[2,10],[3,25]]){
@@ -116,11 +116,11 @@ f.startRun();assert.equal(f.hasFlameBolts(),false);
 assert.equal(f.powerManager.level('powerShot'),0);
 console.log('PASS ordinary Flame unlock, immediate impact, burn timing, eligibility, priority, cooldown and run reset.');
 
-const prior=game(26);prior.meta.souls=10;prior.player.hp=1;
+const prior=game(26);prior.meta.souls=10;M.save(prior.meta);prior.player.hp=1;
 prior.takeDamage(1,'rock');defeat(prior);assert.equal(prior.revive(),true);
 assert.equal(prior.lastRevivePayment.currentRun,0);
 assert.equal(prior.lastRevivePayment.priorRuns,3);
-const allNew=game(27);allNew.meta.souls=0;
+const allNew=game(27);allNew.meta.souls=0;M.save(allNew.meta);
 allNew.collectSoul();allNew.collectSoul();allNew.collectSoul();allNew.player.hp=1;
 allNew.takeDamage(1,'rock');defeat(allNew);assert.equal(allNew.revive(),true);
 assert.equal(allNew.lastRevivePayment.currentRun,3);
@@ -133,7 +133,7 @@ w.document.hidden=false;
 tick(auto,16,250);
 assert.equal(auto.state,'playing','Shrine must auto-continue after its animation');
 assert.equal(auto.gunUnlocked,true);
-const poor=game(24);poor.meta.souls=2;poor.player.hp=1;poor.takeDamage(1,'rock');defeat(poor);
+const poor=game(24);poor.meta.souls=2;M.save(poor.meta);poor.player.hp=1;poor.takeDamage(1,'rock');defeat(poor);
 assert.equal(poor.state,'revive');assert.equal(get('revive-yes-btn').disabled,true);
 assert.equal(poor.revive(),false);poor.declineRevive();assert.equal(poor.state,'dead');
 assert.equal(game(25).reviveUsed,false,'New run resets revive quota');

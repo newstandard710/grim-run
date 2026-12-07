@@ -100,7 +100,29 @@ async function walletRecovery(browser, h) {
   } finally { await ctx.close(); }
 }
 
+async function enterChapter(page,chapter,hard) {
+  if (hard) await page.locator('#' + chapter + '-hard').check();
+  await tap(page, 'campaign-' + buttons[chapter]);
+  if (await page.locator('#forest-story-skip').isVisible()) await tap(page,'forest-story-skip');
+  if (await page.getByRole('button',{name:'SKIP',exact:true}).isVisible())
+    await page.getByRole('button',{name:'SKIP',exact:true}).tap();
+  await sceneIs(page, 'playing');
+}
+async function reachChapterBoss(page,h) {
+  await h.touchApproach(page);
+  const stop = await page.evaluate(()=>{const s=grimRun.scene.scenes[0];return [s.state,Math.round(s.distance),s.player.hp];});
+  assert.ok(['vendorIntro','upgrade'].includes(stop[0]),JSON.stringify(stop));
+  if (await page.locator('#vendor-intro-skip').isVisible()) await tap(page,'vendor-intro-skip');
+  await page.getByRole('button',{name:'CONTINUE RUN'}).tap();
+  await h.touchApproach(page);
+  assert(await page.evaluate(() => !!grimRun.scene.scenes[0].campaign.guardian));
+}
+
 module.exports = async function campaignSouls(browser, h) {
+  if(process.argv.includes('--endless-wallet'))return require('./endless-wallet-browser.js')(browser,h);
+  if(process.argv.includes('--loadout-economy')){
+    return require('./loadout-economy-browser.js')(browser,h,enterChapter,reachChapterBoss);
+  }
   await walletRecovery(browser,h);
   if (process.argv.includes('--wallet-only')) return;
   const ctx = await browser.newContext({viewport:{width:844,height:390},hasTouch:true,reducedMotion:'reduce'});
@@ -108,23 +130,6 @@ module.exports = async function campaignSouls(browser, h) {
   ctx.on('weberror', error => errors.push(error.error().message));
   const balance = async page => (await h.wallet(page)).souls;
   let page = await ctx.newPage();
-  async function enter(chapter, hard) {
-    if (hard) await page.locator('#' + chapter + '-hard').check();
-    await tap(page, 'campaign-' + buttons[chapter]);
-    if (await page.locator('#forest-story-skip').isVisible()) await tap(page,'forest-story-skip');
-    if (await page.getByRole('button',{name:'SKIP',exact:true}).isVisible())
-      await page.getByRole('button',{name:'SKIP',exact:true}).tap();
-    await sceneIs(page, 'playing');
-  }
-  async function reachBoss() {
-    await h.touchApproach(page);
-    const stop = await page.evaluate(()=>{const s=grimRun.scene.scenes[0];return [s.state,Math.round(s.distance),s.player.hp];});
-    assert.ok(['vendorIntro','upgrade'].includes(stop[0]),JSON.stringify(stop));
-    if (await page.locator('#vendor-intro-skip').isVisible()) await tap(page,'vendor-intro-skip');
-    await page.getByRole('button',{name:'CONTINUE RUN'}).tap();
-    await h.touchApproach(page);
-    assert(await page.evaluate(() => !!grimRun.scene.scenes[0].campaign.guardian));
-  }
   async function die() {
     await page.evaluate(() => {
       const s = grimRun.scene.scenes[0];
@@ -151,8 +156,8 @@ module.exports = async function campaignSouls(browser, h) {
       const hard = pass.includes('Hard'), bonus = pass === 'First Normal' ? 3 : 1;
       for (const chapter of Object.keys(buttons)) {
         assert.equal(await balance(page), expected);
-        await enter(chapter, hard);
-        await reachBoss();
+        await enterChapter(page,chapter,hard);
+        await reachChapterBoss(page,h);
         const run = await page.evaluate(() => {
           const s = grimRun.scene.scenes[0];
           return {id:s.campaign.id,pickups:s.soulCount,teleport:s.teleportUsed,admin:GRIM_META.testSave};
@@ -206,7 +211,7 @@ module.exports = async function campaignSouls(browser, h) {
     // attempt also exercises a free and paid revival together on one receipt.
     for (const count of [5,6]) {
       const spent = count === 6 ? 3 : 0, pickups = count === 5 ? 2 : 0;
-      await enter('forest',false); await reachBoss();
+      await enterChapter(page,'forest',false); await reachChapterBoss(page,h);
       if (spent) {
         await die(); await h.finishRevival(page);
         await die(); await tap(page,'revive-yes-btn'); await h.finishRevival(page);

@@ -381,7 +381,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             this.rewindStore=rematch?null:new RewindHistoryStore(key,d);
             if(!rematch&&!d)pruneRewindSlot(key,null);
             this.encounter.prepare?.();
-            s.frame=0;s.lastRevivePayment=null;s.lastResurrection=null;
+            s.frame=0;
             this.routeVersion=d?(d.routeVersion??1):3;
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
@@ -527,25 +527,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       const receipt=clear.lastClearSouls;
       const known=receipt&&receipt.attempt===(hard?clear.hardAttempt:clear.attempt);
       const award=hard?1:clear.bonus,credited=known?receipt.bonus:award;
-      const list=el('campaign-souls');
-      list.replaceChildren();
-      const row=(label,value,total=false)=>{
-        const term=document.createElement('dt'),amount=document.createElement('dd');
-        term.textContent=label;amount.textContent=value;
-        if(total){term.className='soul-net';amount.className='soul-net';}
-        list.append(term,amount);
-      };
-      if(known)row('Trail pickups','+'+receipt.pickups);
       const label=hard?'Hard clear bonus':award===3?'First clear bonus':'Replay clear bonus';
-      if(Number.isFinite(credited))row(credited<award?label+' (wallet full)':label,'+'+credited);
-      if(known){
-        if(receipt.free)row('Death Denied','Free');
-        if(receipt.spent)row('Paid revival','−'+receipt.spent);
-        const net=receipt.pickups+credited-receipt.spent;
-        row('Souls this run',net>0?'+'+net:net<0?'−'+(-net):'0',true);
-      }
-      row('Wallet',meta().load().souls.toLocaleString());
-      visible('campaign-souls',true);
+      this.scene.ui.showSoulResult('campaign-souls',known?receipt:null,{label,award,credited});
     }
     finishChapter(){
       if(!this.active||this.guardian?.phase!=='cleared')return;
@@ -571,11 +554,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           }
           // Store the breakdown with the winning attempt so a retried save or
           // interrupted ending can show it without recalculating or paying again.
-          const s=this.scene,payment=s.lastRevivePayment;
           record[chapter].lastClearSouls={
-            attempt:this.id,pickups:s.runSoulsAvailable+(payment?.currentRun??0),
-            bonus:Math.min(bonus,meta().MAX_SOULS-meta().load().souls),
-            spent:s.reviveUsed?scope.GRIM_CONFIG.reviveCost:0,free:Boolean(s.freeLifeUsed)
+            attempt:this.id,...this.scene.runSoulResult(),
+            bonus:Math.min(bonus,meta().MAX_SOULS-meta().load().souls)
           };
           if(chapter==='finalRealm')record[chapter].endingPending=hard?'hard':true;
           if(this.study)scope.GRIM_FOREST_STUDY.finish(record,this,'Cleared',bonus);
