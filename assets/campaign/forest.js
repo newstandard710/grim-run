@@ -97,6 +97,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
   class ForestCampaign {
     constructor(scene){
       this.scene=scene;
+      this.pendingFeedback=[];
       this.score=new ForestScore();
       scene.ui.actions.syncCampaignScore=mode=>this.syncScore(mode);
       this.chapter='forest';
@@ -440,6 +441,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(!keepVictory)this.score.select(null);
       this.finalePrepared=false;
       this.active=false;this.rematch=false;this.frozen=false;this.walletDirty=false;this.reconnect=null;
+      this.pendingFeedback.length=0;
       this.rewindStore=null;this.walletJournalPending=false;
       this.guardian=null;this.study=null;this.encounter.hide();
       this.requiredArt=null;cancelAnimationFrame(this.artWait);
@@ -709,7 +711,6 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         }else localStorage.setItem(attemptSlot(this.chapter,this.hard),raw);
         this.rewindStore.commit(attempt);
         if(this.walletJournalPending){recoverWallet();this.walletJournalPending=false;}
-        return true;
       }catch(e){
         this.rewindStore.rollback();
         if(!this.frozen)this.resumeMode=this.scene.state;
@@ -718,6 +719,11 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           ['RETRY SAVE',()=>this.pause()]);
         return false;
       }
+      if(this.pendingFeedback.length){
+        const confirmed=this.pendingFeedback.splice(0);
+        for(const present of confirmed)present();
+      }
+      return true;
     }
     restore(d){
       const s=this.scene,w=d.world,current={width:s.width,height:s.height};

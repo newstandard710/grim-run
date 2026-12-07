@@ -4197,6 +4197,10 @@ async function bossFoley(browser, chosen) {
       await require('./visual-settings-browser.js')(browser,{boot,advance,saved,comparable,wallet,reopen,resume,untilBossPhase});
       return;
     }
+    if(process.argv.includes('--run-feedback')){
+      await require('./run-feedback-browser.js')(browser,{boot,openChapters,wallet,advance});
+      return;
+    }
     if(process.argv.includes('--sound-settings')){
       await require('./sound-settings-browser.js')(browser,{boot,start,runForest,untilBossPhase,stickPoint,advance,
         saved,comparable,wallet,reopen,resume,expectScore});

@@ -1,3 +1,13 @@
+# Grim Run — v0.19.44
+
+Shoot, Rush and Rewind show a check when charged. Listen for the Crossbow latch or the distinct Rush and Rewind chimes. Time slow, fire shield and the automatic Crossbow blast briefly name themselves when available again.
+
+Gold and Soul pickups show what you collected. The Angel and Devil show what you bought and whether you paid in Gold or HP. Permanent purchases and refunds also have distinct sounds. You can read the same results with effects muted.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.44) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.43
 
 In Tundra, four gold corners mark the wisp or exposed heart you can shoot. When the Frost Crown releases a wave, its caption tells you whether to jump or hold Slide. A reflected wisp has its own confirmation. You can follow these cues with the sound muted and visual effects reduced.

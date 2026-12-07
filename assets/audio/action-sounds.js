@@ -76,6 +76,59 @@
     return buffer;
   }
 
+  // Each phrase is a single, cached voice. Short attacks and different registers
+  // distinguish a drawn string, minted gold and a banked Soul on a small speaker.
+  // Notes are [onset, fundamental Hz, decay length, peak amplitude].
+  const phrases = {
+    'bow-shot':       ['wood',  [[0, 244, .13, .21], [.015, 732, .072, .09]]],
+    'bow-ready':      ['wood',  [[0, 835, .077, .12]]],
+    'rush-ready':     ['metal', [[0, 392, .12, .18], [.075, 588, .17, .19]]],
+    'rewind-start':   ['glass', [[0, 880, .19, .16], [.073, 554, .19, .18], [.14, 370, .19, .14]]],
+    'rewind-ready':   ['glass', [[0, 554, .15, .15], [.09, 831, .21, .16]]],
+    'passive-ready':  ['wood',  [[0, 660, .10, .11], [.055, 825, .11, .09]]],
+    'gold-pickup':    ['metal', [[0, 1340, .095, .17]]],
+    'soul-pickup':    ['glass', [[0, 523, .20, .21], [.072, 784, .27, .20]]],
+    'soul-score':     ['glass', [[0, 523, .13, .15]]],
+    'shop-purchase':  ['metal', [[0, 330, .09, .17], [.06, 495, .14, .21], [.12, 660, .17, .17]]],
+    'shop-heal':      ['glass', [[0, 440, .17, .17], [.087, 659, .22, .18]]],
+    'shop-reroll':    ['wood',  [[0, 415, .08, .15], [.05, 554, .08, .15], [.10, 466, .11, .14]]],
+    'shop-refund':    ['metal', [[0, 660, .12, .17], [.08, 495, .15, .17], [.15, 330, .18, .16]]],
+    'shop-denied':    ['wood',  [[0, 232, .09, .17], [.083, 196, .10, .15]]]
+  };
+  const timbres = {wood:[1.52, .28, .40], metal:[2.74, .38, .24], glass:[2.01, .29, .025]};
+  function makePhrase(audio, name) {
+    const [material, notes] = phrases[name], [ratio, overtone, strike] = timbres[material];
+    const rate = 24000, end = Math.max(...notes.map(([at,,length]) => at + length));
+    const buffer = audio.createBuffer(1, Math.ceil(end * rate) + 1, rate);
+    const samples = buffer.getChannelData(0);
+    let seed = 71281;
+    for (const [at, hz, length, level] of notes) {
+      const start = Math.round(at * rate), count = Math.floor(length * rate);
+      for (let i = 0; i < count; i++) {
+        const t = i / rate, u = t / length, phase = 2 * Math.PI * hz * t;
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const tap = strike * (seed / 2147483648 - 1) * Math.exp(-170 * t);
+        const ring = Math.sin(phase) + overtone * Math.sin(ratio * phase) * Math.exp(-5 * u);
+        samples[start+i] += level * Math.min(1, t / .003, (1-u) * 16) * (ring * Math.exp(-5*u) + tap);
+      }
+    }
+    return buffer;
+  }
+  const lastCue = new Map();
+  function feedback(name) {
+    if (!phrases[name] || !mix.effects.enabled || document.hidden || context?.state !== 'running') return;
+    const now = context.currentTime;
+    const interval = name === 'shop-denied' ? .22 : name === 'gold-pickup' ? .065 : 0;
+    if (interval && now - (lastCue.get(name) ?? -Infinity) < interval) return;
+    if (interval) lastCue.set(name, now);
+    if (!cueBuffers.has(name)) cueBuffers.set(name, makePhrase(context, name));
+    const source = context.createBufferSource();
+    source.buffer = cueBuffers.get(name);
+    source.connect(output);
+    track(source);
+    source.start(now);
+  }
+
   function track(source, envelope) {
     active.add(source);
     source.onended = () => {
@@ -139,6 +192,7 @@
   window.GRIM_ACTION_AUDIO = {
     get context() { return context; },
     unlock,
+    feedback,
     previewSwing: swing,
     setPlaying(value) {
       playing = value;
@@ -151,6 +205,7 @@
     },
     play(name, position = 0) {
       if (!playing || !mix.effects.enabled || document.hidden || context?.state !== 'running') return;
+      if (phrases[name]) { feedback(name); return; }
       if (name === 'swing') {
         swing(context.currentTime);
         return;
