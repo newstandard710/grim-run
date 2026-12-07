@@ -273,3 +273,15 @@ for at, pitch, length in [(0, 62, 1.1), (.8, 57, 1.1), (1.65, 55, 1.2), (2.5, 53
 portal.note(.1, 38, 2.6, "reed", .12)
 portal.note(1.7, 43, .5, "drum", .12)
 portal.write("underworld-descent", False)
+
+# The gate opens on a low D. The Forest call passes from reed to high harp
+# as the spirits cross, then settles on an open fifth under the last one.
+ending = Score(80, 8)
+for pos, pitch, length in [(0, 50, 2.5), (2, 57, 2.3), (4, 55, 1.6), (5.6, 50, 1.3)]:
+    ending.note(pos, pitch, length, "bow", .11)
+for pos, pitch, length in [(.45, 62, .8), (1.65, 69, 1.2), (3.25, 67, .85), (4.5, 66, 1.25)]:
+    ending.note(pos, pitch, length, "reed", .12)
+for pos, pitch in [(1.8, 69), (2.4, 74), (3.1, 78), (3.8, 81), (4.6, 79), (5.45, 78), (6.1, 74)]:
+    ending.note(pos, pitch, .62, "harp", .12)
+ending.note(6.25, 81, .46, "bell", .06)
+ending.write("souls-crossing", False)

@@ -1,3 +1,13 @@
+# Grim Run — v0.19.50
+
+The final blow carries the boss’s defeat sound into the Campaign victory theme. A glass chime marks the chapter’s saved Soul bonus when the result appears.
+
+In The Last Gate ending, the iron doors sound as they open, and a six-second arrangement follows the Souls through. Captions follow the scene with either sound channel muted. Returning to an interrupted ending resumes the film or its reduced-motion still. After a clear, choose **Watch the ending** in Chapters to see it again and revisit the saved reward.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.50) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.49
 
 The Angel plays a quiet harp variation of the Forest theme. The Devil answers it with low reeds and a struck drum. Their music carries from the introduction into the shop. Leaving a Campaign vendor brings the chapter score back where you left it. At a boss entrance the two scores crossfade as the boss makes its first sound.
