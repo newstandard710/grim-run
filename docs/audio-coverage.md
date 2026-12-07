@@ -1,5 +1,19 @@
 # Audio coverage
 
+## Tundra, Crystals and The Last Gate roads · v0.19.48
+
+| Crossing | What to listen or look for | What confirms the counter |
+| --- | --- | --- |
+| Tundra wisp | A glass call announces the wisp. The first Normal wisp passes overhead. Later wisps and the Hard opener name the coming high or low attack. Shoot while the corners mark the wisp, or follow the timed dodge cue. | Shooting disperses it with a glass break. A dangerous shard passing the runner gives an air rush and “Wisp evaded.” |
+| Crystals beam | A three-note glass chord and a dashed line announce the lane. Hold Jump for a low beam or Slide for a high one when the action cue appears. Hard adds a second lane before the facet opens. | A clean dodge gives a brief buzz and “Beam cleared.” The open facet chimes. A bolt that breaks it sounds a brittle crack and shows “Facet shattered.” |
+| Last Gate sweep and seal | Iron strikes announce the height of each sweep. The lane and action cue follow the portcullis through repeated attempts and multi-sweep gates. | “Sweep cleared” accompanies the passing bar. A bell announces the exposed seal. A bolt that breaks it sounds the lock and opens the gate. |
+
+The timed dodge cue rises for Jump and falls for Slide. It accounts for the slowdown a slide can trigger through Death's Delay. During reload and near the end of an opening, the facet or seal keeps a neutral caption. Four stationary corners identify a target with enough bolt travel time. An incoming hit uses the existing damage cue and names the HP lost.
+
+On v0.19.47, jumping at the first low-beam or low-sweep caption let the runner land before contact and cost a heart. Shooting the first Hard Tundra wisp produced only the bow release. The current warnings distinguish preparing, acting and clearing the lane. They redraw silently when an attempt resumes.
+
+Run `node tests/browser-forest-campaign.js --road-feedback` in Canvas and with `GRIM_RENDERER=webgl`. The touch scenarios exercise Normal and Hard with effects on and muted, screen rotation and resume, early and late shots, successful dodges, and damage from a missed counter.
+
 ## Endless bats, crawlers and snapping brambles · v0.19.47
 
 | Encounter | Approach and attack | Outcome |

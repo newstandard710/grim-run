@@ -1,3 +1,5 @@
+import {canCueShot, dodgeCaption, dodgeTiming, drawShotBrackets, soundDodge} from './road-cues.js?v=d4452cbbda33';
+
 // Timers are simulation time. Route state uses scalar player fields, so the
 // existing exact-attempt and Rewind snapshots capture each discharge and bolt.
 const durations={arrival:1400,warning:1250,beam:140,open:1500,broken:1850,recover:700,struck:750,fall:1550};
@@ -15,34 +17,51 @@ export class PrismSentinel {
     for(const tip of s.tips)tip.label.destroy();
     s.tips=[];
   }
-  discharge(high){
+  discharge(high,road=false){
     const s=this.scene,p=s.player,floor=s.terrain.anchorAt(p.x);
     const box=window.GRIM_CORE.collisionBox(p.x,s.feetY,s.lowProfile);
     const y=floor-(high?82:14);
-    if(p.invulMs<=0&&!s.graveRush&&!(high&&s.clearingOverhead)&&box.y<y+4.5&&box.y+box.height>y-4.5){
-      p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
-      s.takeDamage(1,'prism beam');
+    const contact=!(high&&s.clearingOverhead)&&box.y<y+4.5&&box.y+box.height>y-4.5;
+    if(contact){
+      if(p.invulMs<=0&&!s.graveRush){
+        p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
+        s.takeDamage(1,'prism beam');
+      }
+    }else if(road&&!s.graveRush){
+      s.trailCounter('prism-pass','Beam cleared');
     }
+  }
+  warnRoad(high){
+    const p=this.scene.player;
+    p.prismPhase='warning';p.prismHigh=high;p.roadDodgeCalled=false;
+    window.GRIM_ACTION_AUDIO?.play(high?'prism-high':'prism-low');
   }
   crossing(dt){
     const s=this.scene,p=s.player,index=p.nextPrism??0;
     if(!p.prismPhase){
       if(!(p.x>=s.forestRoute.prisms[index]?.x))return;
-      p.nextPrism=index+1;p.prismPhase='warning';p.prismMs=0;p.prismRepeat=false;
+      p.nextPrism=index+1;p.prismMs=0;p.prismRepeat=false;
       if(this.campaign.hard)p.prismSecond=false;
-      p.prismHigh=s.forestRoute.prisms[index].high;
+      this.warnRoad(s.forestRoute.prisms[index].high);
     }
     p.prismMs+=dt;
+    if(p.prismPhase==='warning'){
+      const left=durations.warning-p.prismMs;
+      soundDodge(s,p.prismHigh,left+dt,left);
+    }
     if(p.prismMs<durations[p.prismPhase])return;
     p.prismMs-=durations[p.prismPhase];
     switch(p.prismPhase){
-      case 'warning':p.prismPhase='beam';this.discharge(p.prismHigh);break;
+      case 'warning':p.prismPhase='beam';this.discharge(p.prismHigh,true);break;
       case 'beam':
         if(this.campaign.hard&&!p.prismSecond){
-          p.prismSecond=true;p.prismHigh=!p.prismHigh;p.prismPhase='warning';
-        }else p.prismPhase=p.prismRepeat?null:'open';
+          p.prismSecond=true;this.warnRoad(!p.prismHigh);
+        }else{
+          p.prismPhase=p.prismRepeat?null:'open';
+          if(p.prismPhase)window.GRIM_ACTION_AUDIO?.play('prism-open');
+        }
         break;
-      case 'open':p.prismRepeat=true;p.prismPhase='warning';break;
+      case 'open':p.prismRepeat=true;this.warnRoad(p.prismHigh);break;
     }
   }
   step(dt){
@@ -86,9 +105,13 @@ export class PrismSentinel {
     if(aim.id!==this.target()?.id)return;
     this.scene.puff(aim.x,aim.y,teal,11);
     const b=this.campaign.guardian;
-    window.GRIM_ACTION_AUDIO?.play(b ? 'guardian-prism-turn' : 'knot');
-    if(b){b.phase='broken';b.ms=0;}
-    else this.scene.player.prismPhase=null;
+    if(b){
+      window.GRIM_ACTION_AUDIO?.play('guardian-prism-turn');
+      b.phase='broken';b.ms=0;
+    }else{
+      this.scene.player.prismPhase=null;
+      this.scene.trailCounter('prism-break','Facet shattered');
+    }
   }
   cut(hits){
     const b=this.campaign.guardian;
@@ -169,10 +192,18 @@ export class PrismSentinel {
         g.lineStyle(s.reducedFlashes?2:4,s.reducedFlashes?teal:light,1).lineBetween(left,lane,x,lane);
       }
     }
-    const cue=phase==='warning'?(high?'HIGH BEAM · SLIDE':'LOW BEAM · JUMP'):open?'OPEN FACET · SHOOT':
+    let cue=phase==='warning'?(high?'HIGH BEAM · SLIDE':'LOW BEAM · JUMP'):open?'OPEN FACET · SHOOT':
       broken?'SHELL BROKEN · CUT':phase==='arrival'?'THE PRISM SENTINEL':'';
-    const lx=Math.max(s.cameraX+83,Math.min(x,s.cameraX+s.width-88)),ly=Math.max(s.renderCameraY+92,y-(b?64:40));
-    this.label.setText(cue).setPosition(lx,ly).setVisible(Boolean(cue)).setAlpha(fade);
+    if(!b&&phase==='warning')cue=dodgeCaption(high,'BEAM',dodgeTiming(s,high,durations.warning-ms),high?s.lowProfile:p.jumpHeld);
+    if(!b&&open){
+      const ready=canCueShot(s,durations.open-ms);
+      cue=ready?'SHOOT THE FACET':'OPEN FACET';
+      if(ready)drawShotBrackets(g,x,y,18);
+    }
+    if(this.label.text!==cue)this.label.setText(cue);
+    const margin=this.label.width/2+8;
+    const lx=Math.max(s.cameraX+margin,Math.min(x,s.cameraX+s.width-margin)),ly=Math.max(s.renderCameraY+92,y-(b?64:40));
+    this.label.setPosition(lx,ly).setVisible(Boolean(cue)).setAlpha(fade);
     if(b)for(let i=0;i<3;i++)g.fillStyle(i<b.hp?teal:edge).fillRoundedRect(lx-23+i*16,ly+2,12,4,2);
   }
 }

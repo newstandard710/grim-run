@@ -1,4 +1,4 @@
-import {FrostCrown as OriginalCrown} from './frost-crown.js?v=e543282b2212';
+import {FrostCrown as OriginalCrown} from './frost-crown.js?v=d3a270d36857';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
 import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=49fb2731ac09';
 

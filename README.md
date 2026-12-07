@@ -1,3 +1,13 @@
+# Grim Run — v0.19.48
+
+On the Tundra, Crystals and Last Gate roads, watch the attack form, then hold Jump for a low lane or Slide for a high one. A rising pair of notes calls for Jump. A falling pair calls for Slide. On Hard, listen or look for the next lane in a sequence.
+
+Four steady corners mark the wisp, open facet or exposed seal while the loaded Crossbow has time to hit it. A shot that lands, a clean dodge and a hit to the Reaper each have their own feedback. The same information is visible with effects muted.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.48) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.47
 
 In Endless, listen for the bat's paired call before its dive, the crawler's claws drawing close, and the crack as a snapping bramble bites. With effects muted, the same moments appear on the HUD. When a bat and a crawler approach together, you can see which one the Crossbow will shoot and when a grounded Scythe cut can reach the other in time.
