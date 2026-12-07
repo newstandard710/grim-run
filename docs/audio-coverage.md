@@ -1,5 +1,18 @@
 # Audio coverage
 
+## Chapter victories and The Last Gate ending · v0.19.50
+
+| Moment | Music and effects | Visible feedback |
+| --- | --- | --- |
+| The last hit | The boss’s own defeat sound plays over its fall as the fight score gives way to the shared victory phrase. Resuming a saved fall starts the phrase at the saved position. | The boss falls and its health is empty. |
+| A chapter result opens | A rising glass chime confirms the saved clear bonus. A full wallet with zero credit uses the single score-only note. An unsuccessful clear save leaves the receipt silent until a successful retry. | The Soul breakdown lists the bonus actually banked, trail pickups, revival costs and wallet. |
+| The iron gate opens | Bowed strings and reed answer the Forest theme. The gate grinds at 0.35 seconds. High harp notes and a breath of wind follow the Souls at 2.6 seconds. | The Reaper yields the path. Two captions follow the gates and the crossing in the film and on the reduced-effects still. |
+| The player skips, leaves or reopens the ending | Skipping cuts off the film score and its remaining effects. Losing focus pauses the scene. A pending clear reopens at its last saved position, with the next effect still due at its original time. | The clear is saved before the first frame. Continue works on the still even if the film fails to load. Watch the ending in Chapters replays from the beginning and shows the saved Soul receipt. |
+
+The six-second recording uses the instruments in `scripts/score-forest.py`. Music and effects have independent volume controls. The film and still share one timeline. The ending stores its position twice per second and when the tab loses focus. Older pending clears open from the beginning. Dismissing the ending records that it was seen. A failed acknowledgement can be retried from the result prompt. Rewatching a settled clear leaves its reward and boss record intact.
+
+Run `node tests/browser-forest-campaign.js --victory-audio` in Chromium, then repeat with `GRIM_RENDERER=webgl`. The touch cases cover both difficulties, all four mute combinations, changing layouts, watching and skipping, interruption, older receipts, failed saves, delayed audio and a missing film. The separate `--last-gate` and `--last-gate-hard` checks cover the full chapter and both orientations.
+
 ## Vendors, boss entrances and the Endless summit · v0.19.49
 
 | Scene | Music | Effects and visible cues |

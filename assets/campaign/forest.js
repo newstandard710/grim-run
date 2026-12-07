@@ -1,3 +1,4 @@
+import {forgetEndingPosition, playPassage} from './passage.js?v=4e7f26f6cab3';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=04e6df458702';
 import {Gatekeeper} from './gatehouse.js?v=1dd2d8feaaaa';
 import {BasaltColossus} from './basalt-causeway.js?v=748fb864034d';
@@ -6,7 +7,7 @@ import {PrismSentinel} from './prism-duel.js?v=076290055d38';
 import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
 import {FrostCrown} from './frost-duel.js?v=6cae696d7e83';
 import {StoneGuardian} from './stone-pursuit.js?v=91cc9de2eedc';
-import {gameScore} from '../audio/forest-score.js?v=0f310c004727';
+import {gameScore} from '../audio/forest-score.js?v=f585f35cd4f3';
 import {ForestGuardian} from './forest-hunt.js?v=014b9cef8369';
 
 import {forestRoute} from './route.js?v=ef10d6aa75ab';
@@ -121,6 +122,12 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         scene.goToMenu();
       });
       listen(el('campaign-story-replay'),'click',()=>this.playStory(false,()=>this.chapters()));
+      listen(el('campaign-ending-replay'),'click',()=>{
+        const clear=progress().finalRealm;
+        if(!clear?.cleared&&!clear?.hardCleared)return;
+        const hard=Boolean(clear.hardAttempt && (clear.lastClearSouls?.attempt===clear.hardAttempt||!clear.attempt));
+        this.playEnding(hard?clear.hardAttempt:clear.attempt,hard,true);
+      });
       listen(el('forest-story-skip'),'click',()=>this.finishStory?.());
       const suspend=()=>{
         if(this.suspendEnding){this.suspendEnding();return true;}
@@ -133,6 +140,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       scene.ui.actions.suspendCampaign=suspend;
       listen(document,'visibilitychange',()=>{if(!document.hidden)this.resumeEnding?.();});
       listen(scope,'pageshow',()=>{if(!document.hidden)this.resumeEnding?.();});
+      listen(scope,'focus',()=>this.resumeEnding?.());
       // Button actions can happen between simulation frames (including a
       // purchase, a paid revival or the beginning of a jump).
       const a=scene.ui.actions;
@@ -166,77 +174,20 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       else if(b)this.score.select(tracks[this.chapter][1],this.scene.elapsed-(b.musicStart??this.scene.elapsed),b.overhaul?this.encounter.tier(b):0);
       else this.score.select(tracks[this.chapter][0],this.scene.elapsed);
     }
-    playStory(ending,done,chapter='forest'){
-      const s=this.scene,film=el('forest-story-film');
-      const still=el('forest-story-still'),skip=el('forest-story-skip');
+    playStory(ending,done,chapter='forest',attempt){
       const passage=({finalRealm:'souls-crossing',lava:'final-realm-passage',ashlands:'lava-passage',crystals:'ashlands-passage'})[chapter]
         || (ending?'passage-open':'passage-sealed');
-      const camera=s.cameras.main,worldVisible=camera.visible;
-      s.state='forestStory';s.ui.setMode(s.state);
-      camera.visible=false;
       const caption=chapter==='finalRealm'?'The Reaper steps aside. Freed Souls cross the open gate.':chapter==='lava'?'Beyond the cooling river, the gates of the final realm appear.':chapter==='ashlands'?'The last coals blow across the ash and reveal a river of lava.':chapter==='crystals'?'A seam of ember light opens through the crystals onto the Ashlands.':ending
         ? 'The roots part. Escaped Souls climb into the Foothills.'
         : 'Escaped Souls slip past tangled roots before the passage closes.';
-      el('forest-story').setAttribute('aria-label',caption);
-      skip.focus({preventScroll:true});
-      // A missing or stalled decorative film must always yield to the run or reward.
-      const finish=()=>{
-        if(this.finishStory!==finish)return;
-        this.stopStory();
-        done();
-      };
-      const prefs=window.GRIM_VISUAL_SETTINGS;
-      let timer,suspended=false,showingStill=false;
-      const startTimer=()=>{
-        clearTimeout(timer);
-        if(!suspended)timer=setTimeout(finish,showingStill?5000:8000);
-      };
-      const play=()=>film.play().catch(()=>{if(!showingStill&&!suspended)finish();});
-      const stopFilm=()=>{
-        film.onended=null;film.onerror=null;
-        film.pause();
-        if(film.hasAttribute('src')){film.removeAttribute('src');film.load();}
-      };
-      const useStill=()=>{
-        if(!s.steadyCues||showingStill)return;
-        showingStill=true;
-        stopFilm();
-        film.hidden=true;
-        still.querySelector('img').src=new URL('./'+passage+'-still.webp',import.meta.url).href;
-        el('forest-story-caption').textContent=caption;
-        still.hidden=false;
-        skip.textContent='CONTINUE';
-        startTimer();
-      };
-      if(chapter==='finalRealm'){
-        this.suspendEnding=()=>{suspended=true;clearTimeout(timer);film.pause();};
-        this.resumeEnding=()=>{
-          suspended=false;startTimer();
-          if(!showingStill)play();
-        };
-      }
-      this.finishStory=finish;
-      this.stopStory=()=>{
-        this.finishStory=null;this.stopStory=null;this.suspendEnding=null;this.resumeEnding=null;
-        camera.visible=worldVisible;
-        clearTimeout(timer);
-        prefs?.motion.removeEventListener('change',useStill);
-        prefs?.flashes.removeEventListener('change',useStill);
-        stopFilm();
-        still.hidden=true;film.hidden=false;skip.textContent='SKIP';
-      };
-      prefs?.motion.addEventListener('change',useStill);
-      prefs?.flashes.addEventListener('change',useStill);
-      if(s.steadyCues){useStill();return;}
-      film.onended=finish;film.onerror=finish;
-      film.src=new URL('./'+passage+'.webm',import.meta.url).href;
-      startTimer();play();
+      playPassage(this,passage,caption,done,attempt);
     }
     screen(title,detail,primary,secondary,back){
       const s=this.scene;
       s.state='campaignMenu';s.ui.setMode('campaignMenu');
       el('campaign-title').textContent=title;el('campaign-detail').textContent=detail;
       visible('campaign-souls',false);
+      visible('campaign-ending-replay',false);
       visible('campaign-story-replay',false);visible('campaign-tundra',false);visible('campaign-caves',false);visible('campaign-crystals',false);visible('campaign-ashlands',false);visible('campaign-lava',false);visible('campaign-final',false);
       this.actions=[primary[1],secondary?.[1]];
       this.back=back;
@@ -307,6 +258,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             visible(chapter+'-difficulty',false);
           }
         }
+        visible('campaign-ending-replay',!meta().forestPlaytest && Boolean(record.finalRealm?.cleared||record.finalRealm?.hardCleared));
         visible('campaign-story-replay',Boolean(forest==='RESUME FOREST'||record.forest?.cleared||record.foothillsUnlocked||this.openingSeen||localStorage.getItem(openingKey('forest'))==='1'));
       }catch(e){this.unreadable(e);}
     }
@@ -532,12 +484,13 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       s.syncScore(s.state);
       this.save();
     }
-    showSoulResult(clear,hard){
+    showSoulResult(clear,hard,announce=false){
       const receipt=clear.lastClearSouls;
       const known=receipt&&receipt.attempt===(hard?clear.hardAttempt:clear.attempt);
       const award=hard?1:clear.bonus,credited=known?receipt.bonus:award;
       const label=hard?'Hard clear bonus':award===3?'First clear bonus':'Replay clear bonus';
       this.scene.ui.showSoulResult('campaign-souls',known?receipt:null,{label,award,credited});
+      if(announce&&Number.isFinite(credited))scope.GRIM_ACTION_AUDIO?.feedback(credited?'chapter-banked':'soul-score');
     }
     finishChapter(){
       if(!this.active||this.guardian?.phase!=='cleared')return;
@@ -598,35 +551,55 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         const replay=['REPLAY '+label,()=>this.enter(chapter,hard)];
         this.screen(label+' CLEARED',destination,
           firstForest?chapters:replay,firstForest?replay:chapters,()=>this.scene.goToMenu());
-        this.showSoulResult(clear,hard);
+        this.showSoulResult(clear,hard,true);
         this.showingVictory=false;
       };
       this.showingVictory=true;
       if(!hard&&['forest','crystals','ashlands','lava'].includes(chapter))this.playStory(true,victory,chapter);
       else victory();
     }
-    playEnding(attempt,hard){
+    playEnding(attempt,hard,replay=false){
       this.showingVictory=true;
-      this.playStory(true,()=>{
-        // A tab closed during the film can replay it, with the reward already settled.
-        const record=progress(),clear=record.finalRealm;
-        const matchingClear=(hard?clear?.hardAttempt:clear?.attempt)===attempt;
-        if(matchingClear&&clear.endingPending===(hard?'hard':true)){
-          delete clear.endingPending;
-          try{localStorage.setItem(meta().CAMPAIGN_PROGRESS,JSON.stringify(record));}
-          catch{
-            this.screen('ENDING SAVE PENDING','Your clear is recorded. Retry to return to Chapters.',
-              ['RETRY',()=>this.playEnding(attempt,hard)]);
-            return;
-          }
-        }
+      let finishing=false;
+      const finish=async()=>{
+        if(finishing)return;
+        finishing=true;
         this.showingVictory=false;
-        this.chapters();
-        if(matchingClear){
-          el('campaign-detail').textContent='Campaign Complete · The Souls have crossed.';
-          this.showSoulResult(clear,hard);
+        let clear,matchingClear,confirmed=false,busy=false;
+        const settle=lock=>{
+          const record=progress();
+          clear=record.finalRealm;
+          matchingClear=Boolean(clear&&(hard?clear.hardAttempt:clear.attempt)===attempt);
+          if(replay||!matchingClear||clear.endingPending!==(hard?'hard':true))return;
+          if(!lock){busy=true;return;}
+          delete clear.endingPending;
+          localStorage.setItem(meta().CAMPAIGN_PROGRESS,JSON.stringify(record));
+          confirmed=true;
+        };
+        try{
+          // Serialize the acknowledgement with chapter writes, including another tab finishing this ending.
+          if(!replay&&navigator.locks)await navigator.locks.request(slot('forest'),{ifAvailable:true},settle);
+          else settle(true);
+        }catch{
+          finishing=false;
+          this.screen('ENDING SAVE PENDING','Your clear is recorded. Retry to return to Chapters.',
+            ['RETRY',finish]);
+          return;
         }
-      },'finalRealm');
+        if(busy){
+          finishing=false;
+          this.screen('CAMPAIGN IS OPEN','Your clear is recorded. Another tab is using Campaign.',
+            ['RETRY',finish],['MAIN MENU',()=>this.scene.goToMenu()]);
+          return;
+        }
+        if(!replay)forgetEndingPosition(attempt);
+        this.chapters();
+        if(matchingClear&&!clear.endingPending){
+          el('campaign-detail').textContent='Campaign Complete · The Souls have crossed.';
+          this.showSoulResult(clear,hard,confirmed);
+        }
+      };
+      this.playStory(true,finish,'finalRealm',replay?undefined:attempt);
     }
     togglePause(){
       if(this.frozen)this.continueAttempt();

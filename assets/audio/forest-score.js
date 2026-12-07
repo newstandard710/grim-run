@@ -7,12 +7,12 @@ const files = {
   gallery:'crystals-gallery.ogg', sentinel:'crystals-sentinel.ogg',
   march:'ashlands-march.ogg', keeper:'ashlands-keeper.ogg',
   causeway:'lava-causeway.ogg', colossus:'lava-colossus.ogg',
-  lastGate:'last-gate.ogg', gatekeeper:'gatekeeper.ogg',
+  lastGate:'last-gate.ogg', gatekeeper:'gatekeeper.ogg', soulsCrossing:'souls-crossing.ogg',
   lantern:'lantern-crossing.ogg', mint:'brass-mint.ogg',
   shrine:'summit-reliquary.ogg', portal:'underworld-descent.ogg'
 };
 const urls = Object.fromEntries(Object.entries(files).map(([section, file]) => [section, new URL(file, import.meta.url)]));
-const oneShots = new Set(['shrine', 'portal', 'victory']);
+const oneShots = new Set(['shrine', 'portal', 'victory', 'soulsCrossing']);
 const mute = document.getElementById('mute-music');
 const volume = document.getElementById('music-volume');
 const mix = window.GRIM_SOUND_MIX;
@@ -39,6 +39,7 @@ export class ForestScore {
   prepareFinale(boss='guardian') {
     this.prepare(boss);
     this.prepare('victory');
+    if (boss === 'gatekeeper') this.prepare('soulsCrossing');
   }
 
   select(section, position = 0, intensity = 0) {

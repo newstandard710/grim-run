@@ -97,8 +97,11 @@ async function advance(page,condition,n){
 }
 const saved=page=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
 const wallet=page=>page.evaluate(()=>GRIM_META.load());
-const soulResult=page=>page.locator('#campaign-souls dt').evaluateAll(terms=>
-  Object.fromEntries(terms.map(term=>[term.textContent,term.nextElementSibling.textContent])));
+async function soulResult(page){
+  await page.locator('#campaign-souls').waitFor();
+  return page.locator('#campaign-souls dt').evaluateAll(terms=>
+    Object.fromEntries(terms.map(term=>[term.textContent,term.nextElementSibling.textContent])));
+}
 async function reopen(ctx,page){
   await page.close();
   const next=await ctx.newPage();
@@ -2679,6 +2682,7 @@ async function originalGatekeeperSave(browser) {
     }
     await advance(page,'frames',100);await playingStory(page,'souls-crossing.webm');
     await page.locator('#forest-story-skip').tap();
+    await page.locator('#campaign-souls').waitFor();
     assert.match(await page.locator('#campaign-detail').innerText(),/Campaign Complete/);
     assert.equal((await soulResult(page))['First clear bonus'],'+3');
     assert.equal((await wallet(page)).finalRealmBonusBanked,3);
@@ -2882,6 +2886,7 @@ async function lastGateClear(browser,viewport,seed,hard=false){
     assert.equal((await wallet(page)).souls,before+(hard?1:3));
     if(portrait){await boot(page);await openChapters(page);}
     await page.locator('#forest-story-skip').tap();
+    await page.locator('#campaign-souls').waitFor();
     assert.match(await page.locator('#campaign-detail').innerText(),/Campaign Complete/);
     assert.equal((await soulResult(page))[hard?'Hard clear bonus':'First clear bonus'],hard?'+1':'+3');
     if(hard){
@@ -4207,6 +4212,10 @@ async function bossFoley(browser, chosen) {
     }
     if(process.argv.includes('--enemy-feedback')){
       await require('./enemy-feedback-browser.js')(browser,{boot,resume,advance});
+      return;
+    }
+    if(process.argv.includes('--victory-audio')){
+      await require('./victory-audio-browser.js')(browser,{boot,openChapters,advance,wallet,soulResult,defeatGatekeeper,defeatGuardian});
       return;
     }
     if(process.argv.includes('--transition-audio')){
