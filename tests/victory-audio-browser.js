@@ -92,6 +92,11 @@ async function gate(browser,h,{hard,effects,music,still,skip,reopen}) {
     }
     await at(p,bookmark.seconds+.06);await score(p,'soulsCrossing',music);
     if (music) assert(Math.abs(await filmOffset(p) - bookmark.seconds)<.22,'Restored ending score offset');
+    if (!still) {
+      const frame=await film(p).evaluate(v=>({video:v.currentTime,score:GRIM_SOUND_MIX.score.position}));
+      assert(frame.video >= bookmark.seconds-.06 && Math.abs(frame.score-frame.video) < .18,
+        'The picture and music resume together: '+JSON.stringify(frame));
+    }
     assert.equal(await cueCount(p,'ending-gate'),Number(effects && !reopen));
     assert.equal(await balance(p),before+award);
     if (skip && effects) await blockAcknowledgement(p);

@@ -28,7 +28,9 @@ export function playPassage(campaign, passage, description, done, attempt) {
   const camera = scene.cameras.main, wasVisible = camera.visible;
   let seconds = readBookmark(attempt), saved = seconds, lastFrame = performance.now();
   let timer, frame, suspended = false, showingStill = false, closed = false;
-  let moving = false, lastProgress = lastFrame;
+  let moving = false, lastProgress = lastFrame, clipURL;
+  const startAt = seconds;
+  let seekingBookmark = ending && startAt > 0;
 
   scene.state = 'forestStory';
   scene.ui.setMode(scene.state);
@@ -71,6 +73,7 @@ export function playPassage(campaign, passage, description, done, attempt) {
   function stopFilm() {
     film.pause();
     if (film.hasAttribute('src')) { film.removeAttribute('src'); film.load(); }
+    if (clipURL) { URL.revokeObjectURL(clipURL); clipURL = null; }
   }
   function finish() {
     if (closed) return;
@@ -93,6 +96,7 @@ export function playPassage(campaign, passage, description, done, attempt) {
   }
   function visualChange() { if (scene.steadyCues) showStill(); }
   function play() {
+    if (seekingBookmark || suspended || showingStill || closed) return;
     film.play().catch(() => {
       if (!closed && !showingStill && !suspended && film.paused) (ending ? showStill : finish)();
     });
@@ -149,7 +153,15 @@ export function playPassage(campaign, passage, description, done, attempt) {
     score.prepare('soulsCrossing');
     campaign.suspendEnding = suspend;
     campaign.resumeEnding = resume;
-    film.addEventListener('loadedmetadata', () => { if (seconds > 0) film.currentTime = seconds; }, options);
+    film.addEventListener('loadedmetadata', () => {
+      if (seekingBookmark) film.currentTime = startAt;
+    }, options);
+    film.addEventListener('seeked', () => {
+      if (!seekingBookmark) return;
+      seekingBookmark = false;
+      if (Math.abs(film.currentTime - startAt) > .1) showStill();
+      else play();
+    }, options);
     film.addEventListener('waiting', waitForFilm, options);
     film.addEventListener('playing', () => {
       if (suspended || showingStill) return;
@@ -169,9 +181,24 @@ export function playPassage(campaign, passage, description, done, attempt) {
     if (ending && document.hidden) suspend();
     return;
   }
-  film.src = new URL('./' + passage + '.webm', import.meta.url).href;
-  if (ending && document.hidden) { suspend(); return; }
+  const url = new URL('./' + passage + '.webm', import.meta.url);
+  if (ending && document.hidden) suspend();
   if (ending) waitForFilm();
   else timer = setTimeout(finish, 8000);
-  play();
+  if (seekingBookmark) {
+    // A streaming response can accept a seek at loadedmetadata and still start
+    // at zero. The small complete clip is seekable even without HTTP byte ranges.
+    fetch(url, {signal:events.signal}).then(response => {
+      if (!response.ok) throw Error('Ending film unavailable');
+      return response.blob();
+    }).then(blob => {
+      if (closed || showingStill) return;
+      clipURL = URL.createObjectURL(blob);
+      film.src = clipURL;
+      film.load();
+    }).catch(() => { if (!closed) showStill(); });
+  } else {
+    film.src = url.href;
+    play();
+  }
 }

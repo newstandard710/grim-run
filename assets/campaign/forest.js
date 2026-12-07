@@ -1,4 +1,4 @@
-import {forgetEndingPosition, playPassage} from './passage.js?v=4e7f26f6cab3';
+import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=04e6df458702';
 import {Gatekeeper} from './gatehouse.js?v=1dd2d8feaaaa';
 import {BasaltColossus} from './basalt-causeway.js?v=748fb864034d';
