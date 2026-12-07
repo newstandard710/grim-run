@@ -9,6 +9,7 @@ on:
       - tests/browser-forest-campaign.js
       - tests/forest-playtest-browser.js
       - tests/sound-settings-browser.js
+      - tests/menu-audio-browser.js
       - tests/visual-settings-browser.js
       - assets/audio/**
       - tests/browser-reliquary-loadout.js
@@ -50,6 +51,8 @@ jobs:
         run: node tests/browser-forest-campaign.js --forest-playtest
       - name: Verify the sound mix and interruption recovery
         run: node tests/browser-forest-campaign.js --sound-settings
+      - name: Verify title audio through menus, runs and results
+        run: node tests/browser-forest-campaign.js --menu-audio
       - name: Verify visual preferences, hit feedback, Rewind and Prism beam geometry
         run: node tests/browser-forest-campaign.js --visual-settings
       - name: Verify four screen sizes, two thumbs, finger swipes and resurrection scenes

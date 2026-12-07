@@ -1,3 +1,13 @@
+# Grim Run — v0.19.51
+
+The first tap or keypress brings in **At the Threshold**. A bell plays the four-note Forest call, a low reed answers, and a harp carries it back to the beginning. The theme keeps its place through Chapters, Bosses and the Reliquary.
+
+In Campaign, the theme carries through the Forest opening and gives way to the chapter score. Starting Endless fades it out. Returning to the menu brings the music back where you left it. The Music slider controls the theme, and **Test mix** pauses it while the sample plays.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.51) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.50
 
 The final blow carries the boss’s defeat sound into the Campaign victory theme. A glass chime marks the chapter’s saved Soul bonus when the result appears.

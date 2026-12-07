@@ -4218,6 +4218,10 @@ async function bossFoley(browser, chosen) {
       await require('./victory-audio-browser.js')(browser,{boot,openChapters,advance,wallet,soulResult,defeatGatekeeper,defeatGuardian});
       return;
     }
+    if(process.argv.includes('--menu-audio')){
+      await require('./menu-audio-browser.js')(browser,{url,boot,advance,wallet});
+      return;
+    }
     if(process.argv.includes('--transition-audio')){
       await require('./transition-audio-browser.js')(browser,{boot,runForest,saved,comparable,wallet,reopen,resume});
       return;

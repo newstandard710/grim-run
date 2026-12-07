@@ -285,3 +285,28 @@ for pos, pitch in [(1.8, 69), (2.4, 74), (3.1, 78), (3.8, 81), (4.6, 79), (5.45,
     ending.note(pos, pitch, .62, "harp", .12)
 ending.note(6.25, 81, .46, "bell", .06)
 ending.write("souls-crossing", False)
+
+# At the Threshold. A solitary bell calls D–A–G–F across the first two
+# bars. A bowed answer in the middle gives way to the harp on the return.
+title = Score(75, 48)
+title_roots = [50, 46, 48, 45, 53, 48, 43, 45, 50, 46, 48, 45]
+title_melody = [
+    [(0, 74, 1.4), (2, 81, .8), (3.25, 79, .55)], [(0, 77, 2.5)],
+    [(.5, 76, 1.25), (2.5, 72, .9)], [(0, 69, 2.4)],
+    [(0, 65, 1.4), (2, 72, 1.2)], [(.25, 71, 1), (1.75, 67, 1.8)],
+    [(0, 67, 1.4), (2, 74, 1.3)], [(0, 73, 2.5)],
+    [(0, 74, 1.3), (2, 81, .7), (3, 79, .7)], [(0, 77, 1.8), (2.75, 74, .7)],
+    [(.5, 72, 1.2), (2.25, 67, 1.1)], [(0, 69, 1.8), (3, 73, .6)]
+]
+for bar, (root, melody) in enumerate(zip(title_roots, title_melody)):
+    at = 4 * bar
+    title.note(at, root, 3.55, "bow", .077)
+    title.note(at + .5, root + 7, 1.9, "bow", .041)
+    title.note(at + 1, root + 12, .8, "harp", .072)
+    title.note(at + 2.75, root + 7, .7, "harp", .056)
+    lead = "bell" if bar < 4 else "reed" if bar < 8 else "harp"
+    for pos, pitch, length in melody:
+        title.note(at + pos, pitch, length, lead, .103)
+    if bar in (5, 7, 9):
+        title.note(at + 3.5, root + 19, .6, "bell", .032)
+title.write("at-the-threshold", True)

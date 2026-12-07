@@ -227,19 +227,23 @@
             }
           }
           wasRunning = running;
+          mix.score?.refresh();
         });
       }
       if (context.state !== 'running') context.resume().catch(() => {});
+      mix.score?.refresh();
       if (bossChapter && mix.effects.enabled) bossAudio()?.prepare(bossChapter);
       return context;
     } catch { /* Gameplay can continue when device audio is unavailable. */ }
   }
-  for (const event of ['pointerup', 'keydown']) document.addEventListener(event, unlock, true);
+  for (const event of ['pointerup', 'keydown', 'click']) document.addEventListener(event, unlock, true);
   function changeEffects(event) {
     if (!mix.effects.enabled) silence(); else unlock(event);
   }
   document.getElementById('mute-actions').addEventListener('change', changeEffects);
   document.getElementById('actions-volume').addEventListener('input', changeEffects);
+  document.getElementById('mute-music').addEventListener('change', unlock);
+  document.getElementById('music-volume').addEventListener('input', unlock);
   document.addEventListener('visibilitychange', () => { if (document.hidden) silence(); });
   window.GRIM_ACTION_AUDIO = {
     get context() { return context; },

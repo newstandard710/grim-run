@@ -7,7 +7,7 @@ import {PrismSentinel} from './prism-duel.js?v=076290055d38';
 import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
 import {FrostCrown} from './frost-duel.js?v=6cae696d7e83';
 import {StoneGuardian} from './stone-pursuit.js?v=91cc9de2eedc';
-import {gameScore} from '../audio/forest-score.js?v=f585f35cd4f3';
+import {gameScore} from '../audio/forest-score.js?v=03588c9b57d5';
 import {ForestGuardian} from './forest-hunt.js?v=014b9cef8369';
 
 import {forestRoute} from './route.js?v=ef10d6aa75ab';
@@ -167,7 +167,12 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       });
     }
     syncScore(mode){
-      if(this.showingVictory&&(mode==='campaignMenu'||mode==='forestStory'))return;
+      if(this.showingVictory&&(mode==='campaignMenu'||mode==='forestStory')){
+        // An ending replay can open directly from Chapters before its film is ready.
+        if(this.score.section==='title')this.score.select(null);
+        return;
+      }
+      if(mode==='forestStory'||(mode==='campaignMenu'&&!this.active)){this.score.select('title');return;}
       if(!this.active||this.frozen||mode!=='playing'){this.score.select(null);return;}
       const b=this.guardian;
       if(b?.phase==='fall'||b?.phase==='cleared')this.score.select('victory',b.ms/1000);
