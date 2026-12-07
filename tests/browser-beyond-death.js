@@ -61,9 +61,11 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(root,deco
    await page.evaluate(()=>{const s=window.grimRun.scene.scenes[0];s.coinCount=21;s.showVendor();});
    const offers=await page.evaluate(()=>window.grimRun.scene.scenes[0].pendingOffers.map(v=>v.id));
    await page.getByRole('button',{name:'REROLL · 1 LEFT',exact:true}).click();const fresh=await page.evaluate(()=>window.grimRun.scene.scenes[0].pendingOffers.map(v=>v.id));assert(fresh.every(id=>!offers.includes(id)));
-   assert.equal(await feedback.textContent(),'');
+   assert.equal(await feedback.textContent(),'New offers · 0 rerolls left');
    await page.getByRole('button',{name:'HEAL 1 HP · 8 GOLD',exact:true}).click();
+   assert.equal(await feedback.textContent(),'Healed 1 HP · −8 Gold');
    const name=await page.evaluate(()=>window.grimRun.scene.scenes[0].pendingOffers.find(v=>v.type==='power').name);await page.locator('.reward-card').filter({has:page.locator('.reward-name',{hasText:name})}).click();
+   assert.equal(await feedback.textContent(),name+' · −5 Gold');
    assert.equal(await page.locator('.reward-spent').count(),3);assert.equal(await page.locator('.reward-acquired').count(),1);await shot('angel-gift-and-heal');await page.getByRole('button',{name:'HEAL 1 HP · 8 GOLD',exact:true}).click();
    assert.deepEqual(await page.evaluate(()=>{const s=window.grimRun.scene.scenes[0];return {hp:s.player.hp,gold:s.coinCount,state:s.state};}),{hp:3,gold:0,state:'upgrade'});
    await page.getByRole('button',{name:'CONTINUE RUN ▶',exact:true}).click();
