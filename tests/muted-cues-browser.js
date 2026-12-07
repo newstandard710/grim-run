@@ -82,9 +82,10 @@ async function checkTundra(page, h, hard) {
   const tap = id => page.locator('#'+id).tap();
   const hp = () => page.evaluate(() => grimRun.scene.scenes[0].player.hp);
   const waves = ['LOW WAVE · JUMP','HIGH SWEEP · HOLD SLIDE'];
+  const roadWaves = ['LOW WAVE · HOLD JUMP',waves[1]];
   const wispShots = ['SHOOT THE WISP','SHOOT THE WISP\nOR JUMP AS IT FIRES','SHOOT THE WISP\nOR SLIDE AS IT FIRES'];
   const evade = async source => {
-    const text = await waitCue(page,source,waves);
+    const text = await waitCue(page,source,source==='road'?roadWaves:waves);
     await h.holdControl(page,text.endsWith('JUMP')?'jump':'slide',()=>waitCue(page,source,[text],true));
     return text;
   };
@@ -109,7 +110,7 @@ async function checkTundra(page, h, hard) {
     seen.push(await evade('road'));
     assert.equal(await hp(),3);
   }
-  assert.deepEqual(seen,[waves[1],waves[0]]);
+  assert.deepEqual(seen,[roadWaves[1],roadWaves[0]]);
   await h.touchApproach(page);
   await tap('vendor-intro-skip');
   await page.getByRole('button',{name:'CONTINUE RUN'}).tap();

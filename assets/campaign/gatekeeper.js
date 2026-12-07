@@ -1,3 +1,5 @@
+import {canCueShot, dodgeCaption, dodgeTiming, drawShotBrackets, soundDodge} from './road-cues.js?v=d4452cbbda33';
+
 // The portcullis, its seal and the Keeper occupy fixed world positions. Opening
 // the gate moves the actual runner and camera through it before Cut can connect.
 const times={arrival:1050,warning:1280,sweep:210,seal:1750,recover:670,exposed:1850,struck:740,fall:1450};
@@ -48,6 +50,10 @@ export class Gatekeeper {
     const s=this.scene,p=s.player;
     if(g.phase==='cleared')return;
     g.ms+=dt;
+    if(!boss&&g.phase==='warning'){
+      const left=times.warning-g.ms;
+      soundDodge(s,g.high,left+dt,left);
+    }
     if(g.phase==='passage'){
       if(p.x<g.standX-1)return;
       if(boss){g.phase='exposed';g.ms=0;}
@@ -70,6 +76,8 @@ export class Gatekeeper {
         if(g.missed&&p.invulMs<=0&&!s.graveRush){
           p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
           s.takeDamage(1,'gate sweep');
+        }else if(!boss&&!g.missed&&!s.graveRush){
+          s.trailCounter('gate-pass','Sweep cleared');
         }
         break;
       }
@@ -89,6 +97,11 @@ export class Gatekeeper {
     }
     if (boss && g.phase==='warning') window.GRIM_ACTION_AUDIO?.play(g.high ? 'guardian-gate-hoist' : 'guardian-gate-chain');
     if (boss && g.phase==='sweep') window.GRIM_ACTION_AUDIO?.play('guardian-gate-swing');
+    if(!boss&&g.phase==='warning'){
+      p.roadDodgeCalled=false;
+      window.GRIM_ACTION_AUDIO?.play(g.high?'gate-high':'gate-low');
+    }
+    if(!boss&&g.phase==='seal')window.GRIM_ACTION_AUDIO?.play('seal-open');
   }
   target(){
     const s=this.scene,g=this.campaign.guardian||s.player.gate;
@@ -100,7 +113,9 @@ export class Gatekeeper {
     const s=this.scene,b=this.campaign.guardian;
     const g=b||(s.player.gate={...s.player.gate});
     g.phase='passage';g.ms=0;g.standX=g.anchor+27;
-    s.puff(aim.x,aim.y,soul,12);window.GRIM_ACTION_AUDIO?.play(b ? 'guardian-gate-unlock' : 'knot');
+    s.puff(aim.x,aim.y,soul,12);
+    if(b)window.GRIM_ACTION_AUDIO?.play('guardian-gate-unlock');
+    else s.trailCounter('seal-break','Seal broken');
   }
   cut(hits){
     const b=this.campaign.guardian;
@@ -157,7 +172,7 @@ export class Gatekeeper {
     g.fillStyle(iron).fillCircle(x,sealY,12);
     g.lineStyle(2,phase==='seal'?soul:copper).strokeCircle(x,sealY,11);
     if(phase==='seal'){
-      g.lineStyle(2,gold).strokeCircle(x,sealY,17+2*Math.sin(ms/95));
+      g.lineStyle(2,gold).strokeCircle(x,sealY,17+(s.steadyCues?0:2*Math.sin(ms/95)));
       g.fillStyle(soul).fillTriangle(x,sealY-7,x-5,sealY+4,x+5,sealY+4);
     }
     this.body?.setVisible(false);this.shield?.setVisible(false);
@@ -174,11 +189,19 @@ export class Gatekeeper {
         g.lineStyle(4,gold).lineBetween(left,y,x,y);
       }
     }
-    const cue=phase==='arrival'?(b?'THE GATEKEEPER':courts[state.index<2?0:state.index<4?1:2]):
+    let cue=phase==='arrival'?(b?'THE GATEKEEPER':courts[state.index<2?0:state.index<4?1:2]):
       phase==='warning'?(high?'HIGH SWEEP · SLIDE':'LOW SWEEP · JUMP'):phase==='seal'?'EXPOSED SEAL · SHOOT':
       phase==='exposed'?'KEEPER EXPOSED · CUT':phase==='passage'?'GATE OPEN':'';
-    const lx=Math.max(s.cameraX+88,Math.min(x,s.cameraX+s.width-94)),ly=Math.max(s.renderCameraY+77,floor-152);
-    this.label.setVisible(Boolean(cue)).setText(cue).setPosition(lx,ly);
+    if(!b&&phase==='warning')cue=dodgeCaption(high,'SWEEP',dodgeTiming(s,high,times.warning-ms),high?s.lowProfile:s.player.jumpHeld);
+    if(!b&&phase==='seal'){
+      const ready=canCueShot(s,times.seal-ms);
+      cue=ready?'SHOOT THE SEAL':'EXPOSED SEAL';
+      if(ready)drawShotBrackets(g,x,sealY,19);
+    }
+    if(this.label.text!==cue)this.label.setText(cue);
+    const margin=this.label.width/2+8;
+    const lx=Math.max(s.cameraX+margin,Math.min(x,s.cameraX+s.width-margin)),ly=Math.max(s.renderCameraY+77,floor-152);
+    this.label.setVisible(Boolean(cue)).setPosition(lx,ly);
     if(b)for(let i=0;i<3;i++)g.fillStyle(i<b.hp?gold:iron).fillRect(lx-22+i*16,ly+3,12,4);
   }
   drawKeeper(g,x,y,phase,ms){

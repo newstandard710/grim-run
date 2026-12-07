@@ -1,11 +1,9 @@
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
+import {canCueShot, dodgeCaption, dodgeTiming, drawShotBrackets, soundDodge} from './road-cues.js?v=d4452cbbda33';
 // Wisp timing lives on the runner. The ordinary world snapshot consequently
 // restores the warning, shot and next scheduled encounter together.
 const duration={arrival:1450,warning:1120,cast:380,open:1750,recover:720,struck:740,fall:1150};
 const wispReleaseMs=1440;
-// A bolt must reach the moving target before it closes. Leave travel time
-// even for the farthest Crown heart across a wide landscape screen.
-const shotTravelAllowanceMs=300;
 const ice=0xa4def5,white=0xf5ffff,shadow=0x304568,signal=0xffce79;
 // The shard's opaque outer triangle is shared by painting and impact.
 function shardOutline(x,y,w,h,lean){return [x-w,y+4,x+lean,y-h,x+w,y];}
@@ -30,13 +28,19 @@ export class FrostCrown {
     const s=this.scene,p=s.player,markers=s.forestRoute.wisps;
     const next=p.nextWisp??0;
     if(p.wispMs==null&&next<markers.length&&p.x>=markers[next]){
-      p.nextWisp=next+1;p.wispMs=0;
+      p.nextWisp=next+1;p.wispMs=0;p.wispHit=false;p.roadDodgeCalled=false;
+      const cue=p.nextWisp===1&&!this.campaign.hard?'wisp-form':p.nextWisp%2?'wisp-low':'wisp-high';
+      window.GRIM_ACTION_AUDIO?.play(cue);
     }
     if(p.wispMs==null)return;
     p.wispMs+=dt;
-    if(p.wispMs>=wispReleaseMs&&p.wispMs<1780&&(this.campaign.hard||p.nextWisp>1)&&!p.wispHit){
+    const dangerous=this.campaign.hard||p.nextWisp>1,high=p.nextWisp%2===0;
+    if(dangerous){
+      const left=this.timeToDart();
+      if(!this.incomingBolt())soundDodge(s,high,left+dt,left);
+    }
+    if(p.wispMs>=wispReleaseMs&&p.wispMs<1780&&dangerous&&!p.wispHit){
       const dart=this.dart(),box=window.GRIM_CORE.collisionBox(p.x,p.y,s.lowProfile);
-      const high=p.nextWisp%2===0;
       if(!(high&&s.clearingOverhead)&&touchesOutline(box,shardOutline(dart.x,dart.y+6,9,14,-7))){
         p.wispHit=true;
         if(!s.graveRush&&p.invulMs<=0){
@@ -44,7 +48,25 @@ export class FrostCrown {
         }
       }
     }
-    if(p.wispMs>=1800){p.wispMs=null;p.wispHit=false;}
+    if(p.wispMs>=1800){
+      if(dangerous&&!p.wispHit&&!s.graveRush)s.trailCounter('wisp-pass','Wisp evaded');
+      p.wispMs=null;p.wispHit=false;
+    }
+  }
+  timeToDart(){
+    const s=this.scene,p=s.player,lead=this.center().x-p.x;
+    // The dart's leading tip is 9 px left of center. A standing runner reaches 22 px forward.
+    return wispReleaseMs+300*(lead-31)/(lead+54)-p.wispMs;
+  }
+  incomingBolt(){
+    const s=this.scene,p=s.player;
+    if(!s.bullets.length||p.wispMs>=wispReleaseMs)return false;
+    const aim=this.target(),remaining=(wispReleaseMs-p.wispMs-34)/1000;
+    // Reserve one capped frame and allow for the wisp moving with the trail.
+    // A late bolt can lose its target, so it must leave the dodge cue available.
+    const reach=remaining*(window.GRIM_CONFIG.boltSpeed-2*s.speed);
+    return s.bullets.some(b=>!b.dead&&b.kind==='frost'&&(b.campaignTarget??b.frostId)===aim.id&&
+      Math.hypot(aim.x-b.x,aim.y-b.y)<=reach);
   }
   dart(){
     const s=this.scene,p=s.player,center=this.center(),t=fraction((p.wispMs-wispReleaseMs)/300);
@@ -69,22 +91,15 @@ export class FrostCrown {
     return {...this.center(),id:b?'core'+b.cycle:'wisp'+p.nextWisp};
   }
   canCueShot(remainingMs){
-    return this.scene.gunUnlocked&&this.scene.gunCooldownMs<=0&&remainingMs>=shotTravelAllowanceMs;
+    return canCueShot(this.scene,remainingMs);
   }
   drawShotBrackets(g,x,y,r){
-    // The same four stationary corners mark the target on rock, snow and sky.
-    for(const [width,color] of [[4.5,0x142238],[2,0xffedb3]]){
-      g.lineStyle(width,color,1).beginPath();
-      for(const dx of [-r,r])for(const dy of [-r,r]){
-        g.moveTo(x+dx*.53,y+dy).lineTo(x+dx,y+dy).lineTo(x+dx,y+dy*.53);
-      }
-      g.strokePath();
-    }
+    drawShotBrackets(g,x,y,r);
   }
   strike(aim){
     const s=this.scene,b=this.campaign.guardian;
     s.puff(aim.x,aim.y,white,b?15:8);
-    if(!b){s.player.wispMs=null;return;}
+    if(!b){s.player.wispMs=null;s.trailCounter('wisp-break','Wisp dispersed');return;}
     b.hp--;b.phase=b.hp?'struck':'fall';b.ms=0;
     window.GRIM_ACTION_AUDIO?.play(b.hp ? 'guardian-frost-crack' : 'guardian-frost-break');
   }
@@ -185,12 +200,16 @@ export class FrostCrown {
       shard(dart.x,dart.y+6,9,14,-7,white);
       const dangerous=this.campaign.hard||p.nextWisp>1,high=p.nextWisp%2===0;
       const counter=high?'SLIDE':'JUMP';
-      if(this.canCueShot(wispReleaseMs-p.wispMs)){
+      if(this.incomingBolt()){
+        cue='BOLT IN FLIGHT';
+      }else if(this.canCueShot(wispReleaseMs-p.wispMs)){
         cue=dangerous?'SHOOT THE WISP\nOR '+counter+' AS IT FIRES':'SHOOT THE WISP';
         this.drawShotBrackets(g,x,y,18);
       }else if(dangerous&&!p.wispHit&&dart.x+9>=window.GRIM_CORE.collisionBox(p.x,p.y,false).x){
-        cue=open?counter+' AS IT FIRES':(high?'HIGH SWEEP · HOLD SLIDE':'LOW WAVE · JUMP');
-      }
+        const timing=dodgeTiming(s,high,this.timeToDart());
+        // The whole shard must pass before the player can stand up.
+        cue=dodgeCaption(high,high?'SWEEP':'WAVE',timing,high?s.lowProfile:p.jumpHeld);
+      }else if(!dangerous)cue='FROST WISP';
     }
     if(b&&['warning','cast'].includes(b.phase)){
       const wave=this.wave(b);
