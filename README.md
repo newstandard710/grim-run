@@ -1,3 +1,13 @@
+# Grim Run — v0.19.46
+
+Watch the chasm warning as you approach the rim. “Hold Jump” marks the takeoff window for an open gap. Tuck gates and hanging brambles name the extra move. Landing on the far side has its own sound.
+
+In Caves, the silk tightens before the spider drops. Cut while it is in reach or hold Slide underneath it. In Ashlands, shoot the approaching ember or wait for the jump cue. Endless ground fire, fireballs and the fire shield also have visible feedback with sound muted.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.46) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.45
 
 Hits name the hazard and show how much HP it took. A falling three-note sound marks a lethal hit. When Rewind brings back lost hearts, it shows how many you recovered.

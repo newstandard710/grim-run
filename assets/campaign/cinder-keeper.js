@@ -64,6 +64,7 @@ export class CinderKeeper {
     if(!p.ashPhase){
       if(!(p.x>=s.forestRoute.embers[index]))return;
       p.nextEmber=index+1;p.ashPhase='travel';p.ashMs=0;
+      window.GRIM_ACTION_AUDIO?.play('fire-warn');
     }
     p.ashMs+=dt;
     if(p.ashPhase==='travel'&&p.ashMs>=TRAVEL){
@@ -72,7 +73,9 @@ export class CinderKeeper {
   }
   erupt(){
     const s=this.scene,p=s.player,floor=s.terrain.anchorAt(p.x);
-    s.puff(p.x,floor-6,amber,7);window.GRIM_ACTION_AUDIO?.play(this.campaign.guardian ? 'guardian-cinder-vent' : 'impact');
+    s.puff(p.x,floor-6,amber,7);
+    if(this.campaign.guardian)window.GRIM_ACTION_AUDIO?.play('guardian-cinder-vent');
+    else if(s.feetY<=floor-31&&!s.graveRush)s.trailCounter('fire-clear','Eruption cleared');
     if(s.feetY>floor-31&&p.invulMs<=0&&!s.graveRush){
       p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;s.takeDamage(1,'wraith eruption');
     }
@@ -130,9 +133,12 @@ export class CinderKeeper {
     if(aim.id!==this.target()?.id)return;
     this.scene.puff(aim.x,aim.y,white,10);
     const b=this.campaign.guardian;
-    window.GRIM_ACTION_AUDIO?.play(b ? 'guardian-cinder-quench' : 'knot');
-    if(b){b.emergeX=aim.x;this.resolveEmber(b,true);b.ms=0;}
-    else this.scene.player.ashPhase=null;
+    if(b){
+      window.GRIM_ACTION_AUDIO?.play('guardian-cinder-quench');
+      b.emergeX=aim.x;this.resolveEmber(b,true);b.ms=0;
+    }else{
+      this.scene.player.ashPhase=null;this.scene.trailCounter('ember-quench','Ember quenched');
+    }
   }
   keeper(){
     const b=this.campaign.guardian,source=this.brazierAt(1);
@@ -178,8 +184,12 @@ export class CinderKeeper {
       const pos=this.keeper();
       this.drawWraith(g,pos.x,pos.y+(phase==='fall'?40*clamp(ms/1400):0),1,true);
     }
-    const cue=phase==='arrival'?'THE CINDER KEEPER':phase==='relay'?'NEXT BRAZIER':phase==='travel'?'SHOOT EMBER · OR JUMP':
+    let cue=phase==='arrival'?'THE CINDER KEEPER':phase==='relay'?'NEXT BRAZIER':phase==='travel'?'SHOOT EMBER · OR JUMP':
       phase==='stunned'?'INTERCEPTED · CUT':phase==='open'?'EXPOSED · CUT':'';
+    if(!b&&phase==='travel'){
+      if(TRAVEL-ms<=340)cue=p.grounded?'JUMP THE ERUPTION':'ERUPTION BELOW';
+      else cue=s.gunUnlocked&&s.gunCooldownMs<=0?'SHOOT THE EMBER':'EMBER APPROACHING';
+    }
     const x=Math.min(s.cameraX+s.width-91,Math.max(s.cameraX+90,p.x+62));
     const y=Math.max(s.renderCameraY+72,floor-111);
     this.label.setText(cue).setPosition(x,y).setVisible(!!cue);

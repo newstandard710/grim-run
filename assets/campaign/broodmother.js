@@ -57,12 +57,15 @@ export class Broodmother {
     const s=this.scene,p=s.player,markers=s.forestRoute.spiders;
     const index=p.nextSpider??0,x=markers[index];
     if(p.spiderX==null&&x!=null&&x-p.x<=s.speed*1.30){
-      p.nextSpider=index+1;p.spiderX=x;p.silkMs=0;p.spiderHit=false;
-      window.GRIM_ACTION_AUDIO?.play('silk');
+      p.nextSpider=index+1;p.spiderX=x;p.silkMs=0;p.spiderHit=false;p.slidUnderSpider=false;
+      window.GRIM_ACTION_AUDIO?.play('silk-warn');
     }
     if(p.spiderX==null)return;
     p.silkMs+=dt;
-    if(p.x>p.spiderX+80)p.spiderX=null;
+    if(p.x>p.spiderX+80){
+      if(p.slidUnderSpider&&!p.spiderHit)s.trailCounter('silk-pass','Slid under silk');
+      p.spiderX=null;
+    }
   }
   spider(){
     const s=this.scene,p=s.player,x=p.spiderX,floor=s.terrain.anchorAt(x);
@@ -79,10 +82,12 @@ export class Broodmother {
     return true;
   }
   contact(){
-    const p=this.scene.player;
+    const s=this.scene,p=s.player;
     if(p.spiderHit)return;
-    const a=this.spider();
-    if(!this.scene.clearingOverhead&&this.damage(body(a.x,a.y+8,32,22),'cave spider'))p.spiderHit=true;
+    const a=this.spider(),fangs=body(a.x,a.y+8,32,22);
+    if(!s.clearingOverhead&&this.damage(fangs,'cave spider'))p.spiderHit=true;
+    else if((s.lowProfile||s.clearingOverhead)&&
+      window.GRIM_CORE.overlaps(fangs,window.GRIM_CORE.collisionBox(p.x,s.feetY,false)))p.slidUnderSpider=true;
   }
   enter(){
     const s=this.scene;
@@ -130,7 +135,8 @@ export class Broodmother {
     }else{
       const a=this.spider();
       if(!hits(body(a.x,a.y,80,42)))return;
-      this.scene.player.spiderX=null;this.scene.puff(a.x,a.y,amber,8);window.GRIM_ACTION_AUDIO?.play('defeat');
+      this.scene.player.spiderX=null;this.scene.puff(a.x,a.y,amber,8);
+      this.scene.trailCounter('silk-cut','Silk cut');
     }
   }
   step(dt){
@@ -203,7 +209,9 @@ export class Broodmother {
       g.lineStyle(2,amber,.8).lineBetween(a.x-12,a.y+10,a.x+15,a.y+7);
     }
     const cue=b?({arrival:'THE BROODMOTHER',silk:'SILK ABOVE · SLIDE',rockWarning:'FALLING STONE · JUMP',
-      grounded:'EXPOSED · CUT OR SHOOT'}[b.phase]||''):'SILK · CUT OR SLIDE';
+      grounded:'EXPOSED · CUT OR SHOOT'}[b.phase]||''):p.spiderHit||p.x>p.spiderX+36?'':
+      p.spiderX-p.x>165?'SILK AHEAD':
+      p.spiderX-p.x>=95&&p.grounded&&!s.lowProfile&&p.attackCooldownMs<=0?'CUT OR HOLD SLIDE':'HOLD SLIDE';
     const lx=Math.min(right-88,Math.max(s.cameraX+90,visibleX));
     let ly=Math.max(top+92,Math.min(pos.y-(b?53:35),floor-145));
     if(s.height>s.width&&Math.abs(ly-(top+s.height*.5))<32)ly=top+s.height*.5-35;

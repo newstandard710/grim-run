@@ -1,4 +1,4 @@
-import {Broodmother as OldBroodmother} from './broodmother.js?v=8ae89509237b';
+import {Broodmother as OldBroodmother} from './broodmother.js?v=4e48ec7dd235';
 import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=5455553a15c5';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));

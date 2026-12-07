@@ -1,9 +1,9 @@
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=04e6df458702';
 import {Gatekeeper} from './gatehouse.js?v=1486d9de7c4d';
 import {BasaltColossus} from './basalt-causeway.js?v=748fb864034d';
-import {CinderKeeper} from './cinder-hearth.js?v=bb4e3e59f279';
+import {CinderKeeper} from './cinder-hearth.js?v=0f7d5827a687';
 import {PrismSentinel} from './prism-duel.js?v=af9c87dd07b6';
-import {Broodmother} from './brood-ambush.js?v=ae5fe5fb3968';
+import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
 import {FrostCrown} from './frost-duel.js?v=2da43e23040d';
 import {StoneGuardian} from './stone-pursuit.js?v=91cc9de2eedc';
 import {ForestScore} from '../audio/forest-score.js?v=be763c498a61';
@@ -665,13 +665,15 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       s.ui.showFallNotice(s.godMode&&s.fallFeedbackMs>0);s.refreshHud();s.updateRewindButton();
       s.syncWorldScroll();s.drawScene();s.wakeGameLoop();
     }
-    rotateHistory(dy,widthDelta){
-      const s=this.scene,dx=widthDelta*scope.GRIM_CONFIG.reaperXRatio;
+    rotateHistory(dy,previousWidth,previousHeight){
+      const s=this.scene,dx=(s.width-previousWidth)*scope.GRIM_CONFIG.reaperXRatio;
       for(const f of new Set([...s.rewindFrames,...(s.rewindPlayback?.frames||[])])){
         this.rewindStore?.ids.delete(f);
-        f.player.y+=dy;f.cameraY+=dy;
+        f.player.y+=dy;
+        const boss=f.guardian??null;
+        f.cameraY+=dy+s.cameraFloorY(previousWidth,previousHeight,boss)-s.cameraFloorY(s.width,s.height,boss);
         if(f.guardian?.arena){
-          this.encounter.resizeArena(f.guardian,f.player,s.width-widthDelta,s.width);
+          this.encounter.resizeArena(f.guardian,f.player,previousWidth,s.width);
           f.cameraX=this.encounter.cameraX(f.guardian,s.width);
         }
         else f.cameraX-=dx;

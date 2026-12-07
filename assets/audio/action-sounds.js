@@ -7,10 +7,8 @@
     cut:    ['sawtooth', 315, 82, .075, .11],
     plant:  ['triangle', 410, 215, .11, .09],
     bat:    ['sine', 820, 1160, .12, .08],
-    imp:    ['sawtooth', 140, 295, .15, .075],
     impact: ['triangle', 345, 175, .07, .11],
     defeat: ['triangle', 245, 66, .14, .13],
-    silk:   ['triangle', 730, 240, .125, .065],
     knot:   ['sine', 660, 990, .115, .19]
   };
   const mix = window.GRIM_SOUND_MIX;
@@ -79,6 +77,17 @@
   // distinguish a drawn string, minted gold and a banked Soul on a small speaker.
   // Notes are [onset, fundamental Hz, decay length, peak amplitude].
   const phrases = {
+    imp:              ['ember', [[0, 204, .18, .24], [.081, 409, .15, .21]]],
+    'chasm-warn':     ['shale', [[0, 510, .11, .17], [.072, 380, .12, .16], [.17, 245, .17, .16]]],
+    'chasm-land':     ['shale', [[0, 144, .18, .33], [.039, 259, .12, .17]]],
+    'fire-warn':      ['ember', [[0, 382, .25, .23], [.068, 875, .09, .20], [.15, 623, .11, .19]]],
+    'fire-clear':     ['ember', [[0, 620, .15, .22], [.064, 860, .11, .13]]],
+    'ember-quench':   ['ember', [[0, 845, .30, .26], [.039, 315, .18, .18]]],
+    'fire-block':     ['metal', [[0, 265, .20, .22], [.028, 660, .19, .12]]],
+    'fire-reflect':   ['metal', [[0, 462, .14, .17], [.049, 924, .19, .16]]],
+    'silk-warn':      ['silk',  [[0, 517, .22, .16], [.070, 690, .17, .12]]],
+    'silk-cut':       ['silk',  [[0, 880, .073, .26], [.021, 395, .13, .21]]],
+    'silk-pass':      ['silk',  [[0, 291, .13, .12], [.052, 367, .15, .13]]],
     damage:           ['hide',  [[0, 170, .16, .30], [.015, 284, .085, .12]]],
     fallen:           ['metal', [[0, 220, .22, .21], [.09, 165, .28, .19], [.21, 110, .40, .22]]],
     'rewind-heal':    ['glass', [[0, 392, .17, .16], [.09, 587, .20, .19], [.17, 784, .21, .13]]],
@@ -99,9 +108,12 @@
     'shop-refund':    ['metal', [[0, 660, .12, .17], [.08, 495, .15, .17], [.15, 330, .18, .16]]],
     'shop-denied':    ['wood',  [[0, 232, .09, .17], [.083, 196, .10, .15]]]
   };
-  const timbres = {wood:[1.52, .28, .40], metal:[2.74, .38, .24], glass:[2.01, .29, .025], hide:[1.59, .18, .79]};
+  // Longer noise tails give the shale its grit and the embers a sustained hiss.
+  const timbres = {wood:[1.52, .28, .40], metal:[2.74, .38, .24], glass:[2.01, .29, .025],
+    hide:[1.59, .18, .79], shale:[2.39, .29, 1.25, 43, .65], ember:[1.71, .16, 1.55, 21, .20],
+    silk:[3.04, .34, .55, 105, .9]};
   function makePhrase(audio, name) {
-    const [material, notes] = phrases[name], [ratio, overtone, strike] = timbres[material];
+    const [material, notes] = phrases[name], [ratio, overtone, strike, noiseDecay=170, tone=1] = timbres[material];
     const rate = 24000, end = Math.max(...notes.map(([at,,length]) => at + length));
     const buffer = audio.createBuffer(1, Math.ceil(end * rate) + 1, rate);
     const samples = buffer.getChannelData(0);
@@ -111,9 +123,9 @@
       for (let i = 0; i < count; i++) {
         const t = i / rate, u = t / length, phase = 2 * Math.PI * hz * t;
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-        const tap = strike * (seed / 2147483648 - 1) * Math.exp(-170 * t);
+        const tap = strike * (seed / 2147483648 - 1) * Math.exp(-noiseDecay * t);
         const ring = Math.sin(phase) + overtone * Math.sin(ratio * phase) * Math.exp(-5 * u);
-        samples[start+i] += level * Math.min(1, t / .003, (1-u) * 16) * (ring * Math.exp(-5*u) + tap);
+        samples[start+i] += level * Math.min(1, t / .003, (1-u) * 16) * (tone * ring * Math.exp(-5*u) + tap);
       }
     }
     return buffer;

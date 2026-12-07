@@ -107,6 +107,8 @@ p{font-size:clamp(13px,2.9vh,17px);color:#d3d0c6;line-height:1.35;margin:7px aut
   font:600 14px/1.2 var(--body);letter-spacing:normal;background:#101820e8;color:#f4e4be}
 #ability-notice{color:#d4eee4}
 #health-notice{color:#fff2e6;border-inline-start:3px solid #e5afa8;font-weight:750}
+#trail-warning{color:#fff0cf;border-inline-start:3px solid #e7be72;font-weight:750}
+#trail-result{color:#d4eee4}
 .top-pause{border:1px solid #b29a75;border-radius:3px;background:linear-gradient(140deg,#24303add,#111923ee),var(--stone) center/cover;color:#edddbe;width:var(--pause-width);height:calc(44.85px * 1.2);top:max(env(safe-area-inset-top),10px);right:var(--pause-edge)}
 #hud{--pause-edge:max(env(safe-area-inset-right),18px);--pause-width:calc(48.3px * 1.2);font-family:var(--body);color:#e4dfce}.top-left{color:#e2aab5}.top-center{font-family:var(--heading);letter-spacing:.035em}.top-right{right:calc(var(--pause-edge) + var(--pause-width) + 18.7px);font-family:var(--body)}.power-strip{font-family:var(--body);letter-spacing:.025em;color:#d1daca}.time-status{font-family:var(--body)}
 .portal-rune{color:#c8d8c2}.portal-title{color:#e8dfc9}.countdown-number{font-family:var(--heading);color:#f1e7d1}.countdown-caption{color:#d0bc93}.chest-continue-btn{font-family:var(--heading)}
