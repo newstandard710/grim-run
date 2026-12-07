@@ -1,5 +1,19 @@
 # Audio coverage
 
+## Title, menus and the return from a run · v0.19.51
+
+On v0.19.50 the first tap unlocked audio, but the main menu, Chapters and Reliquary had no score. **At the Threshold** is an original 38.4-second loop. A bell carries the Forest call over bowed strings. A lower reed answers, and a harp returns to the opening. The notes and instruments are in `scripts/score-forest.py`.
+
+| Player action | Music and effects |
+| --- | --- |
+| Open the game, then tap or press a key | The title is silent until a player gesture. With music enabled, the first gesture starts the loop, including while the engine is loading. A muted or zero-volume title makes no recording request. |
+| Browse Chapters, Bosses or the Reliquary | One recording continues across screens. Purchase and refund confirmations use the effects volume. |
+| Enter Forest or Endless | The Forest opening keeps the title phrase. The chapter score crossfades in over 280 ms once decoded. Endless fades the title out over 180 ms, leaving the opening action effects audible. |
+| Return from a result | The menu resumes the loop at its previous position. The chapter victory and ending keep their own music until the player reaches the menu or Chapters. |
+| Change volume, test the mix or leave the tab | The Music control adjusts the title independently. Test mix pauses the title while its Forest sample plays. Closing the test, restoring music or returning to the tab resumes the phrase. |
+
+Run `node tests/browser-forest-campaign.js --menu-audio` in Chromium, then repeat with `GRIM_RENDERER=webgl`. The test measures the two audio outputs across all four mute combinations on cover and unfolded layouts. It follows both modes back from a defeat, buys and refunds Boneheart, checks an early title tap during engine loading, and delays or fails a recording request. Use `--sound-settings` for audition cancellation and interrupted fights, and `--victory-audio` for the return from chapter clears and the finale.
+
 ## Chapter victories and The Last Gate ending · v0.19.50
 
 | Moment | Music and effects | Visible feedback |

@@ -76,7 +76,9 @@ module.exports = async function(browser, h) {
     await tap('test-mix');
     const request = await pending;
     await tap('sound-done'); await request.continue();
-    assert.deepEqual((await signal(page)).map(c => c.audible), [false, false]);
+    await page.waitForFunction(() => GRIM_SOUND_MIX.score.voice?.section === 'title');
+    assert.deepEqual((await signal(page)).map(c => c.audible), [false, true]);
+    assert.equal(await page.evaluate(() => GRIM_SOUND_MIX.previewing),false);
     await tap('menu-sound');
     await tap('test-mix');
     levels = await signal(page);
@@ -86,7 +88,8 @@ module.exports = async function(browser, h) {
     await page.waitForFunction(() => !document.getElementById('sound-dialog').open);
     assert.equal(await page.evaluate(() => document.activeElement.id), 'menu-sound');
     assert.equal(await state(), 'menu');
-    assert.deepEqual((await signal(page)).map(c => c.audible), [false, false]);
+    await page.waitForFunction(() => GRIM_SOUND_MIX.score.voice?.section === 'title');
+    assert.deepEqual((await signal(page)).map(c => c.audible), [false, true]);
     await tap('menu-sound');
     await page.locator('#actions-volume').fill('64'); await tap('sound-done');
     console.log('Both audio channels, legacy mute migration, sample cancellation and three touch layouts passed.');

@@ -1,5 +1,6 @@
 // Each recording decodes once, on the same AudioContext as the effects bus.
 const files = {
+  title:'at-the-threshold.ogg',
   walk:'forest-walk.ogg', guardian:'forest-guardian.ogg', victory:'forest-victory.ogg',
   climb:'foothills-climb.ogg', pursuit:'foothills-pursuit.ogg',
   crossing:'tundra-crossing.ogg', crown:'tundra-crown.ogg',
@@ -21,12 +22,23 @@ export class ForestScore {
   constructor() {
     this.section = null;
     this.position = 0;
+    this.titlePosition = 0;
     this.intensity = 0;
     this.onSettings = () => this.refresh();
     mute.addEventListener('change', this.onSettings);
     volume.addEventListener('input', this.onSettings);
-    this.onVisibility = () => { if (document.hidden) this.select(null); };
+    this.onVisibility = () => {
+      if (!document.hidden) this.away = false;
+      if (document.hidden && this.section !== 'title') this.select(null);
+      else this.refresh();
+    };
+    this.onLeave = () => { this.away = true; this.refresh(); };
+    this.onReturn = () => { this.away = false; this.refresh(); };
     document.addEventListener('visibilitychange', this.onVisibility);
+    window.addEventListener('blur', this.onLeave);
+    window.addEventListener('pagehide', this.onLeave);
+    window.addEventListener('focus', this.onReturn);
+    window.addEventListener('pageshow', this.onReturn);
   }
 
   get enabled() { return Boolean(mix?.music.enabled) && !document.hidden; }
@@ -49,7 +61,6 @@ export class ForestScore {
     }
     this.position = Math.max(0, position);
     this.section = section;
-    this.context = window.GRIM_ACTION_AUDIO?.context;
     this.refresh();
   }
 
@@ -68,33 +79,51 @@ export class ForestScore {
     source.stop(end);
   }
 
-  quiet() {
+  rememberTitle() {
+    const voice = this.voice;
+    if (voice?.section === 'title') {
+      this.titlePosition = (voice.offset + this.context.currentTime - voice.startedAt) % voice.source.buffer.duration;
+    }
+  }
+
+  quiet(duration = .025) {
+    this.rememberTitle();
     this.fadeOut(this.retiring, .025);
-    this.fadeOut(this.voice, .025);
+    this.fadeOut(this.voice, duration);
     this.retiring = this.voice = null;
     this.stopTension();
   }
 
   refresh() {
-    const context = this.context;
-    const target = this.enabled && context ? this.section : null;
-    if (target === this.target && !(this.retryAt && performance.now() >= this.retryAt)) return;
+    const context = this.context = window.GRIM_ACTION_AUDIO?.context;
+    const idleTitle = this.section === 'title' && this.away;
+    const target = this.enabled && context?.state === 'running' && !mix.previewing && !idleTitle ? this.section : null;
+    if (target === this.target) return;
+    clearTimeout(this.retryTimer);
     this.target = target;
-    this.retryAt = 0;
     const generation = this.generation = (this.generation || 0) + 1;
-    if (!target) { this.quiet(); return; }
+    if (!target) {
+      const leavingTitle = !this.section && this.voice?.section === 'title' && !document.hidden && !this.away;
+      this.quiet(leavingTitle ? .18 : .025);
+      return;
+    }
+    // A quick visit or skip can return to the still-playing arrangement
+    // while the requested replacement is downloading.
+    if (this.voice?.section === target) return;
     // Keep the outgoing arrangement until its replacement is decoded. A skip,
     // mute, pause or a newer scene invalidates the pending handoff.
     this.prepare(target).then(buffer => {
       if (generation !== this.generation || !this.enabled) return;
       if (!buffer) {
         this.quiet();
-        this.retryAt = performance.now() + 4000;
+        // Menus have no simulation frames to drive a retry.
+        this.retryTimer = setTimeout(() => { this.target = null; this.refresh(); }, 4100);
         return;
       }
       const loop = !oneShots.has(target);
       if (!loop && this.position >= buffer.duration) { this.quiet(); return; }
       const now = context.currentTime, overlap = this.voice ? .28 : .045;
+      this.rememberTitle();
       this.fadeOut(this.retiring, 0);
       this.retiring = this.voice;
       this.fadeOut(this.retiring, overlap);
@@ -106,7 +135,9 @@ export class ForestScore {
       gain.gain.setValueAtTime(0, now);
       gain.gain.linearRampToValueAtTime(1, now + overlap);
       source.connect(gain).connect(this.bus);
-      const voice = this.voice = {section:target, source, gain};
+      const position = target === 'title' ? this.titlePosition : this.position;
+      const offset = loop ? position % buffer.duration : position;
+      const voice = this.voice = {section:target, source, gain, offset, startedAt:now};
       if (target === 'guardian') this.startTension(context, now);
       source.onended = () => {
         source.disconnect();
@@ -114,7 +145,7 @@ export class ForestScore {
         if (this.voice === voice) this.voice = null;
         if (this.retiring === voice) this.retiring = null;
       };
-      source.start(now, loop ? this.position % buffer.duration : this.position);
+      source.start(now, offset);
     });
   }
 
@@ -157,6 +188,10 @@ export class ForestScore {
   dispose() {
     this.select(null);
     document.removeEventListener('visibilitychange', this.onVisibility);
+    window.removeEventListener('blur', this.onLeave);
+    window.removeEventListener('pagehide', this.onLeave);
+    window.removeEventListener('focus', this.onReturn);
+    window.removeEventListener('pageshow', this.onReturn);
     mute.removeEventListener('change', this.onSettings);
     volume.removeEventListener('input', this.onSettings);
   }
@@ -164,3 +199,7 @@ export class ForestScore {
 
 // Shared by Endless and the lazily loaded Campaign.
 export const gameScore = mix.score = new ForestScore();
+// The first gesture can land before either Phaser or this module finishes loading.
+const scene = window.grimRun?.scene.scenes[0];
+if (scene?.state && scene.syncScore) scene.syncScore(scene.state);
+else gameScore.select('title');

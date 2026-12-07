@@ -75,6 +75,7 @@
       clearTimeout(preview.timer);
       for (const source of preview.sources) source.stop();
       preview = null;
+      window.GRIM_SOUND_MIX?.score?.refresh();
     }
     if (testButton.textContent !== 'Test mix') testButton.textContent = 'Test mix';
     if (message.textContent) message.textContent = '';
@@ -84,6 +85,7 @@
     const audio = window.GRIM_ACTION_AUDIO, context = audio?.unlock(event);
     if (!context) { message.textContent = 'Audio unavailable.'; return; }
     const check = preview = {sources:[], timer:0};
+    window.GRIM_SOUND_MIX?.score?.refresh();
     testButton.textContent = 'Stop test';
     message.textContent = '';
     try {
@@ -130,5 +132,5 @@
   window.addEventListener('blur', stopPreview);
   window.addEventListener('pagehide', stopPreview);
   updateTestButton();
-  window.GRIM_SOUND_MIX = {effects, music, loadTrack, stopPreview};
+  window.GRIM_SOUND_MIX = {effects, music, loadTrack, stopPreview, get previewing() { return preview !== null; }};
 })();

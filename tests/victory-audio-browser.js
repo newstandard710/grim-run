@@ -121,7 +121,7 @@ async function gate(browser,h,{hard,effects,music,still,skip,reopen}) {
     assert.equal(result.Wallet,String(before+award));
     assert.equal(settled.endingPending,undefined);
     assert.deepEqual(settled.lastClearSouls,clear.lastClearSouls);
-    await score(p,null,music);
+    await score(p,'title',music);
     // The earned replay begins at the opening frame, even for a previously interrupted clear.
     await tap(p,'campaign-ending-replay');
     await at(p,.18);
