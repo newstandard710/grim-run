@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.39</title>
+  <title>GRIM RUN — v0.19.40</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -150,6 +150,14 @@ button {cursor:pointer;}
 #sound-dialog h2{margin-bottom:.4em}
 #visual-dialog{width:min(400px,94vw);color:var(--white)}
 #visual-dialog::backdrop{background:#05090edc}
+#pacing-dialog{width:min(550px,96vw);max-height:90dvh;overflow:auto;color:var(--white);font-size:1rem}
+#pacing-dialog::backdrop{background:#05090edc}
+#pacing-dialog p{margin:.55rem 0;line-height:1.4}
+#pacing-table{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
+#pacing-table th,#pacing-table td{padding:.4rem .2rem;border-bottom:1px solid #9c99894d;text-align:right}
+#pacing-table th:first-child{text-align:left}
+#pacing-export{width:100%;min-height:5rem}
+#pacing-dialog button{margin-top:.6rem}
 .visual-setting{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 16px;text-align:left;padding:11px 0;border-bottom:1px solid #9c99894d}
 .visual-setting label{font-weight:650;font-size:16px}
 .visual-setting small{grid-column:1/-1;font-size:14px;line-height:1.3;color:#c4d5d1}
@@ -377,7 +385,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.39</div>
+    <div class="home-edition">GRIM RUN · v0.19.40</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -432,9 +440,9 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
         <button id="reliquary-btn" class="secondary">RELIQUARY ✦</button>
         <button id="bosses-btn" class="secondary">BOSSES</button>
       </div>
-      <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
+      <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Open Forest playtest</a></div>
-      <div class="mini" id="menu-edition">v0.19.39</div>
+      <div class="mini" id="menu-edition">v0.19.40</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -608,7 +616,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
             <button id="god-abilities-btn" type="button" class="secondary god-abilities-launch hidden">ABILITIES</button>
           </div>
           <p class="god-mode-desc">Practice with invincibility, Rewind, slow motion and teleport.</p>
-          <button id="pause-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button>
+          <button id="pause-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="pause-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button>
         </div>
       </div>
       <div id="god-teleport-panel" class="god-teleport-panel hidden">
@@ -628,6 +636,19 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
     <h2 id="sound-title" tabindex="-1" autofocus>Sound</h2>
     <div id="menu-sound-host"></div>
     <button id="sound-done" type="button" class="primary">Done</button>
+  </dialog>
+  <dialog id="pacing-dialog" class="modal compact" aria-labelledby="pacing-title">
+    <h2 id="pacing-title" tabindex="-1" autofocus>Frame pacing</h2>
+    <p id="pacing-device"></p>
+    <p>Time between gameplay frames. The 95th and 99th percentiles show how long the slower frames took.</p>
+    <table id="pacing-table" hidden>
+      <thead><tr><th scope="col">Section</th><th scope="col">Intervals</th><th scope="col">95th</th><th scope="col">99th</th><th scope="col">Over 50 ms</th></tr></thead>
+      <tbody id="pacing-rows"></tbody>
+    </table>
+    <p id="pacing-status" role="status"></p>
+    <textarea id="pacing-export" aria-label="Frame pacing report" readonly hidden></textarea>
+    <button id="pacing-copy" type="button" class="secondary">Copy report</button>
+    <button id="pacing-done" type="button" class="primary">Done</button>
   </dialog>
   <dialog id="visual-dialog" class="modal compact" aria-labelledby="visual-title">
     <h2 id="visual-title" tabindex="-1" autofocus>Visual effects</h2>
@@ -732,7 +753,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.39',
+  version: '0.19.40',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -2806,7 +2827,7 @@ window.GRIM_CONFIG = Object.freeze({
         this.canvasFogTints?.clear();
         this.groundFogViews.clear();
         this.groundFogMaskGraphics?.destroy?.();
-        this.groundFogCanvas=null;
+        this.groundFogCanvas=null;this.canvasFogClip=null;
       });
       this.state = 'home';
       this.countdownMs = 0;
@@ -5805,44 +5826,64 @@ window.GRIM_CONFIG = Object.freeze({
       cache.set(key,{source,canvas});
       return canvas;
     }
+    canvasFogClipPath(camera){
+      const spans=this.groundFogSolidSpans,scrollX=camera.scrollX,scrollY=camera.scrollY;
+      const cached=this.canvasFogClip;
+      if(cached&&cached.spans===spans&&cached.x===scrollX&&cached.y===scrollY)return cached.path;
+      const path=new Path2D();
+      for(const span of spans||[]){
+        if(!span.length)continue;
+        path.moveTo(span[0].x-scrollX,span[0].y-scrollY);
+        for(let i=1;i<span.length;i++)path.lineTo(span[i].x-scrollX,span[i].y-scrollY);
+        path.closePath();
+      }
+      this.canvasFogClip={spans,x:scrollX,y:scrollY,path};
+      return path;
+    }
     renderGroundFogCanvas(renderer,sprite,camera){
       const target=renderer.currentContext;
-      const canvas=this.groundFogCanvas??=scope.document.createElement('canvas');
-      if(canvas.width!==target.canvas.width||canvas.height!==target.canvas.height){
-        canvas.width=target.canvas.width;canvas.height=target.canvas.height;
-      }
-      const ctx=canvas.getContext('2d');
-      if(!ctx)return;
       const x=sprite.x-camera.scrollX,y=sprite.y-camera.scrollY;
-      const left=Math.max(0,Math.floor(x-sprite.fogWidth*.65));
-      const right=Math.min(canvas.width,Math.ceil(x+sprite.fogWidth*.65));
-      const top=Math.max(0,Math.floor(y-sprite.fogHeight-sprite.fogWidth*.35));
-      const bottom=Math.min(canvas.height,Math.ceil(y+sprite.fogWidth*.35));
+      // The rectangle is anchored at its bottom center and rotates with the slope.
+      // Keep one pixel of filter support around its projected corners.
+      const w=sprite.fogWidth,h=sprite.fogHeight,cos=Math.cos(sprite.rotation),sin=Math.sin(sprite.rotation);
+      const centerX=x+sin*h/2,centerY=y-cos*h/2;
+      const halfWidth=(Math.abs(cos)*w+Math.abs(sin)*h)/2,halfHeight=(Math.abs(sin)*w+Math.abs(cos)*h)/2;
+      const fadeLeft=Math.max(0,Math.floor(x-w*.65)),fadeRight=Math.min(target.canvas.width,Math.ceil(x+w*.65));
+      const left=Math.max(fadeLeft,Math.floor(centerX-halfWidth)-1),right=Math.min(fadeRight,Math.ceil(centerX+halfWidth)+1);
+      const top=Math.max(0,Math.floor(y-h-w*.35),Math.floor(centerY-halfHeight)-1);
+      const bottom=Math.min(target.canvas.height,Math.ceil(y+w*.35),Math.ceil(centerY+halfHeight)+1);
       if(right<=left||bottom<=top)return;
       const width=right-left,height=bottom-top;
-      const source=this.canvasFogSource(sprite);
-      ctx.clearRect(left,top,width,height);
-      ctx.save();
-      // Trace the same solid spans as the scene mask onto the isolated
-      // canvas. Keeping the sprite and clip in a single context avoids
-      // relying on Phaser's internal Canvas renderer state.
-      ctx.beginPath();
-      for(const span of this.groundFogSolidSpans||[]){
-        span.forEach((p,i)=>{
-          if(i===0)ctx.moveTo(p.x-camera.scrollX,p.y-camera.scrollY);
-          else ctx.lineTo(p.x-camera.scrollX,p.y-camera.scrollY);
-        });
-        ctx.closePath();
+      // Only a fade that reaches visible paint needs destination-in compositing.
+      const worldLeft=left+camera.scrollX,worldRight=right+camera.scrollX;
+      const gaps=sprite.fogGaps?.filter(g=>g.start-g.leftFade<worldRight&&g.end+g.rightFade>worldLeft);
+      const fade=Boolean(gaps?.length||sprite.fogFadesSnow);
+      let ctx=target;
+      if(fade){
+        const canvas=this.groundFogCanvas??=scope.document.createElement('canvas');
+        // Grow in blocks so subpixel drift does not reallocate the scratch surface.
+        if(canvas.width<width)canvas.width=Math.ceil(width/64)*64;
+        if(canvas.height<height)canvas.height=Math.ceil(height/64)*64;
+        ctx=canvas.getContext('2d');
+        if(!ctx)return;
+        ctx.clearRect(0,0,width,height);
       }
-      ctx.clip();
+      const source=this.canvasFogSource(sprite);
+      ctx.save();
+      ctx.setTransform(1,0,0,1,fade?-left:0,fade?-top:0);
+      ctx.globalCompositeOperation='source-over';
+      ctx.clip(this.canvasFogClipPath(camera));
       ctx.translate(x,y);ctx.rotate(sprite.rotation);
       if(sprite.flipX)ctx.scale(-1,1);
       ctx.globalAlpha=sprite.alpha*camera.alpha;
       ctx.drawImage(source,-sprite.fogWidth*.5,-sprite.fogHeight,sprite.fogWidth,sprite.fogHeight);
       ctx.restore();
+      if(!fade)return;
       ctx.save();
+      ctx.setTransform(1,0,0,1,-left,-top);
+      ctx.beginPath();ctx.rect(left,top,width,height);ctx.clip();
       ctx.globalCompositeOperation='destination-in';
-      for(const {start,end,leftFade,rightFade} of sprite.fogGaps||[]){
+      for(const {start,end,leftFade,rightFade} of gaps||[]){
         const a=start-camera.scrollX,b=end-camera.scrollX;
         const span=b-a+leftFade+rightFade;
         const gradient=ctx.createLinearGradient(a-leftFade,0,b+rightFade,0);
@@ -5854,25 +5895,25 @@ window.GRIM_CONFIG = Object.freeze({
         ctx.fillStyle=gradient;ctx.fillRect(left,top,width,height);
       }
       if(sprite.fogFadesSnow){
-        const gradient=ctx.createLinearGradient(left,0,right,0);
-        const stops=[left,right];
-        for(let i=1;i<16;i++)stops.push(left+width*i/16);
+        const gradient=ctx.createLinearGradient(fadeLeft,0,fadeRight,0);
+        const fadeWidth=fadeRight-fadeLeft,stops=[fadeLeft,fadeRight];
+        for(let i=1;i<16;i++)stops.push(fadeLeft+fadeWidth*i/16);
         for(const m of [SNOW_FADE_START,SNOW_PURE_START,SNOW_PORTAL]){
           const edge=(this.startX??200)+m*C.pxPerMeter-camera.scrollX;
-          if(edge>left&&edge<right){
+          if(edge>fadeLeft&&edge<fadeRight){
             stops.push(edge);
-            if(m===SNOW_PORTAL)stops.push(Math.max(left,edge-.01));
+            if(m===SNOW_PORTAL)stops.push(Math.max(fadeLeft,edge-.01));
           }
         }
         for(const pos of stops.sort((a,b)=>a-b))
-          gradient.addColorStop((pos-left)/width,'rgba(255,255,255,'+
+          gradient.addColorStop((pos-fadeLeft)/fadeWidth,'rgba(255,255,255,'+
             (1-this.snowCoverAt(pos+camera.scrollX))+')');
         ctx.fillStyle=gradient;ctx.fillRect(left,top,width,height);
       }
       ctx.restore();
       target.save();target.setTransform(1,0,0,1,0,0);
       target.globalAlpha=1;target.globalCompositeOperation='source-over';
-      target.drawImage(canvas,left,top,width,height,left,top,width,height);
+      target.drawImage(ctx.canvas,0,0,width,height,left,top,width,height);
       target.restore();
     }
     placeGroundFog(view,key,x,width,flip,shade,alpha,ground,gaps=[]){
@@ -7850,6 +7891,13 @@ window.GRIM_CONFIG = Object.freeze({
       render: { antialias: true, pixelArt: false, roundPixels: false },
       scene: [window.GrimGameScene]
     });
+    if(window.location?.search&&new URLSearchParams(window.location.search).get('pacing')==='1'){
+      const game=window.grimRun;
+      import('./assets/ui/frame-pacing.js?v=695fe79c0492').then(({installFramePacing})=>{
+        if(game.isBooted&&game.renderer)installFramePacing(game);
+        else game.events.once('ready',()=>installFramePacing(game));
+      });
+    }
   }
   function start(){
     if(window.Phaser)launch(window.Phaser);
