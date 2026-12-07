@@ -127,6 +127,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(this.suspendEnding){this.suspendEnding();return true;}
         this.finishStory?.();
         if(!this.active)return false;
+        if(this.frozen&&scene.state==='campaignMenu')return true;
         if(this.guardian?.phase!=='cleared'&&scene.state!=='paused')this.pause();
         return true;
       };
@@ -442,7 +443,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       this.finalePrepared=false;
       this.active=false;this.rematch=false;this.frozen=false;this.walletDirty=false;this.reconnect=null;
       this.pendingFeedback.length=0;
-      this.rewindStore=null;this.walletJournalPending=false;
+      this.rewindStore=null;this.walletJournalPending=false;this.revivalOffer=null;
       this.guardian=null;this.study=null;this.encounter.hide();
       this.requiredArt=null;cancelAnimationFrame(this.artWait);
       this.unlock?.();this.unlock=null;
@@ -485,8 +486,16 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         }
       }
       const key=attemptSlot(this.chapter,this.hard);
-      localStorage.removeItem(key);
-      pruneRewindSlot(key,null);
+      try{
+        localStorage.removeItem(key);
+        pruneRewindSlot(key,null);
+      }catch(error){
+        if(outcome!=='Defeated')throw error;
+        this.frozen=true;
+        this.screen(title(this.chapter).toUpperCase()+' RESULT PENDING','Your run has ended. Retry to finish saving the result.',
+          ['RETRY SAVE',()=>this.scene.finishDeath()]);
+        return false;
+      }
       this.release(keepVictory);
     }
     prepareRoute(seed,origin,unit){
@@ -653,7 +662,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(s.state==='countdown')s.ui.updateCountdown(s.countdownMs/1000);
       s.ui.showRewindPlayback(s.state==='rewinding');
       s.ui.showTimeSlow(s.player.slowMs>0);
-      s.ui.showFallNotice(s.fallFeedbackMs>0);s.refreshHud();s.updateRewindButton();
+      s.ui.showFallNotice(s.godMode&&s.fallFeedbackMs>0);s.refreshHud();s.updateRewindButton();
       s.syncWorldScroll();s.drawScene();s.wakeGameLoop();
     }
     rotateHistory(dy,widthDelta){
@@ -681,6 +690,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
         ...(this.study ? {study:this.study} : {}),
+        ...(s.healthNotice ? {healthNotice:s.healthNotice} : {}),
         width:s.width,height:s.height,world:s.worldSnapshot(),
         run:Object.fromEntries(fields.map(k=>[k,s[k]])),powers:s.powerManager.levels,
         practice:{enabled:s.godMode,time:s.practiceTimeMode,levels:s.practicePowerLevels,
@@ -696,18 +706,37 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         tipped:[...s.tipped],tips:s.tips.map(t=>[t.atX,t.baseY,t.label.x,t.label.text]),
         nextHistory:this.rewindStore.nextId};
     }
+    refreshRevivalPayment(){
+      const s=this.scene,wallet=meta().load();
+      s.meta=wallet;
+      if(meta().spendSouls(wallet,scope.GRIM_CONFIG.reviveCost,false)){
+        s.totalSouls=wallet.souls;el('banked-souls').textContent=String(wallet.souls);
+        return true;
+      }
+      // Another tab spent the balance while the journal write was blocked.
+      // Return to the same unspent offer, including its original defeat pose.
+      const offer=this.revivalOffer;
+      this.revivalOffer=null;this.walletDirty=false;this.pendingFeedback.length=0;
+      this.frozen=false;this.restore(offer);
+      s.ui.offerRevive(wallet.souls,s.runSoulsAvailable);
+      return false;
+    }
     save(){
       if(this.rematch)return true;
       if(!this.active||this.guardian?.phase==='cleared')return false;
+      // A failed outcome owns its Retry button. An input or frame ending on
+      // that screen must not overwrite the last playable snapshot.
+      if(this.frozen&&this.scene.state==='campaignMenu')return false;
       try{
         if(this.walletJournalPending){recoverWallet();this.walletJournalPending=false;}
+        if(this.revivalOffer&&!this.refreshRevivalPayment())return false;
         const attempt=this.snapshot(),raw=JSON.stringify(attempt);
         if(this.walletDirty){
           const record=meta().normalize(this.scene.meta);
           record.forestRecovery=raw;
           localStorage.setItem(meta().KEY,JSON.stringify(record));
           this.walletJournalPending=true;
-          this.walletDirty=false;
+          this.walletDirty=false;this.revivalOffer=null;
         }else localStorage.setItem(attemptSlot(this.chapter,this.hard),raw);
         this.rewindStore.commit(attempt);
         if(this.walletJournalPending){recoverWallet();this.walletJournalPending=false;}
@@ -742,6 +771,12 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       s.applyRewindSnapshot(w);
       if(this.guardian&&!Number.isFinite(this.guardian.musicStart))this.guardian.musicStart=s.elapsed;
       Object.assign(s.player,w.player); // Rewind cancels held actions. A resumed frame preserves them.
+      s.healthNotice=d.healthNotice||null;
+      // Older snapshots know which revival was taken, even without a caption.
+      if(!s.healthNotice&&d.mode==='respawning'&&s.respawnNextMode==='countdown'&&s.lastResurrection){
+        s.healthNotice={message:s.revivalCaption(),remainingMs:2200};
+      }
+      s.ui.showHealthNotice(s.healthNotice?.message);
       s.goFlashMs=d.run.goFlashMs;s.downhillCamera&&(s.downhillCamera.offset=d.downhill);
       s.graveRush=d.rush?{...d.rush,hit:new Set(d.rush.hit.map(i=>s.enemies[i]))}:null;
       s.particles=d.particles;s.chainArcs=d.chainArcs;

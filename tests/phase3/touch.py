@@ -25,11 +25,16 @@ with sync_playwright() as playwright:
         page.evaluate((fixtures / "pressure.js").read_text())
         page.evaluate("""() => {
           window.events=[];
-          const play=GRIM_ACTION_AUDIO.play.bind(GRIM_ACTION_AUDIO);
-          GRIM_ACTION_AUDIO.play=name=>{events.push(name);play(name)};
-          window.oscillators=0;
-          const create=AudioContext.prototype.createOscillator;
-          AudioContext.prototype.createOscillator=function(){oscillators++;return create.call(this)};
+          for(const method of ['play','feedback']){
+            if(typeof GRIM_ACTION_AUDIO[method]!=='function')continue;
+            const play=GRIM_ACTION_AUDIO[method].bind(GRIM_ACTION_AUDIO);
+            GRIM_ACTION_AUDIO[method]=(name,...args)=>{events.push(name);return play(name,...args)};
+          }
+          window.voices=0;
+          for(const type of [OscillatorNode,AudioBufferSourceNode]){
+            const start=type.prototype.start;
+            type.prototype.start=function(...args){voices++;return start.apply(this,args)};
+          }
         }""")
         for muted in mute_states:
             page.evaluate("""muted => {const toggle=document.querySelector('#mute-actions');
@@ -69,16 +74,16 @@ with sync_playwright() as playwright:
             ]:
                 for seed in (3, 33):
                     for timing in timings:
-                        page.evaluate("([k,s])=>{pressure(k,s);events=[];oscillators=0}", [enemy, seed])
+                        page.evaluate("([k,s])=>{pressure(k,s);events=[];voices=0}", [enemy, seed])
                         if timing is not None:
                             page.evaluate("([k,n])=>k==='plant'?approach(n,null):approach(180,n)", [enemy, timing])
                             page.locator("#" + button + "-btn").tap()
-                        row = page.evaluate("({...approach(180,null),events,oscillators})")
+                        row = page.evaluate("({...approach(180,null),events,voices})")
                         performance.setdefault((build, muted), []).append(row["p95"])
                         key = (enemy, seed, timing, muted)
                         print(build, key, json.dumps(row), flush=True)
                         if muted:
-                            assert row["oscillators"] == 0
+                            assert row["voices"] == 0
                         if enemy == "imp" and seed == 3 and timing is None:
                             assert row["stale"] <= 1, (build, key, row)
                         if build == "before":
@@ -87,11 +92,11 @@ with sync_playwright() as playwright:
                             for field in ("hp","dead","enemyHp","windup","warning","release","damage"):
                                 assert row.get(field) == rows[key].get(field), (key,field,row,rows[key])
                             if timing is None:
-                                assert row["events"].count("damage") == 3-row["hp"]
+                                assert sum(event in ("damage","fallen") for event in row["events"]) == 3-row["hp"]
                                 if enemy != "crawler":
                                     assert row["events"].count({"plant":"plant","imp":"imp","skeletalBat":"bat"}[enemy]) >= 1
                             if not muted and row["events"]:
-                                assert row["oscillators"] > 0
+                                assert row["voices"] > 0
             # On the steeper approach, measure where a safe Cut or Jump is available.
             if not muted:
                 steep = []
