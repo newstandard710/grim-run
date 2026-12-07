@@ -1,6 +1,6 @@
-import {FrostCrown as OriginalCrown} from './frost-crown.js?v=aac8c24752ed';
+import {FrostCrown as OriginalCrown} from './frost-crown.js?v=e543282b2212';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=e435fb7a5f68';
+import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=49fb2731ac09';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-frost-' + name);
 

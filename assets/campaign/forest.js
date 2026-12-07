@@ -4,7 +4,7 @@ import {BasaltColossus} from './basalt-causeway.js?v=748fb864034d';
 import {CinderKeeper} from './cinder-hearth.js?v=bb4e3e59f279';
 import {PrismSentinel} from './prism-duel.js?v=af9c87dd07b6';
 import {Broodmother} from './brood-ambush.js?v=ae5fe5fb3968';
-import {FrostCrown} from './frost-duel.js?v=a7cd709b17f7';
+import {FrostCrown} from './frost-duel.js?v=2da43e23040d';
 import {StoneGuardian} from './stone-pursuit.js?v=91cc9de2eedc';
 import {ForestScore} from '../audio/forest-score.js?v=be763c498a61';
 import {ForestGuardian} from './forest-hunt.js?v=014b9cef8369';
@@ -431,7 +431,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       };
       this.finishStory=finish;
       el('campaign-screen').dataset[sceneArt]='1';
-      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':'THE BONE CROSSBOW',this.chapter==='finalRealm'?'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.':lava?'The crust splits from the near edge. Jump the fracture and land on solid basalt.':ash?'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.':crystals?'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.':caves?'A thread trembles in the still air. Something above you lets go.':'Press Shoot when a frost wisp gathers. Your crossbow aims for you. Beyond the ice line, the Crown can be wounded by its own wisps.',
+      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':'THE BONE CROSSBOW',this.chapter==='finalRealm'?'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.':lava?'The crust splits from the near edge. Jump the fracture and land on solid basalt.':ash?'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.':crystals?'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.':caves?'A thread trembles in the still air. Something above you lets go.':'Press Shoot when four corners frame a wisp. Your crossbow aims for you. Watch for the same mark on the Frost Crown.',
         ['SKIP',finish]);
       const timer=setTimeout(finish,4200);
     }

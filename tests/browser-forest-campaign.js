@@ -393,13 +393,14 @@ async function equippedArenaControls(page){
     await send('touchEnd');
   }finally{await touch.detach();}
 }
-async function holdControl(page,name,frames){
+async function holdControl(page,name,until){
   const point=await controlPoint(page,name);
   const touch=await page.context().newCDPSession(page);
   try{
     await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
-    if(typeof frames==='string')await untilBossPhase(page,frames);
-    else await advance(page,'frames',frames);
+    if(typeof until==='function')await until();
+    else if(typeof until==='string')await untilBossPhase(page,until);
+    else await advance(page,'frames',until);
     await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   }finally{await touch.detach();}
 }
@@ -4305,9 +4306,14 @@ async function bossFoley(browser, chosen) {
       await cavesClear(browser,{width:844,height:390},91);
       return;
     }
-    if(process.argv.includes('--tundra')){
-      await tundraClear(browser,{width:390,height:844},17);
-      await tundraClear(browser,{width:844,height:390},91);
+    if(process.argv.includes('--tundra')||process.argv.includes('--muted-cues')){
+      const audit=process.argv.includes('--muted-cues');
+      await require('./muted-cues-browser.js')(browser,{boot,advance,holdControl,touchApproach,openChapters,resume},
+        audit?undefined:[[344,882]]);
+      if(!audit){
+        await tundraClear(browser,{width:390,height:844},17);
+        await tundraClear(browser,{width:844,height:390},91);
+      }
       return;
     }
     if(process.argv.includes('--foothills')){
