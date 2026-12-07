@@ -103,8 +103,7 @@ async function inspectReaper(page){
     s.deathPoseMs=2399;s.update(0,.5);
     const before=s.state,early=s.revive();
     s.update(0,.5);const after=s.state,focus=document.activeElement.id;
-    const paidBefore=s.meta.souls;
-    s.meta.souls=paidBefore+3;s.revive();
+    GRIM_META.earn(s.meta,3);s.revive();
     const cleared=p.visualHurtMs,respawn=s.state;
     const coverage=[];
     const spec=window.GRIM_DEFEAT_DATA;

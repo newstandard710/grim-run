@@ -316,7 +316,7 @@ async function lifecycle(browser, renderer) {
       const rewind=s.rewind();
       for(let i=0;i<190&&s.state==='rewinding';i++)f.tick();
       const afterRewind=f.inspect();
-      s.meta.souls=3;
+      s.meta.souls=3;GRIM_META.save(s.meta);
       s.freeLifeAvailable=false;
       s.die('impact');
       for(let i=0;i<23;i++)f.tick(100);
