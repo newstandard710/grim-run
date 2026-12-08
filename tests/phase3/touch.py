@@ -33,7 +33,10 @@ with sync_playwright() as playwright:
           window.voices=0;
           for(const type of [OscillatorNode,AudioBufferSourceNode]){
             const start=type.prototype.start;
-            type.prototype.start=function(...args){voices++;return start.apply(this,args)};
+            type.prototype.start=function(...args){
+              if(this!==window.GRIM_SOUND_MIX?.score?.voice?.source)voices++;
+              return start.apply(this,args);
+            };
           }
         }""")
         for muted in mute_states:

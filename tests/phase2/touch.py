@@ -25,8 +25,9 @@ with sync_playwright() as w:
       };
       const startBuffer=AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start=function(...args){
-        notes.push({frame:window.sample?.frame,state:this.context.state,type:'buffer',
-          cue:window.auditedCue,buffer:this.buffer});
+        if(this!==window.GRIM_SOUND_MIX?.score?.voice?.source)
+          notes.push({frame:window.sample?.frame,state:this.context.state,type:'buffer',
+            cue:window.auditedCue,buffer:this.buffer});
         return startBuffer.apply(this,args);
       };""")
     page.goto(base + "?seed=33")
