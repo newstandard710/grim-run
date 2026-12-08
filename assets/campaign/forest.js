@@ -33,7 +33,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     'runLoadout','soulCount','runSoulsAvailable','freeLifeAvailable','freeLifeUsed','reviveUsed',
     'lastRevivePayment','lastResurrection','openingSoulClaimed','brambleSoulClaimed','rerollsRemaining',
     'lastVendorNumber','nextVendorNumber','vendorType','vendorPhase','vendorPurchased','vendorAcquiredId',
-    'pendingOffers','vendorIntroMs','vendorIntroSeen','vendorMusicMs','rushCooldownMs','rushNoticeMs','rewindClockMs',
+    'pendingOffers','vendorIntroMs','vendorIntroSeen','vendorMusicMs','rushCooldownMs','rushNoticeMs','rushNotice','rewindClockMs',
     'rewindSampleMs','rewindCooldownMs','rewindFlashMs','respawnMs','respawnCamera','respawnNextMode',
     'deathPoseMs','fallCount','countdownMs','goFlashMs','encounterTelemetry'
   ];
@@ -759,7 +759,13 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       }
       s.ui.showHealthNotice(s.healthNotice?.message);
       s.goFlashMs=d.run.goFlashMs;s.downhillCamera&&(s.downhillCamera.offset=d.downhill);
-      s.graveRush=d.rush?{...d.rush,hit:new Set(d.rush.hit.map(i=>s.enemies[i]))}:null;
+      s.graveRush=null;
+      if(d.rush){
+        const hit=new Set(d.rush.hit.map(i=>s.enemies[i]).filter(Boolean));
+        // Older saves retain struck enemies still on the road, but no obstacle tally.
+        const wounded=d.rush.wounded??[...hit].filter(enemy=>!enemy.dead).length;
+        s.graveRush={...d.rush,hit,cleared:d.rush.cleared??0,wounded};
+      }
       s.particles=d.particles;s.chainArcs=d.chainArcs;
       if(s.reactionArt)s.reactionArt.defeat=d.defeat;
       s.tipped=new Set(d.tipped);

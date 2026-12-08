@@ -79,10 +79,28 @@
       this.views = new Map();
       this.serial = 0;
     }
+    drawFormation(section, from, to){
+      const s = this.scene, age = s.elapsed - section.formedAt;
+      if (!(age >= 0 && age < 1.1)) return;
+      const ink = s.world, span = section.end - section.start;
+      // The walkable surface is solid immediately. The loose ribs beneath it
+      // seat from the near bank outward without moving the collision edge.
+      const opacity = s.steadyCues ? .65 : .82 * Math.min(1, (1.1 - age) / .36);
+      const first = Math.max(0, Math.ceil((from - section.start - 14) / 24));
+      for (let x = section.start + 14 + first * 24; x <= to - 6; x += 24){
+        const along = (x - section.start) / span;
+        const progress = s.steadyCues ? 1 : Math.min(1, Math.max(0, (age - along * .22) / .25));
+        const y = s.terrain.surfaceAt(section, x) + 4 + 17 * (1 - progress) ** 2;
+        ink.lineStyle(4, 0x352b24, opacity).lineBetween(x-5,y+9,x+4,y);
+        ink.lineStyle(2, 0xffe0ae, opacity).lineBetween(x-5,y+9,x+4,y);
+        ink.fillStyle(0xffe0ae, opacity).fillCircle(x-5,y+9,2.5).fillCircle(x+4,y,2.5);
+      }
+    }
     draw(section, from, to){
       const s = this.scene;
       const width = section.end - section.start, rise = section.y1 - section.y0;
       if(width <= 0) return;
+      this.drawFormation(section, from, to);
       const boneTexture = s.textures?.exists?.('power-bones') ? s.textures.get('power-bones') : null;
       const atlas = boneTexture?.getSourceImage();
       let view = this.views.get(section);

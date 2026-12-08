@@ -1,3 +1,13 @@
+# Grim Run — v0.19.54
+
+Grave Rush now has distinct sounds for launch, impact and landing. The trail counts obstacles or enemies cleared and enemies wounded. When a boss, a gate or an unsafe landing blocks the path, the game explains why the charge is still ready. If the exit closes during travel, the Reaper returns to the launch point and the game confirms the refund.
+
+Brittle Bones now shows how many bridges it formed when the Reaper took a hit. Ivory ribs settle under each new span, and the rattle ends with a stone knock. You can run across as soon as the bones appear. With effects muted, the bridge count and the HP lost are both visible.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.54) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.53
 
 Flame Bolts leave twin cinders behind the bolt and add a hiss to the Crossbow’s string. A bramble splinters and burns. If a Crawler survives the impact, a flame above its shell and a short caption show it burning until the last tick of damage.

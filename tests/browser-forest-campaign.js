@@ -4218,6 +4218,10 @@ async function bossFoley(browser, chosen) {
       await require('./crossbow-feedback-browser.js')(browser,{boot,openChapters,resume,advance,touchApproach});
       return;
     }
+    if(process.argv.includes('--rush-and-bones')){
+      await require('./rush-and-bones-browser.js')(browser,{boot,openChapters,resume,advance});
+      return;
+    }
     if(process.argv.includes('--enemy-feedback')){
       await require('./enemy-feedback-browser.js')(browser,{boot,resume,advance});
       return;

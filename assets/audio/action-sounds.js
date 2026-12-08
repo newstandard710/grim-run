@@ -3,7 +3,6 @@
   const voices = {
     jump:   ['sine', 195, 425, .105, .12],
     land:   ['triangle', 138, 62, .085, .18],
-    rush:   ['triangle', 560, 126, .095, .085],
     cut:    ['sawtooth', 315, 82, .075, .11],
     impact: ['triangle', 345, 175, .07, .11],
     defeat: ['triangle', 245, 66, .14, .13],
@@ -12,7 +11,7 @@
   const mix = window.GRIM_SOUND_MIX;
   if (!mix) return;
   let context, output, bladeSwing, cueBuffers, bossFoley, bossChapter, terrainFoley, playing = false;
-  let bowOutput, warningUntil = 0;
+  let combatOutput, warningUntil = 0;
   const active = new Set();
   // Bake a mono swish once on audio unlock. The passing blade pushes air first,
   // then its edge hisses and rings briefly as it reaches the active cut.
@@ -76,6 +75,7 @@
   // distinguish a drawn string, minted gold and a banked Soul on a small speaker.
   // Notes are [onset, fundamental Hz, decay length, peak amplitude, pitch change, optional material].
   const chainNotes = [[0, 715, .105, .17, 345], [.077, 940, .115, .16, 410], [.154, 1230, .15, .14, 470]];
+  const boneCrack = [[0, 640, .095, .20, -215], [.038, 405, .11, .15, -85]];
   const phrases = {
     'ending-gate':    ['shale', [[0, 163, .42, .23, -52], [.19, 262, .37, .15, -87], [.50, 122, .20, .17]]],
     'ending-souls':   ['gust',  [[0, 523, .44, .15, 136], [.19, 664, .49, .13, 214], [.41, 789, .45, .09, 225]]],
@@ -137,6 +137,13 @@
     'chain-2':        ['metal', chainNotes.slice(0, 2)],
     'chain-3':        ['metal', chainNotes],
     'power-blast':    ['shale', [[0, 218, .25, .27, -104], [.023, 415, .19, .18, -220], [.070, 178, .27, .16, -65, 'gust']]],
+    rush:             ['gust',  [[0, 285, .17, .24, 620], [.055, 740, .15, .17, -335]]],
+    'rush-impact':    ['hide',  [[0, 190, .14, .30, -64], [.025, 675, .085, .18, -230, 'bone']]],
+    'rush-land':      ['shale', [[0, 153, .12, .22, -35], [.04, 294, .13, .12, -48, 'wood']]],
+    'rush-block':     ['wood',  [[0, 270, .085, .17], [.067, 203, .12, .16]]],
+    'rush-refund':    ['gust',  [[0, 670, .18, .19, -470], [.13, 294, .10, .15, 0, 'metal'], [.20, 440, .15, .15, 0, 'metal']]],
+    'bones-burst':    ['bone',  boneCrack],
+    'bones-bridge':   ['bone',  [...boneCrack, [.17, 745, .10, .18, -110], [.24, 568, .12, .19, -68], [.31, 322, .17, .21, -45, 'shale']]],
     'bow-ready':      ['wood',  [[0, 835, .077, .12]]],
     'rush-ready':     ['metal', [[0, 392, .12, .18], [.075, 588, .17, .19]]],
     'rewind-start':   ['glass', [[0, 880, .19, .16], [.073, 554, .19, .18], [.14, 370, .19, .14]]],
@@ -177,13 +184,14 @@
     return buffer;
   }
   const lastCue = new Map();
-  const bowCues = new Set(['bow-shot','bow-ready','flame-shot','bolt-ignite','bramble-burn',
-    'chain-1','chain-2','chain-3','power-blast']);
+  const combatCues = new Set(['bow-shot','bow-ready','flame-shot','bolt-ignite','bramble-burn',
+    'chain-1','chain-2','chain-3','power-blast','rush','rush-impact','rush-land','rush-block',
+    'rush-refund','bones-burst','bones-bridge']);
   const warnings = new Set(['chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
     'crawler-warn','crawler-close','bramble-warn','bramble-snap','road-jump','road-slide','wisp-form',
     'wisp-low','wisp-high','prism-low','prism-high','gate-low','gate-high','damage','fallen']);
-  function lowerBowForWarning(seconds) {
-    const now = context.currentTime, gain = bowOutput.gain;
+  function lowerCombatForWarning(seconds) {
+    const now = context.currentTime, gain = combatOutput.gain;
     warningUntil = Math.max(warningUntil, now + seconds);
     gain.cancelScheduledValues(now);
     gain.setTargetAtTime(.14, now, .002);
@@ -199,11 +207,11 @@
     const source = context.createBufferSource();
     source.buffer = cueBuffers.get(name);
     terrainFoley?.duck(source.buffer.duration);
-    if (warnings.has(name)) lowerBowForWarning(source.buffer.duration);
-    source.connect(bowCues.has(name) ? bowOutput : output);
+    if (warnings.has(name)) lowerCombatForWarning(source.buffer.duration);
+    source.connect(combatCues.has(name) ? combatOutput : output);
     track(source);
     // Leave the first edge to a warning resolved later in the same gameplay frame.
-    source.start(name === 'power-blast' ? now + .016 : now);
+    source.start(name === 'power-blast' || name.startsWith('bones-') ? now + .016 : now);
   }
 
   function track(source, envelope) {
@@ -219,10 +227,10 @@
     bossFoley?.stop();
     for (const source of active) source.stop();
     active.clear();
-    if (bowOutput) {
+    if (combatOutput) {
       warningUntil = context.currentTime;
-      bowOutput.gain.cancelScheduledValues(warningUntil);
-      bowOutput.gain.setValueAtTime(1, warningUntil);
+      combatOutput.gain.cancelScheduledValues(warningUntil);
+      combatOutput.gain.setValueAtTime(1, warningUntil);
     }
   }
   function swing(when) {
@@ -243,8 +251,8 @@
         if (!Audio) return;
         context = new Audio();
         output = mix.effects.output(context);
-        bowOutput = context.createGain();
-        bowOutput.connect(output);
+        combatOutput = context.createGain();
+        combatOutput.connect(output);
         if (window.GrimTerrainFoley) terrainFoley = new window.GrimTerrainFoley(context, output);
         bladeSwing = makeBladeSwing(context);
         cueBuffers = new Map();
@@ -307,7 +315,7 @@
       }
       if (name.startsWith('guardian-')) {
         terrainFoley?.duck(.36);
-        lowerBowForWarning(.36);
+        lowerCombatForWarning(.36);
         bossAudio()?.play(name.slice(9), position);
         return;
       }

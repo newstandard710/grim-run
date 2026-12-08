@@ -1,5 +1,19 @@
 # Audio coverage
 
+## Grave Rush and Brittle Bones · v0.19.54
+
+| Event | Sound | Visible result |
+| --- | --- | --- |
+| Launch Grave Rush | Air rises into a short swish. | The landing ring marks the intended exit and the Rush button starts its cooldown. |
+| Strike something during Rush | The first contact gives a low thud and a bone click. | The tally increases as the sweep breaks obstacles, defeats enemies or wounds a survivor. The landing has its own footfall. An empty run shows “Rush landed.” |
+| Launch is blocked | Two descending taps. Repeated taps during the same notice stay quiet. | The trail identifies a boss, a gate or an unsafe landing and confirms the charge is ready. |
+| The exit closes during travel | A falling swish and two ascending metallic notes. | The Reaper returns to the launch point. The trail confirms the refund and keeps any impacts already made. The button can be used again immediately. |
+| Brittle Bones triggers on a hit | A dry crack, with a longer series of settling knocks when a new bridge forms. The damage or defeat cue has priority in the mix. | The HP change and the ability result have separate lines. The result counts newly bridged gaps and cleared obstacles. A burst over an existing bridge reports only changes from this hit. |
+
+Each bridge is solid from the moment the gap fills. Short ribs seat outward from the near bank beneath the walkable surface. Reduced motion or reduced flashes gives the ribs a fixed pose. Rewind restores the earlier gap or the formed span at its recorded age. Reopening an interrupted Rush restores the charge timer and the enemies already struck.
+
+Run `node tests/browser-forest-campaign.js --rush-and-bones` in Canvas and with `GRIM_RENDERER=webgl`. Touch scenarios cover Campaign and Endless, effects on and muted, a genuine gate on The Last Gate road, a late blocker at the vendor boundary and a grounded crossing following a rock hit. The Campaign scenario rotates and reopens the game between striking a Crawler and breaking a rock. The tests count real Web Audio sources and check the captions at both phone sizes. Physical Android speaker balance and unaided recognition remain field observations.
+
 ## Flame Bolts, Chain Shot and the automatic blast · v0.19.53
 
 On v0.19.52, firing a Flame Bolt through two bats played the ordinary bow release and two defeat sounds. Only the last bat appeared in the result. An automatic blast that cleared a rock immediately afterward was silent.
