@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.55</title>
+  <title>GRIM RUN — v0.19.56</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -120,7 +120,8 @@ button {cursor:pointer;}
 .countdown-overlay{position:absolute;inset:0;z-index:25;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#06101c33;text-shadow:0 4px 22px #000,0 0 35px #69f3ec99;}
 .countdown-number{font-size:clamp(70px,25vh,170px);font-weight:1000;line-height:1;color:#edfffb;letter-spacing:.04em;}
 .countdown-caption{font-size:clamp(12px,3.1vh,21px);font-weight:900;letter-spacing:.32em;color:#8cebe7;}
-.time-status{font-size:clamp(10px,2vh,14px);letter-spacing:.12em;font-weight:900;color:#a5ecff;text-shadow:0 0 10px #98eff8;}
+.time-status{width:max-content;max-width:100%;padding:2px 6px;border-radius:3px;background:#101820e8;color:#b9edff;font-size:14px;line-height:1.2;font-weight:650;letter-spacing:.02em}
+.time-status progress{width:2.6rem;height:.4rem;vertical-align:middle;accent-color:#a5ecff}
 
 /* v0.4: short, unobtrusive feedback when a chasm costs health. */
 .fall-notice{position:absolute;top:37%;left:50%;transform:translateX(-50%);z-index:9;pointer-events:none;color:#ffc9d2;font-size:clamp(17px,4.5vh,27px);font-weight:1000;letter-spacing:.14em;text-shadow:0 0 18px #8d183f,0 2px 8px #000;text-align:center;white-space:nowrap;}
@@ -388,13 +389,13 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.55</div>
+    <div class="home-edition">GRIM RUN · v0.19.56</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
   <div id="hud" class="hidden">
     <div id="hearts" class="top-left" role="img" aria-label="Health">♥ ♥ ♥</div>
-    <div class="top-center"><span id="distance">0</span><small> METERS</small><span class="score-inline"> / <span id="score">0</span> PTS</span><div id="power-strip" class="power-strip" aria-live="off"></div><div id="time-status" class="time-status hidden">◷ TIME SLOWED</div><div id="god-mode-status" class="god-mode-status hidden">♜ GOD MODE</div><div id="gun-status" class="gun-status hidden">⌁ BONE CROSSBOW</div>
+    <div class="top-center"><span id="distance">0</span><small> METERS</small><span class="score-inline"> / <span id="score">0</span> PTS</span><div id="power-strip" class="power-strip" aria-live="off"></div><div id="time-status" class="time-status hidden">Death’s Delay · time slowed <progress id="delay-meter" max="20" value="20" aria-label="Slow time remaining"></progress></div><div id="god-mode-status" class="god-mode-status hidden">♜ GOD MODE</div><div id="gun-status" class="gun-status hidden">⌁ BONE CROSSBOW</div>
       <div class="run-notices"><span id="health-notice" role="status" aria-atomic="true"></span><span id="trail-warning" role="status"></span><span id="trail-result"></span><span id="pickup-notice"></span><span id="ability-notice"></span></div>
     </div>
     <div class="top-right"><span class="coin-icon">●</span> <span id="coins">0</span><span class="collect-divider"> · </span><span class="soul-icon">✦</span> <span id="souls">0</span></div>
@@ -447,7 +448,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Open Forest playtest</a></div>
-      <div class="mini" id="menu-edition">v0.19.55</div>
+      <div class="mini" id="menu-edition">v0.19.56</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -761,7 +762,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <script src="assets/audio/sound-settings.js?v=48ba5abf5bc3"></script>
   <script type="module" src="assets/audio/forest-score.js?v=03588c9b57d5"></script>
   <script src="assets/audio/terrain-foley.js?v=8da90d05eb09"></script>
-  <script src="assets/audio/action-sounds.js?v=0196b6db7ed1"></script>
+  <script src="assets/audio/action-sounds.js?v=610ead30e86d"></script>
   <script src="assets/ui/v0160/startup.js?v=1"></script>
   <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title" aria-describedby="vendor-intro-caption">
     <div class="vendor-film-credit">
@@ -772,7 +773,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.55',
+  version: '0.19.56',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -2204,7 +2205,13 @@ window.GRIM_CONFIG = Object.freeze({
       el('countdown-caption').textContent = '';
     }
     hideCountdown() { show('countdown-overlay', false); }
-    showTimeSlow(on) { show('time-status', on); }
+    showTimeSlow(remainingMs,durationMs) {
+      show('time-status',remainingMs>0);
+      if(remainingMs>0){
+        const meter=el('delay-meter'),value=Math.ceil(meter.max*remainingMs/Math.max(remainingMs,durationMs||0));
+        if(meter.value!==value)meter.value=value;
+      }
+    }
     showFallNotice(on) { show('fall-notice', on); }
     showHealthNotice(message='') { writeText('health-notice',message); }
     showTrailFeedback(warning='',result=''){
@@ -2725,7 +2732,7 @@ window.GRIM_CONFIG = Object.freeze({
   const Meta = scope.GRIM_META;
   const Combat = scope.GRIM_COMBAT;
   const trailEnemyNames={bat:'Bat',skeletalBat:'Skeletal bat',crawler:'Crawler'};
-  const combatOutcomeKeys=['airOutcome','groundOutcome','chainOutcome','blastOutcome','rushOutcome','bonesOutcome','wingOutcome'];
+  const combatOutcomeKeys=['airOutcome','groundOutcome','chainOutcome','blastOutcome','rushOutcome','bonesOutcome','wingOutcome','cleaveOutcome','delayOutcome'];
   function areaHitCounts(removed,wounded,verb){
     const parts=[];
     if(removed)parts.push(removed+' '+verb);
@@ -3138,7 +3145,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=2ef079b5b266');
+        await import('./assets/campaign/forest.js?v=8e998af1a960');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -3627,7 +3634,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.particles=[];this.chainArcs=copy(saved.chainArcs||[]);
       this.refreshTrailFeedback();
       this.syncWorldScroll();
-      this.ui.showTimeSlow(this.player.slowMs>0);
+      this.refreshTimeSlow();
       this.ui.showGunCooldown(this.gunCooldownMs);
       this.ui.showFallNotice(false);
       this.ui.update(this.player.hp,this.player.maxHp,this.distance,
@@ -4039,16 +4046,27 @@ window.GRIM_CONFIG = Object.freeze({
       p.attackCooldownMs = C.attackCooldownMs;
       this.swingSequence++;
       this.motionArt?.rising?.acceptCut();
-      if(this.powerManager.level('soulCleave')>0)this.powerArt?.trigger('soulCleave',p.x+35*this.playerFacing,this.feetY-(this.lowProfile?30:65));
+      if(this.powerManager.level('soulCleave')>0){
+        delete p.cleaveSwing;
+        delete p.cleaveOutcome;
+        this.refreshTrailFeedback();
+        this.powerArt?.trigger('soulCleave',p.x+35*this.playerFacing,this.feetY-(this.lowProfile?30:65));
+      }
       // Damage is applied only during the visible scythe swing, in update().
     }
     activateSlowTime(){
       const p=this.player, power=this.powerManager.slowEffect();
       if(power.durationMs>0 && p.slowCooldownMs<=0){
         p.slowMs=power.durationMs; p.slowCooldownMs=C.slowCooldownMs;
+        this.refreshTimeSlow();
+        scope.GRIM_ACTION_AUDIO?.play('delay-start');
         this.powerArt?.trigger('deathsDelay',p.x,this.feetY-25);
         this.puff(p.x,this.feetY-24,0x8bdcf4,8);
       }
+    }
+    refreshTimeSlow(){
+      const remaining=this.player.slowMs;
+      this.ui.showTimeSlow(remaining,remaining>0?this.powerManager.slowEffect().durationMs:0);
     }
     startSlide() {
       if(this.graveRush)return;
@@ -4341,11 +4359,21 @@ window.GRIM_CONFIG = Object.freeze({
       return true;
     }
     cutNearby(previousRoot) {
-      const bonus=126*this.powerManager.attackBonus();
-      const box=Core.attackBox(this.player.x,this.feetY,bonus,this.lowProfile);
+      const p=this.player,bonus=126*this.powerManager.attackBonus();
+      const box=Core.attackBox(p.x,this.feetY,bonus,this.lowProfile);
       const rising=this.motionArt?.rising?.contactTest(previousRoot);
-      const sweep=rising?null:this.motionArt?.attackBoxes(this.player.previousAttackMs);
-      const hits=rising||(target=>sweep?sweep.some(edge=>Core.overlaps(edge,target)):Core.overlaps(box,target));
+      const sweep=rising?null:this.motionArt?.attackBoxes(p.previousAttackMs);
+      const contact=rising||(target=>sweep?sweep.some(edge=>Core.overlaps(edge,target)):Core.overlaps(box,target));
+      let cleaveHit;
+      // An older save taken during windup also has its whole contact window ahead.
+      if(bonus&&p.previousAttackMs>C.attackDurationMs*(1-C.attackActiveStart))p.cleaveSwing='open';
+      // Bosses already mirror left-facing targets into the Scythe's contact space.
+      const hits=bonus?(target,projectile)=>{
+        if(!contact(target,projectile))return false;
+        if(target.x>=box.x+box.width-bonus)cleaveHit='reach';
+        else cleaveHit??='hit';
+        return true;
+      }:contact;
       if(this.campaign?.guardian||this.player.spiderX!=null)this.campaign.encounter.cut(hits);
       for (const ob of this.obstacles) {
         if (!Combat.cuttable(ob) || ob.destroyed) continue;
@@ -4372,6 +4400,11 @@ window.GRIM_CONFIG = Object.freeze({
         ball.reflected=true;ball.ageMs=0;
         this.trailCounter('fire-reflect','Fireball reflected');
         this.puff(ball.x,ball.y,0x9aefff,9);
+      }
+      if(cleaveHit&&p.cleaveSwing!==cleaveHit&&p.cleaveSwing!=='reach'){
+        p.cleaveSwing=cleaveHit;
+        const reach=cleaveHit==='reach';
+        this.combatOutcome('cleaveOutcome',reach?'cleave-reach':'cleave-hit',reach?'Soul Cleave · long-reach hit':'Soul Cleave · hit');
       }
     }
     makeTip(type,ob) {
@@ -4757,7 +4790,8 @@ window.GRIM_CONFIG = Object.freeze({
         const p=this.player;
         const slowWasCharging=p.slowCooldownMs>0,guardWasCharging=p.fireproofCooldownMs>0,blastWasCharging=this.blastCooldownMs>0;
         this.elapsed += dt;
-        const worldFactor=p.slowMs>0?this.powerManager.slowEffect().multiplier:1;
+        const wasSlowed=p.slowMs>0;
+        const worldFactor=wasSlowed?this.powerManager.slowEffect().multiplier:1;
         // Sample the previous terrain BEFORE horizontal movement. This is
         // required for correct landings on steep uphill sections.
         const causeway=this.campaign?.guardian?.causeway ? this.campaign.encounter : null;
@@ -4791,7 +4825,8 @@ window.GRIM_CONFIG = Object.freeze({
         p.slowMs=Math.max(0,p.slowMs-frameMs);
         p.slowCooldownMs=Math.max(0,p.slowCooldownMs-frameMs);
         p.slideReleaseBufferMs=Core.comboBufferAfterFrame(p.slideReleaseBufferMs,frameMs);
-        this.ui.showTimeSlow(p.slowMs>0);
+        this.refreshTimeSlow();
+        if(wasSlowed&&!p.slowMs)this.combatOutcome('delayOutcome','delay-end','Normal speed restored');
         if(this.goFlashMs>0){
           this.goFlashMs=Math.max(0,this.goFlashMs-frameMs);
           if(this.goFlashMs===0)this.ui.hideCountdown();
@@ -4939,10 +4974,17 @@ window.GRIM_CONFIG = Object.freeze({
         }
         if(this.state!=='playing'){this.drawScene();return;}
         this.updatePlants(frameMs*worldFactor);
+        const lastCutMs=C.attackDurationMs*(1-C.attackActiveEnd);
         if (this.motionArt?.rising?.wantsContactTest()||
           Core.attackActive(p.attackMs,C.attackDurationMs,C.attackActiveStart,C.attackActiveEnd)||
-          (p.previousAttackMs>C.attackDurationMs*(1-C.attackActiveEnd)&&p.attackMs<C.attackDurationMs*(1-C.attackActiveStart)))
+          (p.previousAttackMs>lastCutMs&&p.attackMs<C.attackDurationMs*(1-C.attackActiveStart)))
           this.cutNearby([previousX,previousFeet]);
+        if(p.cleaveSwing&&p.attackMs<lastCutMs){
+          // A cancelled swing or an older save has no evidence of a completed miss.
+          if(p.cleaveSwing==='open'&&p.previousAttackMs>=lastCutMs)
+            this.combatOutcome('cleaveOutcome','cleave-miss','Soul Cleave · missed');
+          delete p.cleaveSwing;
+        }
         this.updateCombat(frameMs,dt);
         if(this.state!=='playing'){this.drawScene();return;}
         this.checkCollectibles();
@@ -5623,7 +5665,8 @@ window.GRIM_CONFIG = Object.freeze({
       // during windup, and a crawler at a ledge can stop moving forward.
       const rate=p.slowMs>0?this.powerManager.slowEffect().multiplier:1;
       const forward=this.speed*rate;
-      const projected={...actor};
+      const projected={...actor},bonus=126*this.powerManager.attackBonus();
+      const reach=Core.attackBox(0,0,bonus);
       let connects=false;
       for(let age=30;age<=240;age+=30){
         const x=p.x+forward*age/1000,floor=this.terrain.groundAt(x);
@@ -5639,11 +5682,13 @@ window.GRIM_CONFIG = Object.freeze({
         }
         // Reserve one further sample for the input to reach a game frame.
         if(connects)return true;
-        if(age<120||age>210)continue;
+        const active=bonus?Core.attackActive(C.attackDurationMs-age,C.attackDurationMs,C.attackActiveStart,C.attackActiveEnd):
+          age>=120&&age<=210;
+        if(!active)continue;
         const target=plant?this.snappingBox(projected):Combat.rectFor(projected);
         const local={x:target.x-x+5,y:target.y-floor+5,width:target.width-10,height:target.height-10};
         connects=this.motionArt?.rising?.groundContactAt(age,x,floor,local)??
-          Core.overlaps(Core.attackBox(0,0),local);
+          Core.overlaps(reach,local);
       }
       return false;
     }
@@ -5678,7 +5723,8 @@ window.GRIM_CONFIG = Object.freeze({
       if(crawler){
         const near=this.crawlerApproach(crawler)===2;
         const sound=near?'crawler-close':crawler.lastThreatSound==='crawler-close'?null:'crawler-warn';
-        warn(crawler,sound,near?'Crawler close':'Crawler approaching',near&&this.canCutTrailThreat(crawler));
+        const canCut=(near||this.powerManager.attackBonus()>0)&&this.canCutTrailThreat(crawler);
+        warn(crawler,sound,near?'Crawler close':'Crawler approaching',canCut);
       }
       if(plant){
         const windup=plant.plantState==='windup',strike=plant.plantState==='strike';

@@ -1,3 +1,13 @@
+# Grim Run — v0.19.56
+
+**Death’s Delay** ticks more slowly as a charged slide or airborne tuck slows the road. A small meter shows how long the effect will last. When full speed returns, two quick ticks sound and the HUD confirms it.
+
+**Soul Cleave** rings when the added Scythe reach catches a target. A close hit gives a lower impact. An empty swing trails off in the air. All three outcomes appear in the HUD with effects muted. In Endless, the Cut prompt can now appear while a Crawler is still approaching if the upgraded blade can reach it.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.56) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.55
 
 Raven Wings rustle when a hover catches. Release Jump to fold them and save the remaining hover time. If that time runs out while you hold Jump, a falling two-note cue marks the drop.
