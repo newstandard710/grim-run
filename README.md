@@ -1,3 +1,13 @@
+# Grim Run — v0.19.60
+
+The [Endless playtest](https://newstandard710.github.io/grim-run/?playtest=endless) starts with its own zero-Soul save. Play as you normally would. From the main menu, open **Playtest notebook** to see when you first had enough Souls for a revival, what you chose at the offer, and what you finished with.
+
+Each attempt shows banked pickups, any free revival, the price paid, and its net effect on the wallet. A closed tab leaves an unfinished entry with the last recorded balance. You can add your reason for a choice and copy the report. **Start a new participant** opens a fresh notebook and wallet.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.60) · [Forest playtest](https://newstandard710.github.io/grim-run/?playtest=forest)
+
+---
+
 # Grim Run — v0.19.59
 
 In Endless, each stretch of road now plays its biome’s original theme. Listen for the change from Forest to Foothills at 900 m. The biome name appears beside the distance, and approaching hazards briefly lower the music so their warnings come through.
