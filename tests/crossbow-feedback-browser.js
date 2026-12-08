@@ -145,6 +145,9 @@ async function chains(page,h,muted) {
 // Tap the actual warning source and the game's weapon submix into two meter channels.
 // Accumulate RMS only in audio blocks in which both signals are present.
 async function meterOverlap(page) {
+  // The preceding fixture reset the ten-second blast cooldown. Its audio is
+  // still on the same weapon bus even though the simulation has moved on.
+  await page.waitForFunction(() => cueAudit.active.size === 0);
   await page.evaluate(async()=>{
     const audio=GRIM_ACTION_AUDIO,ctx=audio.context,merge=ctx.createChannelMerger(2);
     const code=`registerProcessor('bow-overlap',class extends AudioWorkletProcessor {

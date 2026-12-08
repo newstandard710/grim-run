@@ -4271,6 +4271,10 @@ async function bossFoley(browser, chosen) {
         saved,comparable,wallet,reopen,resume,expectScore});
       return;
     }
+    if(process.argv.includes('--endless-playtest')){
+      await require('./endless-playtest-browser.js')(browser,{url,boot,advance,finishRevival,wallet});
+      return;
+    }
     if(process.argv.includes('--forest-playtest')){
       await require('./forest-playtest-browser.js')(browser,{url,boot,start,runForest,touchApproach,defeatGuardian,advance});
       return;

@@ -168,3 +168,4 @@ module.exports = async function loadoutEconomy(browser,h,enter,reach) {
   if(selected)assert.ok(Object.hasOwn(profiles,selected));
   for(const name of selected?[selected]:Object.keys(profiles))await profileTrial(browser,h,enter,reach,name);
 };
+module.exports.runEndless = runEndless;

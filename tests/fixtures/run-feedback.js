@@ -5,7 +5,7 @@ async function observe(page) {
   await page.evaluate(() => {
     // Tie each real Web Audio source to the action that started it. Counting
     // calls alone would also count muted effects and silently discarded voices.
-    const api = GRIM_ACTION_AUDIO, starts = [], calls = [];
+    const api = GRIM_ACTION_AUDIO, starts = [], calls = [], active = new Set();
     let current;
     for (const method of ['play','feedback']) {
       const original = api[method].bind(api);
@@ -17,6 +17,8 @@ async function observe(page) {
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function(...args) {
       if (current && this.buffer) {
+        active.add(this);
+        this.addEventListener('ended', () => active.delete(this), {once:true});
         const pcm = this.buffer.getChannelData(0);
         let peak = 0;
         for (const sample of pcm) peak = Math.max(peak,Math.abs(sample));
@@ -24,7 +26,7 @@ async function observe(page) {
       }
       return start.apply(this,args);
     };
-    window.cueAudit = {calls,starts};
+    window.cueAudit = {calls,starts,active};
   });
 }
 
