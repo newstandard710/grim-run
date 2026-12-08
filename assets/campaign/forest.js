@@ -7,7 +7,7 @@ import {PrismSentinel} from './prism-duel.js?v=076290055d38';
 import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
 import {FrostCrown} from './frost-duel.js?v=6cae696d7e83';
 import {StoneGuardian} from './stone-pursuit.js?v=91cc9de2eedc';
-import {gameScore} from '../audio/forest-score.js?v=03588c9b57d5';
+import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=014b9cef8369';
 
 import {forestRoute} from './route.js?v=ef10d6aa75ab';
@@ -23,7 +23,6 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
   const difficultyButtons={forest:'campaign-primary',foothills:'campaign-secondary',tundra:'campaign-tundra',caves:'campaign-caves',crystals:'campaign-crystals',ashlands:'campaign-ashlands',lava:'campaign-lava',finalRealm:'campaign-final'};
   const supportsHard=chapter=>Object.hasOwn(difficultyButtons,chapter);
   const nextChapter={forest:'foothills',foothills:'tundra',tundra:'caves',caves:'crystals',crystals:'ashlands',ashlands:'lava',lava:'finalRealm',finalRealm:null};
-  const tracks={forest:['walk','guardian'],foothills:['climb','pursuit'],tundra:['crossing','crown'],caves:['descent','brood'],crystals:['gallery','sentinel'],ashlands:['march','keeper'],lava:['causeway','colossus'],finalRealm:['lastGate','gatekeeper']};
   const openingKey=chapter=>meta().saveKey(chapter==='forest'?'grim-run-forest-opening-seen-v1':'grim-run-'+chapter+'-intro-seen');
   const canEnter=(chapter,record)=>Object.hasOwn(nextChapter,chapter)&&(meta().testSave||chapter==='forest'||
     record[chapter+'Unlocked']||Object.keys(nextChapter).some(previous=>nextChapter[previous]===chapter&&record[previous]?.cleared));

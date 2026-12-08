@@ -28,6 +28,14 @@
   ]);
   const WORLD_BIOMES=Object.freeze([...SURFACE_BIOMES,...UNDERWORLD_BIOMES]);
   const BIOME_FADE_HALF_WIDTH=180;
+  function endlessRoadIndex(meters){
+    const distance=Math.max(0,Number(meters)||0);
+    const last=WORLD_BIOMES.length-1;
+    // A normal run ends at the gate itself. Its approach begins when the
+    // castle first appears in the Lava backdrop.
+    if(distance>=WORLD_BIOMES[last].start-BIOME_FADE_HALF_WIDTH)return last;
+    return WORLD_BIOMES.findIndex(biome=>distance<biome.end);
+  }
   const UNDERWORLD_PALETTES=Object.freeze({
     caves:[0x171821,0x414555,0x818495,0x343844],
     crystals:[0x17212a,0x4a6475,0x87c8d8,0x354c5c],
@@ -234,7 +242,7 @@
     openingGroundPalette,drawOpeningGround,
     foothillsGroundPalette,drawFoothillsGround,
     tundraGroundPalette,drawTundraGround,paintSnowTread,
-    SURFACE_BIOMES,UNDERWORLD_BIOMES,WORLD_BIOMES,biomeWeights,underworldWeights,
+    SURFACE_BIOMES,UNDERWORLD_BIOMES,WORLD_BIOMES,biomeWeights,underworldWeights,endlessRoadIndex,
     worldGroundPalette,underworldGroundPalette,
     drawUnderworldGround
   });

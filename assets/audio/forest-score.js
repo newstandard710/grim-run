@@ -14,6 +14,11 @@ const files = {
 };
 const urls = Object.fromEntries(Object.entries(files).map(([section, file]) => [section, new URL(file, import.meta.url)]));
 const oneShots = new Set(['shrine', 'portal', 'victory', 'soulsCrossing']);
+export const chapterTracks = {
+  forest:['walk','guardian'], foothills:['climb','pursuit'], tundra:['crossing','crown'],
+  caves:['descent','brood'], crystals:['gallery','sentinel'], ashlands:['march','keeper'],
+  lava:['causeway','colossus'], finalRealm:['lastGate','gatekeeper']
+};
 const mute = document.getElementById('mute-music');
 const volume = document.getElementById('music-volume');
 const mix = window.GRIM_SOUND_MIX;
@@ -43,6 +48,8 @@ export class ForestScore {
 
   get enabled() { return Boolean(mix?.music.enabled) && !document.hidden; }
 
+  roadTrack(biome) { return chapterTracks[biome === 'boss' ? 'finalRealm' : biome][0]; }
+
   prepare(section) {
     const context = window.GRIM_ACTION_AUDIO?.context;
     if (context && this.enabled) return mix.loadTrack(urls[section], context);
@@ -54,14 +61,24 @@ export class ForestScore {
     if (boss === 'gatekeeper') this.prepare('soulsCrossing');
   }
 
-  select(section, position = 0, intensity = 0) {
+  select(section, position = 0, intensity = 0, endlessRoad = false) {
     if (this.intensity !== intensity) {
       this.intensity = Math.max(0, Math.min(2, intensity));
       this.updateIntensity();
     }
     this.position = Math.max(0, position);
     this.section = section;
+    this.endlessRoad = endlessRoad;
     this.refresh();
+  }
+
+  duckRoad(now, until) {
+    this.roadDuckUntil = until;
+    const level = this.roadBus?.gain;
+    if (!level) return;
+    level.cancelScheduledValues(now);
+    level.setTargetAtTime(.18, now, .006);
+    level.setTargetAtTime(1, until, .12);
   }
 
   fadeOut(voice, duration) {
@@ -115,7 +132,9 @@ export class ForestScore {
     this.prepare(target).then(buffer => {
       if (generation !== this.generation || !this.enabled) return;
       if (!buffer) {
-        this.quiet();
+        // Keep a sounding road underneath a failed road-to-road handoff.
+        // A pause, mute or departure still cancels the retry immediately.
+        if (!this.endlessRoad || !this.voice?.endlessRoad) this.quiet();
         // Menus have no simulation frames to drive a retry.
         this.retryTimer = setTimeout(() => { this.target = null; this.refresh(); }, 4100);
         return;
@@ -129,15 +148,20 @@ export class ForestScore {
       this.fadeOut(this.retiring, overlap);
       this.stopTension();
       this.bus = mix.music.output(context);
+      if (this.endlessRoad && !this.roadBus) {
+        this.roadBus = context.createGain();
+        this.roadBus.connect(this.bus);
+        if (this.roadDuckUntil > now) this.duckRoad(now, this.roadDuckUntil);
+      }
       const source = context.createBufferSource(), gain = context.createGain();
       source.buffer = buffer;
       source.loop = loop;
       gain.gain.setValueAtTime(0, now);
       gain.gain.linearRampToValueAtTime(1, now + overlap);
-      source.connect(gain).connect(this.bus);
+      source.connect(gain).connect(this.endlessRoad ? this.roadBus : this.bus);
       const position = target === 'title' ? this.titlePosition : this.position;
       const offset = loop ? position % buffer.duration : position;
-      const voice = this.voice = {section:target, source, gain, offset, startedAt:now};
+      const voice = this.voice = {section:target, source, gain, offset, startedAt:now, endlessRoad:this.endlessRoad};
       if (target === 'guardian') this.startTension(context, now);
       source.onended = () => {
         source.disconnect();

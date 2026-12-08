@@ -75,11 +75,11 @@ async function journey(browser, h, effects, music) {
 
     await tap(page, 'start-btn');
     assert.equal(await state(page), 'playing');
-    await score(page, null, false);
+    await score(page, 'walk', music);
     await page.waitForTimeout(320);
     await clearMeter(page);
     await tap(page, 'attack-btn');
-    await levels(page, effects, false);
+    await levels(page, effects, music);
     await resultToMenu(page, h, 7); await score(page, 'title', music);
     assert.equal(downloads, Number(music), 'Every visit shares one decoded title recording');
     assert.deepEqual(errors, []);
@@ -97,10 +97,10 @@ async function deferredTitle(browser, h) {
     await h.boot(page); await tap(page, 'home-enter-btn');
     const request = await held;
     await observe(page);
-    await tap(page, 'start-btn'); await score(page, null, false);
+    await tap(page, 'start-btn'); await score(page, 'walk', true);
     await request.continue();
     await page.evaluate(() => GRIM_SOUND_MIX.score.prepare('title').then(() => true));
-    assert.deepEqual(await page.evaluate(() => transitionTrace.tracks), []);
+    assert.deepEqual(await page.evaluate(() => transitionTrace.tracks.map(t => t.section)), ['walk']);
     await tap(page, 'pause-btn'); await tap(page, 'quit-btn'); await tap(page, 'abandon-confirm-btn');
     await score(page, 'title', true);
     await levels(page, false, true);

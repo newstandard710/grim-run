@@ -4250,6 +4250,10 @@ async function bossFoley(browser, chosen) {
       await require('./menu-audio-browser.js')(browser,{url,boot,advance,wallet});
       return;
     }
+    if(process.argv.includes('--endless-score')){
+      await require('./endless-score-browser.js')(browser,{boot,advance});
+      return;
+    }
     if(process.argv.includes('--transition-audio')){
       await require('./transition-audio-browser.js')(browser,{boot,runForest,saved,comparable,wallet,reopen,resume});
       return;

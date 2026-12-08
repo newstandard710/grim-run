@@ -10,6 +10,7 @@ on:
       - tests/forest-playtest-browser.js
       - tests/sound-settings-browser.js
       - tests/menu-audio-browser.js
+      - tests/endless-score-browser.js
       - tests/terrain-audio-browser.js
       - tests/crossbow-feedback-browser.js
       - tests/rush-and-bones-browser.js
@@ -60,6 +61,8 @@ jobs:
         run: node tests/browser-forest-campaign.js --sound-settings
       - name: Verify title audio through menus, runs and results
         run: node tests/browser-forest-campaign.js --menu-audio
+      - name: Verify Endless biome music, mute, Rewind and the gate
+        run: node tests/browser-forest-campaign.js --endless-score
       - name: Verify boot contacts, ground slides and the hazard mix
         run: node tests/browser-forest-campaign.js --terrain-audio
       - name: Verify Flame Bolts, Chain Shot and Power Shot through touch and Web Audio

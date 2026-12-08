@@ -1,3 +1,13 @@
+# Grim Run — v0.19.59
+
+In Endless, each stretch of road now plays its biome’s original theme. Listen for the change from Forest to Foothills at 900 m. The biome name appears beside the distance, and approaching hazards briefly lower the music so their warnings come through.
+
+Vendors and the summit shrine return you to the same place in the road music. The portal leads into the Caves theme. When the castle comes into view at 9,819 m, The Last Gate begins. Reaching the gate at 9,999 m plays the victory phrase.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.59) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.58
 
 **Rapid Fire** reloads in 0.85, 0.70 or 0.55 seconds. Shoot shows the remaining time, then a check appears and a double click marks the first frame the next bolt can fire.
