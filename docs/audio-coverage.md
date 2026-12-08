@@ -1,5 +1,20 @@
 # Audio coverage
 
+## Flame Bolts, Chain Shot and the automatic blast · v0.19.53
+
+On v0.19.52, firing a Flame Bolt through two bats played the ordinary bow release and two defeat sounds. Only the last bat appeared in the result. An automatic blast that cleared a rock immediately afterward was silent.
+
+| Event | Sound | Visible result |
+| --- | --- | --- |
+| Flame Bolt fired | A string pluck followed by a rising hiss. Pressing Shoot during reload stays silent. | Two separated cinders trail the bolt. The Shoot control shows reload. |
+| Flame Bolt hits | A burning bramble gives a splinter and a hiss. Igniting a surviving Crawler gives a short crackle. The final burn tick sounds the actual hit or defeat. | The bramble is named when it burns. A flame above the Crawler’s shell and “Crawler burning” last into the delayed hit. The Tundra wisp keeps its own dispersal cue. |
+| Chain Shot connects | One rising metallic ping per extra flyer actually hit, rendered as one short phrase. | Arcs connect each pair. The first target’s result stays visible alongside the count of additional flyers wounded or downed. |
+| Power Shot discharges automatically | A short low impact with a trailing rush of air. An empty area leaves the blast ready and silent. | The result counts cleared obstacles and fallen flyers together. Surviving flyers are counted as wounded. The caption also works with reduced flashes. |
+
+The trail warning stays above the weapon results. A warning lowers the Crossbow mix even if a blast is already playing. The blast can discharge on the same frame as a chain. Their results expire on active game time and restore silently on resume or Rewind.
+
+Run `node tests/browser-forest-campaign.js --crossbow-feedback` in Canvas and with `GRIM_RENDERER=webgl`. The touch cases cover both modes, sound on and muted, the authored Tundra wisp, three chain ranks, rank-specific brambles and a Crawler with enough HP to survive the first hit. A two-channel browser meter measures the chasm warning against a simultaneous blast. The ordinary Crawler has one HP. Physical Android speaker balance and first-time recognition remain field checks.
+
 ## Running, sliding and landing · v0.19.52
 
 Both modes use the four boot plants in the Reaper’s painted run cycle. On the live v0.19.51 Forest opening, 65 running frames and a ground slide produced no movement cue. An ordinary touchdown played a triangle tone.

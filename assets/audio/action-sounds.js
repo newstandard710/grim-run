@@ -12,6 +12,7 @@
   const mix = window.GRIM_SOUND_MIX;
   if (!mix) return;
   let context, output, bladeSwing, cueBuffers, bossFoley, bossChapter, terrainFoley, playing = false;
+  let bowOutput, warningUntil = 0;
   const active = new Set();
   // Bake a mono swish once on audio unlock. The passing blade pushes air first,
   // then its edge hisses and rings briefly as it reaches the active cut.
@@ -73,7 +74,8 @@
 
   // Each phrase is a single, cached voice. Short attacks and different registers
   // distinguish a drawn string, minted gold and a banked Soul on a small speaker.
-  // Notes are [onset, fundamental Hz, decay length, peak amplitude, optional pitch change in Hz].
+  // Notes are [onset, fundamental Hz, decay length, peak amplitude, pitch change, optional material].
+  const chainNotes = [[0, 715, .105, .17, 345], [.077, 940, .115, .16, 410], [.154, 1230, .15, .14, 470]];
   const phrases = {
     'ending-gate':    ['shale', [[0, 163, .42, .23, -52], [.19, 262, .37, .15, -87], [.50, 122, .20, .17]]],
     'ending-souls':   ['gust',  [[0, 523, .44, .15, 136], [.19, 664, .49, .13, 214], [.41, 789, .45, .09, 225]]],
@@ -128,6 +130,13 @@
     'revive-free':    ['glass', [[0, 262, .32, .20], [.15, 392, .30, .18], [.28, 523, .36, .19]]],
     'revive-paid':    ['metal', [[0, 1047, .085, .15], [.085, 784, .10, .16], [.19, 330, .23, .18], [.30, 495, .30, .18]]],
     'bow-shot':       ['wood',  [[0, 244, .13, .21], [.015, 732, .072, .09]]],
+    'flame-shot':     ['wood',  [[0, 244, .12, .19], [.012, 710, .08, .08], [.019, 510, .19, .21, 320, 'ember']]],
+    'bolt-ignite':    ['ember', [[0, 885, .12, .23, -280], [.048, 470, .21, .18], [.121, 618, .10, .11]]],
+    'bramble-burn':   ['thorn', [[0, 435, .09, .21, -250], [.033, 690, .24, .22, -340, 'ember']]],
+    'chain-1':        ['metal', chainNotes.slice(0, 1)],
+    'chain-2':        ['metal', chainNotes.slice(0, 2)],
+    'chain-3':        ['metal', chainNotes],
+    'power-blast':    ['shale', [[0, 218, .25, .27, -104], [.023, 415, .19, .18, -220], [.070, 178, .27, .16, -65, 'gust']]],
     'bow-ready':      ['wood',  [[0, 835, .077, .12]]],
     'rush-ready':     ['metal', [[0, 392, .12, .18], [.075, 588, .17, .19]]],
     'rewind-start':   ['glass', [[0, 880, .19, .16], [.073, 554, .19, .18], [.14, 370, .19, .14]]],
@@ -149,12 +158,13 @@
     gust:[1.47, .13, 1.38, 19, .28], bone:[2.82, .38, .78, 96, .77],
     thorn:[1.76, .25, 1.17, 54, .47]};
   function makePhrase(audio, name) {
-    const [material, notes] = phrases[name], [ratio, overtone, strike, noiseDecay=170, tone=1] = timbres[material];
+    const [material, notes] = phrases[name];
     const rate = 24000, end = Math.max(...notes.map(([at,,length]) => at + length));
     const buffer = audio.createBuffer(1, Math.ceil(end * rate) + 1, rate);
     const samples = buffer.getChannelData(0);
     let seed = 71281;
-    for (const [at, hz, length, level, pitchChange=0] of notes) {
+    for (const [at, hz, length, level, pitchChange=0, voice=material] of notes) {
+      const [ratio, overtone, strike, noiseDecay=170, tone=1] = timbres[voice];
       const start = Math.round(at * rate), count = Math.floor(length * rate);
       for (let i = 0; i < count; i++) {
         const t = i / rate, u = t / length, phase = 2 * Math.PI * (hz + .5 * pitchChange * u) * t;
@@ -167,6 +177,18 @@
     return buffer;
   }
   const lastCue = new Map();
+  const bowCues = new Set(['bow-shot','bow-ready','flame-shot','bolt-ignite','bramble-burn',
+    'chain-1','chain-2','chain-3','power-blast']);
+  const warnings = new Set(['chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
+    'crawler-warn','crawler-close','bramble-warn','bramble-snap','road-jump','road-slide','wisp-form',
+    'wisp-low','wisp-high','prism-low','prism-high','gate-low','gate-high','damage','fallen']);
+  function lowerBowForWarning(seconds) {
+    const now = context.currentTime, gain = bowOutput.gain;
+    warningUntil = Math.max(warningUntil, now + seconds);
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(.14, now, .002);
+    gain.setTargetAtTime(1, warningUntil, .045);
+  }
   function feedback(name) {
     if (!phrases[name] || !mix.effects.enabled || document.hidden || context?.state !== 'running') return;
     const now = context.currentTime;
@@ -177,9 +199,11 @@
     const source = context.createBufferSource();
     source.buffer = cueBuffers.get(name);
     terrainFoley?.duck(source.buffer.duration);
-    source.connect(output);
+    if (warnings.has(name)) lowerBowForWarning(source.buffer.duration);
+    source.connect(bowCues.has(name) ? bowOutput : output);
     track(source);
-    source.start(now);
+    // Leave the first edge to a warning resolved later in the same gameplay frame.
+    source.start(name === 'power-blast' ? now + .016 : now);
   }
 
   function track(source, envelope) {
@@ -195,6 +219,11 @@
     bossFoley?.stop();
     for (const source of active) source.stop();
     active.clear();
+    if (bowOutput) {
+      warningUntil = context.currentTime;
+      bowOutput.gain.cancelScheduledValues(warningUntil);
+      bowOutput.gain.setValueAtTime(1, warningUntil);
+    }
   }
   function swing(when) {
     const source = context.createBufferSource();
@@ -214,6 +243,8 @@
         if (!Audio) return;
         context = new Audio();
         output = mix.effects.output(context);
+        bowOutput = context.createGain();
+        bowOutput.connect(output);
         if (window.GrimTerrainFoley) terrainFoley = new window.GrimTerrainFoley(context, output);
         bladeSwing = makeBladeSwing(context);
         cueBuffers = new Map();
@@ -276,6 +307,7 @@
       }
       if (name.startsWith('guardian-')) {
         terrainFoley?.duck(.36);
+        lowerBowForWarning(.36);
         bossAudio()?.play(name.slice(9), position);
         return;
       }

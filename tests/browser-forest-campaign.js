@@ -4214,6 +4214,10 @@ async function bossFoley(browser, chosen) {
       await require('./terrain-audio-browser.js')(browser,{boot,openChapters,resume,advance,holdControl});
       return;
     }
+    if(process.argv.includes('--crossbow-feedback')){
+      await require('./crossbow-feedback-browser.js')(browser,{boot,openChapters,resume,advance,touchApproach});
+      return;
+    }
     if(process.argv.includes('--enemy-feedback')){
       await require('./enemy-feedback-browser.js')(browser,{boot,resume,advance});
       return;
