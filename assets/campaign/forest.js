@@ -655,6 +655,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         else f.cameraX-=dx;
         for(const e of f.enemies){e.y+=dy;e.homeY+=dy;}
         for(const b of [...f.bullets,...f.fireballs,...f.combatViews])b.y+=dy;
+        for(const arc of f.chainArcs||[]){arc.y1+=dy;arc.y2+=dy;}
         for(const item of [...f.coins,...f.souls])item.baseY+=dy;
         for(const tile of f.rubble){tile.y0+=dy;tile.y1+=dy;}
         s.resizeObstacles(f.obstacles,dy);

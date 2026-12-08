@@ -1,3 +1,13 @@
+# Grim Run — v0.19.53
+
+Flame Bolts leave twin cinders behind the bolt and add a hiss to the Crossbow’s string. A bramble splinters and burns. If a Crawler survives the impact, a flame above its shell and a short caption show it burning until the last tick of damage.
+
+Chain Shot rings once for each extra flyer it reaches. The trail shows how many went down or were wounded alongside the first target’s result. The automatic Power Shot blast has a low report and shows what it cleared. A nearby hazard briefly lowers the weapon sounds. Both modes show the same outcomes with effects muted.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.53) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.52
 
 The Reaper’s boots now sound different on leaf litter, loose gravel, snow and the roads below the portal. Each footfall follows the planted boot. A ground slide scrapes for as long as the Reaper is moving on the surface, and an ordinary landing carries the weight of the drop. Hazard warnings briefly lower these sounds so the next counter stays audible.
