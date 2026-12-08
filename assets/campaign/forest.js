@@ -637,7 +637,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(s.state==='revive')s.ui.offerRevive(s.meta.souls,s.runSoulsAvailable);
       if(s.state==='countdown')s.ui.updateCountdown(s.countdownMs/1000);
       s.ui.showRewindPlayback(s.state==='rewinding');
-      s.ui.showTimeSlow(s.player.slowMs>0);
+      s.refreshTimeSlow();
       s.ui.showFallNotice(s.godMode&&s.fallFeedbackMs>0);s.refreshHud();s.updateRewindButton();
       s.syncWorldScroll();s.drawScene();s.wakeGameLoop();
     }

@@ -1,5 +1,19 @@
 # Audio coverage
 
+## Death’s Delay and Soul Cleave · v0.19.56
+
+| Event | Sound | Visible feedback |
+| --- | --- | --- |
+| A charged slide or aerial tuck starts Death’s Delay | Three metallic ticks drop in pitch and spread apart. | “Death’s Delay · time slowed” and a meter follow the actual effect timer through release, pause and Campaign resume. |
+| The slowdown expires | Two quick returning ticks. | The meter closes and “Normal speed restored” appears. The later recharge still has its own ready cue. |
+| Soul Cleave connects within ordinary reach | A short metallic impact over the target’s own sound. | “Soul Cleave · hit” appears on contact. |
+| Only the extended blade reaches a target | The impact gains a higher glass ring. | “Soul Cleave · long-reach hit” appears beside the target outcome. Left-facing boss cuts use the same test. |
+| The whole active swing passes without contact | A short falling rush of air. | “Soul Cleave · missed” appears when the contact window closes. |
+
+On a swing through multiple targets, the farthest confirmed contact determines the receipt. Reopening a saved swing restores its recorded result in silence. If an older save starts partway through contact, the game can confirm a new hit but has insufficient history to declare a miss.
+
+Run `node tests/browser-forest-campaign.js --delay-and-cleave` with Canvas and with `GRIM_RENDERER=webgl`. The touch scenarios cover four power ranks, both effects settings, a Crawler approach, overlapping chasm warnings, a left-facing Forest vine and a rotated mid-swing save.
+
 ## Raven Wings, Skeletal Wings and Gravewing Ascension · v0.19.55
 
 | Input or contact | Sound | Visible feedback |

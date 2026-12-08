@@ -118,6 +118,11 @@
     imp:              ['ember', [[0, 204, .18, .24], [.081, 409, .15, .21]]],
     'chasm-warn':     ['shale', [[0, 510, .11, .17], [.072, 380, .12, .16], [.17, 245, .17, .16]]],
     'chasm-land':     ['shale', [[0, 144, .18, .33], [.039, 259, .12, .17]]],
+    'delay-start':    ['metal', [[0, 840, .095, .15], [.066, 670, .13, .14, -50], [.198, 435, .21, .15, -130]]],
+    'delay-end':      ['metal', [[0, 445, .13, .14, 90], [.082, 820, .14, .17]]],
+    'cleave-hit':     ['metal', [[0, 310, .12, .21, -65], [.024, 660, .085, .12]]],
+    'cleave-reach':   ['metal', [[0, 310, .12, .19, -65], [.038, 965, .19, .15, 90, 'glass']]],
+    'cleave-miss':    ['gust',  [[0, 510, .18, .15, -265]]],
     'raven-hover':    ['feather', featherLift],
     'skeletal-kick':  ['bone', wingJoints],
     'gravewing-kick': ['bone', [...wingJoints, [.052, 480, .22, .16, 225, 'feather']]],
@@ -196,7 +201,8 @@
   const combatCues = new Set(['bow-shot','bow-ready','flame-shot','bolt-ignite','bramble-burn',
     'chain-1','chain-2','chain-3','power-blast','rush','rush-impact','rush-land','rush-block',
     'rush-refund','bones-burst','bones-bridge','raven-hover','skeletal-kick','gravewing-kick',
-    'gravewing-hover','skeletal-fold','wing-fold','wing-spent']);
+    'gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
+    'cleave-hit','cleave-reach','cleave-miss']);
   const warnings = new Set(['chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
     'crawler-warn','crawler-close','bramble-warn','bramble-snap','road-jump','road-slide','wisp-form',
     'wisp-low','wisp-high','prism-low','prism-high','gate-low','gate-high','damage','fallen']);
@@ -243,11 +249,11 @@
       combatOutput.gain.setValueAtTime(1, warningUntil);
     }
   }
-  function swing(when) {
+  function swing(when, bus = output) {
     const source = context.createBufferSource();
     source.buffer = bladeSwing;
     source.playbackRate.value = .97 + .06 * Math.random();
-    source.connect(output);
+    source.connect(bus);
     track(source);
     source.start(when);
     return source;
@@ -320,7 +326,7 @@
       if (phrases[name]) { feedback(name); return; }
       if (name === 'swing') {
         terrainFoley?.duck(bladeSwing.duration);
-        swing(context.currentTime);
+        swing(context.currentTime,combatOutput);
         return;
       }
       if (name.startsWith('guardian-')) {
