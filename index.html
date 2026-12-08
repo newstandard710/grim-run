@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.53</title>
+  <title>GRIM RUN — v0.19.54</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -388,7 +388,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.53</div>
+    <div class="home-edition">GRIM RUN · v0.19.54</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -447,7 +447,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Open Forest playtest</a></div>
-      <div class="mini" id="menu-edition">v0.19.53</div>
+      <div class="mini" id="menu-edition">v0.19.54</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -761,7 +761,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <script src="assets/audio/sound-settings.js?v=48ba5abf5bc3"></script>
   <script type="module" src="assets/audio/forest-score.js?v=03588c9b57d5"></script>
   <script src="assets/audio/terrain-foley.js?v=8da90d05eb09"></script>
-  <script src="assets/audio/action-sounds.js?v=d99d5d7afa69"></script>
+  <script src="assets/audio/action-sounds.js?v=69516d487694"></script>
   <script src="assets/ui/v0160/startup.js?v=1"></script>
   <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title" aria-describedby="vendor-intro-caption">
     <div class="vendor-film-credit">
@@ -772,7 +772,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.53',
+  version: '0.19.54',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -815,6 +815,7 @@ window.GRIM_CONFIG = Object.freeze({
   rushMeters: 18,
   rushTravelMs: 240,
   rushCooldownMs: 45000,
+  rushBlockLabels: {BOSS:'Boss blocks Rush',GATE:'Gate blocks Rush','NO EXIT':'No safe landing'},
   finishMeters: 9999,
   worldArtEndMeters: 20000,
   openingSoulLimit: 5,
@@ -1789,7 +1790,7 @@ window.GRIM_CONFIG = Object.freeze({
       }
       return null;
     }
-    function fillGaps(from,to){
+    function fillGaps(from,to,formedAt){
       // Genuine, permanent rubble bridges. Only gaps entirely within the blast get filled.
       // Endpoints connect to adjacent platforms; gaps elsewhere remain hazardous.
       let count=0;
@@ -1798,6 +1799,7 @@ window.GRIM_CONFIG = Object.freeze({
         if(s.kind!=='gap'||s.start<from-4||s.end>to+4)continue;
         const prev=segments[i-1],next=segments[i+1];
         s.kind='rubble';
+        if(Number.isFinite(formedAt))s.formedAt=formedAt;
         s.y0=prev&&prev.kind!=='gap'?prev.y1:s.y0;
         s.y1=next&&next.kind!=='gap'?next.y0:s.y0;
         count++;
@@ -2347,7 +2349,7 @@ window.GRIM_CONFIG = Object.freeze({
       show('rush-status',Boolean(status));writeText('rush-status',status);
       const button=el('rush-btn');
       button.classList.toggle('recharging',cooldownMs>0);
-      actionLabel(button,notice?'Boss blocks Grave Rush. Charge ready.':cooldownMs>0?'Grave Rush recharging':'Grave Rush · ready');
+      actionLabel(button,notice?scope.GRIM_CONFIG.rushBlockLabels[notice]+'. Charge ready.':cooldownMs>0?'Grave Rush recharging':'Grave Rush · ready');
     }
     showRewind(level,cooldownMs,ready,historyMs,requiredMs,rushing=false){
       show('rewind-btn',level>0);
@@ -2699,7 +2701,7 @@ window.GRIM_CONFIG = Object.freeze({
   <script src="assets/cutscenes/v0197/animation-data.js?v=vendor-greetings1"></script>
   <script src="assets/visuals/cutscene-motion.js?v=1711b998ba01"></script>
   <script src="assets/visuals/power-animations.js?v=3c60c6f8f0f2"></script>
-  <script src="assets/visuals/bone-bridges.js?v=1"></script>
+  <script src="assets/visuals/bone-bridges.js?v=294e79cae55d"></script>
   <script src="assets/visuals/revision-art.js?v=0.15.1"></script>
   <script src="assets/visuals/vendor-art-data.js?v=0.15.2"></script>
   <script src="assets/cutscenes/wayfarers/registration.js?v=cfd7c0418f6a"></script>
@@ -2723,7 +2725,7 @@ window.GRIM_CONFIG = Object.freeze({
   const Meta = scope.GRIM_META;
   const Combat = scope.GRIM_COMBAT;
   const trailEnemyNames={bat:'Bat',skeletalBat:'Skeletal bat',crawler:'Crawler'};
-  const combatOutcomeKeys=['airOutcome','groundOutcome','chainOutcome','blastOutcome'];
+  const combatOutcomeKeys=['airOutcome','groundOutcome','chainOutcome','blastOutcome','rushOutcome','bonesOutcome'];
   function areaHitCounts(removed,wounded,verb){
     const parts=[];
     if(removed)parts.push(removed+' '+verb);
@@ -3136,7 +3138,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=ab5daec28239');
+        await import('./assets/campaign/forest.js?v=2ef079b5b266');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -3543,7 +3545,7 @@ window.GRIM_CONFIG = Object.freeze({
       const rubble=[];
       for(const [index] of this.rewindTerrainBase||[]){
         const s=this.terrain.segments[index];
-        if(s&&s.kind!=='gap')rubble.push({index,kind:s.kind,y0:s.y0,y1:s.y1});
+        if(s&&s.kind!=='gap')rubble.push({index,kind:s.kind,y0:s.y0,y1:s.y1,formedAt:s.formedAt});
       }
       return {
         ...(this.campaign?.guardian ? {guardian:{...this.campaign.guardian}} : {}),
@@ -3619,7 +3621,7 @@ window.GRIM_CONFIG = Object.freeze({
       const rubble=new Map(saved.rubble.map(x=>[x.index,x]));
       for(const [index,original] of this.rewindTerrainBase){
         const to=rubble.get(index)||original,s=this.terrain.segments[index];
-        if(s){s.kind=to.kind;s.y0=to.y0;s.y1=to.y1;}
+        if(s){s.kind=to.kind;s.y0=to.y0;s.y1=to.y1;s.formedAt=to.formedAt;}
       }
       this.rng.setState(saved.rngState);
       this.particles=[];this.chainArcs=copy(saved.chainArcs||[]);
@@ -3759,7 +3761,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.rewindFrames=[];this.rewindTerrainBase=new Map();
       this.rewindClockMs=0;this.rewindSampleMs=0;
       this.rewindCooldownMs=0;this.rewindFlashMs=0;
-      this.graveRush=null;this.rushCooldownMs=0;this.rushNoticeMs=0;
+      this.graveRush=null;this.rushCooldownMs=0;this.rushNoticeMs=0;this.rushNotice='';
       this.ui.showRush(false,0,'');
       this.encounterTelemetry={attempts:0,spawned:0,dropped:0,rejectedVendor:0,
         rejectedGeometry:0,rejectedOverlap:0,enteredView:0,visibleFor650ms:0,
@@ -4235,7 +4237,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.wakeGameLoop();
     }
     refreshHud(){
-      this.ui.showRush(this.powerManager.level('graveRush')>0,this.rushCooldownMs,'');
+      this.refreshRushButton();
       this.ui.showGun(this.gunUnlocked,this.hasFlameBolts());
       this.points=Core.score(this.distance,this.soulCount,C.soulScore,this.goldCollected,C.coinScore);
       this.ui.update(this.player.hp,this.player.maxHp,this.distance,this.soulCount,this.coinCount,this.points,this.powerManager.summary());
@@ -4311,7 +4313,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(cause==='flame'){
         const name=ob.type==='airBramble'?'Hanging bramble':ob.type==='snappingBramble'?'Snapping bramble':'Bramble';
         this.combatOutcome('groundOutcome','bramble-burn',name+' burned');
-      }else if(cause!=='blast'&&ob.type==='snappingBramble'&&!ob.dealtDamage&&ob.x+ob.width>this.player.x-27&&
+      }else if(cause!=='area'&&ob.type==='snappingBramble'&&!ob.dealtDamage&&ob.x+ob.width>this.player.x-27&&
           ob.x<this.player.x+this.width*(1-C.reaperXRatio)){
         this.combatOutcome('groundOutcome','bramble-break',cutBox?'Bramble cut':'Bramble broken');
       }
@@ -4762,7 +4764,7 @@ window.GRIM_CONFIG = Object.freeze({
           const before=this.rushCooldownMs;
           this.rushCooldownMs=Math.max(0,this.rushCooldownMs-frameMs);
           this.rushNoticeMs=Math.max(0,this.rushNoticeMs-frameMs);
-          this.ui.showRush(this.powerManager.level('graveRush')>0,this.rushCooldownMs,this.rushNoticeMs?'BOSS':'');
+          this.refreshRushButton();
           if(before>0&&!this.rushCooldownMs&&this.powerManager.level('graveRush'))scope.GRIM_ACTION_AUDIO?.play('rush-ready');
         }
         p.slowMs=Math.max(0,p.slowMs-frameMs);
@@ -5031,15 +5033,29 @@ window.GRIM_CONFIG = Object.freeze({
       }
       return limit;
     }
-    rushBossInPath(from,to){
-      if(this.campaign?.active&&(this.campaign.guardian||to>=this.campaign.entranceX))return true;
+    rushBlockReason(from,to){
+      if(this.campaign?.active&&(this.campaign.guardian||to>=this.campaign.entranceX))return 'BOSS';
       if(this.forestRoute?.gates?.length&&(this.player.gate||
-          this.forestRoute.gates.some(x=>from<=x&&to>=x)))return true;
-      return this.enemies.some(e=>{
+          this.forestRoute.gates.some(x=>from<=x&&to>=x)))return 'GATE';
+      const boss=this.enemies.some(e=>{
         if(e.dead||!(e.isBoss||e.kind==='boss'))return false;
         const box=Combat.rectFor(e),left=e.x-(e.width??box.width)/2;
         return left<=to+22 && left+(e.width??box.width)>=from-20;
       });
+      return boss?'BOSS':'';
+    }
+    refreshRushButton(){
+      // Earlier saves used this timer only for a boss block.
+      const notice=this.rushNoticeMs>0?(this.rushNotice||'BOSS'):'';
+      this.ui.showRush(this.powerManager.level('graveRush')>0,this.rushCooldownMs,notice);
+    }
+    blockRush(reason,refunded=false,impacts=''){
+      if(!refunded&&this.rushNoticeMs>0&&this.rushNotice===reason)return false;
+      this.rushCooldownMs=0;this.rushNotice=reason;this.rushNoticeMs=1500;
+      this.refreshRushButton();
+      const result=C.rushBlockLabels[reason]+(refunded?' · charge refunded':' · charge ready');
+      this.combatOutcome('rushOutcome',refunded?'rush-refund':'rush-block',impacts?result+' / '+impacts:result,1.8);
+      return false;
     }
     rushLanding(target,limit){
       // Reserve a standing footprint plus a short reaction window on the far side.
@@ -5078,21 +5094,19 @@ window.GRIM_CONFIG = Object.freeze({
         !this.powerManager.level('graveRush')||this.rushCooldownMs>0)return false;
       const p=this.player,limit=this.rushBoundary(),target=p.x+C.rushMeters*C.pxPerMeter;
       const to=this.rushLanding(target,limit);
-      if(this.rushBossInPath(p.x,to??Math.min(target,limit))){
-        this.rushNoticeMs=950;this.ui.showRush(true,0,'BOSS');return false;
-      }
-      if(to===null||to<=p.x)return false;
+      const reason=this.rushBlockReason(p.x,to??Math.min(target,limit));
+      if(reason||to===null||to<=p.x)return this.blockRush(reason||'NO EXIT');
       this.graveRush={fromX:p.x,fromY:p.y,toX:to,limit,elapsed:0,
         departure:{x:p.x,y:p.y,velocityY:p.velocityY,grounded:p.grounded,onSoulPlatform:p.onSoulPlatform,
           hovering:p.hovering,jumpHeld:p.jumpHeld,holdSlide:p.holdSlide,sliding:p.sliding,airTuck:p.airTuck,
-          slideReleaseBufferMs:p.slideReleaseBufferMs},hit:new Set()};
+          slideReleaseBufferMs:p.slideReleaseBufferMs},hit:new Set(),cleared:0,wounded:0};
       delete p.crossingGapEnd;
       this.rushNoticeMs=0;this.rushCooldownMs=C.rushCooldownMs;
       p.grounded=false;p.onSoulPlatform=false;p.velocityY=0;p.hovering=false;
       p.jumpHeld=false;p.holdSlide=false;p.sliding=false;p.airTuck=false;p.slideReleaseBufferMs=0;
-      this.ui.showRush(true,this.rushCooldownMs,'');
+      this.refreshRushButton();
       this.updateRewindButton();
-      scope.GRIM_ACTION_AUDIO?.play('rush');
+      this.combatOutcome('rushOutcome','rush','Grave Rush');
       return true;
     }
     advanceGraveRush(ms){
@@ -5102,12 +5116,13 @@ window.GRIM_CONFIG = Object.freeze({
       if(t===1){
         // Moving creatures and projectiles may have entered the landing site during travel.
         const landing=this.rushLanding(r.toX,r.limit);
-        const blocked=this.rushBossInPath(p.x,landing??r.toX);
+        const blocked=this.rushBlockReason(p.x,landing??r.toX);
         if(landing===null||blocked){
           // A late blocker at a protected boundary can remove the last safe exit.
           // Return to the launch pose and refund before applying landing contacts.
           Object.assign(p,r.departure);
-          this.graveRush=null;this.rushCooldownMs=0;this.rushNoticeMs=blocked?950:0;
+          this.graveRush=null;
+          this.blockRush(blocked||'NO EXIT',true,areaHitCounts(r.cleared,r.wounded,'cleared'));
           return;
         }
         r.toX=landing;
@@ -5116,20 +5131,31 @@ window.GRIM_CONFIG = Object.freeze({
       const y=this.terrain.anchorAt(p.x),height=r.fromY-this.terrain.anchorAt(r.fromX);
       p.y=y+height*(1-t)-18*Math.sin(Math.PI*t);
       const swept={x:oldX-20,y:Math.min(oldY,p.y)-79,width:p.x-oldX+42,height:Math.abs(oldY-p.y)+79};
+      const previousHits=r.cleared+r.wounded;
       for(const ob of this.obstacles){
-        if(!ob.destroyed&&(ob.type==='rock'||Combat.cuttable(ob))&&Core.overlaps(swept,ob))this.destroyObstacle(ob);
+        if(!ob.destroyed&&(ob.type==='rock'||Combat.cuttable(ob))&&Core.overlaps(swept,ob)){
+          this.destroyObstacle(ob,null,'area');r.cleared++;
+        }
       }
       for(const e of this.enemies){
         if(!e.dead&&!e.isBoss&&e.kind!=='boss'&&!r.hit.has(e)&&Core.overlaps(swept,Combat.rectFor(e))){
-          r.hit.add(e);this.hitEnemy(e,2);
+          r.hit.add(e);this.hitEnemy(e,2,'area');
+          if(e.dead)r.cleared++;else r.wounded++;
         }
+      }
+      const hits=r.cleared+r.wounded;
+      if(hits>previousHits||(t===1&&hits&&!p.rushOutcome)){
+        this.combatOutcome('rushOutcome',previousHits?null:'rush-impact',
+          'Rush · '+areaHitCounts(r.cleared,r.wounded,'cleared'),1.6);
       }
       if(t===1){
         p.y=this.terrain.groundAt(p.x);p.grounded=true;p.coyoteMs=0;p.velocityY=0;
         p.jumpsUsed=0;p.airJumpUsed=false;p.jumpAgeMs=0;p.hoverHoldMs=0;p.hoverPressKind='none';
         this.refillFlightHover();
         p.invulMs=Math.max(p.invulMs,250);
-        this.graveRush=null;this.puff(p.x,p.y-8,0x98ffdb,6);scope.GRIM_ACTION_AUDIO?.play('land');
+        this.graveRush=null;this.puff(p.x,p.y-8,0x98ffdb,6);
+        if(hits)scope.GRIM_ACTION_AUDIO?.play('rush-land');
+        else this.combatOutcome('rushOutcome','rush-land','Rush landed');
       }
     }
     hasFlameBolts(){
@@ -5181,7 +5207,7 @@ window.GRIM_CONFIG = Object.freeze({
       const bats=this.enemies.filter(e=>Combat.flightVisible(e,this.player.x,this.width));
       if(!targets.length&&!bats.length)return false;
       for(const ob of targets){
-        this.destroyObstacle(ob,null,'blast');this.puff(ob.x+ob.width/2,Math.max(ob.y,ob.y+ob.height-30),0xffd38e,5,Combat.cuttable(ob)&&Boolean(this.worldPolish?.ready['polish-fragments']));
+        this.destroyObstacle(ob,null,'area');this.puff(ob.x+ob.width/2,Math.max(ob.y,ob.y+ob.height-30),0xffd38e,5,Combat.cuttable(ob)&&Boolean(this.worldPolish?.ready['polish-fragments']));
       }
       let removed=targets.length;
       for(const bat of bats){
@@ -5457,14 +5483,14 @@ window.GRIM_CONFIG = Object.freeze({
       const from=this.player.x,to=from+range*C.pxPerMeter;
       this.brittleClearUntilX=Math.max(this.brittleClearUntilX,to);
       this.saveTerrainOriginal(from-12,to);
-      this.terrain.fillGaps(from-12,to);
+      const bridges=this.terrain.fillGaps(from-12,to,this.elapsed);
       for(const tip of this.tips){if(tip.atX>=from&&tip.atX<=to)tip.label.destroy();}
       this.tips=this.tips.filter(tip=>tip.atX<from||tip.atX>to);
-      let knocked=0;
+      let knocked=0,cleared=0;
       for(const ob of this.obstacles){
         if(ob.destroyed||ob.x+ob.width<from||ob.x>to)continue;
         if(ob.type==='rock')knocked++;
-        this.destroyObstacle(ob);
+        this.destroyObstacle(ob,null,'area');cleared++;
         this.puff(ob.x+ob.width*.5,ob.y+Math.min(40,ob.height*.5),0xcad8e7,7,Combat.cuttable(ob)&&Boolean(this.worldPolish?.ready['polish-fragments']));
       }
       // Bone shards sweep across the new rubble bridges in the blast corridor.
@@ -5473,6 +5499,11 @@ window.GRIM_CONFIG = Object.freeze({
         this.puff(x,y,0xe0e8ed,2);
       }
       this.bonesBlastMs=850;
+      const results=[];
+      if(bridges)results.push(bridges+(bridges===1?' bridge formed':' bridges formed'));
+      if(cleared)results.push(cleared+' cleared');
+      this.combatOutcome('bonesOutcome',bridges?'bones-bridge':'bones-burst',
+        results.length?'Brittle Bones · '+results.join(', '):'Brittle Bones burst',1.9);
     }
     refreshTrailFeedback(){
       const p=this.player;
@@ -5483,7 +5514,7 @@ window.GRIM_CONFIG = Object.freeze({
         const text=outcome.count>1?outcome.text+' ×'+outcome.count:outcome.text;
         result=result?result+' / '+text:text;
       }
-      this.ui.showTrailFeedback(p.trailWarning,result);
+      this.ui?.showTrailFeedback?.(p.trailWarning,result);
     }
     clearTrailFeedback(){
       const p=this.player;
@@ -5492,12 +5523,12 @@ window.GRIM_CONFIG = Object.freeze({
       for(const key of combatOutcomeKeys)delete p[key];
       this.ui.showTrailFeedback();
     }
-    combatOutcome(key,sound,text){
-      const p=this.player,previous=p[key];
-      const same=previous?.at===this.elapsed&&previous.text===text;
+    combatOutcome(key,sound,text,seconds=1.15){
+      const p=this.player,previous=p[key],now=this.elapsed??0;
+      const same=previous?.at===now&&previous.text===text;
       // Rewind snapshots keep the previous receipt. Replace it in full on each hit.
-      p[key]={text,at:this.elapsed,until:this.elapsed+1.15,count:same?previous.count+1:1};
-      if(!same)scope.GRIM_ACTION_AUDIO?.play(sound);
+      p[key]={text,at:now,until:now+seconds,count:same?previous.count+1:1};
+      if(sound&&!same)scope.GRIM_ACTION_AUDIO?.play(sound);
       this.refreshTrailFeedback();
     }
     trailCounter(sound,message){
