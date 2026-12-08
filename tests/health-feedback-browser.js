@@ -72,7 +72,7 @@ async function damageAndRewind(page,h,campaign,muted) {
   await expectSounds(page,muted);
   await clock(page,250,5);
   assert.equal(await state(page),'playing');
-  await receipt(page,'Rewind · +1 HP');await expectSounds(page,muted,'rewind-heal');
+  await receipt(page,'Back in control · +1 HP');await expectSounds(page,muted,'rewind-heal');
   assert.equal(await page.locator('#hearts').getAttribute('aria-label'),'Health 3 of 3');
   assert.equal((await h.wallet(page)).souls,6);
   // A second, full-health reversal has no recovery to announce.
@@ -81,7 +81,7 @@ async function damageAndRewind(page,h,campaign,muted) {
   });
   await tap(page,'rewind-btn');await clock(page,250,7);
   assert.equal(await state(page),'playing');
-  assert.equal(await page.locator('#health-notice').textContent(),'');
+  await receipt(page,'Back in control');
   await expectSounds(page,muted);
 }
 

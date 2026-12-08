@@ -608,7 +608,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     }
     togglePause(){
       if(this.frozen)this.continueAttempt();
-      else if(['playing','countdown','vendorIntro','upgrade'].includes(this.scene.state)){
+      else if(['playing','countdown','vendorIntro','upgrade','rewinding'].includes(this.scene.state)){
         this.scene.ui.joystick.release();
         this.pause();
       }
@@ -636,31 +636,11 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(s.state==='upgrade'){s.showVendor();s.ui.focusVendorMenu();}
       if(s.state==='revive')s.ui.offerRevive(s.meta.souls,s.runSoulsAvailable);
       if(s.state==='countdown')s.ui.updateCountdown(s.countdownMs/1000);
-      s.ui.showRewindPlayback(s.state==='rewinding');
       s.refreshTimeSlow();
       s.ui.showFallNotice(s.godMode&&s.fallFeedbackMs>0);s.refreshHud();s.updateRewindButton();
       s.syncWorldScroll();s.drawScene();s.wakeGameLoop();
-    }
-    rotateHistory(dy,previousWidth,previousHeight){
-      const s=this.scene,dx=(s.width-previousWidth)*scope.GRIM_CONFIG.reaperXRatio;
-      for(const f of new Set([...s.rewindFrames,...(s.rewindPlayback?.frames||[])])){
-        this.rewindStore?.ids.delete(f);
-        f.player.y+=dy;
-        const boss=f.guardian??null;
-        f.cameraY+=dy+s.cameraFloorY(previousWidth,previousHeight,boss)-s.cameraFloorY(s.width,s.height,boss);
-        if(f.guardian?.arena){
-          this.encounter.resizeArena(f.guardian,f.player,previousWidth,s.width);
-          f.cameraX=this.encounter.cameraX(f.guardian,s.width);
-        }
-        else f.cameraX-=dx;
-        for(const e of f.enemies){e.y+=dy;e.homeY+=dy;}
-        for(const b of [...f.bullets,...f.fireballs,...f.combatViews])b.y+=dy;
-        for(const arc of f.chainArcs||[]){arc.y1+=dy;arc.y2+=dy;}
-        for(const item of [...f.coins,...f.souls])item.baseY+=dy;
-        for(const tile of f.rubble){tile.y0+=dy;tile.y1+=dy;}
-        s.resizeObstacles(f.obstacles,dy);
-      }
-      if(s.graveRush){s.graveRush.fromY+=dy;s.graveRush.departure.y+=dy;}
+      // A successful save retry can leave a control-return cue waiting at Pause.
+      if(this.pendingFeedback.length)this.presentSavedFeedback();
     }
     historyId(frame){
       return this.rewindStore.write(frame,this.scene.downhillCamera?.rewindOffsets);
@@ -727,11 +707,13 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           ['RETRY SAVE',()=>this.pause()]);
         return false;
       }
-      if(this.pendingFeedback.length){
-        const confirmed=this.pendingFeedback.splice(0);
-        for(const present of confirmed)present();
-      }
+      if(this.pendingFeedback.length)this.presentSavedFeedback();
       return true;
+    }
+    presentSavedFeedback(){
+      for(const present of this.pendingFeedback.splice(0)){
+        if(present()===false)this.pendingFeedback.push(present);
+      }
     }
     restore(d){
       const s=this.scene,w=d.world,current={width:s.width,height:s.height};
@@ -786,6 +768,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       };
       s.rewindFrames=d.history.map(frame);
       s.rewindPlayback=d.playback?{...d.playback,frames:d.playback.frames.map(frame),target:frame(d.playback.target)}:null;
+      if(s.rewindPlayback)s.ui.updateRewindPlayback(s.rewindPlayback);
       s.state=d.mode;
       if(s.motionArt){
         Object.assign(s.motionArt,d.motion);
