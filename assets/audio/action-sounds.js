@@ -218,6 +218,7 @@
     gain.cancelScheduledValues(now);
     gain.setTargetAtTime(.14, now, .002);
     gain.setTargetAtTime(1, warningUntil, .045);
+    mix.score?.duckRoad(now, warningUntil);
   }
   function feedback(name) {
     if (!phrases[name] || !mix.effects.enabled || document.hidden || context?.state !== 'running') return;

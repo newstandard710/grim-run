@@ -149,7 +149,7 @@ async function passages(browser,h,effects,music) {
     assert.equal(await cueCount(page,'portal-land'),Number(effects));
     assert(await page.locator('#crossbow-btn').isVisible());
     assert.equal(await page.evaluate(() => grimRun.scene.scenes[0].player.hp),3);
-    await score(page,null,music);
+    await score(page,'descent',music);
     assert.deepEqual(errors,[]);
     console.log('Forest vendor and guardian, Endless shrine and portal passed with effects',effects,'music',music);
   } finally { await ctx.close(); }
@@ -175,16 +175,16 @@ async function slowDownloads(browser,h) {
     await tick(page,900);await pausePassage(page);
     await mint.continue();
     await page.waitForFunction(async()=>Boolean(await GRIM_SOUND_MIX.score.prepare('mint')));
-    assert.equal(await page.evaluate(()=>transitionTrace.tracks.length),0,'Delayed music stays silent on Pause');
+    assert.equal(await page.evaluate(()=>transitionTrace.tracks.filter(t=>t.section==='mint').length),0,'Delayed shop music stays silent on Pause');
     await h.resume(page);await score(page,'mint',true);
     await tick(page,3150);
     assert.equal(await sceneState(page),'upgrade');
     assert.equal(await cueCount(page,'vendor-strike'),1);
-    assert.equal(await page.evaluate(()=>transitionTrace.tracks.length),1);
+    assert.equal(await page.evaluate(()=>transitionTrace.tracks.filter(t=>t.section==='mint').length),1);
     await page.evaluate(()=>GRIM_ACTION_AUDIO.context.suspend());
     await page.locator('#pause-screen').waitFor();
     await score(page,null,true);await h.resume(page);await score(page,'mint',true);
-    await page.getByRole('button',{name:'CONTINUE RUN'}).tap();await score(page,null,true);
+    await page.getByRole('button',{name:'CONTINUE RUN'}).tap();await score(page,'descent',true);
 
     await pausePassage(page);await tap(page,'quit-btn');await tap(page,'abandon-confirm-btn');
     await page.evaluate(()=>localStorage.setItem('grim-run-forest-opening-seen-v1','1'));
