@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.54</title>
+  <title>GRIM RUN — v0.19.55</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -388,7 +388,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.54</div>
+    <div class="home-edition">GRIM RUN · v0.19.55</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -447,7 +447,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Open Forest playtest</a></div>
-      <div class="mini" id="menu-edition">v0.19.54</div>
+      <div class="mini" id="menu-edition">v0.19.55</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -761,7 +761,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <script src="assets/audio/sound-settings.js?v=48ba5abf5bc3"></script>
   <script type="module" src="assets/audio/forest-score.js?v=03588c9b57d5"></script>
   <script src="assets/audio/terrain-foley.js?v=8da90d05eb09"></script>
-  <script src="assets/audio/action-sounds.js?v=69516d487694"></script>
+  <script src="assets/audio/action-sounds.js?v=0196b6db7ed1"></script>
   <script src="assets/ui/v0160/startup.js?v=1"></script>
   <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title" aria-describedby="vendor-intro-caption">
     <div class="vendor-film-credit">
@@ -772,7 +772,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.54',
+  version: '0.19.55',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -2700,7 +2700,7 @@ window.GRIM_CONFIG = Object.freeze({
   <script src="assets/encounters/v0190/animation-data.js?v=0.19.3"></script>
   <script src="assets/cutscenes/v0197/animation-data.js?v=vendor-greetings1"></script>
   <script src="assets/visuals/cutscene-motion.js?v=1711b998ba01"></script>
-  <script src="assets/visuals/power-animations.js?v=3c60c6f8f0f2"></script>
+  <script src="assets/visuals/power-animations.js?v=4435ced8cf6e"></script>
   <script src="assets/visuals/bone-bridges.js?v=294e79cae55d"></script>
   <script src="assets/visuals/revision-art.js?v=0.15.1"></script>
   <script src="assets/visuals/vendor-art-data.js?v=0.15.2"></script>
@@ -2725,7 +2725,7 @@ window.GRIM_CONFIG = Object.freeze({
   const Meta = scope.GRIM_META;
   const Combat = scope.GRIM_COMBAT;
   const trailEnemyNames={bat:'Bat',skeletalBat:'Skeletal bat',crawler:'Crawler'};
-  const combatOutcomeKeys=['airOutcome','groundOutcome','chainOutcome','blastOutcome','rushOutcome','bonesOutcome'];
+  const combatOutcomeKeys=['airOutcome','groundOutcome','chainOutcome','blastOutcome','rushOutcome','bonesOutcome','wingOutcome'];
   function areaHitCounts(removed,wounded,verb){
     const parts=[];
     if(removed)parts.push(removed+' '+verb);
@@ -3976,8 +3976,9 @@ window.GRIM_CONFIG = Object.freeze({
       scope.GRIM_ACTION_AUDIO?.terrain?.slide(null);
       if(Core.canAirTuck(p.holdSlide,p.slideReleaseBufferMs))p.airTuck=true;
       p.slideReleaseBufferMs=0;
-      if(grounded||airAvailable)scope.GRIM_ACTION_AUDIO?.play('jump');
       if(grounded){
+        scope.GRIM_ACTION_AUDIO?.play('jump');
+        delete p.wingOutcome;
         p.jumpsUsed=1;p.sliding=false;p.slideConsumed=false;
         p.y-=1;p.grounded=false;p.onSoulPlatform=false;p.coyoteMs=0;
         p.velocityY=Meta.jumpVelocity(C.jumpVelocity,this.runLoadout);
@@ -3992,20 +3993,40 @@ window.GRIM_CONFIG = Object.freeze({
         this.powerArt?.trigger(Powers.WING_EFFECT_IDS.extraJump,p.x-15,p.y-65);
         this.puff(p.x-8,p.y-32,0xffb08e,12);
         p.hoverPressKind='air';
+        const combined=this.powerManager.hoverBudgetMs()>0;
+        this.combatOutcome('wingOutcome',combined?'gravewing-kick':'skeletal-kick',
+          combined?'Gravewing · air jump':'Skeletal Wings · air jump');
       }else{
         p.hoverPressKind='air';
-        p.hovering=canHover;
-        if(canHover){p.velocityY=0;this.puff(p.x-15,p.y-55,0xc9bbff,7);}
+        this.startWingHover(7);
       }
       p.jumpHeld=true;p.jumpAgeMs=0;p.hoverHoldMs=0;
       p.visualLandingMs=0;p.visualLaunchVelocity=Math.abs(p.velocityY)||610;
     }
+    startWingHover(particles){
+      const p=this.player,opening=!p.hovering;
+      p.hovering=true;p.velocityY=0;
+      this.puff(p.x-15,p.y-55,0xc9bbff,particles);
+      if(opening){
+        delete p.wingOutcome;
+        scope.GRIM_ACTION_AUDIO?.play(this.powerManager.secondJumpVelocity()<0?'gravewing-hover':'raven-hover');
+        this.refreshTrailFeedback();
+      }
+    }
     jumpEnd() {
       const p=this.player;
       if(!p.jumpHeld)return;
+      const wingJump=p.airJumpUsed&&p.hoverPressKind==='air';
       p.jumpHeld=false;p.hoverPressKind='none';p.hoverHoldMs=0;
-      if(p.hovering){p.hovering=false;p.velocityY=0;}
-      if(p.velocityY<0)p.velocityY=Core.cutJumpVelocity(p.velocityY,p.jumpAgeMs,false,C.jumpCutVelocity,C.jumpCutWindowMs);
+      if(p.hovering){
+        p.hovering=false;p.velocityY=0;
+        if(this.state==='playing')this.combatOutcome('wingOutcome','wing-fold','Hover released');
+      }else if(p.velocityY<0){
+        const before=p.velocityY;
+        p.velocityY=Core.cutJumpVelocity(before,p.jumpAgeMs,false,C.jumpCutVelocity,C.jumpCutWindowMs);
+        if(this.state==='playing'&&wingJump&&p.velocityY!==before)
+          this.combatOutcome('wingOutcome','skeletal-fold','Air jump shortened');
+      }
     }
     attack() {
       const p = this.player;
@@ -4813,7 +4834,10 @@ window.GRIM_CONFIG = Object.freeze({
           if(p.hovering){
             const spent=Math.min(frameMs,p.hoverBudgetMs);
             p.hoverBudgetMs=Math.max(0,p.hoverBudgetMs-spent);
-            if(!p.jumpHeld||p.hoverBudgetMs<=0){p.hovering=false;p.velocityY=0;}
+            if(!p.jumpHeld||p.hoverBudgetMs<=0){
+              p.hovering=false;p.velocityY=0;
+              if(p.jumpHeld)this.combatOutcome('wingOutcome','wing-spent','Hover spent');
+            }
           }
           if(!p.hovering){
             const nextVy=p.velocityY+C.gravity*dt;
@@ -4821,8 +4845,7 @@ window.GRIM_CONFIG = Object.freeze({
             const airHover=p.hoverPressKind==='air'&&p.hoverHoldMs>=C.hoverPressDelayMs;
             const apexHover=p.hoverPressKind==='ground'&&p.velocityY<0&&nextVy>=0;
             if(wantsHover&&(airHover||apexHover)){
-              p.hovering=true;
-              p.velocityY=0;this.puff(p.x-15,p.y-55,0xc9bbff,8);
+              this.startWingHover(8);
             }else{p.y+=p.velocityY*dt;p.velocityY=nextVy;}
           }
           // One-way ledges: collide only when crossing their top from above
@@ -4851,6 +4874,9 @@ window.GRIM_CONFIG = Object.freeze({
             p.y=groundHit;p.velocityY=0;p.grounded=true;p.onSoulPlatform=false;p.coyoteMs=0;
           }
           if(p.grounded){
+            delete p.wingOutcome;
+            if(p.airJumpUsed||p.hoverBudgetMs<this.powerManager.hoverBudgetMs())
+              this.combatOutcome('wingOutcome',null,'Wings ready',1.35);
             if(p.crossingGapEnd!=null&&p.x>=p.crossingGapEnd&&
                this.terrain.sectionAt(p.crossingGapEnd-1)?.kind==='gap'){
               this.trailCounter('chasm-land','Chasm cleared');
@@ -5513,6 +5539,10 @@ window.GRIM_CONFIG = Object.freeze({
         if(!outcome||this.elapsed>=outcome.until)continue;
         const text=outcome.count>1?outcome.text+' ×'+outcome.count:outcome.text;
         result=result?result+' / '+text:text;
+      }
+      if(p.hovering&&!p.grounded){
+        const hover=this.powerManager.secondJumpVelocity()<0?'Gravewing · hovering':'Raven Wings · hovering';
+        result=result?result+' / '+hover:hover;
       }
       this.ui?.showTrailFeedback?.(p.trailWarning,result);
     }
@@ -8243,9 +8273,29 @@ window.GRIM_CONFIG = Object.freeze({
       this.visuals?.reaper?.setVisible(false);
       this.drawReaper(true);
     }
+    drawFlightMeter(g,y,hoverCapacity,bone){
+      const p=this.player;
+      if(hoverCapacity>0){
+        const ratio=clamp(p.hoverBudgetMs/hoverCapacity,0,1),left=p.x-(bone?39:32);
+        g.fillStyle(0x0d1424,.88);g.fillRoundedRect(left,y-4,64,8,3);
+        if(ratio>0){
+          g.fillStyle(p.hovering?0xd8c8ff:0xd5e2e0,.96);
+          g.fillRoundedRect(left+2,y-2,60*ratio,4,2);
+        }
+      }
+      if(bone){
+        // The extra jump can be spent while the adjacent hover bar is still full.
+        const x=p.x+(hoverCapacity?34:0);
+        g.fillStyle(0x111526,.95);g.fillCircle(x,y,7);
+        g.lineStyle(2,0xffdab0,1);g.strokeCircle(x,y,5);
+        if(!p.airJumpUsed){g.fillStyle(0xffe1b9,1);g.fillCircle(x,y,3);}
+      }
+    }
     drawReaper(proceduralSlide=false) {
       const g=this.actor;g.clear();
       const p=this.player,x=p.x,feet=this.feetY;
+      if(!p.grounded&&!this.powerArt?.wingsReady)
+        this.drawFlightMeter(g,feet-150,this.powerManager.hoverBudgetMs(),this.powerManager.level('skeletalWings'));
       if(!proceduralSlide&&this.visuals&&this.visuals.reaperReady){
         // Art is drawn by a Phaser sprite. Keep combat arcs and hover indicators
         // on this separate FX layer and leave every collision box unchanged.
@@ -8262,7 +8312,7 @@ window.GRIM_CONFIG = Object.freeze({
         }
         if(!this.powerArt?.wingsReady&&!p.grounded&&(this.powerManager.level('skeletalWings')>0||
             this.powerManager.level('ravenWings')>0)){
-          const t=Math.sin(this.elapsed*15)*8;
+          const t=this.steadyCues?0:Math.sin(this.elapsed*15)*8;
           for(const side of [-1,1]){
             if(this.powerManager.level('skeletalWings')>0){
               g.lineStyle(4,0xf4e6cc,.82);
@@ -8275,13 +8325,6 @@ window.GRIM_CONFIG = Object.freeze({
                 x+side*(51+t),feet-67);
             }
           }
-        }
-        if(!this.powerArt?.wingsReady&&!p.grounded&&this.powerManager.hoverBudgetMs()>0){
-          const total=this.powerManager.hoverBudgetMs();
-          const ratio=Math.max(0,Math.min(1,p.hoverBudgetMs/Math.max(total,1)));
-          g.fillStyle(0x0d1424,.78);g.fillRoundedRect(x-32,feet-153,64,7,3);
-          if(ratio>0){g.fillStyle(0xd5e2e0,.93);
-            g.fillRoundedRect(x-30,feet-151,60*ratio,3,1.5);}
         }
         return;
       }
@@ -8341,7 +8384,7 @@ window.GRIM_CONFIG = Object.freeze({
         }
         if(jump && this.powerManager.level('ravenWings')>0){
           // The Raven silhouette keeps its feathered flight cycle.
-          const wingBeat=Math.sin(this.elapsed*19)*7;
+          const wingBeat=this.steadyCues?0:Math.sin(this.elapsed*19)*7;
           g.fillStyle(0x826cbb,.67);
           g.fillPoints([{x:x-14,y:y-61},{x:x-45,y:y-75-wingBeat},{x:x-63,y:y-109-wingBeat},
             {x:x-32,y:y-93-wingBeat*.6},{x:x-26,y:y-70}],true);
@@ -8428,12 +8471,6 @@ window.GRIM_CONFIG = Object.freeze({
         g.lineStyle(7,0xd4bea0,.96);g.lineBetween(cx+3,cy-24,cx+13,cy+13);
         g.lineStyle(3,0x535e6a,.96);g.lineBetween(cx+3,cy-20,cx+12,cy+9);
         g.fillStyle(0x98ffe6,.9);g.fillTriangle(cx-1,cy-22,cx+6,cy-30,cx+8,cy-19);
-      }
-      if(!p.grounded&&this.powerManager.hoverBudgetMs()>0){
-        const total=this.powerManager.hoverBudgetMs();
-        const ratio=Math.max(0,Math.min(1,p.hoverBudgetMs/total));
-        g.fillStyle(0x0d1424,.78);g.fillRoundedRect(x-32,feet-153,64,7,3);
-        if(ratio>0){g.fillStyle(0xd5e2e0,.93);g.fillRoundedRect(x-30,feet-151,60*ratio,3,1.5);}
       }
     }
     drawForeground() {

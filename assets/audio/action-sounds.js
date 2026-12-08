@@ -76,6 +76,8 @@
   // Notes are [onset, fundamental Hz, decay length, peak amplitude, pitch change, optional material].
   const chainNotes = [[0, 715, .105, .17, 345], [.077, 940, .115, .16, 410], [.154, 1230, .15, .14, 470]];
   const boneCrack = [[0, 640, .095, .20, -215], [.038, 405, .11, .15, -85]];
+  const featherLift = [[0, 335, .16, .15, 205], [.075, 620, .24, .19, -180]];
+  const wingJoints = [[0, 420, .085, .19, 95], [.045, 765, .12, .17, 135]];
   const phrases = {
     'ending-gate':    ['shale', [[0, 163, .42, .23, -52], [.19, 262, .37, .15, -87], [.50, 122, .20, .17]]],
     'ending-souls':   ['gust',  [[0, 523, .44, .15, 136], [.19, 664, .49, .13, 214], [.41, 789, .45, .09, 225]]],
@@ -116,6 +118,13 @@
     imp:              ['ember', [[0, 204, .18, .24], [.081, 409, .15, .21]]],
     'chasm-warn':     ['shale', [[0, 510, .11, .17], [.072, 380, .12, .16], [.17, 245, .17, .16]]],
     'chasm-land':     ['shale', [[0, 144, .18, .33], [.039, 259, .12, .17]]],
+    'raven-hover':    ['feather', featherLift],
+    'skeletal-kick':  ['bone', wingJoints],
+    'gravewing-kick': ['bone', [...wingJoints, [.052, 480, .22, .16, 225, 'feather']]],
+    'gravewing-hover':['feather', [...featherLift, [.12, 860, .08, .095, -95, 'bone']]],
+    'skeletal-fold':  ['bone', [[0, 370, .085, .12, -115]]],
+    'wing-fold':      ['feather', [[0, 540, .145, .17, -300]]],
+    'wing-spent':     ['feather', [[0, 470, .10, .17, -200], [.105, 306, .095, .12, -85, 'wood']]],
     'fire-warn':      ['ember', [[0, 382, .25, .23], [.068, 875, .09, .20], [.15, 623, .11, .19]]],
     'fire-clear':     ['ember', [[0, 620, .15, .22], [.064, 860, .11, .13]]],
     'ember-quench':   ['ember', [[0, 845, .30, .26], [.039, 315, .18, .18]]],
@@ -162,7 +171,7 @@
   const timbres = {wood:[1.52, .28, .40], metal:[2.74, .38, .24], glass:[2.01, .29, .025],
     hide:[1.59, .18, .79], shale:[2.39, .29, 1.25, 43, .65], ember:[1.71, .16, 1.55, 21, .20],
     silk:[3.04, .34, .55, 105, .9], wing:[1.99, .18, .38, 82, .92],
-    gust:[1.47, .13, 1.38, 19, .28], bone:[2.82, .38, .78, 96, .77],
+    gust:[1.47, .13, 1.38, 19, .28], feather:[1.36, .13, 1.12, 16, .27], bone:[2.82, .38, .78, 96, .77],
     thorn:[1.76, .25, 1.17, 54, .47]};
   function makePhrase(audio, name) {
     const [material, notes] = phrases[name];
@@ -186,7 +195,8 @@
   const lastCue = new Map();
   const combatCues = new Set(['bow-shot','bow-ready','flame-shot','bolt-ignite','bramble-burn',
     'chain-1','chain-2','chain-3','power-blast','rush','rush-impact','rush-land','rush-block',
-    'rush-refund','bones-burst','bones-bridge']);
+    'rush-refund','bones-burst','bones-bridge','raven-hover','skeletal-kick','gravewing-kick',
+    'gravewing-hover','skeletal-fold','wing-fold','wing-spent']);
   const warnings = new Set(['chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
     'crawler-warn','crawler-close','bramble-warn','bramble-snap','road-jump','road-slide','wisp-form',
     'wisp-low','wisp-high','prism-low','prism-high','gate-low','gate-high','damage','fallen']);

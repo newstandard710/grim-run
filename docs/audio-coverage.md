@@ -1,5 +1,20 @@
 # Audio coverage
 
+## Raven Wings, Skeletal Wings and Gravewing Ascension · v0.19.55
+
+| Input or contact | Sound | Visible feedback |
+| --- | --- | --- |
+| Hold Jump through the apex with Raven Wings | A two-stroke feather rustle on entering hover. | The wings open, the bar drains, and “Raven Wings · hovering” stays on screen for the hold. |
+| Release during hover, then press again | A short fold on release. Reopening plays the lift from the remaining reserve. | “Hover released” marks a voluntary drop. The wing pose folds and the bar retains its remaining length. |
+| Keep holding until hover time runs out | A descending rustle ends in a dry tap. | “Hover spent” accompanies the empty bar. Further presses with both reserves spent stay quiet. |
+| Press Jump again with Skeletal Wings | Two rising bone clacks. A short closing click sounds if an early release actually shortens the powered ascent. | “Skeletal Wings · air jump” and a hollow ring mark the spent jump. A cut-short ascent shows “Air jump shortened.” |
+| Hold the extra jump with both wings | The bone impulse has a feather tail. The following hover opens with a rustle and a joint tick. | The combined wings stroke and spread. The ring empties on the jump and the hover bar begins draining after the 150 ms hold. Reduced motion or flashes uses a fixed pose for each state. |
+| Land after spending a wing ability | The surface footfall, or the single stone contact for a cleared chasm. | The reserves refill on touchdown. A cleared chasm shows “Chasm cleared / Wings ready.” |
+
+The wing phrases use the effects channel and lower in the mix during hazard warnings. A saved Campaign hover restores the actual remaining time, spent jump and held input. Reconnecting the touch produces another wing sound only when the player changes flight state.
+
+Run `node tests/browser-forest-campaign.js --wing-flight` with the default Canvas renderer and with `GRIM_RENDERER=webgl`. The touch scenarios exercise generated chasms on the Lava road and in Endless with effects audible and muted, plus a rotated mid-hover Campaign save. Physical Android speaker balance and unaided cue recognition remain field checks.
+
 ## Grave Rush and Brittle Bones · v0.19.54
 
 | Event | Sound | Visible result |

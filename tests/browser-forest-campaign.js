@@ -4222,6 +4222,10 @@ async function bossFoley(browser, chosen) {
       await require('./rush-and-bones-browser.js')(browser,{boot,openChapters,resume,advance});
       return;
     }
+    if(process.argv.includes('--wing-flight')){
+      await require('./wing-flight-browser.js')(browser,{boot,openChapters,resume,advance,holdControl});
+      return;
+    }
     if(process.argv.includes('--enemy-feedback')){
       await require('./enemy-feedback-browser.js')(browser,{boot,resume,advance});
       return;
