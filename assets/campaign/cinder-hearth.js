@@ -1,4 +1,4 @@
-import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=c7360eb20656';
+import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=bb6a5e9ce95d';
 import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=4ea85ace0d55';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
@@ -134,6 +134,7 @@ export class CinderKeeper extends RoadKeeper {
     if (p.invulMs>0 || s.graveRush) return false;
     const box=window.GRIM_CORE.collisionBox(p.x,s.feetY,s.lowProfile);
     if (!shapes.some(shape=>window.GRIM_CORE.overlaps(shape,box))) return false;
+    if (s.blockFireHit()) return true;
     p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
     s.takeDamage(1,reason);
     return true;

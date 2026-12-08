@@ -16,6 +16,7 @@ on:
       - tests/wing-flight-browser.js
       - tests/delay-and-cleave-browser.js
       - tests/rewind-feedback-browser.js
+      - tests/rapid-fire-and-boots-browser.js
       - tests/visual-settings-browser.js
       - assets/audio/**
       - tests/browser-reliquary-loadout.js
@@ -71,6 +72,8 @@ jobs:
         run: node tests/browser-forest-campaign.js --delay-and-cleave
       - name: Verify Rewind cues, interrupted playback and return of control
         run: node tests/browser-forest-campaign.js --rewind-feedback
+      - name: Verify Rapid Fire timing and Infernal Boots protection
+        run: node tests/browser-forest-campaign.js --rapid-fire-and-boots
       - name: Verify visual preferences, hit feedback, Rewind and Prism beam geometry
         run: node tests/browser-forest-campaign.js --visual-settings
       - name: Verify four screen sizes, two thumbs, finger swipes and resurrection scenes

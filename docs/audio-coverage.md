@@ -1,5 +1,16 @@
 # Audio coverage
 
+## Rapid Fire and Infernal Boots · v0.19.58
+
+| Contact or action | Sound | Visible feedback |
+| --- | --- | --- |
+| Fire an upgraded Crossbow | The string releases once. The latch makes a wooden click followed by a higher metal catch when the next shot is available. An early press is silent. | The weapon label gives the equipped reload interval. Shoot counts down in 0.05 s increments and shows a check on the first ready frame. Rapid Fire ranks 1–3 take 850, 700 and 550 ms. |
+| Walk into fire with the shield charged | A metal impact marks the block. This applies to Endless fire patches and Imp fireballs, the travelling Ashlands ember when it erupts, and the Keeper’s hot grate and blast. | “Fire shield held” appears with the heart count intact. The shield clock starts at 10, 8, 6 or 4 s for ranks 1–4. |
+| The shield recharges | Two rising metal notes mark a lone recharge. Simultaneous passive recoveries share one cue. A hit on the recharge frame plays the block. | A persistent HUD line counts down to “Fire shield ready.” Another fire contact during recharge names the damage source and HP lost. |
+| Fall into deep Endless lava | The normal damage impact acquires a cooling hiss when the boots save a heart. A lethal fall keeps its defeat cue. | The HP receipt shows one heart lost and one saved when both are true. The passive reduction also works while the fire shield recharges. Broken basalt in Campaign costs one HP at every rank. |
+
+Run `node tests/browser-forest-campaign.js --rapid-fire-and-boots` in Canvas and with `GRIM_RENDERER=webgl`. Touch checks exercise every rank with effects on and muted, the final frame before and after reload, a same-frame shield recharge and block, both Keeper contacts, and falls with a charged or spent shield. Pausing freezes both clocks. Campaign can reopen the saved reload and shield during a rotation.
+
 ## Death’s Reversal · v0.19.57
 
 | Moment | Sound | Visible feedback |

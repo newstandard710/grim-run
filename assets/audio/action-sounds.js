@@ -78,6 +78,7 @@
   const boneCrack = [[0, 640, .095, .20, -215], [.038, 405, .11, .15, -85]];
   const featherLift = [[0, 335, .16, .15, 205], [.075, 620, .24, .19, -180]];
   const wingJoints = [[0, 420, .085, .19, 95], [.045, 765, .12, .17, 135]];
+  const hurtNotes = [[0, 170, .16, .30], [.015, 284, .085, .12]];
   const phrases = {
     'ending-gate':    ['shale', [[0, 163, .42, .23, -52], [.19, 262, .37, .15, -87], [.50, 122, .20, .17]]],
     'ending-souls':   ['gust',  [[0, 523, .44, .15, 136], [.19, 664, .49, .13, 214], [.41, 789, .45, .09, 225]]],
@@ -134,11 +135,13 @@
     'fire-clear':     ['ember', [[0, 620, .15, .22], [.064, 860, .11, .13]]],
     'ember-quench':   ['ember', [[0, 845, .30, .26], [.039, 315, .18, .18]]],
     'fire-block':     ['metal', [[0, 265, .20, .22], [.028, 660, .19, .12]]],
+    'shield-ready':   ['metal', [[0, 330, .14, .15], [.085, 660, .19, .14, 64]]],
     'fire-reflect':   ['metal', [[0, 462, .14, .17], [.049, 924, .19, .16]]],
     'silk-warn':      ['silk',  [[0, 517, .22, .16], [.070, 690, .17, .12]]],
     'silk-cut':       ['silk',  [[0, 880, .073, .26], [.021, 395, .13, .21]]],
     'silk-pass':      ['silk',  [[0, 291, .13, .12], [.052, 367, .15, .13]]],
-    damage:           ['hide',  [[0, 170, .16, .30], [.015, 284, .085, .12]]],
+    damage:           ['hide',  hurtNotes],
+    'lava-guard':     ['hide',  [...hurtNotes, [.095, 560, .24, .16, -340, 'ember']]],
     fallen:           ['metal', [[0, 220, .22, .21], [.09, 165, .28, .19], [.21, 110, .40, .22]]],
     'rewind-heal':    ['glass', [[0, 392, .17, .16], [.09, 587, .20, .19], [.17, 784, .21, .13]]],
     'revive-free':    ['glass', [[0, 262, .32, .20], [.15, 392, .30, .18], [.28, 523, .36, .19]]],
@@ -159,6 +162,7 @@
     'bones-burst':    ['bone',  boneCrack],
     'bones-bridge':   ['bone',  [...boneCrack, [.17, 745, .10, .18, -110], [.24, 568, .12, .19, -68], [.31, 322, .17, .21, -45, 'shale']]],
     'bow-ready':      ['wood',  [[0, 835, .077, .12]]],
+    'rapid-ready':    ['wood',  [[0, 455, .058, .14], [.037, 910, .086, .13, 0, 'metal']]],
     'rush-ready':     ['metal', [[0, 392, .12, .18], [.075, 588, .17, .19]]],
     'rewind-start':   ['glass', [[0, 880, .19, .16], [.073, 554, .19, .18], [.14, 370, .19, .14]]],
     'rewind-pass':    ['gust',  [[0, 380, .24, .15, -210], [.055, 490, .15, .09, -280, 'glass']]],
@@ -200,14 +204,14 @@
     return buffer;
   }
   const lastCue = new Map();
-  const combatCues = new Set(['bow-shot','bow-ready','flame-shot','bolt-ignite','bramble-burn',
+  const combatCues = new Set(['bow-shot','bow-ready','rapid-ready','shield-ready','fire-block','flame-shot','bolt-ignite','bramble-burn',
     'chain-1','chain-2','chain-3','power-blast','rush','rush-impact','rush-land','rush-block',
     'rush-refund','bones-burst','bones-bridge','raven-hover','skeletal-kick','gravewing-kick',
     'gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
     'cleave-hit','cleave-reach','cleave-miss','rewind-start','rewind-pass','rewind-return','rewind-heal']);
   const warnings = new Set(['chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
     'crawler-warn','crawler-close','bramble-warn','bramble-snap','road-jump','road-slide','wisp-form',
-    'wisp-low','wisp-high','prism-low','prism-high','gate-low','gate-high','damage','fallen']);
+    'wisp-low','wisp-high','prism-low','prism-high','gate-low','gate-high','damage','lava-guard','fallen']);
   function lowerCombatForWarning(seconds) {
     const now = context.currentTime, gain = combatOutput.gain;
     warningUntil = Math.max(warningUntil, now + seconds);
