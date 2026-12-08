@@ -161,6 +161,8 @@
     'bow-ready':      ['wood',  [[0, 835, .077, .12]]],
     'rush-ready':     ['metal', [[0, 392, .12, .18], [.075, 588, .17, .19]]],
     'rewind-start':   ['glass', [[0, 880, .19, .16], [.073, 554, .19, .18], [.14, 370, .19, .14]]],
+    'rewind-pass':    ['gust',  [[0, 380, .24, .15, -210], [.055, 490, .15, .09, -280, 'glass']]],
+    'rewind-return':  ['wood',  [[0, 285, .09, .18], [.046, 570, .15, .14, 0, 'glass']]],
     'rewind-ready':   ['glass', [[0, 554, .15, .15], [.09, 831, .21, .16]]],
     'passive-ready':  ['wood',  [[0, 660, .10, .11], [.055, 825, .11, .09]]],
     'gold-pickup':    ['metal', [[0, 1340, .095, .17]]],
@@ -202,7 +204,7 @@
     'chain-1','chain-2','chain-3','power-blast','rush','rush-impact','rush-land','rush-block',
     'rush-refund','bones-burst','bones-bridge','raven-hover','skeletal-kick','gravewing-kick',
     'gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
-    'cleave-hit','cleave-reach','cleave-miss']);
+    'cleave-hit','cleave-reach','cleave-miss','rewind-start','rewind-pass','rewind-return','rewind-heal']);
   const warnings = new Set(['chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
     'crawler-warn','crawler-close','bramble-warn','bramble-snap','road-jump','road-slide','wisp-form',
     'wisp-low','wisp-high','prism-low','prism-high','gate-low','gate-high','damage','fallen']);

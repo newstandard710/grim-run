@@ -96,7 +96,7 @@ async function abilities(page,h,muted) {
   await tap(page,'rewind-btn');await expectCues(page,['rewind-start'],muted);
   await h.advance(page,'frames',110);
   assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].state),'playing');
-  await expectCues(page,[],muted);
+  await expectCues(page,['rewind-pass','rewind-return'],muted);
   await page.evaluate(()=>{
     const s=grimRun.scene.scenes[0],p=s.player;
     for(const [id,rank] of [['deathsDelay',1],['infernalBoots',1],['powerShot',3]])s.powerManager.apply(id,p,()=>{},rank);

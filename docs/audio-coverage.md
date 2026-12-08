@@ -1,5 +1,18 @@
 # Audio coverage
 
+## Death’s Reversal · v0.19.57
+
+| Moment | Sound | Visible feedback |
+| --- | --- | --- |
+| A charged Rewind starts | Three descending glass notes. | The action buttons give way to “Rewinding” and a meter showing seconds traveled through the selected 5–8 seconds of history. Pause stays within reach. |
+| Playback passes halfway | One soft downward sweep. | The meter follows playback. Reduced motion covers the passing scenery and keeps the readout and Pause visible. |
+| Control returns at the same HP | A short wooden click and glass note. | “Back in control” appears as the action buttons return. |
+| Control returns with recovered HP | The rising healing phrase. | “Back in control” includes the number of HP recovered. |
+
+Pause, focus loss and audio interruption freeze the clip. Resuming continues from the same recorded time and only plays cues still ahead. Campaign can also reopen a saved reversal after a rotation. If saving the destination fails, the return cue waits through the retry until the player resumes. The return particles use their own random stream so the next encounter follows the restored seed.
+
+Run `node tests/browser-forest-campaign.js --rewind-feedback` with Canvas and with `GRIM_RENDERER=webgl`. The touch checks cover four ranks in Forest and Endless, audible and muted effects, rotation, mid-clip interruptions, health recovery, charge duration and the first jump after control returns.
+
 ## Death’s Delay and Soul Cleave · v0.19.56
 
 | Event | Sound | Visible feedback |
@@ -166,7 +179,7 @@ In v0.19.44, a hit and a lethal blow played the same sound. In both modes, Rewin
 | --- | --- | --- |
 | A hazard, enemy or boss takes HP | One short, low impact | The HUD names the source and actual HP lost. A multi-heart hit gives one impact and one vibration. Overlapping a spent hazard, a blocked fire hit and God Mode give no HP-loss cue. |
 | HP reaches zero | Three descending metal tones | “Fallen” accompanies the source and actual HP loss through the defeat animation. Opening the offer and accepting death are silent. |
-| Rewind restores HP | A rising glass phrase at the end of the reversal | The HUD shows the net HP restored between activation and the destination frame. Rewinding through an old hit does not repeat it. Ending at the original HP is silent. |
+| Rewind restores HP | A rising glass phrase at the end of the reversal | The HUD shows the net HP restored between activation and the destination frame. Rewinding through an old hit does not repeat it. The v0.19.57 entry above covers the return at full health. |
 | Death Denied revives the Reaper | Three rising notes with a sustained upper ring | “Death Denied · Free · 3 HP” stays visible through the return countdown. The wallet keeps its balance and the paid revival remains available. |
 | The player buys a revival | Two short metallic strikes followed by a lower rising pair | “Revived · −3 Souls · 3 HP” confirms the debit. The offer shows the wallet and the projected balance before the player accepts. |
 

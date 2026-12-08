@@ -1,3 +1,13 @@
+# Grim Run — v0.19.57
+
+**Death’s Reversal** shows how many seconds you’ve rewound. Listen for the falling notes at the start and a soft sweep halfway back. When Jump, Cut and the other controls return, the HUD says **Back in control**. If the rewind restored hearts, it also shows the HP you recovered.
+
+You can pause during Rewind in Campaign and Endless. Switching away freezes playback, and rotating the screen keeps the destination aligned with the ground. A saved Campaign reversal resumes from the same point on its meter.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.57) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.56
 
 **Death’s Delay** ticks more slowly as a charged slide or airborne tuck slows the road. A small meter shows how long the effect will last. When full speed returns, two quick ticks sound and the HUD confirms it.

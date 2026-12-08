@@ -15,6 +15,7 @@ on:
       - tests/rush-and-bones-browser.js
       - tests/wing-flight-browser.js
       - tests/delay-and-cleave-browser.js
+      - tests/rewind-feedback-browser.js
       - tests/visual-settings-browser.js
       - assets/audio/**
       - tests/browser-reliquary-loadout.js
@@ -68,6 +69,8 @@ jobs:
         run: node tests/browser-forest-campaign.js --wing-flight
       - name: Verify slide slowdown and upgraded Scythe contact
         run: node tests/browser-forest-campaign.js --delay-and-cleave
+      - name: Verify Rewind cues, interrupted playback and return of control
+        run: node tests/browser-forest-campaign.js --rewind-feedback
       - name: Verify visual preferences, hit feedback, Rewind and Prism beam geometry
         run: node tests/browser-forest-campaign.js --visual-settings
       - name: Verify four screen sizes, two thumbs, finger swipes and resurrection scenes
