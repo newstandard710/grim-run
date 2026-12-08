@@ -225,7 +225,11 @@
       this.cloakRoot?.setVisible(false);
       if(!air||!this.wingsReady)return;
       const raven=this.level('ravenWings'),bone=this.level('skeletalWings');
-      const phase=Math.floor(s.elapsed*(p.hovering?8:7))%4;
+      if(!raven&&!bone)return;
+      const hoverCapacity=s.powerManager.hoverBudgetMs();
+      const coasting=raven&&!p.hovering&&p.hoverBudgetMs<hoverCapacity&&(!p.jumpHeld||p.hoverBudgetMs===0);
+      const steady=s.steadyCues;
+      const phase=steady?(p.hovering?2:0):Math.floor(s.elapsed*(p.hovering?8:7))%4;
       const tucked=Boolean(p.airTuck||p.holdSlide),rootY=s.feetY-(tucked?41:70);
       let used=0;
       const attach=(frame,x,y,scale,rotation,alpha)=>{
@@ -235,7 +239,14 @@
       };
       const combined=raven>0&&bone>0&&this.ready['gravewing-wings'];
       if(combined){
-        const f=tucked?8+((s.elapsed*4)%4):(s.elapsed*(p.hovering?1.25:1)*8/.96)%8;
+        const kickMs=scope.GRIM_CONFIG.hoverPressDelayMs;
+        const kicking=p.airJumpUsed&&p.jumpHeld&&!p.hovering&&p.hoverPressKind==='air'&&p.jumpAgeMs<kickMs;
+        let f;
+        if(tucked)f=steady?8:8+((s.elapsed*4)%4);
+        else if(kicking)f=steady?6:2*p.jumpAgeMs/kickMs;
+        else if(coasting)f=9;
+        else if(steady)f=p.hovering?2:p.airJumpUsed?6:0;
+        else f=(s.elapsed*(p.hovering?1.25:1)*8/.96)%8;
         const a=Math.floor(f),b=tucked?8+(a-8+1)%4:(a+1)%8,mix=f-a;
         for(let i=0;i<2;i++){
           const n=used++,alpha=i?mix:1-mix;
@@ -244,18 +255,14 @@
         }
       }else{
         for(const sprite of [...this.wingSprites,...this.nearWings])sprite?.setTexture('power-wings');
-        if(raven)attach(phase,p.x-15,rootY-3,tucked?.25:.34,tucked?-.12:0,.95);
+        if(raven)attach(coasting?0:phase,p.x-15,rootY-3,(tucked||coasting) ? .25 : .34,tucked?-.12:0,.95);
         if(bone){
-          const jumpStroke=p.airJumpUsed&&p.jumpAgeMs<280?Math.min(3,Math.floor(p.jumpAgeMs/70)):phase;
+          const jumpStroke=steady?(p.airJumpUsed?2:0):
+            p.airJumpUsed&&p.jumpAgeMs<280?Math.min(3,Math.floor(p.jumpAgeMs/70)):phase;
           attach(4+jumpStroke,p.x-15,rootY,tucked?.24:.34,tucked?.1:0,p.hovering?1:.8);
         }
       }
-      const hoverCapacity=s.powerManager.hoverBudgetMs();
-      if(hoverCapacity>0){
-        const ratio=clamp(p.hoverBudgetMs/hoverCapacity,0,1);
-        this.fx.fillStyle(0x0d1424,.78);this.fx.fillRoundedRect(p.x-32,rootY-130,64,7,3);
-        if(ratio>0){this.fx.fillStyle(0xd5e2e0,.93);this.fx.fillRoundedRect(p.x-30,rootY-128,60*ratio,3,1.5);}
-      }
+      s.drawFlightMeter(this.fx,rootY-126,hoverCapacity,bone);
       if(used&&this.cloakRoot)this.cloakRoot.setFrame(tucked?1:p.attackMs>0?2:0)
         .setPosition(p.x-13,rootY+9).setDisplaySize(tucked?29:32,tucked?27:34)
         .setRotation(tucked?-.12:0).setVisible(true);

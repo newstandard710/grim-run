@@ -13,6 +13,7 @@ on:
       - tests/terrain-audio-browser.js
       - tests/crossbow-feedback-browser.js
       - tests/rush-and-bones-browser.js
+      - tests/wing-flight-browser.js
       - tests/visual-settings-browser.js
       - assets/audio/**
       - tests/browser-reliquary-loadout.js
@@ -62,6 +63,8 @@ jobs:
         run: node tests/browser-forest-campaign.js --crossbow-feedback
       - name: Verify Rush hits, refunds and Brittle Bones crossings
         run: node tests/browser-forest-campaign.js --rush-and-bones
+      - name: Verify wing inputs, hover release and chasm landings
+        run: node tests/browser-forest-campaign.js --wing-flight
       - name: Verify visual preferences, hit feedback, Rewind and Prism beam geometry
         run: node tests/browser-forest-campaign.js --visual-settings
       - name: Verify four screen sizes, two thumbs, finger swipes and resurrection scenes

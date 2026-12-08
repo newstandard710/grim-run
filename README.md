@@ -1,3 +1,13 @@
+# Grim Run — v0.19.55
+
+Raven Wings rustle when a hover catches. Release Jump to fold them and save the remaining hover time. If that time runs out while you hold Jump, a falling two-note cue marks the drop.
+
+Skeletal Wings give the midair jump a bone clack. The small ring above the Reaper is filled while that jump is available and hollow once spent. With **Gravewing Ascension**, tap Jump again in the air for the extra jump, then keep holding to hover. The ring and bar show the two reserves separately. A wing-assisted landing on the far bank confirms **Chasm cleared / Wings ready**, including with effects muted.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.55) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.54
 
 Grave Rush now has distinct sounds for launch, impact and landing. The trail counts obstacles or enemies cleared and enemies wounded. When a boss, a gate or an unsafe landing blocks the path, the game explains why the charge is still ready. If the exit closes during travel, the Reaper returns to the launch point and the game confirms the refund.
