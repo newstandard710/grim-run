@@ -1,3 +1,13 @@
+# Grim Run — v0.19.61
+
+At a paid revival, each choice shows how many Souls you’ll keep. The offer also shows the price of the cheapest permanent Reliquary upgrade you can still buy. A new Endless run begins at 0 m, a Campaign retry begins at the start of the chapter, and ending a boss rematch returns you to Bosses.
+
+During the Endless playtest, choose **Review this revival choice** on the results screen to leave a reason in your own words. You can also open an earlier attempt in **Playtest notebook**. The comparison shows how many finished runs included each voluntary choice and the average net Souls per run. Each run counts its banked pickups minus any revival payment. The copied report includes the reasons beside their attempts.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.61) · [Endless playtest](https://newstandard710.github.io/grim-run/?playtest=endless)
+
+---
+
 # Grim Run — v0.19.60
 
 The [Endless playtest](https://newstandard710.github.io/grim-run/?playtest=endless) starts with its own zero-Soul save. Play as you normally would. From the main menu, open **Playtest notebook** to see when you first had enough Souls for a revival, what you chose at the offer, and what you finished with.

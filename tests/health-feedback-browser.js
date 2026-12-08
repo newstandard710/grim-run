@@ -109,7 +109,10 @@ async function revivals(page,h,campaign,muted) {
   await receipt(page,'Death Denied · Free · 3 HP');
   await rock(page,true);await expectSounds(page,muted,'fallen');await clock(page,250,10);
   assert.equal(await state(page),'revive');
-  assert.match(await page.locator('#revive-wallet').innerText(),/Wallet 6 .* 3 after revival/);
+  assert.match(await page.locator('#revive-wallet').innerText(),/Wallet 6 Souls/);
+  await readable(page,'revive-after','3 Souls left');
+  await readable(page,'revive-keep','Keep 6 Souls');
+  await readable(page,'revive-retry-rule',campaign?'Your next attempt starts at the beginning of this chapter.':'Your next Endless run starts at 0 m.');
   if(campaign)await loadForest(page,h);
   await expectSounds(page,muted);
   const bank=await page.evaluate(()=>GRIM_META.KEY);
@@ -203,7 +206,9 @@ async function competingWallet(page,h) {
     assert(purchase.ok);assert.equal((await h.wallet(other)).souls,1);
     await releaseWrites(page);await tap(page,'campaign-primary');await expectSounds(page,false);
     assert.equal(await state(page),'revive');assert(await page.locator('#revive-yes-btn').isDisabled());
-    assert.match(await page.locator('#revive-wallet').innerText(),/Wallet 1 .* 2 more needed/);
+    assert.match(await page.locator('#revive-wallet').innerText(),/Wallet 1 Soul/);
+    await readable(page,'revive-after','2 Souls short');
+    await readable(page,'revive-keep','Keep 1 Soul');
     assert.deepEqual(await page.evaluate(()=>{const s=grimRun.scene.scenes[0];return [s.player.hp,s.reviveUsed,s.lastRevivePayment];}),[0,false,null]);
 
     assert.equal(await earn(5),6);
@@ -245,6 +250,47 @@ async function run(browser,h,campaign,muted) {
   }finally{await ctx.close();}
 }
 
+async function rematchOffer(browser,h) {
+  const ctx=await browser.newContext({viewport:{width:740,height:344},hasTouch:true,reducedMotion:'reduce',
+    ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
+  try{
+    const page=await ctx.newPage();await h.boot(page);
+    await page.evaluate(()=>{
+      localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({forest:{cleared:true,bonus:1,bonusTotal:4}}));
+      const levels=Object.fromEntries(GRIM_META.DEFINITIONS.map(item=>[item.id,item.id==='deathDenied'?0:1]));
+      GRIM_META.save(GRIM_META.normalize({souls:250,levels}));
+    });
+    await tap(page,'home-enter-btn');await tap(page,'bosses-btn');
+    await page.locator('#boss-grid [data-chapter="forest"]').tap();await tap(page,'boss-battle');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign.rematch && grimRun.scene.scenes[0].state==='playing');
+    await page.evaluate(()=>{const s=grimRun.scene.scenes[0];s.player.invulMs=0;s.takeDamage(s.player.hp,'rock');});
+    await clock(page,250,10);
+    await readable(page,'revive-end','End rematch');
+    await readable(page,'revive-retry-rule','Ending the rematch returns you to Bosses.');
+    await readable(page,'revive-reliquary','Permanent Reliquary upgrades start at 10 Souls.');
+    const other=await ctx.newPage();await h.boot(other);
+    for(const [rank,expected] of [[1,15],[0,25],[2,null]]){
+      // The other tab buys the next rank of each matching Reliquary in the shop.
+      await other.evaluate(rank=>{
+        const wallet=GRIM_META.load();
+        for(const item of GRIM_META.DEFINITIONS){
+          if(wallet.levels[item.id]===rank && rank<item.amounts.length-1 && !GRIM_META.purchase(wallet,item.id).ok)
+            throw Error('Purchase failed for '+item.name);
+        }
+      },rank);
+      const message=expected?'Permanent Reliquary upgrades start at '+expected+' Souls.':'You own every permanent Reliquary rank.';
+      await page.waitForFunction(text=>document.getElementById('revive-reliquary').textContent===text,message);
+    }
+    const wallet=await h.wallet(page);
+    await tap(page,'revive-no-btn');
+    await page.locator('#boss-detail').waitFor();
+    assert.match(await page.locator('#boss-result').innerText(),/Defeat/i);
+    assert.deepEqual(await h.wallet(page),wallet);
+    console.log('Rematch returned to its boss. Live Reliquary prices followed purchases through 10, 15, 25 Souls and full ownership.');
+  }finally{await ctx.close();}
+}
+
 module.exports=async (browser,h)=>{
   for(const muted of [false,true])for(const campaign of [false,true])await run(browser,h,campaign,muted);
+  await rematchOffer(browser,h);
 };

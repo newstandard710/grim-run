@@ -633,7 +633,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       this.frozen=false;s.state=this.resumeMode;s.cutsceneLastAt=null;
       s.ui.setMode(s.state);
       if(s.state==='upgrade'){s.showVendor();s.ui.focusVendorMenu();}
-      if(s.state==='revive')s.ui.offerRevive(s.meta.souls,s.runSoulsAvailable);
+      if(s.state==='revive')s.ui.offerRevive(s.meta,s.runSoulsAvailable,this);
       if(s.state==='countdown')s.ui.updateCountdown(s.countdownMs/1000);
       s.refreshTimeSlow();
       s.ui.showFallNotice(s.godMode&&s.fallFeedbackMs>0);s.refreshHud();s.updateRewindButton();
@@ -676,7 +676,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       const offer=this.revivalOffer;
       this.revivalOffer=null;this.walletDirty=false;this.pendingFeedback.length=0;
       this.frozen=false;this.restore(offer);
-      s.ui.offerRevive(wallet.souls,s.runSoulsAvailable);
+      s.ui.offerRevive(wallet,s.runSoulsAvailable,this);
       return false;
     }
     save(){
