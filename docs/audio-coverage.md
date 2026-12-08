@@ -11,6 +11,8 @@
 | Hold the extra jump with both wings | The bone impulse has a feather tail. The following hover opens with a rustle and a joint tick. | The combined wings stroke and spread. The ring empties on the jump and the hover bar begins draining after the 150 ms hold. Reduced motion or flashes uses a fixed pose for each state. |
 | Land after spending a wing ability | The surface footfall, or the single stone contact for a cleared chasm. | The reserves refill on touchdown. A cleared chasm shows “Chasm cleared / Wings ready.” |
 
+Gravewing also supports the opposite order. Holding the first jump to spend hover leaves the bone jump available, even with the bar empty. The later press gives a full powered stroke and empties the ring.
+
 The wing phrases use the effects channel and lower in the mix during hazard warnings. A saved Campaign hover restores the actual remaining time, spent jump and held input. Reconnecting the touch produces another wing sound only when the player changes flight state.
 
 Run `node tests/browser-forest-campaign.js --wing-flight` with the default Canvas renderer and with `GRIM_RENDERER=webgl`. The touch scenarios exercise generated chasms on the Lava road and in Endless with effects audible and muted, plus a rotated mid-hover Campaign save. Physical Android speaker balance and unaided cue recognition remain field checks.

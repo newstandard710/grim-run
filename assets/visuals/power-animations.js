@@ -239,12 +239,13 @@
       };
       const combined=raven>0&&bone>0&&this.ready['gravewing-wings'];
       if(combined){
+        const kickMs=scope.GRIM_CONFIG.hoverPressDelayMs;
+        const kicking=p.airJumpUsed&&p.jumpHeld&&!p.hovering&&p.hoverPressKind==='air'&&p.jumpAgeMs<kickMs;
         let f;
         if(tucked)f=steady?8:8+((s.elapsed*4)%4);
+        else if(kicking)f=steady?6:2*p.jumpAgeMs/kickMs;
         else if(coasting)f=9;
         else if(steady)f=p.hovering?2:p.airJumpUsed?6:0;
-        else if(p.airJumpUsed&&p.jumpHeld&&!p.hovering&&p.hoverPressKind==='air'&&p.jumpAgeMs<scope.GRIM_CONFIG.hoverPressDelayMs)
-          f=2*p.jumpAgeMs/scope.GRIM_CONFIG.hoverPressDelayMs;
         else f=(s.elapsed*(p.hovering?1.25:1)*8/.96)%8;
         const a=Math.floor(f),b=tucked?8+(a-8+1)%4:(a+1)%8,mix=f-a;
         for(let i=0;i<2;i++){

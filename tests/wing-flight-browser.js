@@ -143,6 +143,29 @@ async function landingEdges(page,h,muted){
   assert.doesNotMatch(await page.locator('#trail-result').textContent(),/cleared|ready/i);
   await hear(page,muted,'chasm-warn','raven-hover','wing-fold','damage');
 }
+async function hoverThenJump(page,h,muted){
+  const gap=await approach(page,1,1);
+  await h.advance(page,'frames',1);
+  await h.holdControl(page,'jump',async()=>{
+    await h.advance(page,'frames',28);
+    const p=await flight(page);
+    assert(p.hover&&!p.used&&p.x>gap.start&&p.x<gap.end);
+    await h.advance(page,'frames',Math.ceil(p.budget/(1000/60))+1);
+    const spent=await flight(page);
+    assert(!spent.grounded&&!spent.used&&spent.budget===0);
+    await readable(page,'trail-result','Hover spent');
+    await hear(page,muted,'chasm-warn','jump','gravewing-hover','wing-spent');
+  });
+  await h.holdControl(page,'jump',async()=>{
+    await h.advance(page,'frames',2);
+    const kicked=await flight(page);
+    assert(kicked.used&&kicked.vy<0&&!kicked.hover&&kicked.budget===0);
+    assert(kicked.frames.length&&kicked.frames.every(([key,n])=>key==='gravewing-wings'&&n<8));
+    await readable(page,'trail-result','Gravewing · air jump');await hear(page,muted,'gravewing-kick');
+    await h.advance(page,'frames',11);
+  });
+  await land(page,h,gap,muted,700);
+}
 module.exports=async function(browser,h){
   for(const campaign of [false,true])for(const muted of [false,true]){
     const ctx=await browser.newContext({viewport:muted?{width:768,height:832}:{width:344,height:882},
@@ -164,8 +187,8 @@ module.exports=async function(browser,h){
       await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type===Phaser.WEBGL?'webgl':'canvas'),process.env.GRIM_RENDERER||'canvas');
       await ravenFlight(page,h,muted);await boneFlight(page,h,muted);await combinedFlight(page,h,campaign,muted);
-      await landingEdges(page,h,muted);
-      assert.deepEqual(errors,[]);console.log(campaign?'Lava':'Endless',muted?'muted':'audible','three wing crossings passed');
+      await hoverThenJump(page,h,muted);await landingEdges(page,h,muted);
+      assert.deepEqual(errors,[]);console.log(campaign?'Lava':'Endless',muted?'muted':'audible','all three wings and both Gravewing input orders passed');
     }finally{await ctx.close();}
   }
 };
