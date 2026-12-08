@@ -76,7 +76,7 @@ export class CinderKeeper {
     s.puff(p.x,floor-6,amber,7);
     if(this.campaign.guardian)window.GRIM_ACTION_AUDIO?.play('guardian-cinder-vent');
     else if(s.feetY<=floor-31&&!s.graveRush)s.trailCounter('fire-clear','Eruption cleared');
-    if(s.feetY>floor-31&&p.invulMs<=0&&!s.graveRush){
+    if(s.feetY>floor-31&&p.invulMs<=0&&!s.graveRush&&!s.blockFireHit()){
       p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;s.takeDamage(1,'wraith eruption');
     }
   }

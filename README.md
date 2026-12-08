@@ -1,3 +1,13 @@
+# Grim Run — v0.19.58
+
+**Rapid Fire** reloads in 0.85, 0.70 or 0.55 seconds. Shoot shows the remaining time, then a check appears and a double click marks the first frame the next bolt can fire.
+
+**Infernal Boots** now catch the Ashlands wraith’s eruption, the Cinder Keeper’s hot grate and its blast. A blocked hit costs no HP and starts a 10, 8, 6 or 4 second recharge. The HUD shows the time left and when the shield is ready. In Endless, the boots also reduce a deep lava fall from two HP to one, even while the shield recharges.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.58) · [Audio coverage](docs/audio-coverage.md)
+
+---
+
 # Grim Run — v0.19.57
 
 **Death’s Reversal** shows how many seconds you’ve rewound. Listen for the falling notes at the start and a soft sweep halfway back. When Jump, Cut and the other controls return, the HUD says **Back in control**. If the rewind restored hearts, it also shows the HP you recovered.

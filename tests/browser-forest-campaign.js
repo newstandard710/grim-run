@@ -4202,6 +4202,10 @@ async function bossFoley(browser, chosen) {
       await require('./rewind-feedback-browser.js')(browser,{boot,openChapters,advance,resume});
       return;
     }
+    if(process.argv.includes('--rapid-fire-and-boots')){
+      await require('./rapid-fire-and-boots-browser.js')(browser,{boot,openChapters,resume});
+      return;
+    }
     if(process.argv.includes('--visual-settings')){
       await require('./visual-settings-browser.js')(browser,{boot,advance,saved,comparable,wallet,reopen,resume,untilBossPhase});
       return;
