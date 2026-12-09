@@ -13,6 +13,8 @@ function anim(id, t) {
 }
 
 export const vineU = slot => slot ? .76 : .24;
+const boundProgress = t => mix(t, ease(t), .18);
+const chargeOffset = 33, chargeRadius = 15, chargeClearance = 77;
 
 export function hartPose(fight, b) {
   const t = limit(b.ms / fight.duration(b)), dir = b.dir, scale = fight.scale();
@@ -36,7 +38,7 @@ export function hartPose(fight, b) {
       lift = 78*ease((t-.81)/.19); break;
     }
     case 'bound':
-      u = mix(start, end, mix(t,ease(t),.18));
+      u = mix(start, end, boundProgress(t));
       lift = 78 + 11*Math.sin(Math.PI*t);
       frame = anim(5, ease((t-.18)/.61)); break;
     case 'snag':
@@ -69,16 +71,21 @@ export function hartPose(fight, b) {
 // A barbed seed drags from the hart's chest during its leap. Its lower edge
 // maintains the game's full 77-unit slide clearance at every screen size.
 export function chargeBurr(fight, p) {
-  const radius = 15;
-  const x = p.x + p.dir*33*p.scale;
-  return {x, y:fight.scene.terrain.anchorAt(x)-77-radius, radius};
+  const radius = chargeRadius;
+  const x = p.x + p.dir*chargeOffset*p.scale;
+  return {x, y:fight.scene.terrain.anchorAt(x)-chargeClearance-radius, radius};
+}
+
+function burrPath(fight,b) {
+  const {left,right} = fight.bounds(b);
+  const from = fight.world(b,b.dir>0?0:1)+b.dir*40*fight.scale();
+  const to = b.dir>0 ? right+24 : left-24;
+  return {from,to,radius:b.second ? 18 : 22};
 }
 
 export function rollingBurr(fight,b) {
-  const t = limit(b.ms/fight.duration(b)), {left,right} = fight.bounds(b);
-  const from = fight.world(b,b.dir>0?0:1)+b.dir*40*fight.scale();
-  const to = b.dir>0 ? right+24 : left-24;
-  const x = mix(from,to,t), radius = b.second ? 18 : 22;
+  const t = limit(b.ms/fight.duration(b)), {from,to,radius} = burrPath(fight,b);
+  const x = mix(from,to,t);
   return {x,y:fight.scene.terrain.anchorAt(x)-radius-Math.abs(Math.sin(t*Math.PI*5))*3,radius};
 }
 
@@ -97,13 +104,107 @@ function leaves(g,x,y,t,count,color,spread) {
   }
 }
 
-function cue(b) {
+const dodgePrompts = {
+  'Hold Jump now':'jump', 'Hold Slide now':'slide',
+  'Jump up-left now':'jump-left', 'Jump up-right now':'jump-right',
+  'Slide down-left now':'slide-left', 'Slide down-right now':'slide-right'
+};
+
+// Measure the seed along its path, relative to the standing Reaper. Before
+// release and after a catch the seed cannot touch either edge of the body.
+function crossing(fight, boss, jump) {
+  const scene = fight.scene, player = scene.player, dir = boss.dir;
+  const phase = jump ? 'burr' : 'bound', live = boss.phase === phase;
+  const duration = fight.duration({...boss, phase});
+  const age = live ? boss.ms : boss.ms - fight.duration(boss);
+  const offset = dir * chargeOffset * fight.scale();
+  const {from, to, radius} = jump ? burrPath(fight, boss) : {
+    from: fight.world(boss, dir > 0 ? 0 : 1) + offset,
+    to: fight.world(boss, dir > 0 ? 1 : 0) + offset,
+    radius: chargeRadius
+  };
+  const stop = !jump && boss.armed >= 0 ? fight.world(boss, fight.catchU(boss, boss.armed)) + offset : to;
+  const body = window.GRIM_CORE.collisionBox(0, 0, false);
+  // Only the bottom of the hanging thorn overlaps a standing hood.
+  const aboveHead = Math.max(0, chargeClearance + radius - body.height);
+  const reach = jump ? radius : Math.sqrt(Math.max(0, radius * radius - aboveHead * aboveHead));
+  const near = (dir > 0 ? body.x : -body.x - body.width) - reach;
+  const far = (dir > 0 ? body.x + body.width : -body.x) + reach;
+  const origin = (from - player.x) * dir, end = (stop - player.x) * dir;
+  if ((live && boss.hit) || origin >= far || end <= near) return null;
+
+  const slow = scene.powerManager.slowEffect();
+  function position(actionMs, waitMs = 0) {
+    // A charged slide starts Death's Delay on input. Before input, only an
+    // already-active slow changes how far the Guardian travels.
+    const active = player.slowMs || 0;
+    const triggers = !jump && !player.holdSlide && player.slowCooldownMs <= waitMs;
+    const remaining = triggers ? slow.durationMs : Math.max(0, active - waitMs);
+    const slowed = Math.min(waitMs, active) + Math.min(actionMs, remaining);
+    const t = (age + waitMs + actionMs - (1 - slow.multiplier) * slowed) / duration;
+    if (t < 0) return -Infinity;
+    const x = origin + (to - from) * dir * (jump ? t : boundProgress(t));
+    return t >= 1 || x >= end ? Infinity : x;
+  }
+  return {position, live, near, far, radius};
+}
+
+function dodgeCue(fight, boss, jump) {
+  const path = crossing(fight, boss, jump);
+  if (!path) return '';
+  const {position, live, near, far, radius} = path;
+  const scene = fight.scene, player = scene.player, dir = boss.dir;
+  if (position(0) >= far) return live ? (jump ? 'Burr passed' : 'Charge passed') : '';
+  const leadMs = 350;
+  if (position(0, leadMs) < near) return '';
+
+  const cfg = window.GRIM_CONFIG, meta = window.GRIM_META;
+  const movingToward = scene.ui.arenaDirection === -dir;
+  if (!player.grounded) {
+    if (!jump || !player.jumpHeld) return '';
+    if (movingToward) return dir > 0 ? 'Keep holding up-left' : 'Keep holding up-right';
+    return player.jumpAgeMs < cfg.jumpCutWindowMs ? 'Keep Jump held' : '';
+  }
+
+  let riseMs = 0, finishMs;
+  if (jump) {
+    const launch = -meta.jumpVelocity(cfg.jumpVelocity, scene.runLoadout);
+    const atClearance = Math.sqrt(Math.max(0, launch * launch - 2 * cfg.gravity * (2 * radius + 4)));
+    riseMs = 1000 * (launch - atClearance) / cfg.gravity;
+    finishMs = 1000 * (launch + atClearance) / cfg.gravity - 34;
+  } else {
+    finishMs = meta.slideDuration(cfg.slideMaxMs, scene.runLoadout) - 34;
+    if (player.holdSlide) {
+      if (player.sliding && movingToward) return dir > 0 ? 'Keep holding down-left' : 'Keep holding down-right';
+      if (player.sliding && position(Math.max(0, finishMs - player.slideMs)) >= far) return 'Stay low';
+      return 'Release to slide again';
+    }
+  }
+  if (position(finishMs) >= far) {
+    if (jump && position(riseMs) >= near) return '';
+    return jump ? 'Hold Jump now' : 'Hold Slide now';
+  }
+
+  // Prefer a straight dodge if waiting still leaves 150 ms to respond. A
+  // slow crossing on a narrow screen can require a diagonal toward the seed.
+  for (let wait = 32; wait <= leadMs && position(riseMs, wait + 150) < near; wait += 32) {
+    if (position(finishMs, wait) >= far) return '';
+  }
+  const bounds = fight.bounds(boss);
+  const room = dir > 0 ? player.x - bounds.left : bounds.right - player.x;
+  const travel = ms => Math.min(room, fight.moveSpeed() * ms / 1000);
+  if (position(finishMs) + travel(finishMs) < far || (jump && position(riseMs) + travel(riseMs) >= near)) return '';
+  if (jump) return dir > 0 ? 'Jump up-left now' : 'Jump up-right now';
+  return dir > 0 ? 'Slide down-left now' : 'Slide down-right now';
+}
+
+function cue(fight,b) {
   switch(b.phase) {
     case 'arrival': return 'The grove wakes';
-    case 'hoof': return b.second ? 'Another stomp' : 'Watch the forehoof';
-    case 'burr': return 'Jump the thorn burr';
-    case 'wind': return b.armed>=0 ? 'Snare set' : b.returning ? 'It turns back · cut a vine' : 'Cut a golden vine';
-    case 'bound': return b.armed>=0 ? 'Antlers to the snare' : 'Slide under the charge';
+    case 'hoof': return dodgeCue(fight,b,true) || (b.second ? 'Another stomp' : 'Watch the forehoof');
+    case 'burr': return dodgeCue(fight,b,true) || 'Thorn burr rolling';
+    case 'wind': return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Snare set' : b.returning ? 'It turns back · cut a vine' : 'Cut a golden vine');
+    case 'bound': return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Antlers to the snare' : 'Incoming charge');
     case 'snag': return 'Antlers caught';
     case 'open': return 'Cut the heartwood';
     case 'rise': return b.caught ? 'The vine tears free' : '';
@@ -166,7 +267,18 @@ export class GroveArt {
     if(!this.active) return;
     this.active=false;
     document.getElementById('game').classList.remove('forest-hunt');
+    this.setPrompt('');
     for(const v of [this.ground,this.ink,this.glow,this.hud,this.caption,this.prompt,...this.images.values()]) v.setVisible(false);
+  }
+
+  setPrompt(text) {
+    if (this.promptText===text) return;
+    this.promptText=text;
+    document.getElementById('arena-cue').textContent=text;
+    const action=dodgePrompts[text];
+    const pad=this.scene.ui.joystick.pad;
+    if (action) pad.dataset.dodge=action;
+    else pad.removeAttribute('data-dodge');
   }
 
   post(fight,b,slot,p,pulse) {
@@ -306,7 +418,8 @@ export class GroveArt {
     this.hud.fillStyle(0xdfb477,.98).fillRoundedRect(cx-w/2,barY,w*limit(b.hp/b.maxHp),5,2);
     for(let i=1;i<b.maxHp;i++) this.hud.lineStyle(1,0x473d32,.75)
       .lineBetween(cx-w/2+w*i/b.maxHp,barY,cx-w/2+w*i/b.maxHp,barY+5);
-    const text=cue(b);
+    const text=cue(fight,b);
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
+    this.setPrompt(s.state==='playing' ? text : '');
   }
 }

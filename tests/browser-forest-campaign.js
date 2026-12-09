@@ -3976,6 +3976,9 @@ async function guardianOverhaul(browser,viewport,hard){
       assert.deepEqual([evaded.state,evaded.playerHp],['bossMenu',3]);
       assert(evaded.moves.includes('return charge')&&!evaded.moves.includes('snare'),'Scythe-only victory through missed openings');
     }
+    await tap('boss-battle');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.overhaul===2);
+    await require('./guardian-dodge-cues-browser.js')(page,stickPoint);
     assert.deepEqual(errors,[],'no uncaught browser errors');
   }finally{await ctx.close();}
 }

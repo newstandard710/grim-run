@@ -1,5 +1,5 @@
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
-import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=bbb5f7343ec1';
+import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=853b1b78f002';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue, 2*u - 1);
@@ -68,6 +68,8 @@ export class ForestGuardian extends EarlierGuardian {
     p.x = clamp((after.left + after.right) / 2 + u * this.span(width), after.left, after.right);
   }
 
+  moveSpeed() { return clamp(this.scene.width * .72, 265, 550); }
+
   move(dt) {
     const b = this.campaign.guardian;
     if (b.overhaul !== 2) return super.move(dt);
@@ -76,7 +78,7 @@ export class ForestGuardian extends EarlierGuardian {
     if (direction) {
       const {left, right} = this.bounds(b);
       b.facing = direction;
-      p.x = clamp(p.x + direction * clamp(s.width * .72, 265, 550) * dt, left, right);
+      p.x = clamp(p.x + direction * this.moveSpeed() * dt, left, right);
     } else if (p.attackMs <= 0 && !s.motionArt?.rising?.upright()) {
       const aim = this.target();
       if (aim && Math.abs(aim.x - p.x) > 4) b.facing = Math.sign(aim.x - p.x);
