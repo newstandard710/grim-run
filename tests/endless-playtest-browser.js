@@ -89,7 +89,12 @@ module.exports = async function endlessPlaytest(browser, {url, boot, advance, fi
     assert.equal(await page.locator('#revive-after').textContent(),'0 Souls left');
     assert.equal(await page.locator('#revive-keep').textContent(),'Keep 3 Souls');
     assert.equal(await page.locator('#revive-reliquary').textContent(),'Permanent Reliquary upgrades start at 5 Souls.');
+    const lastHit=await page.locator('#revive-last-hit summary').innerText();
+    assert.equal(lastHit,'Last hit · Rock at 247 m');
     await tap('revive-no-btn');
+    await page.locator('#end-last-hit summary').press('Enter');
+    assert.equal(await page.locator('#end-last-hit summary').innerText(),lastHit);
+    assert.equal(await page.locator('#end-last-hit details p').innerText(),'Hold Jump just before the rock to clear it.');
     let row = await last();
     assert.deepEqual([row.decision.kind,row.openingBank,row.pickups,row.bank],['declined',1,2,3]);
     assert.equal((await result()).Wallet,'3');
@@ -162,6 +167,7 @@ module.exports = async function endlessPlaytest(browser, {url, boot, advance, fi
     await page.evaluate(() => grimRun.scene.scenes[0].completeRun());
     row=await last();
     assert.equal(row.outcome,'Gate reached'); assert.equal(row.offer,undefined); assert.equal(row.meters,9999);
+    assert.equal(await page.locator('#end-last-hit').isVisible(),false);
     await tap('menu-btn'); await tap('study-open');
     const count=await page.locator('#study-attempts li').count();
     assert.equal(count,8);

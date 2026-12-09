@@ -1,4 +1,4 @@
-import {Gatekeeper as RoadGate} from './gatekeeper.js?v=21bf8e524e18';
+import {Gatekeeper as RoadGate} from './gatekeeper.js?v=6b763a8264db';
 import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=49abecf2f74a';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
@@ -152,7 +152,7 @@ export class Gatekeeper extends RoadGate {
     const hurt=window.GRIM_CORE.collisionBox(p.x,s.feetY,s.lowProfile);
     if (!window.GRIM_CORE.overlaps(hurt,this.blade(b))) return;
     b.hit=true; p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
-    s.takeDamage(1,b.arena?'Gatekeeper shield':'portcullis blade');
+    s.takeDamage(1,b.arena?'Gatekeeper shield':'portcullis blade',undefined,b.high);
   }
 
   step(dt) {

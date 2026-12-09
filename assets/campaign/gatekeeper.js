@@ -75,7 +75,7 @@ export class Gatekeeper {
         g.missed=!(g.high&&s.clearingOverhead)&&hit.y<lane+5&&hit.y+hit.height>lane-5;
         if(g.missed&&p.invulMs<=0&&!s.graveRush){
           p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
-          s.takeDamage(1,'gate sweep');
+          s.takeDamage(1,'gate sweep',undefined,g.high);
         }else if(!boss&&!g.missed&&!s.graveRush){
           s.trailCounter('gate-pass','Sweep cleared');
         }

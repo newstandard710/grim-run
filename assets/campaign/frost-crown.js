@@ -44,7 +44,7 @@ export class FrostCrown {
       if(!(high&&s.clearingOverhead)&&touchesOutline(box,shardOutline(dart.x,dart.y+6,9,14,-7))){
         p.wispHit=true;
         if(!s.graveRush&&p.invulMs<=0){
-          p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;s.takeDamage(1,'frost wisp');
+          p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;s.takeDamage(1,'frost wisp',undefined,high);
         }
       }
     }
@@ -114,7 +114,7 @@ export class FrostCrown {
       if(!(this.highWave(b)&&s.clearingOverhead)&&touchesOutline(box,shardOutline(wave.x,wave.y+8,13,19,-9))){
         b.hit=true;
         if(p.invulMs<=0){
-          p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;s.takeDamage(1,'ice wave');
+          p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;s.takeDamage(1,'ice wave',undefined,this.highWave(b));
           if(s.state!=='playing')return;
         }
       }

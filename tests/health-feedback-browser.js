@@ -7,6 +7,20 @@ const tap = (page,id) => page.locator('#'+id).tap();
 const receipt = (page,text) => readable(page,'health-notice',text);
 const state = page => page.evaluate(()=>grimRun.scene.scenes[0].state);
 
+async function reviewHit(page,id,source,meters,tip) {
+  const box=page.locator('#'+id), summary=box.locator('summary');
+  assert.equal(await summary.innerText(),'Last hit · '+source+' at '+meters.toLocaleString('en-US')+' m');
+  assert.equal(await box.locator('details').getAttribute('open'),null);
+  const before=await state(page);
+  await summary.tap();
+  assert.equal(await box.locator('details p').innerText(),tip);
+  assert.ok(await box.locator('details p').isVisible());
+  // Enter and Space on the disclosure must never buy a revival or restart the run.
+  await summary.press('Enter');assert.equal(await box.locator('details').getAttribute('open'),null);
+  await summary.press('Space');assert.ok(await box.locator('details p').isVisible());
+  assert.equal(await state(page),before);
+}
+
 async function expectSounds(page,muted,...expected) {
   const {calls,starts}=await page.evaluate(()=>{
     const names=['damage','fallen','rewind-heal','revive-free','revive-paid'];
@@ -113,7 +127,9 @@ async function revivals(page,h,campaign,muted) {
   await readable(page,'revive-after','3 Souls left');
   await readable(page,'revive-keep','Keep 6 Souls');
   await readable(page,'revive-retry-rule',campaign?'Your next attempt starts at the beginning of this chapter.':'Your next Endless run starts at 0 m.');
+  const meters=await page.evaluate(()=>Math.floor(grimRun.scene.scenes[0].distance));
   if(campaign)await loadForest(page,h);
+  await reviewHit(page,'revive-last-hit','Rock',meters,'Hold Jump just before the rock to clear it.');
   await expectSounds(page,muted);
   const bank=await page.evaluate(()=>GRIM_META.KEY);
   // One case interrupts moving an already committed wallet journal to its slot.
@@ -157,6 +173,8 @@ async function revivals(page,h,campaign,muted) {
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),slot),null);
   }
   assert.equal(await state(page),'dead');
+  const lastMeters=await page.evaluate(()=>Math.floor(grimRun.scene.scenes[0].distance));
+  await reviewHit(page,'end-last-hit','Rock',lastMeters,'Hold Jump just before the rock to clear it.');
   assert.deepEqual(await page.locator('#end-souls dt').evaluateAll(nodes=>
     Object.fromEntries(nodes.filter(n=>['Death Denied','Paid revival'].includes(n.textContent)).map(n=>[n.textContent,n.nextElementSibling.textContent]))),
     {'Death Denied':'Free','Paid revival':'−3'});
@@ -167,13 +185,18 @@ async function lavaFalls(page,muted) {
   await tap(page,'retry-btn');
   await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
   const fall=()=>page.evaluate(()=>{
-    const s=grimRun.scene.scenes[0];s.distance=8500;
+    const s=grimRun.scene.scenes[0];s.freeLifeAvailable=false;s.distance=8500;
     s.player.x=s.terrain.sequences[0].startX+40;s.rescueFromAbyss();
   });
   await fall();await receipt(page,'Lava · −2 HP');await expectSounds(page,muted,'damage');
   assert.equal(await page.locator('#fall-notice').isVisible(),false);
   await clock(page,250,6);await fall();await receipt(page,'Fallen · Lava · −1 HP');
   await expectSounds(page,muted,'fallen');
+  await clock(page,250,10);
+  await reviewHit(page,'revive-last-hit','Lava',8500,'Hold Jump from the near lip to clear the lava gap.');
+  await tap(page,'revive-no-btn');
+  await reviewHit(page,'end-last-hit','Lava',8500,'Hold Jump from the near lip to clear the lava gap.');
+  assert.notEqual(await page.locator('#end-distance').innerText(),'8,500 m');
 }
 
 async function decline(page,h,muted) {
@@ -263,7 +286,14 @@ async function rematchOffer(browser,h) {
     await tap(page,'home-enter-btn');await tap(page,'bosses-btn');
     await page.locator('#boss-grid [data-chapter="forest"]').tap();await tap(page,'boss-battle');
     await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign.rematch && grimRun.scene.scenes[0].state==='playing');
-    await page.evaluate(()=>{const s=grimRun.scene.scenes[0];s.player.invulMs=0;s.takeDamage(s.player.hp,'rock');});
+    const impact=await page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0],p=s.player,encounter=s.campaign.encounter,b=s.campaign.guardian;
+      p.hp=1;p.invulMs=0;
+      p.x=encounter.world(b,.5);
+      for(let i=0;i<700&&s.state==='playing';i++)s.update(0,1000/60);
+      if(s.state!=='dying')throw Error('The unguarded charge did not connect');
+      return Math.floor(s.distance);
+    });
     await clock(page,250,10);
     await readable(page,'revive-end','End rematch');
     await readable(page,'revive-retry-rule','Ending the rematch returns you to Bosses.');
@@ -285,6 +315,9 @@ async function rematchOffer(browser,h) {
     await tap(page,'revive-no-btn');
     await page.locator('#boss-detail').waitFor();
     assert.match(await page.locator('#boss-result').innerText(),/Defeat/i);
+    await reviewHit(page,'boss-last-hit','Guardian charge',impact,'Cut a golden vine to snare the antlers, or hold Slide under the charge.');
+    await tap(page,'boss-back');await page.locator('#boss-grid [data-chapter="forest"]').tap();
+    assert.equal(await page.locator('#boss-last-hit').isVisible(),false);
     assert.deepEqual(await h.wallet(page),wallet);
     console.log('Rematch returned to its boss. Live Reliquary prices followed purchases through 10, 15, 25 Souls and full ownership.');
   }finally{await ctx.close();}

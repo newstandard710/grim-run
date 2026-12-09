@@ -1,11 +1,11 @@
 import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
-import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=04e6df458702';
-import {Gatekeeper} from './gatehouse.js?v=1dd2d8feaaaa';
+import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=23071d1c94e2';
+import {Gatekeeper} from './gatehouse.js?v=086724bf2437';
 import {BasaltColossus} from './basalt-causeway.js?v=748fb864034d';
 import {CinderKeeper} from './cinder-hearth.js?v=ccb52b23cbea';
-import {PrismSentinel} from './prism-duel.js?v=076290055d38';
+import {PrismSentinel} from './prism-duel.js?v=a31823bcb52c';
 import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
-import {FrostCrown} from './frost-duel.js?v=6cae696d7e83';
+import {FrostCrown} from './frost-duel.js?v=f8d8109532e7';
 import {StoneGuardian} from './stone-pursuit.js?v=91cc9de2eedc';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=014b9cef8369';
@@ -404,9 +404,10 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     }
     leaveRematch(result=''){
       const chapter=this.chapter,hard=this.hard;
+      const notice=result==='Defeat'?this.scene.healthNotice:null;
       this.release();
       this.scene.goToMenu();
-      this.gallery.detail(chapter,result?(hard?'Hard':'Normal')+' · '+result:'',hard);
+      this.gallery.detail(chapter,result?(hard?'Hard':'Normal')+' · '+result:'',hard,notice);
     }
     saveBossOutcome(won){
       try{
@@ -633,7 +634,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       this.frozen=false;s.state=this.resumeMode;s.cutsceneLastAt=null;
       s.ui.setMode(s.state);
       if(s.state==='upgrade'){s.showVendor();s.ui.focusVendorMenu();}
-      if(s.state==='revive')s.ui.offerRevive(s.meta,s.runSoulsAvailable,this);
+      if(s.state==='revive')s.ui.offerRevive(s.meta,s.runSoulsAvailable,this,s.healthNotice);
       if(s.state==='countdown')s.ui.updateCountdown(s.countdownMs/1000);
       s.refreshTimeSlow();
       s.ui.showFallNotice(s.godMode&&s.fallFeedbackMs>0);s.refreshHud();s.updateRewindButton();
@@ -676,7 +677,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       const offer=this.revivalOffer;
       this.revivalOffer=null;this.walletDirty=false;this.pendingFeedback.length=0;
       this.frozen=false;this.restore(offer);
-      s.ui.offerRevive(wallet,s.runSoulsAvailable,this);
+      s.ui.offerRevive(wallet,s.runSoulsAvailable,this,s.healthNotice);
       return false;
     }
     save(){

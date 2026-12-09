@@ -1,3 +1,13 @@
+# Grim Run — v0.19.62
+
+At a revival offer or after a defeat, open **Last hit** to see how to counter the attack that took your final heart. Campaign, Endless and boss rematches show the hazard and the distance where it hit. A high prism beam calls for Slide. A low one calls for Jump. A fall records where you fell, even if the Reaper is carried to the far bank.
+
+An interrupted Campaign brings the same hit back with its revival offer. Older saves with a fatal damage caption can still show its source.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.62)
+
+---
+
 # Grim Run — v0.19.61
 
 At a paid revival, each choice shows how many Souls you’ll keep. The offer also shows the price of the cheapest permanent Reliquary upgrade you can still buy. A new Endless run begins at 0 m, a Campaign retry begins at the start of the chapter, and ending a boss rematch returns you to Bosses.

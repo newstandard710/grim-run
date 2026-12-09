@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.61</title>
+  <title>GRIM RUN — v0.19.62</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -272,7 +272,18 @@ button {cursor:pointer;}
 .revive-modal button:disabled{opacity:.72;cursor:not-allowed;}
 .revive-modal #revive-reliquary{margin:.4rem auto;}
 .revive-modal #revive-retry-rule{margin:.5rem auto 0;}
-@media(max-width:440px){.revive-choices{grid-template-columns:1fr;}}
+.last-hit{max-width:30rem;margin:.55rem auto;color:#f2d6b0;text-align:left;font:600 clamp(13px,2.4vh,16px)/1.35 var(--body,system-ui);letter-spacing:normal}
+.last-hit:empty{display:none}
+.last-hit details,.last-hit>p{padding:0 .75rem;background:#281f1c;border-inline-start:3px solid #ba8b60;border-radius:3px}
+.last-hit summary,.last-hit>p{padding-block:.65rem}
+.last-hit summary{cursor:pointer;min-height:44px;box-sizing:border-box;align-content:center}
+.last-hit summary:focus-visible{outline:2px solid #f3ce91;outline-offset:2px}
+.last-hit details p{margin:0;padding:0 0 .65rem;color:#f1e8d7;font:normal 1em/1.4 var(--body,system-ui)}
+@media(max-width:440px){
+  .revive-choices{grid-template-columns:1fr;}
+  #game-over .results strong{margin-top:auto;font-size:clamp(17px,5.7vw,25px)}
+  #end-distance{white-space:nowrap}
+}
 
 /* v0.8.2 bone crossbow thumb control and cinematic item discovery. */
 .crossbow{left:max(env(safe-area-inset-left),18px);bottom:calc(var(--right-bottom) + var(--action-size) + 26px);border-color:#d5ccb3b3;background:linear-gradient(155deg,#45505ce0,#18202de7);}
@@ -398,7 +409,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.61</div>
+    <div class="home-edition">GRIM RUN · v0.19.62</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -461,7 +472,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Forest playtest</a> · <a href="?playtest=endless" target="_blank" rel="noopener">Endless playtest</a></div>
-      <div class="mini" id="menu-edition">v0.19.61</div>
+      <div class="mini" id="menu-edition">v0.19.62</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -505,6 +516,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
           <div id="boss-realm" class="eyebrow"></div>
           <p id="boss-lore"></p>
           <p id="boss-result" role="status"></p>
+          <div id="boss-last-hit" class="last-hit"></div>
           <div class="boss-totals"><span><strong id="boss-wins"></strong> Wins</span><span><strong id="boss-losses"></strong> Losses</span></div>
           <dl class="boss-record"><dt>Normal</dt><dd id="boss-normal-record"></dd><dt>Hard</dt><dd id="boss-hard-record"></dd></dl>
           <p id="boss-earlier"></p>
@@ -728,6 +740,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <p id="revive-reliquary"></p>
       <p id="revive-retry-rule"></p>
+      <div id="revive-last-hit" class="last-hit"></div>
     </div>
   </div>
   <div id="soul-save-screen" class="modal-wrap hidden">
@@ -742,6 +755,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
     <div class="modal compact">
       <div class="eyebrow" id="end-eyebrow">THE GRIM REAPER HAS FALLEN</div><h2 id="end-title">RUN ENDED</h2>
       <div class="results"><div><small>DISTANCE</small><strong id="end-distance">0 m</strong></div><div><small>GOLD LEFT / FOUND</small><strong id="end-coins">0</strong></div><div><small>SCORE</small><strong id="end-score">0</strong></div></div>
+      <div id="end-last-hit" class="last-hit"></div>
       <dl id="end-souls" class="soul-result" aria-label="Run Soul rewards"></dl>
       <div id="end-build" class="end-build"></div>
       <div id="best-label" class="best-label"></div>
@@ -796,7 +810,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.61',
+  version: '0.19.62',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -1935,6 +1949,51 @@ window.GRIM_CONFIG = Object.freeze({
       this.pad.style.removeProperty('--stick-y');
     }
   }
+  const hitCounters = {
+    Rock:'Hold Jump just before the rock to clear it.',
+    Overhang:'Hold Slide before the low edge and stay down until you pass it.',
+    Bramble:'Tap Cut as the bramble comes within scythe reach.',
+    'Hanging bramble':'Jump from the lip, then tap Cut as you reach the hanging bramble.',
+    'Overhead gate':'Jump from the lip, then hold Slide in the air to tuck under the gate.',
+    'Snapping bramble':'Cut the root as it comes within reach, or jump as the jaws open.',
+    Fire:'Hold Jump as you approach the flames.',
+    Abyss:'Hold Jump from the near lip until you land on the far bank.',
+    Lava:'Hold Jump from the near lip to clear the lava gap.',
+    'Broken basalt':'Hold Jump from solid basalt to clear the break.',
+    Bat:'Shoot the bat as it winds up for the dive.',
+    'Skeletal bat':'Shoot during the windup. If the bat survives the bolt, Cut as it dives into reach.',
+    Crawler:'Tap Cut when the closing crawler comes within scythe reach.',
+    Imp:'Shoot the imp as it approaches, then Cut if it reaches you.',
+    Fireball:'Tap Cut just before the fireball reaches you to send it back at the imp.',
+    'Guardian charge':'Cut a golden vine to snare the antlers, or hold Slide under the charge.',
+    'Guardian thorn burr':'Watch the forehoof. Hold Jump as the thorn burr rolls toward you.',
+    'Guardian roots':'Jump as the marked roots break through the ground.',
+    'Guardian bough':'Hold Slide as the raised bough sweeps across you.',
+    'Guardian sweep':'Hold Slide under the sweeping branch.',
+    'Guardian lash':'Hold Slide under the branch as it lashes across you.',
+    'Guardian slam':'Move clear of the slam, then jump the ground wave.',
+    'Guardian canopy':'Move out from under the marked falling branches.',
+    'Shale ridge':'Hold Jump as the Guardian drives the shale ridge toward you.',
+    'Scree ridge':'Jump the ridge as it breaks through the ground.',
+    'Stone backswing':'Hold Slide as the stone arm swings back.',
+    'Stone arm':'Hold Slide under the sweeping arm.',
+    'Crown of razors':'Hold Slide as the high ring sweeps past.',
+    'Raking ice':'Hold Jump as the ice rakes the ground.',
+    'Cave spider':'Cut the hanging silk as it comes within reach, or hold Slide under the fangs.',
+    'Broodmother drop':'Hold Slide as the Broodmother drops across the trail.',
+    'Broodmother fangs':'Move out of the marked landing spot after the silk tightens.',
+    'Cave rock':'Jump as the falling stone crosses your path.',
+    'Burst silk cocoon':'Move clear of the cocoon as it bursts on the ground.',
+    'Wraith eruption':'Shoot the approaching ember, or jump just before it erupts.',
+    'Burning hearth':'Move off the glowing grate while the coal is in flight.',
+    'Hearth eruption':'Shoot the coal in flight, or jump as the grate erupts.',
+    'Collapsed causeway':'Jump from the intact edge as the marked slab breaks away.'
+  };
+  const laneAttacks = {
+    'Frost wisp':'shard','Ice wave':'wave','Prism beam':'beam','Split prism beam':'beam',
+    'Gate sweep':'blade','Gatekeeper shield':'shield','Portcullis blade':'blade'
+  };
+
   class GrimUI {
     constructor(actions) {
       this.actions = actions;
@@ -2025,6 +2084,7 @@ window.GRIM_CONFIG = Object.freeze({
         if(activate&&(this.deathActivationKeys.has(event.code)||this.mode==='dying')){
           this.deathActivationKeys.add(event.code);event.preventDefault();return;
         }
+        if(activate&&event.target?.closest?.('.last-hit summary'))return;
         if(activate&&this.mode==='revive'&&event.target?.closest?.('button')){
           if(event.repeat)event.preventDefault();
           return;
@@ -2640,8 +2700,32 @@ window.GRIM_CONFIG = Object.freeze({
       writeText('revive-reliquary',prices.length?'Permanent Reliquary upgrades start at '+souls(Math.min(...prices))+'.':'You own every permanent Reliquary rank.');
       el('revive-yes-btn').disabled=balance<cost;
     }
-    offerRevive(wallet,earned,campaign){
+    showLastHit(id,notice){
+      const host=el(id);
+      host.replaceChildren();
+      // Earlier Campaign saves kept the fatal caption but no impact distance or attack height.
+      const hit=notice?.lastHit;
+      const source=hit?.source || /^Fallen · (.+) · −\d+ HP$/.exec(notice?.message || '')?.[1];
+      if(!source)return;
+      const lane=hit?.lane;
+      let tip=Object.hasOwn(hitCounters,source)?hitCounters[source]:'';
+      if(Object.hasOwn(laneAttacks,source)){
+        const part=laneAttacks[source];
+        tip=lane==='high'?'Hold Slide until the high '+part+' passes.':
+          lane==='low'?'Hold Jump as the low '+part+' approaches.':
+          'Hold Slide for a high '+part+' or hold Jump for a low one.';
+      }
+      const title=document.createElement(tip?'summary':'p');
+      title.textContent='Last hit · '+source+(lane?' ('+lane+')':'')+
+        (Number.isFinite(hit?.meters)?' at '+hit.meters.toLocaleString()+' m':'');
+      if(!tip){host.appendChild(title);return;}
+      const details=document.createElement('details'),counter=document.createElement('p');
+      counter.textContent=tip;
+      details.append(title,counter);host.appendChild(details);
+    }
+    offerRevive(wallet,earned,campaign,notice){
       this.updateReviveWallet(wallet,earned);
+      this.showLastHit('revive-last-hit',notice);
       writeText('revive-end',campaign?.rematch?'End rematch':'End run');
       const next=campaign?.rematch?'Ending the rematch returns you to Bosses.':
         campaign?.active?'Your next attempt starts at the beginning of this chapter.':'Your next Endless run starts at 0 m.';
@@ -2672,10 +2756,11 @@ window.GRIM_CONFIG = Object.freeze({
       row('Wallet',scope.GRIM_META.load().souls.toLocaleString());
       show(id,true);
     }
-    gameOver(distance, receipt, coins, score, best, summary=[],victory=false) {
+    gameOver(distance, receipt, coins, score, best, summary=[],victory=false,notice) {
       el('end-eyebrow').textContent=victory?'THE SOULS RETURN TO THE UNDERWORLD':'THE GRIM REAPER HAS FALLEN';
       el('end-title').textContent=victory?'THE GATE IS REACHED':'RUN ENDED';
       el('end-distance').textContent = Math.floor(distance).toLocaleString() + ' m';
+      this.showLastHit('end-last-hit',victory?null:notice);
       this.showSoulResult('end-souls',receipt);
       el('end-coins').textContent = String(coins); // Caller passes 'remaining / collected' string
       el('end-score').textContent = score.toLocaleString();
@@ -3243,7 +3328,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=510615722573');
+        await import('./assets/campaign/forest.js?v=b1eeff585343');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -5932,7 +6017,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.puff(p.x,p.y-30,0xffcf7c,15);
       return true;
     }
-    takeDamage(amount,kind,lipX){
+    takeDamage(amount,kind,lipX,highLane){
       // Called only on a new hazard hit / fall, not for purchase costs.
       const impactStart=this.particles?.length;
       this.impactFeedback();
@@ -5952,6 +6037,10 @@ window.GRIM_CONFIG = Object.freeze({
         const softened=kind==='lava'&&amount===1&&!fatal&&this.powerManager.level('infernalBoots')>0;
         const message=`${fatal?'Fallen · ':''}${label} · −${lost} HP`+(softened?' · Boots saved 1 HP':'');
         this.confirmHealthFeedback(fatal?'fallen':softened?'lava-guard':'damage',message);
+        if(fatal){
+          this.healthNotice.lastHit={source:label,meters:Math.max(0,Math.floor(this.distance))};
+          if(typeof highLane==='boolean')this.healthNotice.lastHit.lane=highLane?'high':'low';
+        }
         try {scope.navigator?.vibrate?.(30);} catch (_) { /* Optional device feedback. */ }
       }
       if(amount>0)this.player.visualHurtMs=scope.GRIM_REAPER_REACTION?.HURT_MS||340;
@@ -6179,7 +6268,7 @@ window.GRIM_CONFIG = Object.freeze({
       }
       if(!this.reviveUsed){
         this.state='revive';
-        this.ui.offerRevive(this.meta,this.runSoulsAvailable,this.campaign);
+        this.ui.offerRevive(this.meta,this.runSoulsAvailable,this.campaign,this.healthNotice);
       }else this.finishDeath();
     }
     revive(){
@@ -6273,7 +6362,7 @@ window.GRIM_CONFIG = Object.freeze({
       }catch(_){}
       scope.GRIM_ENDLESS_STUDY?.finish('Defeated',declined);
       this.ui.gameOver(this.distance,this.runSoulResult(),
-        `${this.coinCount} / ${this.goldCollected}`,this.points,best,this.powerManager.summary(),false);
+        `${this.coinCount} / ${this.goldCollected}`,this.points,best,this.powerManager.summary(),false,this.healthNotice);
       this.clearPracticePowers();
     }
     puff(x,y,color,count,hidden=false,rng=this.rng) {

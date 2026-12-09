@@ -168,9 +168,22 @@ async function crossing(page, h, name, hard, muted, markers) {
   const high=!(crystal&&hard), side=high?'HIGH':'LOW', lane=crystal?'BEAM':'SWEEP';
   await caption(page,side+' '+lane+' FORMING'); await hear(page,muted,(crystal?'prism':'gate')+(high?'-high':'-low'));
   await caption(page,side+' '+lane+(high?' · HOLD SLIDE':' · HOLD JUMP'));
+  const lastHeart=crystal&&muted;
+  if(lastHeart)await page.evaluate(()=>{grimRun.scene.scenes[0].player.hp=1;});
   await h.advance(page,'frames',33);
-  await readable(page,'health-notice',(crystal?'Prism beam':'Gate sweep')+' · −1 HP');
-  await hear(page,muted,high?'road-slide':'road-jump','damage');
+  await readable(page,'health-notice',(lastHeart?'Fallen · ':'')+(crystal?'Prism beam':'Gate sweep')+' · −1 HP');
+  await hear(page,muted,high?'road-slide':'road-jump',lastHeart?'fallen':'damage');
+  if(lastHeart){
+    await h.advance(page,'frames',150);
+    const title=await page.locator('#revive-last-hit summary').innerText();
+    assert.ok(title.startsWith('Last hit · Prism beam ('+side.toLowerCase()+') at '),title);
+    await h.boot(page);await select(page,h,name,hard);await h.resume(page);
+    assert.equal(await page.locator('#revive-last-hit summary').innerText(),title);
+    await tap(page,'revive-no-btn');await page.locator('#end-last-hit summary').tap();
+    assert.equal(await page.locator('#end-last-hit summary').innerText(),title);
+    assert.equal(await page.locator('#end-last-hit details p').innerText(),high?
+      'Hold Slide until the high beam passes.':'Hold Jump as the low beam approaches.');
+  }
 
   if (!crystal && hard && muted) {
     // Follow the authored route to the final road gate and play all three sweeps.
@@ -209,7 +222,7 @@ module.exports = async function(browser,h) {
       assert.equal(await page.evaluate(()=>grimRun.renderer.type===Phaser.WEBGL?'webgl':'canvas'),process.env.GRIM_RENDERER||'canvas');
       if(name==='tundra') await wisps(page,h,hard,muted,markers);
       else await crossing(page,h,name,hard,muted,markers);
-      assert.equal(await hp(page),2); assert.deepEqual(errors,[]);
+      assert.equal(await hp(page),name==='crystals'&&muted?0:2); assert.deepEqual(errors,[]);
       console.log(name,hard?'Hard':'Normal',muted?'muted':'audible','passed');
     } finally { await ctx.close(); }
   }
