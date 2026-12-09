@@ -1,3 +1,13 @@
+# Grim Run — v0.19.66
+
+The Forest Guardian’s raised hoof warns of a rolling thorn burr. Hold Jump when the prompt appears. If you’re standing close to the hoof, the prompt comes before the burr drops. When the stag charges, Hold Slide appears as its hanging thorn approaches your position.
+
+The matching direction lights up on the joystick. If a slowed attack would take too long to pass, look for a diagonal toward it. A golden vine can still catch the stag before it reaches you and open the heartwood to a Scythe strike.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.66) · [Forest playtest](https://newstandard710.github.io/grim-run/?playtest=forest)
+
+---
+
 # Grim Run — v0.19.65
 
 At the start of Forest, the first rock, low overhang and bramble each give you time to prepare. Watch for **Hold Jump now**, **Hold Slide now** or **Tap Cut now**. A steady outline marks the matching button while the move can clear the obstacle. Keep Slide held until you pass under the overhang.

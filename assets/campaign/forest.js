@@ -8,7 +8,7 @@ import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
 import {FrostCrown} from './frost-duel.js?v=f8d8109532e7';
 import {StoneGuardian} from './stone-pursuit.js?v=91cc9de2eedc';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=014b9cef8369';
+import {ForestGuardian} from './forest-hunt.js?v=ac8d007b55fe';
 
 import {forestRoute} from './route.js?v=3cb7cf5096b5';
 import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8ccc39d';
