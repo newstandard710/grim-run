@@ -5899,8 +5899,10 @@ window.GRIM_CONFIG = Object.freeze({
         if(!p.grounded)return;
         const duration=Meta.slideDuration(C.slideMaxMs,this.runLoadout)/1000;
         if(p.holdSlide){
+          const slidingBody=Core.collisionBox(0,0,true);
           const remaining=Math.max(0,duration-p.slideMs/1000);
-          return {text:p.sliding&&lead-front<=travel(remaining)?'Keep holding Slide':'Release Slide to use it again'};
+          const reachesOverhang=lead<=slidingBody.x+slidingBody.width+travel(remaining);
+          return {text:p.sliding&&reachesOverhang?'Keep holding Slide':'Release Slide to use it again'};
         }
         const slowMs=p.slowCooldownMs<=0?slow.durationMs:p.slowMs;
         early=lead-front>Math.min(this.speed*.42,travel(duration-.05,slowMs));
