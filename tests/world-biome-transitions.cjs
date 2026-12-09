@@ -116,4 +116,30 @@ for(let i=0;i<120;i++){
 }
 assert.equal(bottoms.size,1,'Summit texture bounds must stay constant while scrolling');
 
+// A small camera move keeps the same bitmap. Crossing a window boundary or
+// reopening the scene at a distant height must still cover every visible pixel.
+const camera={scrollX:-130.25,scrollY:170.5,width:844,height:390};
+gameScope.Phaser.CANVAS=1;
+drawGame.sys={game:{renderer:{type:gameScope.Phaser.CANVAS}}};
+drawGame.cameras={main:camera};
+const bank={left:-2400.375,top:-420.75,right:1630.5,bottom:3250.25};
+const raster=()=>drawGame.terrainRasterBounds(bank.left,bank.top,bank.right,bank.bottom);
+const first=raster();
+camera.scrollX+=.25;
+camera.scrollY+=.25;
+assert.deepEqual(raster(),first,'Subpixel movement reuses the current terrain bitmap');
+for(const [x,y,w,h] of [[-2300,-500,740,360],[-125,170,844,390],[800,2200,344,882],[1100,2900,898,690]]){
+  Object.assign(camera,{scrollX:x,scrollY:y,width:w,height:h});
+  const box=raster();
+  assert.ok(box.x<=Math.max(x,bank.left)&&box.y<=Math.max(y,bank.top));
+  assert.ok(box.x+box.width>=Math.min(x+w,bank.right)&&box.y+box.height>=Math.min(y+h,bank.bottom));
+  assert.ok(box.width<=w+576&&box.height<=h+576,'Only a bounded margin surrounds the viewport');
+  assert.ok(Number.isInteger(box.x-bank.left)&&Number.isInteger(box.y-bank.top),'The section pixel grid stays anchored');
+}
+camera.scrollY=4000;
+assert.equal(raster(),null,'An offscreen bank needs no bitmap');
+drawGame.sys.game.renderer.type=2;
+assert.deepEqual({...raster()},{x:bank.left,y:bank.top,width:bank.right-bank.left,height:bank.bottom-bank.top},
+  'WebGL keeps its full material quad');
+
 console.log('PASS: approved image backdrops only; actual ground rendering, biome fades, portal handoff, and palettes');
