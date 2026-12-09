@@ -112,7 +112,7 @@ export class BossGallery {
     }
     el('boss-back').textContent = 'Main menu';
   }
-  detail(chapter, result = '', hard = false, notice) {
+  detail(chapter, result = '', hard = false, hit) {
     const [name, realm, lore] = bosses[chapter];
     const record = this.progress()[chapter];
     const stats = bossStats(record), count = wins(stats);
@@ -130,7 +130,7 @@ export class BossGallery {
     el('boss-hard-record').textContent = recordLine(stats.hardWins, stats.hardLosses);
     el('boss-earlier').textContent = stats.earlierWins ? 'Earlier wins of unrecorded difficulty · ' + stats.earlierWins : '';
     el('boss-result').textContent = result;
-    this.campaign.scene.ui.showLastHit('boss-last-hit',notice);
+    this.campaign.scene.ui.showLastHit('boss-last-hit',hit);
     el('boss-battle').disabled = !canBattle(record, false, admin);
     if (!el('boss-battle').disabled) window.GRIM_ACTION_AUDIO?.prepareBoss?.(chapter);
     el('boss-hard').disabled = !canBattle(record, true, admin);

@@ -1,3 +1,13 @@
+# Grim Run — v0.19.63
+
+Open **Last hit** in Pause to see what cost you health, how much you lost, and how to counter it. The entry remembers the impact even after you heal, revive, or reopen the chapter. Starting another attempt clears it.
+
+In the Forest and Endless playtest notebooks, open an attempt and choose **Review damage**. Pick a hit by distance and time, mark whether you recognized the cause, and add an optional observation. **Show recorded cause** reveals the hazard and its counter. The copied report pairs each response with that hit and records whether you opened its cause before or after rating it.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.63) · [Forest playtest](https://newstandard710.github.io/grim-run/?playtest=forest) · [Endless playtest](https://newstandard710.github.io/grim-run/?playtest=endless)
+
+---
+
 # Grim Run — v0.19.62
 
 At a revival offer or after a defeat, open **Last hit** to see how to counter the attack that took your final heart. Campaign, Endless and boss rematches show the hazard and the distance where it hit. A high prism beam calls for Slide. A low one calls for Jump. A fall records where you fell, even if the Reaper is carried to the far bank.

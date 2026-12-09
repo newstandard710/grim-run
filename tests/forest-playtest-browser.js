@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const {failWrites} = require('./fixtures/run-feedback.js');
 
 module.exports = async function forestPlaytest(browser, game) {
   const {url, boot, start, runForest, touchApproach, defeatGuardian, advance} = game;
@@ -102,6 +103,40 @@ module.exports = async function forestPlaytest(browser, game) {
     assert.equal(await bank(),clear.bank-5);
     await page.locator('#study-open').tap();
     assert.match(await page.locator('#study-milestones').innerText(),/BONEHEART for 5 Souls/);
+    const firstAttempt = page.locator('#study-attempts li').first();
+    await firstAttempt.locator(':scope > details > summary').tap();
+    const review = firstAttempt.locator('.study-hits');
+    await review.locator(':scope > summary').tap();
+    const hitPicker = review.locator('.hit-picker'), clarity = review.locator('.hit-clarity');
+    const observation = review.locator('.hit-note'), cause = review.locator('.hit-cause');
+    const hitNote = 'The shape blended into the road. <b>plain text</b>';
+    assert.equal(await hitPicker.locator('option').count(),loss.hits.length);
+    assert.equal(await cause.locator('p').isVisible(),false);
+    assert.ok(!(await hitPicker.locator('option').first().innerText()).includes(loss.hits[0].source));
+    const key=await observation.evaluate(field=>GRIM_META.saveKey('grim-run-'+field.id));
+    await failWrites(page,key);
+    await clarity.selectOption('unclear');await observation.fill(hitNote);
+    assert.match(await page.locator('#study-status').innerText(),/only in this tab/);
+    await cause.locator('summary').press('Enter');
+    await cause.locator('p').waitFor({state:'visible'});
+    assert.ok((await cause.innerText()).includes(loss.hits[0].source));
+    await hitPicker.selectOption('1');
+    assert.equal(await cause.locator('p').isVisible(),false);
+    assert.equal(await observation.inputValue(),'');
+    await cause.locator('summary').tap();
+    await clarity.selectOption('forgot');
+    assert.match(await page.locator('#study-hit-totals').innerText(),/1 unclear · 1 couldn’t recall/);
+    await hitPicker.selectOption('2');
+    const ratingKey=await clarity.evaluate(field=>GRIM_META.saveKey('grim-run-'+field.id));
+    const other=await context.newPage();
+    await other.goto(url.href,{waitUntil:'domcontentloaded'});
+    await other.evaluate(key=>localStorage.setItem(key,'recognized'),ratingKey);
+    await other.close();
+    assert.equal(await clarity.inputValue(),'');
+    await cause.locator('summary').tap();
+    await hitPicker.selectOption('0');
+    assert.equal(await clarity.inputValue(),'unclear');
+    assert.equal(await observation.inputValue(),hitNote);
     const note='Recognized the vine. <b> is plain text.';
     await page.locator('#study-notes').pressSequentially(note);
     await page.locator('#study-device').fill('Scripted portrait browser run');
@@ -110,7 +145,17 @@ module.exports = async function forestPlaytest(browser, game) {
     }, configurable:true}));
     await page.locator('#study-copy').tap();
     assert.match(await page.locator('#study-export').inputValue(),/Attempt 3 · Cleared/);
-    assert.ok((await page.locator('#study-export').inputValue()).includes(note));
+    const exported=await page.locator('#study-export').inputValue();
+    assert.ok(exported.includes(note));
+    const recorded=exported.split('Attempt 1 · ')[1].split('Attempt 2 · ')[0];
+    assert.ok(recorded.split('Hit 2 · ')[0].includes('Unclear\nPlayer observation · '+hitNote));
+    assert.ok(recorded.split('Hit 2 · ')[0].includes('Notebook cause first opened after a rating.'));
+    assert.match(recorded,/Hit 2 · [^\n]+ · Don’t remember\nNotebook cause first opened before a rating/);
+    assert.match(recorded,/Hit 3 · [^\n]+ · Recognized\nNotebook cause first opened after a rating/);
+    assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),null);
+    await page.evaluate(()=>window.releaseWrites());
+    await page.locator('#study-close').tap();await page.locator('#study-open').tap();
+    assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),hitNote);
     console.log('No input and skilled clear:',JSON.stringify([loss,practicedLoss,clear]));
 
     url.searchParams.set('session',new URL(await page.locator('#study-new').getAttribute('href')).searchParams.get('session'));
@@ -156,6 +201,8 @@ module.exports = async function forestPlaytest(browser, game) {
     url.searchParams.delete('session');
     await boot(page); await page.locator('#home-enter-btn').tap(); await page.locator('#study-open').tap();
     assert.equal(await page.locator('#study-notes').inputValue(),note);
+    assert.equal(await page.locator('.hit-note').first().inputValue(),hitNote);
+    assert.equal(await page.locator('.hit-clarity').first().inputValue(),'unclear');
     assert.equal(await page.locator('#study-attempts li').count(),3);
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#study-dialog').isVisible(),false);

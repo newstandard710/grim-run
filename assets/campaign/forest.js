@@ -1,5 +1,5 @@
 import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
-import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=23071d1c94e2';
+import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3bd';
 import {Gatekeeper} from './gatehouse.js?v=086724bf2437';
 import {BasaltColossus} from './basalt-causeway.js?v=748fb864034d';
 import {CinderKeeper} from './cinder-hearth.js?v=ccb52b23cbea';
@@ -28,6 +28,15 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     record[chapter+'Unlocked']||Object.keys(nextChapter).some(previous=>nextChapter[previous]===chapter&&record[previous]?.cleared));
   const progress=()=>JSON.parse(localStorage.getItem(meta().CAMPAIGN_PROGRESS)||'{}');
   const MODES=new Set(['playing','countdown','dying','revive','respawning','vendorIntro','upgrade','rewinding']);
+  function savedLastDamage(frame){
+    if(frame.lastDamage)return frame.lastDamage;
+    const notice=frame.healthNotice, observed=frame.study?.hits?.at(-1);
+    if(observed)return {source:observed.source||scope.GRIM_CORE.damageName(observed.cause),
+      hp:observed.hp,meters:observed.meters,...notice?.lastHit};
+    // Older ordinary saves can retain a caption without an impact distance.
+    const caption=/^(?:Fallen · )?([^·]+) · −(\d+) HP(?: · Boots saved 1 HP)?$/.exec(notice?.message||'');
+    return caption?{source:caption[1],hp:Number(caption[2]),...notice.lastHit}:notice?.lastHit||null;
+  }
   const fields=[
     'runLoadout','soulCount','runSoulsAvailable','freeLifeAvailable','freeLifeUsed','reviveUsed',
     'lastRevivePayment','lastResurrection','openingSoulClaimed','brambleSoulClaimed','rerollsRemaining',
@@ -404,10 +413,10 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     }
     leaveRematch(result=''){
       const chapter=this.chapter,hard=this.hard;
-      const notice=result==='Defeat'?this.scene.healthNotice:null;
+      const hit=result==='Defeat'?this.scene.lastDamage:null;
       this.release();
       this.scene.goToMenu();
-      this.gallery.detail(chapter,result?(hard?'Hard':'Normal')+' · '+result:'',hard,notice);
+      this.gallery.detail(chapter,result?(hard?'Hard':'Normal')+' · '+result:'',hard,hit);
     }
     saveBossOutcome(won){
       try{
@@ -634,7 +643,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       this.frozen=false;s.state=this.resumeMode;s.cutsceneLastAt=null;
       s.ui.setMode(s.state);
       if(s.state==='upgrade'){s.showVendor();s.ui.focusVendorMenu();}
-      if(s.state==='revive')s.ui.offerRevive(s.meta,s.runSoulsAvailable,this,s.healthNotice);
+      if(s.state==='revive')s.ui.offerRevive(s.meta,s.runSoulsAvailable,this,s.lastDamage);
       if(s.state==='countdown')s.ui.updateCountdown(s.countdownMs/1000);
       s.refreshTimeSlow();
       s.ui.showFallNotice(s.godMode&&s.fallFeedbackMs>0);s.refreshHud();s.updateRewindButton();
@@ -649,6 +658,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
         ...(this.study ? {study:this.study} : {}),
+        ...(s.lastDamage ? {lastDamage:s.lastDamage} : {}),
         ...(s.healthNotice ? {healthNotice:s.healthNotice} : {}),
         width:s.width,height:s.height,world:s.worldSnapshot(),
         run:Object.fromEntries(fields.map(k=>[k,s[k]])),powers:s.powerManager.levels,
@@ -677,7 +687,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       const offer=this.revivalOffer;
       this.revivalOffer=null;this.walletDirty=false;this.pendingFeedback.length=0;
       this.frozen=false;this.restore(offer);
-      s.ui.offerRevive(wallet,s.runSoulsAvailable,this,s.healthNotice);
+      s.ui.offerRevive(wallet,s.runSoulsAvailable,this,s.lastDamage);
       return false;
     }
     save(){
@@ -735,6 +745,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(this.guardian&&!Number.isFinite(this.guardian.musicStart))this.guardian.musicStart=s.elapsed;
       Object.assign(s.player,w.player); // Rewind cancels held actions. A resumed frame preserves them.
       s.healthNotice=d.healthNotice||null;
+      s.lastDamage=savedLastDamage(d);
       // Older snapshots know which revival was taken, even without a caption.
       if(!s.healthNotice&&d.mode==='respawning'&&s.respawnNextMode==='countdown'&&s.lastResurrection){
         s.healthNotice={message:s.revivalCaption(),remainingMs:2200};
