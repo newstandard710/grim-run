@@ -696,24 +696,19 @@ async function main() {
   }
 }
 async function waitForResize(page, width, height) {
+  // This fixture sleeps Phaser's native loop. Wait for the browser layout,
+  // then let the scale manager redraw the new size once, outside the poll.
   await page.waitForFunction(([w, h]) => {
+    const rect = biomeReview.game.scale.parent.getBoundingClientRect();
+    return rect.width === w && rect.height === h;
+  }, [width, height]);
+  const actual = await page.evaluate(() => {
     const {game, scene} = window.biomeReview;
-    // The fixture sleeps the native loop. Refresh its measured parent bounds
-    // before Phaser projects them into the canvas and emits the resize event.
     game.scale.getParentBounds();
     game.scale.refresh();
-    return game.canvas.width === w && game.canvas.height === h && scene.width === w && scene.height === h;
-  }, [width, height], {polling: 150, timeout: 10000}).catch(async error => {
-    console.error('Resize state', await page.evaluate(() => {
-      const {game, scene} = biomeReview;
-      const parent = game.scale.parent.getBoundingClientRect();
-      return {window:[innerWidth,innerHeight],canvas:[game.canvas.width,game.canvas.height],
-        scene:[scene.width,scene.height],parent:[parent.width,parent.height],
-        gameSize:[game.scale.gameSize.width,game.scale.gameSize.height],
-        state:scene.state,loop:game.loop.running};
-    }));
-    throw error;
+    return [game.canvas.width, game.canvas.height, scene.width, scene.height];
   });
+  assert.deepEqual(actual, [width, height, width, height], 'The canvas and scene follow the resized browser');
 }
 main().catch(error => {
   console.error(error);
