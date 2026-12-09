@@ -25,7 +25,7 @@ export class PrismSentinel {
     if(contact){
       if(p.invulMs<=0&&!s.graveRush){
         p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
-        s.takeDamage(1,'prism beam');
+        s.takeDamage(1,'prism beam',undefined,high);
       }
     }else if(road&&!s.graveRush){
       s.trailCounter('prism-pass','Beam cleared');

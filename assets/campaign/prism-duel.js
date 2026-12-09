@@ -1,4 +1,4 @@
-import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=40fc24c73dd9';
+import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=58f29bbfcb37';
 import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=78cd0875e6a8';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-prism-' + name);
@@ -83,7 +83,7 @@ export class PrismSentinel extends GalleryPrism {
     b.hit = true;
     if (p.invulMs > 0 || s.graveRush) return;
     p.invulMs = window.GRIM_CONFIG.damageInvulnerabilityMs;
-    s.takeDamage(1,b.twin ? 'split prism beam' : 'prism beam');
+    s.takeDamage(1,b.twin ? 'split prism beam' : 'prism beam',undefined,b.high);
   }
 
   step(dt) {
