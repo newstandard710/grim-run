@@ -1,3 +1,11 @@
+# Grim Run — v0.19.64
+
+On phones and browsers using Canvas, the game now draws the stretch of each painted cliff around the camera. This reduces the work of scrolling through layered terrain, especially where Caves gives way to Crystals in Endless. The camera still reveals the painted cliff face during a fall. In WebGL, each new terrain tile is uploaded once when it appears.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.64)
+
+---
+
 # Grim Run — v0.19.63
 
 Open **Last hit** in Pause to see what cost you health, how much you lost, and how to counter it. The entry remembers the impact even after you heal, revive, or reopen the chapter. Starting another attempt clears it.

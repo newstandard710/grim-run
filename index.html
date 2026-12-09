@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.63</title>
+  <title>GRIM RUN — v0.19.64</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -414,7 +414,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.63</div>
+    <div class="home-edition">GRIM RUN · v0.19.64</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -477,7 +477,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Forest playtest</a> · <a href="?playtest=endless" target="_blank" rel="noopener">Endless playtest</a></div>
-      <div class="mini" id="menu-edition">v0.19.63</div>
+      <div class="mini" id="menu-edition">v0.19.64</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -835,7 +835,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.63',
+  version: '0.19.64',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -2998,6 +2998,8 @@ window.GRIM_CONFIG = Object.freeze({
   ]);
   const TERRAIN_TEXTURE_SIZE=768;
   const TERRAIN_TILE_SCALE=.75;
+  // A 192 px step spans exactly 256 source pixels at the material scale.
+  const TERRAIN_RASTER_STEP=192;
   const TUNDRA_TERRAIN_TILE_SCALE=.48;
 
   function feetOverlapPlatform(x, platform) {
@@ -7121,11 +7123,27 @@ window.GRIM_CONFIG = Object.freeze({
       if(!this.hasTeleported&&meters>=5000)return {tundra:1};
       return art.biomeWeights(meters);
     }
+    terrainRasterBounds(left,top,right,bottom){
+      const width=Math.max(1,right-left),height=bottom-top;
+      const renderer=this.sys?.game?.renderer;
+      if(!renderer||renderer.type!==Phaser.CANVAS)return {x:left,y:top,width,height};
+
+      // A Canvas TileSprite allocates a bitmap as large as its drawing bounds.
+      // Keep a margin around the camera and move the window in whole section
+      // pixels so the painting stays fixed to the cliff during a pan or fall.
+      const camera=this.cameras.main,step=TERRAIN_RASTER_STEP,margin=step/2;
+      const nearX=Math.max(0,Math.floor((camera.scrollX-left-margin)/step)*step);
+      const nearY=Math.max(0,Math.floor((camera.scrollY-top-margin)/step)*step);
+      const farX=Math.min(width,Math.ceil((camera.scrollX+camera.width-left+margin)/step)*step);
+      const farY=Math.min(height,Math.ceil((camera.scrollY+camera.height-top+margin)/step)*step);
+      if(nearX>=farX||nearY>=farY)return null;
+      return {x:left+nearX,y:top+nearY,width:farX-nearX,height:farY-nearY};
+    }
     terrainTextureView(key,textureKey){
       let view=this.terrainTextureViews.get(key);
       if(view)return view;
       if(!this.add?.tileSprite||!this.make?.graphics)return null;
-      const sprite=this.add.tileSprite(0,0,1,1,textureKey);
+      const sprite=this.add.tileSprite(0,0,1,1,textureKey).setTileScale(TERRAIN_TILE_SCALE,TERRAIN_TILE_SCALE);
       const maskGraphics=this.make.graphics({x:0,y:0,add:false});
       const mask=maskGraphics.createGeometryMask();
       sprite.setOrigin(0,0).setDepth(1).setMask(mask).setVisible(false);
@@ -7395,6 +7413,7 @@ window.GRIM_CONFIG = Object.freeze({
       const hasWalls=walls?.start||walls?.end;
       const left=hasWalls?Math.min(sectionFrom,...points.map(p=>p.x)):sectionFrom;
       const right=hasWalls?Math.max(sectionTo,...points.map(p=>p.x)):sectionTo;
+      const raster=this.terrainRasterBounds(left,sectionTop,right,sectionBottom);
       for(let i=0;i<active.length;i++){
         const [id,weight]=active[i],textureKey='terrain-material-'+id;
         const key=sectionKey+':'+id;
@@ -7415,6 +7434,7 @@ window.GRIM_CONFIG = Object.freeze({
             .setDepth(1+i*.001).setVisible(true);
           continue;
         }
+        if(!raster)continue;
         const view=cachedView||this.terrainTextureView(key,textureKey);
         if(!view)continue;
         activeKeys.add(key);
@@ -7423,14 +7443,13 @@ window.GRIM_CONFIG = Object.freeze({
           maskGraphics.clear();maskGraphics.fillStyle(0xffffff,1);maskGraphics.fillPoints(points,true);
           view.geometrySignature=geometrySignature;
         }
-        const boundsSignature=[left,right,sectionTop,sectionBottom].join(':');
+        const {x,y,width,height}=raster;
+        const boundsSignature=[x,y,width,height].join(':');
         if(view.boundsSignature!==boundsSignature){
-          sprite.setTexture(textureKey).setPosition(left,sectionTop)
-            .setSize(Math.max(1,right-left),sectionBottom-sectionTop);
-          sprite.setTileScale(TERRAIN_TILE_SCALE,TERRAIN_TILE_SCALE);
+          sprite.setPosition(x,y).setSize(width,height);
           // The material phase is anchored to a fixed world origin, so the
           // section never slides beneath its surface as the camera moves.
-          sprite.setTilePosition(left/TERRAIN_TILE_SCALE,sectionTop/TERRAIN_TILE_SCALE);
+          sprite.setTilePosition(x/TERRAIN_TILE_SCALE,y/TERRAIN_TILE_SCALE);
           view.boundsSignature=boundsSignature;
         }
         sprite.setAlpha(active.length===1||i===0?1:weight);
