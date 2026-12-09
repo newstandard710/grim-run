@@ -302,6 +302,7 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     nextX:obstacles[i+1]?.x??origin+(end+500)*unit}]));
   return {
     end, vendorInterval:plan?vendorInterval:666, vendorCount:plan?Math.floor(end/vendorInterval):1, biome:final?'boss':chapter,
+    openingLessons:chapter==='forest'?obstacles.slice(0,3):null,
     gates:final?(plan?.gates??[155,868,5160,5390,10460,10730,15840]).map(m=>origin+m*unit):[],
     artMeters:final?10500:lava?8950:ash?7470:crystal?6500:cave?5510:ice?3270:hills?1530:0, wisps, spiders, prisms, embers, crossbow:ice||cave||crystal||ash||lava||final, pursuit:hills||ice||cave||crystal||ash||lava||final, first:obstacles[0].x, gaps,
     encounters,

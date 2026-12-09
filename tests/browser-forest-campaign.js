@@ -494,7 +494,7 @@ async function readOpeningCues(page){
     const s=grimRun.scene.scenes[0];
     return [...s.forestRoute.encounters.keys()].slice(0,3).map(x=>(x-s.startX)/GRIM_CONFIG.pxPerMeter);
   });
-  const labels=['JUMP ↑','SLIDE ↓','CUT ⚔'];
+  const labels=['ROCK AHEAD','LOW OVERHANG','BRAMBLE AHEAD'];
   for(const [i,meters] of lessons.entries()){
     // About 1.1 seconds before reaching the hazard at Forest opening speed.
     await touchApproach(page,meters-28);
