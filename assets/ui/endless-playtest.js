@@ -1,4 +1,4 @@
-import {installNotebook} from './playtest-notebook.js?v=c54c4db961d1';
+import {installNotebook} from './playtest-notebook.js?v=ffa1decbd98b';
 
 const meta = window.GRIM_META;
 const pending = new Map();

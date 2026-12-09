@@ -8894,8 +8894,8 @@ window.GRIM_CONFIG = Object.freeze({
   }
   if(window.GRIM_META?.playtest){
     const notebook=window.GRIM_META.forestPlaytest
-      ? import('./assets/campaign/forest-playtest.js?v=29d9c7d18290')
-      : import('./assets/ui/endless-playtest.js?v=b7eb76681717');
+      ? import('./assets/campaign/forest-playtest.js?v=7ec1b7213858')
+      : import('./assets/ui/endless-playtest.js?v=e1febf9947d8');
     notebook.then(start).catch(()=>{
       document.getElementById('error-message').textContent='The playtest notebook could not load. Refresh to try again.';
       document.getElementById('engine-retry-btn').onclick=()=>location.reload();

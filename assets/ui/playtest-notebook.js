@@ -101,7 +101,7 @@ export function installNotebook({name, attempts, milestones, attemptLine, detail
       if (cause.open) return;
       const key = clarity.id + '-reveal';
       if (!readNote(key)) {
-        saveNote(key, clarity.value ? 'after' : 'before');
+        saveNote(key, readNote(clarity.id) ? 'after' : 'before');
         status.textContent = warning();
         el('study-export').classList.add('hidden');
       }

@@ -126,6 +126,14 @@ module.exports = async function forestPlaytest(browser, game) {
     await cause.locator('summary').tap();
     await clarity.selectOption('forgot');
     assert.match(await page.locator('#study-hit-totals').innerText(),/1 unclear · 1 couldn’t recall/);
+    await hitPicker.selectOption('2');
+    const ratingKey=await clarity.evaluate(field=>GRIM_META.saveKey('grim-run-'+field.id));
+    const other=await context.newPage();
+    await other.goto(url.href,{waitUntil:'domcontentloaded'});
+    await other.evaluate(key=>localStorage.setItem(key,'recognized'),ratingKey);
+    await other.close();
+    assert.equal(await clarity.inputValue(),'');
+    await cause.locator('summary').tap();
     await hitPicker.selectOption('0');
     assert.equal(await clarity.inputValue(),'unclear');
     assert.equal(await observation.inputValue(),hitNote);
@@ -143,6 +151,7 @@ module.exports = async function forestPlaytest(browser, game) {
     assert.ok(recorded.split('Hit 2 · ')[0].includes('Unclear\nPlayer observation · '+hitNote));
     assert.ok(recorded.split('Hit 2 · ')[0].includes('Notebook cause first opened after a rating.'));
     assert.match(recorded,/Hit 2 · [^\n]+ · Don’t remember\nNotebook cause first opened before a rating/);
+    assert.match(recorded,/Hit 3 · [^\n]+ · Recognized\nNotebook cause first opened after a rating/);
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),null);
     await page.evaluate(()=>window.releaseWrites());
     await page.locator('#study-close').tap();await page.locator('#study-open').tap();

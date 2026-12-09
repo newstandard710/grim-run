@@ -1,4 +1,4 @@
-import {installNotebook} from '../ui/playtest-notebook.js?v=c54c4db961d1';
+import {installNotebook} from '../ui/playtest-notebook.js?v=ffa1decbd98b';
 
 // Loaded only by the opt-in Forest link. The game owns every wallet and attempt
 // transaction. The notebook travels with those saves, including an interrupted frame.
