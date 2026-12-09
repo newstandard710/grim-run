@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.64</title>
+  <title>GRIM RUN — v0.19.65</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -376,7 +376,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   #forest-story-film { height:auto; aspect-ratio:1.34; object-fit:cover; object-position:50% center; }
 }
 </style>
-  <link rel="stylesheet" href="assets/ui/v0160/interface.css?v=3f605305b623">
+  <link rel="stylesheet" href="assets/ui/v0160/interface.css?v=bbae6fe948ce">
   <style>
     .test-save,.test-rank {font:600 14px var(--body,system-ui);color:#e4dac7;background:#131b22;border:1px solid #907b5a;border-radius:3px;min-height:44px;padding:6px 14px}
     .test-save {cursor:pointer}
@@ -414,7 +414,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.64</div>
+    <div class="home-edition">GRIM RUN · v0.19.65</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -477,7 +477,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Forest playtest</a> · <a href="?playtest=endless" target="_blank" rel="noopener">Endless playtest</a></div>
-      <div class="mini" id="menu-edition">v0.19.64</div>
+      <div class="mini" id="menu-edition">v0.19.65</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -835,7 +835,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.64',
+  version: '0.19.65',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -2347,9 +2347,14 @@ window.GRIM_CONFIG = Object.freeze({
       if(seconds!==null)writeText('fire-shield-status',seconds?'Fire shield · '+seconds+'s':'Fire shield ready');
     }
     showHealthNotice(message='') { writeText('health-notice',message); }
-    showTrailFeedback(warning='',result=''){
+    showTrailFeedback(warning='',result='',control=''){
       if(this.trailWarning!==warning){this.trailWarning=warning;writeText('trail-warning',warning);}
       if(this.trailResult!==result){this.trailResult=result;writeText('trail-result',result);}
+      if(this.lessonControl!==control){
+        if(this.lessonControl)el(this.lessonControl+'-btn').classList.remove('lesson-ready');
+        if(control)el(control+'-btn').classList.add('lesson-ready');
+        this.lessonControl=control;
+      }
     }
     showPortal(on) { show('portal-overlay',on); }
     showTestSave(){
@@ -2916,6 +2921,11 @@ window.GRIM_CONFIG = Object.freeze({
     return remaining>1e-7?remaining:0;
   }
   const trailEnemyNames={bat:'Bat',skeletalBat:'Skeletal bat',crawler:'Crawler'};
+  const forestLessons={
+    rock:{sign:'ROCK AHEAD',prepare:'Get ready to jump',now:'Hold Jump now',control:'jump'},
+    branch:{sign:'LOW OVERHANG',prepare:'Get ready to slide',now:'Hold Slide now',control:'slide'},
+    bramble:{sign:'BRAMBLE AHEAD',prepare:'Get ready to cut',now:'Tap Cut now',control:'attack'}
+  };
   const combatOutcomeKeys=['airOutcome','groundOutcome','chainOutcome','blastOutcome','rushOutcome','bonesOutcome','wingOutcome','cleaveOutcome','delayOutcome'];
   function areaHitCounts(removed,wounded,verb){
     const parts=[];
@@ -3362,7 +3372,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=1ec213263911');
+        await import('./assets/campaign/forest.js?v=c9be68f69972');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -4664,6 +4674,10 @@ window.GRIM_CONFIG = Object.freeze({
         this.combatOutcome('cleaveOutcome',reach?'cleave-reach':'cleave-hit',reach?'Soul Cleave · long-reach hit':'Soul Cleave · hit');
       }
     }
+    openingSign(x,fallback){
+      const beat=this.forestRoute?.openingLessons?.find(lesson=>lesson.x===x);
+      return beat?forestLessons[beat.type].sign:fallback;
+    }
     makeTip(type,ob) {
       if(type==='fire')return; // Ground fire has a timed warning at every approach.
       const lesson=this.forestRoute?.encounters.get(ob.x)?.lesson;
@@ -4673,7 +4687,7 @@ window.GRIM_CONFIG = Object.freeze({
       const title=lesson||{rock:'JUMP ↑',branch:'SLIDE ↓',bramble:'CUT ⚔',
         tuckGate:'JUMP + SLIDE',airBramble:'JUMP + CUT',snappingBramble:'CUT OR JUMP AS JAWS OPEN'}[type];
       if(!title) return;
-      const label=this.add.text(ob.x+ob.width/2,this.terrain.anchorAt(ob.x)-145,title,{
+      const label=this.add.text(ob.x+ob.width/2,this.terrain.anchorAt(ob.x)-145,this.openingSign(ob.x,title),{
         fontFamily:'system-ui,Arial,sans-serif',fontSize:'20px',fontStyle:'900',
         color:'#e2fff7',stroke:'#09101c',strokeThickness:6,align:'center'
       }).setOrigin(.5).setDepth(35);
@@ -5195,7 +5209,8 @@ window.GRIM_CONFIG = Object.freeze({
         p.slideRiseMs=Math.max(0,(p.slideRiseMs||0)-frameMs);
         if (p.sliding) {
           p.slideMs += frameMs;
-          if (p.slideMs >= Meta.slideDuration(C.slideMaxMs,this.runLoadout) || (!p.holdSlide && p.slideMs >= C.slideMinMs)) {
+          const expired=p.slideMs>=Meta.slideDuration(C.slideMaxMs,this.runLoadout);
+          if ((!p.holdSlide && p.slideMs>=C.slideMinMs) || (expired && !this.holdingUnderOverhang())) {
             p.sliding=false;
             // The first recovery drawing is still low for 22ms. Overhead attacks
             // make contact when the hood starts to rise on the following pose.
@@ -5854,7 +5869,57 @@ window.GRIM_CONFIG = Object.freeze({
         const hover=this.powerManager.secondJumpVelocity()<0?'Gravewing · hovering':'Raven Wings · hovering';
         result=result?result+' / '+hover:hover;
       }
-      this.ui?.showTrailFeedback?.(p.trailWarning,result);
+      const lesson=!p.trailWarning&&this.forestOpeningCue();
+      this.ui?.showTrailFeedback?.(p.trailWarning||lesson?.text,result,lesson?.control);
+    }
+    forestOpeningCue(){
+      const beats=this.forestRoute?.openingLessons,p=this.player;
+      if(!beats||this.campaign?.guardian||this.graveRush||p.x>=beats.at(-1).x)return;
+      const ob=this.obstacles.find(item=>!item.dealtDamage&&!item.destroyed&&
+        item.x+item.width>p.x-27&&item.x-p.x<=this.speed*1.45&&beats.some(beat=>beat.x===item.x));
+      if(!ob)return;
+      const cue=forestLessons[ob.type],lead=ob.x-p.x,slow=this.powerManager.slowEffect();
+      // Player actions use normal time while Death's Delay slows the road.
+      const travel=(seconds,slowMs=p.slowMs||0)=>this.speed*(seconds-
+        (1-slow.multiplier)*Math.min(seconds,slowMs/1000));
+      const body=Core.collisionBox(0,0,false),front=body.x+body.width;
+      let early,ready;
+      if(ob.type==='rock'){
+        if(!p.grounded){
+          if(p.jumpHeld&&p.jumpAgeMs<C.jumpCutWindowMs&&lead<=this.speed*.46)return {text:'Keep holding Jump'};
+          return;
+        }
+        // Both ends of the rock must pass beneath the feet during the high part of the jump.
+        const launch=-Meta.jumpVelocity(C.jumpVelocity,this.runLoadout);
+        const speedAtClearance=Math.sqrt(Math.max(0,launch*launch-2*C.gravity*(p.y-ob.y+3)));
+        const rise=(launch-speedAtClearance)/C.gravity,fall=(launch+speedAtClearance)/C.gravity;
+        early=lead+ob.width-body.x>travel(fall-.02);
+        ready=!early&&lead-front>=travel(rise+.02);
+      }else if(ob.type==='branch'){
+        if(!p.grounded)return;
+        const duration=Meta.slideDuration(C.slideMaxMs,this.runLoadout)/1000;
+        if(p.holdSlide){
+          const remaining=Math.max(0,duration-p.slideMs/1000);
+          return {text:p.sliding&&lead-front<=travel(remaining)?'Keep holding Slide':'Release Slide to use it again'};
+        }
+        const slowMs=p.slowCooldownMs<=0?slow.durationMs:p.slowMs;
+        early=lead-front>Math.min(this.speed*.42,travel(duration-.05,slowMs));
+        ready=!early&&lead-front>=travel(.04);
+      }else{
+        if(!p.grounded||p.attackCooldownMs>0)return;
+        ready=lead>front&&this.canCutTrailThreat(ob);
+        early=!ready&&lead>front+travel(.23);
+      }
+      if(ready)return {text:cue.now,control:cue.control};
+      if(early)return {text:cue.prepare};
+    }
+    holdingUnderOverhang(){
+      const p=this.player;
+      if(!p.holdSlide||!p.grounded||p.onSoulPlatform!==false)return false;
+      const body=Core.collisionBox(p.x,p.y,true);
+      // A held slide can finish crossing the solid underside it has already entered.
+      return this.obstacles.some(ob=>ob.type==='branch'&&!ob.destroyed&&
+        body.x<ob.x+ob.width&&body.x+body.width>ob.x);
     }
     clearTrailFeedback(){
       const p=this.player;
@@ -5928,7 +5993,7 @@ window.GRIM_CONFIG = Object.freeze({
     canCutTrailThreat(actor){
       const p=this.player;
       if(!p.grounded||p.onSoulPlatform!==false||this.lowProfile||p.attackCooldownMs>0)return false;
-      const plant=actor.type==='snappingBramble';
+      const plant=actor.type==='snappingBramble',stationary=actor.type==='bramble';
       // Sample the swing against the approaching target. The jaws extend
       // during windup, and a crawler at a ledge can stop moving forward.
       const rate=p.slowMs>0?this.powerManager.slowEffect().multiplier:1;
@@ -5943,6 +6008,8 @@ window.GRIM_CONFIG = Object.freeze({
         if(plant){
           this.advancePlantPhase(projected,30*rate);
           if(this.plantHits(body,projected))return false;
+        }else if(stationary){
+          if(Core.overlaps(body,actor))return false;
         }else{
           const next=projected.x+this.speed*.49*.030,y=this.terrain.groundAt(next);
           if(y!==null){projected.x=next;projected.y=y-Combat.CRAWLER_HITBOX.footOffset;}
@@ -5953,7 +6020,7 @@ window.GRIM_CONFIG = Object.freeze({
         const active=bonus?Core.attackActive(C.attackDurationMs-age,C.attackDurationMs,C.attackActiveStart,C.attackActiveEnd):
           age>=120&&age<=210;
         if(!active)continue;
-        const target=plant?this.snappingBox(projected):Combat.rectFor(projected);
+        const target=plant?this.snappingBox(projected):stationary?actor:Combat.rectFor(projected);
         const local={x:target.x-x+5,y:target.y-floor+5,width:target.width-10,height:target.height-10};
         connects=this.motionArt?.rising?.groundContactAt(age,x,floor,local)??
           Core.overlaps(reach,local);

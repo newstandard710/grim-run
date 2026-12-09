@@ -1,3 +1,13 @@
+# Grim Run — v0.19.65
+
+At the start of Forest, the first rock, low overhang and bramble each give you time to prepare. Watch for **Hold Jump now**, **Hold Slide now** or **Tap Cut now**. A steady outline marks the matching button while the move can clear the obstacle. Keep Slide held until you pass under the overhang.
+
+If your slide timer runs out while you are holding Slide under an overhang, the Reaper stays low until the far edge. This also works when Death’s Delay slows the road.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.65) · [Forest playtest](https://newstandard710.github.io/grim-run/?playtest=forest)
+
+---
+
 # Grim Run — v0.19.64
 
 On phones and browsers using Canvas, the game now draws the stretch of each painted cliff around the camera. This reduces the work of scrolling through layered terrain, especially where Caves gives way to Crystals in Endless. The camera still reveals the painted cliff face during a fall. In WebGL, each new terrain tile is uploaded once when it appears.

@@ -55,27 +55,59 @@ async function waitCue(page, source, choices, untilGone=false) {
 }
 
 async function checkForest(page, h) {
-  const markers = await page.evaluate(() => {
-    const s = grimRun.scene.scenes[0];
-    return [...s.forestRoute.encounters.keys()].slice(0,3).map(x => (x-s.startX)/GRIM_CONFIG.pxPerMeter);
-  });
   assert(await page.locator('#crossbow-btn').isHidden());
-  const controls = {'JUMP ↑':'jump', 'SLIDE ↓':'slide', 'CUT ⚔':'attack'};
-  for (const [i, meters] of markers.entries()) {
-    await h.advance(page,'meters',meters-28);
-    const warning = await page.evaluate(i => {
-      const s = grimRun.scene.scenes[0], tip = s.tips.find(t => t.atX === [...s.forestRoute.encounters.keys()][i]);
-      return {text:tip.label.text, seconds:(tip.atX-s.player.x)/s.speed, steady:!s.reducedMotion || tip.label.y===tip.baseY};
-    }, i);
-    assert(warning.seconds>1 && warning.steady);
-    await readable(page,'forest',warning.text);
-    const action = controls[warning.text];
-    assert(action);
-    await h.advance(page,'meters',meters-({jump:7,slide:4,attack:8})[action]);
-    await h.holdControl(page,action,action==='attack'?1:26);
+  // Read the same on-screen instructions as a player. No route positions or
+  // collision distances are supplied to the input driver.
+  async function waitText(text) {
+    await page.evaluate(text => {
+      const s=grimRun.scene.scenes[0], warning=document.getElementById('trail-warning'), draw=s.drawScene;
+      s.drawScene=()=>{};
+      try {
+        for(let i=0;i<600 && s.state==='playing' && warning.textContent!==text;i++)s.update(0,1000/60);
+      } finally {s.drawScene=draw;s.drawScene();}
+      if(warning.textContent!==text)throw Error('Missing '+text+' at '+s.distance+' m');
+    },text);
+    assert(await page.getByText(text,{exact:true}).isVisible());
   }
-  await h.advance(page,'meters',markers[2]+14);
+  const lessons=[
+    ['jump','ROCK AHEAD','Get ready to jump','Hold Jump now'],
+    ['slide','LOW OVERHANG','Get ready to slide','Hold Slide now'],
+    ['attack','BRAMBLE AHEAD','Get ready to cut','Tap Cut now']
+  ];
+  for (const [action,sign,prepare,now] of lessons) {
+    await waitText(prepare);
+    assert.equal(await page.locator('.lesson-ready').count(),0);
+    await h.advance(page,'frames',20);
+    await readable(page,'forest',sign);
+    await waitText(now);
+    const button=page.locator('#'+action+'-btn');
+    assert.equal(await button.evaluate(el=>getComputedStyle(el).outlineStyle),'double');
+    if(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.hard))await h.advance(page,'frames',8);
+    assert.equal(await page.locator('#trail-warning').textContent(),now);
+    await h.holdControl(page,action,action==='attack'?1:52);
+  }
+  await h.advance(page,'frames',85);
   assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].player.hp),3);
+  assert.equal(await page.locator('.lesson-ready').count(),0);
+}
+
+async function checkHeldSlide(page,h) {
+  await h.touchApproach(page,440);
+  await page.evaluate(()=>{grimRun.scene.scenes[0].powerManager.levels.deathsDelay=4;});
+  const player=()=>page.evaluate(()=>{
+    const s=grimRun.scene.scenes[0],p=s.player;
+    return {hp:p.hp,sliding:p.sliding,held:p.holdSlide,under:s.holdingUnderOverhang()};
+  });
+  await h.holdControl(page,'slide',async()=>{
+    await h.advance(page,'frames',54); // The base 850 ms slide has elapsed.
+    assert.deepEqual(await player(),{hp:3,sliding:true,held:true,under:true});
+    await h.advance(page,'frames',48);
+    assert.deepEqual(await player(),{hp:3,sliding:false,held:true,under:false});
+  });
+  await h.touchApproach(page,576);
+  await h.holdControl(page,'slide',38);
+  await h.advance(page,'frames',20);
+  assert.equal((await player()).hp,2,'Releasing underneath the second overhang still costs a heart');
 }
 
 async function checkTundra(page, h, hard) {
@@ -176,6 +208,7 @@ module.exports = async function(browser,h,layouts=[[344,882],[882,344],[768,832]
         await tap('campaign-primary');
         await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
         await checkForest(page,h);
+        if(width===344&&!hard)await checkHeldSlide(page,h);
         await tap('pause-btn');await tap('campaign-save-menu');await tap('campaign-btn');
         if (hard) await page.locator('#tundra-hard').check();
         await tap('campaign-tundra');

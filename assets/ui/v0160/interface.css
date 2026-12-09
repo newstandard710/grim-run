@@ -96,6 +96,7 @@ p{font-size:clamp(13px,2.9vh,17px);color:#d3d0c6;line-height:1.35;margin:7px aut
 .ability-buttons .practice-slow:has(+ #rush-btn:not(.hidden)){margin-right:0}
 .ability-buttons .symbol{font-size:25px}
 .crossbow-cd,.rewind-cd{font:700 clamp(13px,3.5vh,20px) var(--body);text-shadow:0 2px 5px #000}.action.recharging{border-color:#77776c;filter:saturate(.35)}
+#controls .action.lesson-ready{outline:3px double #ffeac0;outline-offset:2px}
 #controls :is(#crossbow-btn,#rush-btn,#rewind-btn):not(.recharging)::after{
   content:"";position:absolute;right:7px;top:5px;width:5px;height:10px;
   border:solid #eddfad;border-width:0 2px 2px 0;transform:rotate(42deg);pointer-events:none;

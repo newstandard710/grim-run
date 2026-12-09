@@ -10,7 +10,7 @@ import {StoneGuardian} from './stone-pursuit.js?v=91cc9de2eedc';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=014b9cef8369';
 
-import {forestRoute} from './route.js?v=ef10d6aa75ab';
+import {forestRoute} from './route.js?v=3cb7cf5096b5';
 import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8ccc39d';
 
 (function(scope){
@@ -764,7 +764,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       s.tipped=new Set(d.tipped);
       for(const t of s.tips)t.label.destroy();
       s.tips=d.tips.map(([atX,baseY,x,text])=>{
-        const label=s.add.text(x,baseY,text,{fontFamily:'system-ui,Arial,sans-serif',fontSize:'20px',
+        const label=s.add.text(x,baseY,s.openingSign(atX,text),{fontFamily:'system-ui,Arial,sans-serif',fontSize:'20px',
           fontStyle:'900',color:'#e2fff7',stroke:'#09101c',strokeThickness:6,align:'center'}).setOrigin(.5).setDepth(35);
         label.setShadow(0,2,'#081017',5,true,true);
         return {label,atX,baseY};
