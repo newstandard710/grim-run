@@ -279,7 +279,11 @@ button {cursor:pointer;}
 .last-hit summary{cursor:pointer;min-height:44px;box-sizing:border-box;align-content:center}
 .last-hit summary:focus-visible{outline:2px solid #f3ce91;outline-offset:2px}
 .last-hit details p{margin:0;padding:0 0 .65rem;color:#f1e8d7;font:normal 1em/1.4 var(--body,system-ui)}
-@media(max-width:440px){.revive-choices{grid-template-columns:1fr;}}
+@media(max-width:440px){
+  .revive-choices{grid-template-columns:1fr;}
+  #game-over .results strong{margin-top:auto;font-size:clamp(17px,5.7vw,25px)}
+  #end-distance{white-space:nowrap}
+}
 
 /* v0.8.2 bone crossbow thumb control and cinematic item discovery. */
 .crossbow{left:max(env(safe-area-inset-left),18px);bottom:calc(var(--right-bottom) + var(--action-size) + 26px);border-color:#d5ccb3b3;background:linear-gradient(155deg,#45505ce0,#18202de7);}
