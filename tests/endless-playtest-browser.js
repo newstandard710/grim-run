@@ -39,7 +39,18 @@ module.exports = async function endlessPlaytest(browser, {url, boot, advance, fi
     // Play the same route on the ordinary profile and on a fresh study save.
     await enter();
     await tap('start-btn');
+    await page.evaluate(() => {
+      const scene=grimRun.scene.scenes[0], takeDamage=scene.takeDamage;
+      window.ordinaryHits=[];
+      scene.takeDamage=function(amount,kind,...args) {
+        const hp=this.player.hp, meters=Math.floor(this.distance), seconds=Math.round(this.elapsed);
+        const result=takeDamage.call(this,amount,kind,...args);
+        if(hp>this.player.hp) ordinaryHits.push({source:GRIM_CORE.damageName(kind),meters,seconds,hp:hp-this.player.hp});
+        return result;
+      };
+    });
     const baseline = await page.evaluate(runEndless);
+    const ordinaryHits = await page.evaluate(() => ordinaryHits);
     assert.equal(await page.locator('#study-result-open').isVisible(),false);
     const baselineResult = await result();
     const publicSave = await page.evaluate(() => localStorage.getItem(GRIM_META.KEY));
@@ -59,6 +70,8 @@ module.exports = async function endlessPlaytest(browser, {url, boot, advance, fi
     assert.deepEqual(replay,baseline);
     assert.deepEqual(await result(),baselineResult);
     const first = await last();
+    assert.deepEqual(first.hits,ordinaryHits);
+    assert.ok(first.hits.length>1);
     assert.equal(first.openingBank,0);
     assert.equal(first.pickups,4);
     assert.equal(first.affordable.bank,3);
@@ -237,6 +250,25 @@ module.exports = async function endlessPlaytest(browser, {url, boot, advance, fi
     await tap('revive-no-btn'); await tap('study-result-open');
     assert.deepEqual(await comparison(),[['Paid to revive','0','—'],['Kept Souls','1','0']]);
     assert.match(await page.locator('#study-attempts details[open]').innerText(),/Other wallet changes during the run · \+2 Souls/);
+    await tap('study-close');
+    // Earlier Endless attempts had a revival decision but no hit history.
+    const legacy=await page.evaluate(() => {
+      const wallet=JSON.parse(localStorage.getItem(GRIM_META.KEY));
+      const row=Object.values(wallet.endlessStudy).find(r=>r.decision?.kind==='accepted');
+      delete row.hits;
+      localStorage.setItem(GRIM_META.KEY,JSON.stringify(wallet));
+      return row.id;
+    });
+    await tap('study-result-open');
+    const older=page.locator('#study-attempts li').filter({has:page.locator('[id="study-reason-'+legacy+'"]')});
+    assert.ok((await older.textContent()).includes('This attempt predates hit recording.'));
+    assert.equal(await older.locator('.study-hits').count(),0);
+    const currentReview=page.locator('#study-attempts li').last().locator('.study-hits');
+    await currentReview.locator(':scope > summary').tap();
+    await currentReview.locator('.hit-clarity').selectOption('recognized');
+    assert.match(await page.locator('#study-hit-totals').innerText(),/1 recognized/);
+    await currentReview.locator('.hit-clarity').selectOption('');
+    assert.match(await page.locator('#study-hit-totals').innerText(),/0 recognized/);
     url.searchParams.delete('session');
     url.searchParams.set('playtest','forest'); await enter(); await tap('study-open');
     assert.equal((await wallet(page)).souls,0); assert.equal(await page.locator('#study-attempts li').count(),0);

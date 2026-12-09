@@ -1,4 +1,4 @@
-import {installNotebook} from '../ui/playtest-notebook.js?v=46a5d8facdad';
+import {installNotebook} from '../ui/playtest-notebook.js?v=c54c4db961d1';
 
 // Loaded only by the opt-in Forest link. The game owns every wallet and attempt
 // transaction. The notebook travels with those saves, including an interrupted frame.
@@ -35,9 +35,9 @@ function afford(study, bank, distance, source) {
   study.affordable = {bank, meters:meters(distance), source};
 }
 
-function hit(scene, kind, lost) {
+function hit(scene, kind, damage) {
   scene.campaign.study.hits.push({
-    cause:kind, hp:lost, meters:meters(scene.distance), seconds:seconds(scene.elapsed),
+    ...damage, cause:kind, seconds:seconds(scene.elapsed),
     ...(scene.campaign.guardian ? {phase:scene.campaign.guardian.phase} : {})
   });
 }
@@ -114,9 +114,6 @@ function details(r) {
       (r.vineAt == null ? 'unobserved' : r.vineAt - r.guardianAt + ' s into fight') +
       '. First heart cut: ' + (r.heartAt == null ? 'unobserved' : r.heartAt - r.guardianAt + ' s into fight') + '.');
   }
-  if (r.hits.length) lines.push('Damage: ' + r.hits.map(h =>
-    h.cause + ' (−' + h.hp + ' HP, ' + h.meters + ' m, ' + h.seconds + ' s' +
-    (h.phase ? ', ' + h.phase : '') + ')').join(' / '));
   return lines;
 }
 

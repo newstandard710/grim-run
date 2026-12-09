@@ -1,4 +1,4 @@
-import {installNotebook} from './playtest-notebook.js?v=46a5d8facdad';
+import {installNotebook} from './playtest-notebook.js?v=c54c4db961d1';
 
 const meta = window.GRIM_META;
 const pending = new Map();
@@ -40,6 +40,10 @@ function observe(patch) {
   flush();
 }
 
+function hit(damage) {
+  if (current) observe({hits:[...current.hits, {...damage, seconds:position().seconds}]});
+}
+
 function firstAffordable(bank, source) {
   if (current.affordable || bank < current.cost) return current.affordable;
   return {...position(), bank, source};
@@ -53,7 +57,7 @@ function begin(run) {
   current = {
     id: crypto.randomUUID(), startedAt: Date.now(), seed: run.seed,
     version: window.GRIM_CONFIG.version, viewport: innerWidth + '×' + innerHeight,
-    cost: window.GRIM_CONFIG.reviveCost, openingBank: bank, bank, pickups: 0, unbanked: 0
+    cost: window.GRIM_CONFIG.reviveCost, openingBank: bank, bank, pickups: 0, unbanked: 0, hits: []
   };
   observe({affordable: firstAffordable(bank, 'run start')});
 }
@@ -188,4 +192,4 @@ document.getElementById('study-prompt').textContent = 'Anything else you noticed
 const showNotebook = installNotebook({name: 'Endless', attempts, milestones, attemptLine, details, compare, canExplain:voluntary,
   storageWarning: () => pending.size ? 'Some observations are only in this tab. Copy your report before closing.' : ''});
 resultButton.addEventListener('click', () => showNotebook(resultAttempt));
-window.GRIM_ENDLESS_STUDY = {begin, offer, paid, pickup, freeRevival, walletChanged, finish, writeWallet};
+window.GRIM_ENDLESS_STUDY = {begin, hit, offer, paid, pickup, freeRevival, walletChanged, finish, writeWallet};

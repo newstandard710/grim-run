@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.62</title>
+  <title>GRIM RUN — v0.19.63</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -395,6 +395,11 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
     #study-comparison th,#study-comparison td {text-align:right;padding:.35rem .25rem;border-bottom:1px solid #81765f66}
     #study-comparison th:first-child {text-align:left}
     #study-comparison th[scope="row"] {font-weight:normal}
+    .study-hits {margin:.65rem 0}
+    .study-hits summary {cursor:pointer;min-height:44px;align-content:center}
+    .study-hits .hit-fields {padding:0 .7rem .5rem;border-inline-start:2px solid #81765f}
+    .study-hits select,.study-hits input {box-sizing:border-box;width:100%;min-height:44px;padding:.45rem;color:inherit;background:#0d161d;border:1px solid #81765f;border-radius:3px;font:inherit}
+    #study-dialog :is(summary,select,input):focus-visible {outline:2px solid #bde9da;outline-offset:2px}
     #study-dialog textarea {box-sizing:border-box;width:100%;padding:.6rem;color:#f1e6cf;background:#0d161d;border:1px solid #81765f;border-radius:3px;resize:vertical}
     #study-dialog .study-actions {display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-top:.7rem}
     #study-dialog a,#study-entry a {color:#ade4d7}
@@ -409,7 +414,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.62</div>
+    <div class="home-edition">GRIM RUN · v0.19.63</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -472,11 +477,29 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Forest playtest</a> · <a href="?playtest=endless" target="_blank" rel="noopener">Endless playtest</a></div>
-      <div class="mini" id="menu-edition">v0.19.62</div>
+      <div class="mini" id="menu-edition">v0.19.63</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
   </div>
+  <template id="study-hit-review">
+    <details class="study-hits">
+      <summary></summary>
+      <div class="hit-fields">
+        <label>Choose a hit<select class="hit-picker"></select></label>
+        <label>Did you know what hit you at the time?
+          <select class="hit-clarity">
+            <option value="">Unreviewed</option>
+            <option value="recognized">I recognized it</option>
+            <option value="unclear">I couldn’t tell</option>
+            <option value="forgot">I don’t remember</option>
+          </select>
+        </label>
+        <label>What did you notice? (optional)<input type="text" class="hit-note" maxlength="500"></label>
+        <details class="hit-cause"><summary>Show recorded cause</summary><p></p></details>
+      </div>
+    </details>
+  </template>
   <dialog id="study-dialog" aria-labelledby="study-title">
     <h2 id="study-title" tabindex="-1">Forest playtest</h2>
     <p id="study-intro">Play Forest and visit the Reliquary on a separate save. The notebook stays in this browser.</p>
@@ -489,6 +512,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </table>
       <p id="study-net-rule">Net Souls are banked pickups minus the price paid for revival.</p>
     </div>
+    <p id="study-hit-totals" class="hidden"></p>
     <h3 id="study-attempts-title">Forest attempts</h3>
     <p id="study-empty">Your first Normal Forest attempt will appear here.</p>
     <ol id="study-attempts"></ol>
@@ -636,6 +660,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
     <div class="modal compact">
       <div class="pause-heading"><div><h2>PAUSED</h2><p>The Underworld can wait.</p></div>
         <button id="resume-btn" class="primary">RESUME ▶</button></div>
+      <div id="pause-last-hit" class="last-hit"></div>
       <div class="pause-options">
         <div id="pause-sound-host">
           <div id="sound-controls" role="group" aria-label="Sound settings">
@@ -810,7 +835,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.62',
+  version: '0.19.63',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -1090,7 +1115,13 @@ window.GRIM_CONFIG = Object.freeze({
     const progress = 1 - remainingMs / durationMs;
     return progress >= start && progress <= end;
   }
-  scope.GRIM_CORE = { makeRng, overlaps, score, runSpeed, obstacle, collisionBox, attackBox,
+  function damageName(kind) {
+    const names={branch:'Overhang',tuckGate:'Overhead gate',airBramble:'Hanging bramble',
+      snappingBramble:'Snapping bramble',skeletalBat:'Skeletal bat'};
+    const name=Object.hasOwn(names,kind)?names[kind]:(kind||'Hit');
+    return name.charAt(0).toUpperCase()+name.slice(1);
+  }
+  scope.GRIM_CORE = { damageName, makeRng, overlaps, score, runSpeed, obstacle, collisionBox, attackBox,
     encounterGap, chooseEncounter, canClearJumpObstacle, milestoneX, isUpgradeSafe, intersectsVendorCorridor, overlapsSoulPlatform,
     fullJumpCoinArc, comboBufferAfterFrame, canAirTuck, cutJumpVelocity, attackActive, landsOnGround, sweptTerrainLanding,
     slideCeilingBottomAt, branchHits };
@@ -2273,7 +2304,10 @@ window.GRIM_CONFIG = Object.freeze({
       show('vendor-intro-screen',mode==='vendorIntro');
       el('game').classList.toggle('vendor-film',mode==='vendorIntro');
       show('pause-screen', mode === 'paused');
-      if(mode==='paused')el('pause-screen').firstElementChild.scrollTop=0;
+      if(mode==='paused'){
+        this.showLastHit('pause-last-hit',this.actions.lastDamage?.(),true);
+        el('pause-screen').firstElementChild.scrollTop=0;
+      }
       show('upgrade-screen', mode === 'upgrade');
       show('controls',mode==='playing');
       show('rewind-playback',mode==='rewinding');
@@ -2700,32 +2734,30 @@ window.GRIM_CONFIG = Object.freeze({
       writeText('revive-reliquary',prices.length?'Permanent Reliquary upgrades start at '+souls(Math.min(...prices))+'.':'You own every permanent Reliquary rank.');
       el('revive-yes-btn').disabled=balance<cost;
     }
-    showLastHit(id,notice){
+    static hitCounter({source,lane}){
+      if(!Object.hasOwn(laneAttacks,source))return Object.hasOwn(hitCounters,source)?hitCounters[source]:'';
+      const part=laneAttacks[source];
+      if(lane==='high')return 'Hold Slide until the high '+part+' passes.';
+      if(lane==='low')return 'Hold Jump as the low '+part+' approaches.';
+      return 'Hold Slide for a high '+part+' or hold Jump for a low one.';
+    }
+    showLastHit(id,hit,showLoss=false){
       const host=el(id);
       host.replaceChildren();
-      // Earlier Campaign saves kept the fatal caption but no impact distance or attack height.
-      const hit=notice?.lastHit;
-      const source=hit?.source || /^Fallen · (.+) · −\d+ HP$/.exec(notice?.message || '')?.[1];
-      if(!source)return;
-      const lane=hit?.lane;
-      let tip=Object.hasOwn(hitCounters,source)?hitCounters[source]:'';
-      if(Object.hasOwn(laneAttacks,source)){
-        const part=laneAttacks[source];
-        tip=lane==='high'?'Hold Slide until the high '+part+' passes.':
-          lane==='low'?'Hold Jump as the low '+part+' approaches.':
-          'Hold Slide for a high '+part+' or hold Jump for a low one.';
-      }
+      if(!hit?.source)return;
+      const tip=GrimUI.hitCounter(hit);
       const title=document.createElement(tip?'summary':'p');
-      title.textContent='Last hit · '+source+(lane?' ('+lane+')':'')+
-        (Number.isFinite(hit?.meters)?' at '+hit.meters.toLocaleString()+' m':'');
+      title.textContent='Last hit · '+hit.source+(hit.lane?' ('+hit.lane+')':'')+
+        (Number.isFinite(hit.meters)?' at '+hit.meters.toLocaleString()+' m':'')+
+        (showLoss&&hit.hp?' · −'+hit.hp+' HP':'');
       if(!tip){host.appendChild(title);return;}
       const details=document.createElement('details'),counter=document.createElement('p');
       counter.textContent=tip;
       details.append(title,counter);host.appendChild(details);
     }
-    offerRevive(wallet,earned,campaign,notice){
+    offerRevive(wallet,earned,campaign,hit){
       this.updateReviveWallet(wallet,earned);
-      this.showLastHit('revive-last-hit',notice);
+      this.showLastHit('revive-last-hit',hit);
       writeText('revive-end',campaign?.rematch?'End rematch':'End run');
       const next=campaign?.rematch?'Ending the rematch returns you to Bosses.':
         campaign?.active?'Your next attempt starts at the beginning of this chapter.':'Your next Endless run starts at 0 m.';
@@ -2756,11 +2788,11 @@ window.GRIM_CONFIG = Object.freeze({
       row('Wallet',scope.GRIM_META.load().souls.toLocaleString());
       show(id,true);
     }
-    gameOver(distance, receipt, coins, score, best, summary=[],victory=false,notice) {
+    gameOver(distance, receipt, coins, score, best, summary=[],victory=false,hit) {
       el('end-eyebrow').textContent=victory?'THE SOULS RETURN TO THE UNDERWORLD':'THE GRIM REAPER HAS FALLEN';
       el('end-title').textContent=victory?'THE GATE IS REACHED':'RUN ENDED';
       el('end-distance').textContent = Math.floor(distance).toLocaleString() + ' m';
-      this.showLastHit('end-last-hit',victory?null:notice);
+      this.showLastHit('end-last-hit',victory?null:hit);
       this.showSoulResult('end-souls',receipt);
       el('end-coins').textContent = String(coins); // Caller passes 'remaining / collected' string
       el('end-score').textContent = score.toLocaleString();
@@ -3134,7 +3166,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.lastVendorNumber=0;
       this.pendingOffers=[];
       this.ui = new GrimUI({
-        syncScore: mode => this.syncScore(mode),
+        syncScore: mode => this.syncScore(mode), lastDamage: () => this.lastDamage,
         start: () => this.state==='dead'&&this.campaign?.retryForest ? this.campaign.enter(this.campaign.chapter,this.campaign.hard) : this.startRun(),
         openCampaign: bosses => this.openCampaign(bosses),
         bossBack: () => {
@@ -3328,7 +3360,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=b1eeff585343');
+        await import('./assets/campaign/forest.js?v=1ec213263911');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -4055,7 +4087,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.ui.setMode('playing');
       this.ui.showGodMode(false);this.refreshCrossbow();
       this.refreshFireShield();
-      this.healthNotice=null;this.ui.showHealthNotice();
+      this.lastDamage=null;this.healthNotice=null;this.ui.showHealthNotice();
       this.ui.runNotice('pickup-notice','');this.ui.runNotice('ability-notice','');
       this.ui.showTrailFeedback();
       this.ui.vendorFeedback();
@@ -6029,18 +6061,18 @@ window.GRIM_CONFIG = Object.freeze({
       this.player.hp=Math.max(0,previousHp-amount);
       if(this.player.hp<previousHp){
         const lost=previousHp-this.player.hp,fatal=this.player.hp===0;
-        const source=({branch:'Overhang',tuckGate:'Overhead gate',airBramble:'Hanging bramble',
-          snappingBramble:'Snapping bramble',skeletalBat:'Skeletal bat'})[kind]||kind||'Hit';
-        const label=source.charAt(0).toUpperCase()+source.slice(1);
+        const label=Core.damageName(kind);
+        const hit={source:label,meters:Math.max(0,Math.floor(this.distance)),hp:lost};
+        if(typeof highLane==='boolean')hit.lane=highLane?'high':'low';
+        // This is a memory of the impact, including hits later healed by Rewind.
+        this.lastDamage=hit;
         this.ui?.updateHealth?.(this.player.hp,this.player.maxHp);
-        if(this.campaign?.study)scope.GRIM_FOREST_STUDY.hit(this,kind,lost);
+        if(this.campaign?.study)scope.GRIM_FOREST_STUDY.hit(this,kind,hit);
+        scope.GRIM_ENDLESS_STUDY?.hit(hit);
         const softened=kind==='lava'&&amount===1&&!fatal&&this.powerManager.level('infernalBoots')>0;
         const message=`${fatal?'Fallen · ':''}${label} · −${lost} HP`+(softened?' · Boots saved 1 HP':'');
         this.confirmHealthFeedback(fatal?'fallen':softened?'lava-guard':'damage',message);
-        if(fatal){
-          this.healthNotice.lastHit={source:label,meters:Math.max(0,Math.floor(this.distance))};
-          if(typeof highLane==='boolean')this.healthNotice.lastHit.lane=highLane?'high':'low';
-        }
+        if(fatal)this.healthNotice.lastHit=hit;
         try {scope.navigator?.vibrate?.(30);} catch (_) { /* Optional device feedback. */ }
       }
       if(amount>0)this.player.visualHurtMs=scope.GRIM_REAPER_REACTION?.HURT_MS||340;
@@ -6268,7 +6300,7 @@ window.GRIM_CONFIG = Object.freeze({
       }
       if(!this.reviveUsed){
         this.state='revive';
-        this.ui.offerRevive(this.meta,this.runSoulsAvailable,this.campaign,this.healthNotice);
+        this.ui.offerRevive(this.meta,this.runSoulsAvailable,this.campaign,this.lastDamage);
       }else this.finishDeath();
     }
     revive(){
@@ -6362,7 +6394,7 @@ window.GRIM_CONFIG = Object.freeze({
       }catch(_){}
       scope.GRIM_ENDLESS_STUDY?.finish('Defeated',declined);
       this.ui.gameOver(this.distance,this.runSoulResult(),
-        `${this.coinCount} / ${this.goldCollected}`,this.points,best,this.powerManager.summary(),false,this.healthNotice);
+        `${this.coinCount} / ${this.goldCollected}`,this.points,best,this.powerManager.summary(),false,this.lastDamage);
       this.clearPracticePowers();
     }
     puff(x,y,color,count,hidden=false,rng=this.rng) {
@@ -8862,8 +8894,8 @@ window.GRIM_CONFIG = Object.freeze({
   }
   if(window.GRIM_META?.playtest){
     const notebook=window.GRIM_META.forestPlaytest
-      ? import('./assets/campaign/forest-playtest.js?v=b36b37998c27')
-      : import('./assets/ui/endless-playtest.js?v=d7a69c6feb26');
+      ? import('./assets/campaign/forest-playtest.js?v=29d9c7d18290')
+      : import('./assets/ui/endless-playtest.js?v=b7eb76681717');
     notebook.then(start).catch(()=>{
       document.getElementById('error-message').textContent='The playtest notebook could not load. Refresh to try again.';
       document.getElementById('engine-retry-btn').onclick=()=>location.reload();

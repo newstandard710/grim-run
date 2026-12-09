@@ -31,6 +31,89 @@ export function installNotebook({name, attempts, milestones, attemptLine, detail
   }
   for (const id of fields) bindNote(el(id));
 
+  const reviewKey = (row, index) => 'study-hit-' + row.id + '-' + index;
+  const clarityLabels = {recognized:'Recognized', unclear:'Unclear', forgot:'Don’t remember'};
+  function hitHeading(hit, index) {
+    return 'Hit ' + (index + 1) + ' · ' + hit.meters.toLocaleString() + ' m · ' + hit.seconds + ' s · −' + hit.hp + ' HP';
+  }
+  function hitSource(hit) {
+    // Older Forest notebooks saved the engine's hazard name.
+    return hit.source || window.GRIM_CORE.damageName(hit.cause);
+  }
+  function hitDescription(hit) {
+    return hitSource(hit) + (hit.lane ? ' (' + hit.lane + ')' : '');
+  }
+  function hitTotals(rows) {
+    const counts = {recognized:0, unclear:0, forgot:0, unreviewed:0};
+    let total = 0;
+    for (const row of rows) {
+      for (let i = 0; i < (row.hits?.length || 0); i++) {
+        const answer = readNote(reviewKey(row, i));
+        counts[Object.hasOwn(clarityLabels, answer) ? answer : 'unreviewed']++;
+        total++;
+      }
+    }
+    return total ? 'Hit recognition · ' + counts.recognized + ' recognized · ' + counts.unclear +
+      ' unclear · ' + counts.forgot + ' couldn’t recall · ' + counts.unreviewed + ' unreviewed' : '';
+  }
+  function showTotals(rows) {
+    const totals = el('study-hit-totals');
+    totals.textContent = hitTotals(rows);
+    totals.classList.toggle('hidden', !totals.textContent);
+  }
+  function hitReport(row) {
+    if (!row.hits) return ['This attempt predates hit recording.'];
+    if (!row.hits.length) return ['No damage recorded.'];
+    return row.hits.map((hit, i) => {
+      const key = reviewKey(row, i), note = readNote(key + '-note');
+      const answer = readNote(key), reveal = readNote(key + '-reveal');
+      return hitHeading(hit, i) + ' · ' + hitDescription(hit) + (hit.phase ? ' · Guardian phase ' + hit.phase : '') +
+        ' · ' + (Object.hasOwn(clarityLabels, answer) ? clarityLabels[answer] : 'Unreviewed') +
+        (note ? '\nPlayer observation · ' + note : '') +
+        (reveal ? '\nNotebook cause first opened ' + reveal + ' a rating.' : '');
+    });
+  }
+  function hitReview(row, rows) {
+    if (!row.hits?.length) {
+      const p = document.createElement('p');
+      p.textContent = row.hits ? 'No damage recorded.' : 'This attempt predates hit recording.';
+      return p;
+    }
+    const panel = el('study-hit-review').content.firstElementChild.cloneNode(true);
+    panel.querySelector('summary').textContent = 'Review damage (' + row.hits.length +
+      (row.hits.length === 1 ? ' hit)' : ' hits)');
+    const picker = panel.querySelector('.hit-picker'), clarity = panel.querySelector('.hit-clarity');
+    const note = panel.querySelector('.hit-note'), cause = panel.querySelector('.hit-cause');
+    row.hits.forEach((hit, i) => picker.add(new Option(hitHeading(hit, i), String(i))));
+    function selectHit() {
+      const i = picker.selectedIndex, hit = row.hits[i];
+      clarity.id = reviewKey(row, i);
+      note.id = clarity.id + '-note';
+      clarity.value = readNote(clarity.id);
+      note.value = readNote(note.id);
+      cause.open = false;
+      const tip = window.GrimUI.hitCounter({...hit, source:hitSource(hit)});
+      cause.querySelector('p').textContent = [hitDescription(hit), tip].filter(Boolean).join(' · ');
+    }
+    // Record the activation while this hit is still selected. Native toggle
+    // notifications can be coalesced when the player immediately picks another hit.
+    cause.querySelector('summary').addEventListener('click', () => {
+      if (cause.open) return;
+      const key = clarity.id + '-reveal';
+      if (!readNote(key)) {
+        saveNote(key, clarity.value ? 'after' : 'before');
+        status.textContent = warning();
+        el('study-export').classList.add('hidden');
+      }
+    });
+    picker.addEventListener('change', selectHit);
+    bindNote(clarity);
+    bindNote(note);
+    clarity.addEventListener('input', () => showTotals(rows));
+    selectHit();
+    return panel;
+  }
+
   function readStudy() {
     for (const [id, value] of drafts) saveNote(id, value);
     const rows = attempts();
@@ -42,11 +125,11 @@ export function installNotebook({name, attempts, milestones, attemptLine, detail
       label + ' · ' + count + (count === 1 ? ' finished run' : ' finished runs') + ' · net Souls per run ' + mean),
       el('study-net-rule').textContent] : [];
     return [
-      'Grim Run · ' + name + ' playtest', ...summary, '',
+      'Grim Run · ' + name + ' playtest', ...summary, hitTotals(rows), '',
       ...totals,
       ...rows.flatMap(r => {
         const reason = canExplain(r) && readNote(reasonId(r));
-        return ['', 'Attempt ' + r.number + ' · ' + attemptLine(r), ...details(r),
+        return ['', 'Attempt ' + r.number + ' · ' + attemptLine(r), ...details(r), ...hitReport(r),
           ...(reason ? ['Player’s reason', reason] : [])];
       }),
       '', 'Player observations', readNote('study-notes') || 'None entered.',
@@ -59,6 +142,7 @@ export function installNotebook({name, attempts, milestones, attemptLine, detail
     status.textContent = '';
     try {
       const {rows, summary, comparison} = readStudy();
+      showTotals(rows);
       for (const id of fields) el(id).value = readNote(id);
       status.textContent = warning();
       el('study-empty').classList.toggle('hidden', rows.length > 0);
@@ -89,6 +173,7 @@ export function installNotebook({name, attempts, milestones, attemptLine, detail
           detail.append(label, field);
           if (r.id === selectedId) { detail.open = true; selected = title; }
         }
+        detail.append(hitReview(r, rows));
         item.append(detail); return item;
       }));
     } catch {

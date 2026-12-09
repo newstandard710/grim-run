@@ -7,9 +7,9 @@ const tap = (page,id) => page.locator('#'+id).tap();
 const receipt = (page,text) => readable(page,'health-notice',text);
 const state = page => page.evaluate(()=>grimRun.scene.scenes[0].state);
 
-async function reviewHit(page,id,source,meters,tip) {
+async function reviewHit(page,id,source,meters,tip,loss=0) {
   const box=page.locator('#'+id), summary=box.locator('summary');
-  assert.equal(await summary.innerText(),'Last hit · '+source+' at '+meters.toLocaleString('en-US')+' m');
+  assert.equal(await summary.innerText(),'Last hit · '+source+' at '+meters.toLocaleString('en-US')+' m'+(loss?' · −'+loss+' HP':''));
   assert.equal(await box.locator('details').getAttribute('open'),null);
   const before=await state(page);
   await summary.tap();
@@ -17,7 +17,7 @@ async function reviewHit(page,id,source,meters,tip) {
   assert.ok(await box.locator('details p').isVisible());
   // Enter and Space on the disclosure must never buy a revival or restart the run.
   await summary.press('Enter');assert.equal(await box.locator('details').getAttribute('open'),null);
-  await summary.press('Space');assert.ok(await box.locator('details p').isVisible());
+  await summary.press('Space');await box.locator('details p').waitFor({state:'visible'});
   assert.equal(await state(page),before);
 }
 
@@ -75,7 +75,9 @@ async function damageAndRewind(page,h,campaign,muted) {
   await receipt(page,'Rock · −1 HP');await expectSounds(page,muted,'damage');
   assert.equal(await page.locator('#hearts').getAttribute('aria-label'),'Health 2 of 3');
   const timeLeft=()=>page.evaluate(()=>grimRun.scene.scenes[0].healthNotice.remainingMs);
+  const impact=await page.evaluate(()=>grimRun.scene.scenes[0].lastDamage);
   await tap(page,'pause-btn');const before=await timeLeft();
+  await reviewHit(page,'pause-last-hit','Rock',impact.meters,'Hold Jump just before the rock to clear it.',1);
   await clock(page,250,12);assert.equal(await timeLeft(),before);
   await h.resume(page);if(!campaign)await clock(page,250,12);
   await receipt(page,'Rock · −1 HP');await expectSounds(page,muted);
@@ -87,6 +89,7 @@ async function damageAndRewind(page,h,campaign,muted) {
   await clock(page,250,5);
   assert.equal(await state(page),'playing');
   await receipt(page,'Back in control · +1 HP');await expectSounds(page,muted,'rewind-heal');
+  assert.deepEqual(await page.evaluate(()=>grimRun.scene.scenes[0].lastDamage),impact);
   assert.equal(await page.locator('#hearts').getAttribute('aria-label'),'Health 3 of 3');
   assert.equal((await h.wallet(page)).souls,6);
   // A second, full-health reversal has no recovery to announce.
@@ -184,6 +187,7 @@ async function revivals(page,h,campaign,muted) {
 async function lavaFalls(page,muted) {
   await tap(page,'retry-btn');
   await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
+  assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].lastDamage),null);
   const fall=()=>page.evaluate(()=>{
     const s=grimRun.scene.scenes[0];s.freeLifeAvailable=false;s.distance=8500;
     s.player.x=s.terrain.sequences[0].startX+40;s.rescueFromAbyss();
