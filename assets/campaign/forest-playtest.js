@@ -1,11 +1,11 @@
-import {installNotebook} from '../ui/playtest-notebook.js?v=ca994778189f';
+import {installNotebook} from '../ui/playtest-notebook.js?v=46a5d8facdad';
 
 // Loaded only by the opt-in Forest link. The game owns every wallet and attempt
 // transaction. The notebook travels with those saves, including an interrupted frame.
 const meta = window.GRIM_META;
 const read = key => JSON.parse(localStorage.getItem(key) || 'null');
 const startingRanks = meta.DEFINITIONS.map(item => ({
-  name: item.name, price: (item.costs || meta.COSTS)[0]
+  name: item.name, price: meta.nextRankCost(item, 0)
 }));
 const lowestPrice = Math.min(...startingRanks.map(rank => rank.price));
 const progress = () => read(meta.CAMPAIGN_PROGRESS) || {};

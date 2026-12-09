@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {runEndless} = require('./loadout-economy-browser.js');
+const {failWrites} = require('./fixtures/run-feedback.js');
 
 module.exports = async function endlessPlaytest(browser, {url, boot, advance, finishRevival, wallet}) {
   const context = await browser.newContext({viewport:{width:844,height:390}, hasTouch:true, reducedMotion:'reduce'});
@@ -30,11 +31,16 @@ module.exports = async function endlessPlaytest(browser, {url, boot, advance, fi
   const undoBlock = () => page.evaluate(() => window.allowWrites());
   const result = () => page.locator('#end-souls dt').evaluateAll(nodes =>
     Object.fromEntries(nodes.map(n => [n.textContent, n.nextElementSibling.textContent])));
+  const comparison = () => page.locator('#study-comparison tbody tr').evaluateAll(rows =>
+    rows.map(row => [...row.cells].map(cell => cell.textContent)));
+  const openReason = page.locator('#study-attempts details[open] textarea');
+  const paidNote = 'I wanted to see the gate.', keptNote = 'I was saving for Boneheart.';
   try {
     // Play the same route on the ordinary profile and on a fresh study save.
     await enter();
     await tap('start-btn');
     const baseline = await page.evaluate(runEndless);
+    assert.equal(await page.locator('#study-result-open').isVisible(),false);
     const baselineResult = await result();
     const publicSave = await page.evaluate(() => localStorage.getItem(GRIM_META.KEY));
     assert.equal(JSON.parse(publicSave).endlessStudy, undefined);
@@ -45,6 +51,7 @@ module.exports = async function endlessPlaytest(browser, {url, boot, advance, fi
     for (const id of ['menu-test-save','campaign-btn','bosses-btn']) assert.equal(await page.locator('#'+id).isVisible(),false);
     await tap('study-open');
     assert.equal(await page.locator('#study-empty').isVisible(),true);
+    assert.equal(await page.locator('#study-choices').isVisible(),false);
     await tap('study-close');
     await page.locator('#menu-title').focus();
     await page.keyboard.press('Enter');
@@ -63,6 +70,12 @@ module.exports = async function endlessPlaytest(browser, {url, boot, advance, fi
     assert.equal(first.bank,Number(baselineResult.Wallet));
     assert.equal(first.outcome,baseline.state==='won'?'Gate reached':'Defeated');
     console.log('Matched ordinary and recorded Endless run:',JSON.stringify({replay,first}));
+    await page.locator('#study-result-open').press('Enter');
+    assert.equal(await openReason.getAttribute('id'),'study-reason-'+first.id);
+    assert.deepEqual(await comparison(),[['Paid to revive','1','+1'],['Kept Souls','0','—']]);
+    await openReason.fill(paidNote);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#game-over').isVisible(),true);
 
     // Earn the choice through both opening pickups, then choose to keep the wallet.
     await tap('retry-btn');
@@ -73,10 +86,32 @@ module.exports = async function endlessPlaytest(browser, {url, boot, advance, fi
     await advance(page,'meters',205); await tap('attack-btn'); await advance(page,'meters',247);
     await die();
     assert.equal((await last()).offer.bank,3);
+    assert.equal(await page.locator('#revive-after').textContent(),'0 Souls left');
+    assert.equal(await page.locator('#revive-keep').textContent(),'Keep 3 Souls');
+    assert.equal(await page.locator('#revive-reliquary').textContent(),'Permanent Reliquary upgrades start at 5 Souls.');
     await tap('revive-no-btn');
     let row = await last();
     assert.deepEqual([row.decision.kind,row.openingBank,row.pickups,row.bank],['declined',1,2,3]);
     assert.equal((await result()).Wallet,'3');
+    const keptId = 'study-reason-'+row.id;
+    await tap('study-result-open');
+    assert.equal(await openReason.getAttribute('id'),keptId);
+    assert.deepEqual(await comparison(),[['Paid to revive','1','+1'],['Kept Souls','1','+2']]);
+    const noteKey = await page.evaluate(id => GRIM_META.saveKey('grim-run-'+id), keptId);
+    await failWrites(page,noteKey);
+    await openReason.fill(keptNote);
+    await tap('study-close'); await tap('study-result-open');
+    assert.equal(await openReason.inputValue(),keptNote);
+    assert.match(await page.locator('#study-status').innerText(),/notes are only in this tab/);
+    await page.locator('#study-copy').tap();
+    await page.waitForFunction(() => /copied|copy the report/.test(document.querySelector('#study-status').textContent));
+    if (await page.locator('#study-export').isVisible())
+      assert.ok((await page.locator('#study-export').inputValue()).includes(keptNote));
+    await page.evaluate(() => window.releaseWrites());
+    await tap('study-close'); await tap('study-result-open');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key),noteKey),keptNote);
+    assert.equal((await wallet(page)).souls,3);
+    await tap('study-close');
 
     // A failed payment stays unanswered. Retrying commits one debit and one answer.
     await tap('retry-btn'); await die(); await block(); await tap('revive-yes-btn');
@@ -90,7 +125,9 @@ module.exports = async function endlessPlaytest(browser, {url, boot, advance, fi
     // A forced end is separate from declining with enough Souls.
     await tap('retry-btn'); await die();
     assert.equal(await page.locator('#revive-yes-btn').isDisabled(),true);
-    await block(); await tap('revive-no-btn'); await tap('menu-btn'); await tap('study-open');
+    await block(); await tap('revive-no-btn');
+    assert.equal(await page.locator('#study-result-open').isVisible(),false);
+    await tap('menu-btn'); await tap('study-open');
     assert.match(await page.locator('#study-status').innerText(),/only in this tab/);
     assert.match(await page.locator('#study-milestones').innerText(),/1 unaffordable at decision/);
     await undoBlock(); await tap('study-close'); await tap('study-open');
@@ -129,6 +166,8 @@ module.exports = async function endlessPlaytest(browser, {url, boot, advance, fi
     const count=await page.locator('#study-attempts li').count();
     assert.equal(count,8);
     assert.match(await page.locator('#study-milestones').innerText(),/2 accepted · 1 declined while affordable · 2 unaffordable at decision · 1 unanswered/);
+    assert.equal(await page.locator('#study-attempts textarea').count(),3);
+    assert.deepEqual(await comparison(),[['Paid to revive','2','-1'],['Kept Souls','1','+2']]);
     const note='I saved my three Souls for Boneheart.';
     await page.locator('#study-notes').fill(note);
     await page.evaluate(() => Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
@@ -139,14 +178,23 @@ module.exports = async function endlessPlaytest(browser, {url, boot, advance, fi
     const report=await page.locator('#study-export').inputValue();
     for (const text of ['Grim Run · Endless playtest','First affordable','Accepted · paid 3 Souls',
       'Declined with 3 Souls','Death Denied','No decision recorded','Gate reached',note]) assert.ok(report.includes(text),text);
+    assert.ok(report.includes('Paid to revive · 2 finished runs · net Souls per run -1'));
+    const [preamble, paidRun, keptRun] = report.split(/\nAttempt \d+ · /);
+    assert.ok(!preamble.includes(paidNote) && !preamble.includes(keptNote));
+    assert.ok(paidRun.includes(paidNote) && !paidRun.includes(keptNote));
+    assert.ok(keptRun.includes(keptNote) && !keptRun.includes(paidNote));
+    assert.equal(await page.locator('#study-comparison').evaluate(table =>
+      table.getBoundingClientRect().right <= innerWidth && table.scrollWidth <= table.clientWidth + 1),true);
     const newParticipant = new URL(await page.locator('#study-new').getAttribute('href'));
     await enter(); await tap('study-open');
     assert.equal(await page.locator('#study-notes').inputValue(),note);
     assert.equal(await page.locator('#study-attempts li').count(),count);
+    assert.equal(await page.locator('#'+keptId).inputValue(),keptNote);
     url.searchParams.set('session',newParticipant.searchParams.get('session'));
     await enter(); await tap('study-open');
     assert.equal((await wallet(page)).souls,0); assert.equal(await page.locator('#study-attempts li').count(),0);
     assert.equal(await page.locator('#study-notes').inputValue(),'');
+    assert.deepEqual(await comparison(),[]);
     await tap('study-close');
     // The threshold is reached only after a successful pickup write.
     await page.evaluate(() => GRIM_META.save(GRIM_META.normalize({souls:2})));
@@ -167,6 +215,22 @@ module.exports = async function endlessPlaytest(browser, {url, boot, advance, fi
     });
     row=await last();
     assert.deepEqual([row.offer.lastBank,row.decision.kind,row.decision.before,row.bank],[3,'wallet changed',1,1]);
+    assert.equal(await page.locator('#study-result-open').isVisible(),false);
+
+    // An interrupted purchase proves a choice, but has no final run earnings.
+    await page.evaluate(() => GRIM_META.save(GRIM_META.normalize({souls:7})));
+    await tap('retry-btn'); await die(); await tap('revive-yes-btn'); await finishRevival(page);
+    await enter(); await tap('study-open');
+    assert.match(await page.locator('#study-milestones').innerText(),/1 accepted/);
+    assert.equal(await page.locator('#study-choices').isVisible(),false);
+    await tap('study-close'); await tap('start-btn'); await die();
+    const secondTab = await context.newPage(); await boot(secondTab);
+    await secondTab.evaluate(() => GRIM_META.earn(GRIM_META.load(),2));
+    await page.waitForFunction(() => document.querySelector('#revive-keep').textContent === 'Keep 6 Souls');
+    await secondTab.close();
+    await tap('revive-no-btn'); await tap('study-result-open');
+    assert.deepEqual(await comparison(),[['Paid to revive','0','—'],['Kept Souls','1','0']]);
+    assert.match(await page.locator('#study-attempts details[open]').innerText(),/Other wallet changes during the run · \+2 Souls/);
     url.searchParams.delete('session');
     url.searchParams.set('playtest','forest'); await enter(); await tap('study-open');
     assert.equal((await wallet(page)).souls,0); assert.equal(await page.locator('#study-attempts li').count(),0);
@@ -175,6 +239,6 @@ module.exports = async function endlessPlaytest(browser, {url, boot, advance, fi
     await tap('menu-test-save');
     assert.equal(await page.evaluate(() => localStorage.getItem(GRIM_META.KEY)),publicSave);
     assert.deepEqual(errors,[]);
-    console.log('Endless affordability, choices, failed saves, free revival, interruption, cross-tab wallet, outcomes, report and participant isolation passed.');
+    console.log('Endless decision previews, per-run reasons, finished-run comparisons, retries, interruptions, cross-tab changes and participant isolation passed.');
   } finally { await context.close(); }
 };

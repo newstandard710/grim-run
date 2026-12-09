@@ -1,8 +1,11 @@
-import {installNotebook} from './playtest-notebook.js?v=ca994778189f';
+import {installNotebook} from './playtest-notebook.js?v=46a5d8facdad';
 
 const meta = window.GRIM_META;
 const pending = new Map();
-let scene, current;
+let scene, current, resultAttempt;
+const resultButton = document.getElementById('study-result-open');
+const voluntary = row => row.decision?.kind === 'accepted' || row.decision?.kind === 'declined';
+const netSouls = row => row.pickups - (row.decision?.spent || 0);
 
 const position = () => ({
   meters: Math.max(0, Math.floor(scene.distance)),
@@ -44,6 +47,8 @@ function firstAffordable(bank, source) {
 
 function begin(run) {
   scene = run;
+  resultAttempt = null;
+  resultButton.classList.add('hidden');
   const bank = run.meta.souls;
   current = {
     id: crypto.randomUUID(), startedAt: Date.now(), seed: run.seed,
@@ -99,6 +104,8 @@ function finish(outcome, declined = false) {
     decision = {kind, before: bank};
   }
   observe({outcome, bank, decision, affordable: firstAffordable(bank, 'wallet update')});
+  resultAttempt = voluntary(current) ? current.id : null;
+  resultButton.classList.toggle('hidden', !resultAttempt);
   current = null;
   scene = null;
 }
@@ -130,13 +137,23 @@ function milestones(rows) {
 
 const signed = n => n > 0 ? '+' + n : String(n);
 const when = event => event.meters + ' m (' + event.seconds + ' s)';
+
+function compare(rows) {
+  const finished = rows.filter(row => row.outcome && voluntary(row));
+  if (!finished.length) return [];
+  return [['accepted', 'Paid to revive'], ['declined', 'Kept Souls']].map(([kind, label]) => {
+    const group = finished.filter(row => row.decision.kind === kind);
+    const total = group.reduce((sum, row) => sum + netSouls(row), 0);
+    const mean = group.length ? signed(Number((total / group.length).toFixed(2))) : '—';
+    return {label, count:group.length, mean};
+  });
+}
 function attemptLine(r) {
-  const net = r.pickups - (r.decision?.spent || 0);
   const choices = {accepted: 'Paid revival', declined: 'Kept Souls', unaffordable: 'Revival unaffordable',
     'wallet changed': 'Offer changed'};
   const choice = r.offer ? (choices[r.decision?.kind] || 'Unanswered offer') + ' · ' : '';
   return (r.outcome || 'Unfinished') + ' · ' + r.meters + ' m · ' + choice +
-    (r.outcome ? 'Final wallet ' : 'Last recorded wallet ') + r.bank + ' · ' + signed(net) + ' Souls from the run';
+    (r.outcome ? 'Final wallet ' : 'Last recorded wallet ') + r.bank + ' · ' + signed(netSouls(r)) + ' Souls from the run';
 }
 
 function details(r) {
@@ -167,7 +184,8 @@ document.getElementById('study-title').textContent = 'Endless playtest';
 document.getElementById('study-intro').textContent = 'Play Endless on a separate save. Your attempts and notes stay in this browser.';
 document.getElementById('study-attempts-title').textContent = 'Endless attempts';
 document.getElementById('study-empty').textContent = 'Your first Endless run will appear here.';
-document.getElementById('study-prompt').textContent = 'When revival came up, what made you spend or keep your Souls?';
-installNotebook({name: 'Endless', attempts, milestones, attemptLine, details,
+document.getElementById('study-prompt').textContent = 'Anything else you noticed while playing Endless?';
+const showNotebook = installNotebook({name: 'Endless', attempts, milestones, attemptLine, details, compare, canExplain:voluntary,
   storageWarning: () => pending.size ? 'Some observations are only in this tab. Copy your report before closing.' : ''});
+resultButton.addEventListener('click', () => showNotebook(resultAttempt));
 window.GRIM_ENDLESS_STUDY = {begin, offer, paid, pickup, freeRevival, walletChanged, finish, writeWallet};

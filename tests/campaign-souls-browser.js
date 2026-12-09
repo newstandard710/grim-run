@@ -57,10 +57,14 @@ async function walletRecovery(browser, h) {
     assert(await page.locator('#revive-yes-btn').isEnabled());
     await other.evaluate(() => GRIM_META.purchase(GRIM_META.load(),'boneheart'));
     await page.waitForFunction(() => document.querySelector('#revive-yes-btn').disabled);
-    assert.match(await page.locator('#revive-wallet').innerText(),/Wallet 2.*1 more needed/);
+    assert.match(await page.locator('#revive-wallet').innerText(),/Wallet 2 Souls/);
+    assert.equal(await page.locator('#revive-after').textContent(),'1 Soul short');
+    assert.equal(await page.locator('#revive-keep').textContent(),'Keep 2 Souls');
     await other.evaluate(() => GRIM_META.refundAll(GRIM_META.load()));
     await page.waitForFunction(() => !document.querySelector('#revive-yes-btn').disabled);
-    assert.match(await page.locator('#revive-wallet').innerText(),/Wallet 6.*3 after revival/);
+    assert.match(await page.locator('#revive-wallet').innerText(),/Wallet 6 Souls/);
+    assert.equal(await page.locator('#revive-after').textContent(),'3 Souls left');
+    assert.equal(await page.locator('#revive-keep').textContent(),'Keep 6 Souls');
     await tap(page,'revive-yes-btn');
     assert.equal((await h.wallet(page)).souls,3);
     await h.boot(page); assert.equal((await h.wallet(page)).souls,3);
