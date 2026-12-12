@@ -3768,8 +3768,8 @@ async function pilotHart(page,stopAtFall=false,miss="") {
           events.push([i,event,Math.round(p.x-b.standX)]);last=event;
           if(b.phase==='land'||b.phase==='open'){
             e.render();
-            const cut=e.grove.prompt.text==='Cut the heartwood';
-            if(cut!==Boolean(e.target()))throw Error('Heartwood cue and target disagree in '+b.phase);
+            if(e.grove.prompt.text==='Tap Cut · heartwood'&&!e.target())
+              throw Error('Heartwood marked before it opened');
           }
         }
         if(b.phase==='fall'||b.phase==='cleared') {
@@ -3979,6 +3979,11 @@ async function guardianOverhaul(browser,viewport,hard){
     await tap('boss-battle');
     await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.overhaul===2);
     await require('./guardian-dodge-cues-browser.js')(page,stickPoint);
+    await tap('pause-btn');await tap('campaign-save-menu');
+    await tap('boss-battle');
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].campaign?.guardian?.overhaul===2);
+    const guided=await require('./guardian-scythe-cues-browser.js')(page,stickPoint,hard?9:0);
+    console.log('Forest caption-led touch clear',viewport,hard?'Hard':'Normal',guided);
     assert.deepEqual(errors,[],'no uncaught browser errors');
   }finally{await ctx.close();}
 }

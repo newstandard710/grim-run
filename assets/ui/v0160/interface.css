@@ -96,7 +96,7 @@ p{font-size:clamp(13px,2.9vh,17px);color:#d3d0c6;line-height:1.35;margin:7px aut
 .ability-buttons .practice-slow:has(+ #rush-btn:not(.hidden)){margin-right:0}
 .ability-buttons .symbol{font-size:25px}
 .crossbow-cd,.rewind-cd{font:700 clamp(13px,3.5vh,20px) var(--body);text-shadow:0 2px 5px #000}.action.recharging{border-color:#77776c;filter:saturate(.35)}
-#controls .action.lesson-ready{outline:3px double #ffeac0;outline-offset:2px}
+#controls .action.lesson-ready,#controls[data-forest-aim="cut"] #attack-btn{outline:3px double #ffeac0;outline-offset:2px}
 #controls :is(#crossbow-btn,#rush-btn,#rewind-btn):not(.recharging)::after{
   content:"";position:absolute;right:7px;top:5px;width:5px;height:10px;
   border:solid #eddfad;border-width:0 2px 2px 0;transform:rotate(42deg);pointer-events:none;
@@ -180,6 +180,10 @@ html[data-motion="reduced"] :is(.action,.primary,.secondary){transition:none}
 }
 #arena-joystick::before{left:12%;transform:translateY(-50%) rotate(45deg)}
 #arena-joystick::after{right:12%;transform:translateY(-50%) rotate(225deg)}
+#controls[data-forest-aim="left"] #arena-joystick::before,
+#controls[data-forest-aim="right"] #arena-joystick::after{
+  border-width:0 0 4px 4px;border-color:#ffdf9a;
+}
 .stick-jump,.stick-slide{
   left:0;right:0;text-align:center;font:700 clamp(10px,2.7vmin,13px)/1 var(--heading);
   text-transform:uppercase;letter-spacing:.06em;text-shadow:0 1px 3px #000;

@@ -1,5 +1,5 @@
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
-import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=853b1b78f002';
+import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=bed24acf66ad';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue, 2*u - 1);
@@ -221,14 +221,35 @@ export class ForestGuardian extends EarlierGuardian {
     const s = this.scene;
     if (b.lastSwing === s.swingSequence) return;
     for (const aim of this.targets(b)) {
-      const width = aim.slot === undefined ? 46 : 30;
-      const box = {x:aim.x - width / 2, y:aim.y - 24, width, height:48};
-      if (b.facing < 0) box.x = 2 * s.player.x - box.x - box.width;
-      if (!hits(box)) continue;
+      if (!hits(this.cutBox(aim, b.facing))) continue;
       b.lastSwing = s.swingSequence;
       if (aim.slot === undefined) this.wound(b); else this.arm(b, aim.slot);
       return;
     }
+  }
+
+  cutBox(aim, facing) {
+    const width = aim.slot === undefined ? 46 : 30;
+    const x = facing < 0 ? 2 * this.scene.player.x - aim.x : aim.x;
+    return {x:x - width / 2, y:aim.y - 24, width, height:48};
+  }
+
+  canReachWithScythe(b, target, facing) {
+    const s = this.scene, p = s.player, core = window.GRIM_CORE;
+    const bonus = 126 * s.powerManager.attackBonus();
+    const reach = core.attackBox(p.x, s.feetY, bonus);
+    if (Math.abs(target.x - p.x) > reach.width + 65) return false;
+    // Check the blade against the knot, or where the lifting heart will be
+    // during the swing. Use a small inset so grazing contact isn't required.
+    const slow = p.slowMs > 0 ? s.powerManager.slowEffect().multiplier : 1;
+    for (let age = 104; age <= 218; age += 6) {
+      const worldMs = age - (1-slow) * Math.min(age,p.slowMs || 0);
+      const aim = target.slot === undefined ? this.heart({...b, ms:b.ms+worldMs, flash:Math.max(0,b.flash-worldMs)}) : target;
+      const box = this.cutBox(aim, facing);
+      const inset = {x:box.x+1, y:box.y+1, width:box.width-2, height:box.height-2};
+      if (core.overlaps(reach,inset) && (s.motionArt?.standingCutContactAt(age,inset) ?? true)) return true;
+    }
+    return false;
   }
 
   targets(b) {

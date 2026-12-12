@@ -275,10 +275,10 @@
       i?g.lineTo(x,y):g.moveTo(x,y);}
     g.strokePath();
   }
-  function sweepBoxes(s,previousMs){
+  function sweepBoxes(s,previousMs,remainingMs=s.player.attackMs){
     const p=s.player,C=scope.GRIM_CONFIG,broad=scope.GRIM_CORE.attackBox(p.x,s.feetY,0,false);
-    const end=clamp(1-p.attackMs/C.attackDurationMs,.20,.79);
-    const begin=clamp(1-(previousMs??p.attackMs)/C.attackDurationMs,.20,.79);
+    const end=clamp(1-remainingMs/C.attackDurationMs,.20,.79);
+    const begin=clamp(1-(previousMs??remainingMs)/C.attackDurationMs,.20,.79);
     const boxes=[],steps=Math.max(1,Math.ceil(Math.abs(end-begin)*80));
     // Sample the cutting edge continuously between updates. No damage can
     // leak outside the old reach envelope or outside the 20%–79% action window.
@@ -553,11 +553,21 @@
       this.forwardWeapon=false;
     }
     hide(){for(const v of this.body)v.setVisible(false);this.weapon?.setVisible(false);this.trail?.clear();this.state=null;this.rearOwner=null;}
-    handlesCut(){
-      const s=this.scene,p=s.player;
-      return this.ready&&s.visuals?.reviewV2&&!s.lowProfile&&s.powerManager.level('soulCleave')===0&&p.attackMs>0;
+    handlesCut(remainingMs=this.scene.player.attackMs){
+      const s=this.scene;
+      return this.ready&&s.visuals?.reviewV2&&!s.lowProfile&&s.powerManager.level('soulCleave')===0&&remainingMs>0;
     }
     attackBoxes(previousMs){return this.handlesCut()?sweepBoxes(this.scene,previousMs):null;}
+    standingCutContactAt(age,box){
+      const s=this.scene, p=s.player, c=scope.GRIM_CONFIG, core=scope.GRIM_CORE;
+      const local={...box,x:box.x-p.x,y:box.y-s.feetY};
+      const edge=this.rising?.groundContactAt(age,p.x,s.feetY,local);
+      if(edge!=null)return edge;
+      const ms=c.attackDurationMs-age;
+      if(!core.attackActive(ms,c.attackDurationMs,c.attackActiveStart,c.attackActiveEnd))return false;
+      if(this.handlesCut(ms))return sweepBoxes(s,ms,ms).some(edge=>core.overlaps(edge,box));
+      return core.overlaps(core.attackBox(0,0,126*s.powerManager.attackBonus()),local);
+    }
     render(){
       this.rising?.clear();
       const upright=this.rising?.upright();

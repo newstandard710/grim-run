@@ -1,3 +1,13 @@
+# Grim Run — v0.19.67
+
+In the Forest Guardian fight, a diamond marks the golden vine you can set or the exposed heartwood you can strike. Follow the highlighted joystick arrow to get into Scythe range. If you're standing against the knot, the prompt can ask you to step back. Release the stick and tap **Cut** when the button lights up.
+
+Jump and Slide cues take priority as a thorn approaches. The same guidance appears in the Campaign and in earned Guardian rematches.
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.19.67) · [Forest playtest](https://newstandard710.github.io/grim-run/?playtest=forest)
+
+---
+
 # Grim Run — v0.19.66
 
 The Forest Guardian’s raised hoof warns of a rolling thorn burr. Hold Jump when the prompt appears. If you’re standing close to the hoof, the prompt comes before the burr drops. When the stag charges, Hold Slide appears as its hanging thorn approaches your position.
