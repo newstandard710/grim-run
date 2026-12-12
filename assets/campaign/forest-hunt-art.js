@@ -198,15 +198,38 @@ function dodgeCue(fight, boss, jump) {
   return dir > 0 ? 'Slide down-left now' : 'Slide down-right now';
 }
 
+function scytheGuide(fight, b) {
+  const scene = fight.scene, player = scene.player;
+  const heart = b.phase === 'open', name = heart ? 'heartwood' : 'vine';
+  const target = fight.target();
+  if (!target) return;
+  // Leave time for the blade to arrive before the heart closes or the stag takes off.
+  if (fight.duration(b) - b.ms < window.GRIM_CONFIG.attackDurationMs + 50)
+    return {text:heart ? 'Heartwood closing' : 'Stag about to charge'};
+
+  const offset = target.x - player.x, distance = Math.abs(offset);
+  const toward = distance > 4 ? Math.sign(offset) : b.facing;
+  if (!player.grounded || scene.graveRush) return {target, text:heart ? 'Heartwood exposed' : 'Golden vine'};
+  if (scene.lowProfile || player.holdSlide) return {target, text:'Stand to cut the '+name};
+  if (player.attackCooldownMs > 0) return {target, text:heart && b.cuts ? 'Heartwood struck' : 'Scythe recovering'};
+  if (distance < 12 || !fight.canReachWithScythe(b,target,toward)) {
+    const back = distance < 50, direction = back ? -toward : toward;
+    const side = direction < 0 ? 'left' : 'right';
+    return {target, control:side, text:back ? 'Step '+side+' from '+name : 'Move '+side+' to '+name};
+  }
+  if (scene.ui.arenaDirection) return {target, text:'Stop to cut the '+name};
+  if (b.facing !== toward) return {target, text:'Face the '+name};
+  return {target, control:'cut', text:heart ? 'Tap Cut · heartwood' : 'Tap Cut · golden vine'};
+}
+
 function cue(fight,b) {
   switch(b.phase) {
     case 'arrival': return 'The grove wakes';
     case 'hoof': return dodgeCue(fight,b,true) || (b.second ? 'Another stomp' : 'Watch the forehoof');
     case 'burr': return dodgeCue(fight,b,true) || 'Thorn burr rolling';
-    case 'wind': return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Snare set' : b.returning ? 'It turns back · cut a vine' : 'Cut a golden vine');
+    case 'wind': return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Snare set' : b.returning && b.ms<220 ? 'It turns back' : '');
     case 'bound': return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Antlers to the snare' : 'Incoming charge');
     case 'snag': return 'Antlers caught';
-    case 'open': return 'Cut the heartwood';
     case 'rise': return b.caught ? 'The vine tears free' : '';
     default: return '';
   }
@@ -271,10 +294,13 @@ export class GroveArt {
     for(const v of [this.ground,this.ink,this.glow,this.hud,this.caption,this.prompt,...this.images.values()]) v.setVisible(false);
   }
 
-  setPrompt(text) {
-    if (this.promptText===text) return;
-    this.promptText=text;
+  setPrompt(text, control='') {
+    if (this.promptText===text && this.promptControl===control) return;
+    this.promptText=text; this.promptControl=control;
     document.getElementById('arena-cue').textContent=text;
+    const controls=document.getElementById('controls');
+    if (control) controls.dataset.forestAim=control;
+    else controls.removeAttribute('data-forest-aim');
     const action=dodgePrompts[text];
     const pad=this.scene.ui.joystick.pad;
     if (action) pad.dataset.dodge=action;
@@ -418,8 +444,17 @@ export class GroveArt {
     this.hud.fillStyle(0xdfb477,.98).fillRoundedRect(cx-w/2,barY,w*limit(b.hp/b.maxHp),5,2);
     for(let i=1;i<b.maxHp;i++) this.hud.lineStyle(1,0x473d32,.75)
       .lineBetween(cx-w/2+w*i/b.maxHp,barY,cx-w/2+w*i/b.maxHp,barY+5);
-    const text=cue(fight,b);
+    const warning=cue(fight,b);
+    const guide=!warning && (b.phase==='wind' || b.phase==='open') ? scytheGuide(fight,b) : null;
+    if (guide?.target) {
+      const {x,y}=guide.target, radius=guide.control==='cut'?17:14;
+      const diamond=[x,y-radius,x+radius,y,x,y+radius,x-radius,y,x,y-radius];
+      rope(fx,diamond,4,0x30251d);
+      rope(fx,diamond,2,ivory);
+    }
+    const text=warning || guide?.text || '';
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
-    this.setPrompt(s.state==='playing' ? text : '');
+    if (s.state==='playing') this.setPrompt(text,guide?.control);
+    else this.setPrompt('');
   }
 }
