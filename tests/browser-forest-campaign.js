@@ -188,7 +188,7 @@ async function transactions(browser){
   }finally{await ctx.close();}
 }
 // Travel the generated approach at a fixed clock; menu selections use touch.
-const bossMeters={forest:3500,foothills:3700,tundra:3900,caves:4100,crystals:4300,ashlands:4500,lava:4700,finalRealm:6666};
+const bossMeters={forest:2460,foothills:3700,tundra:3900,caves:4100,crystals:4300,ashlands:4500,lava:4700,finalRealm:6666};
 
 // The first stop is inspected by each chapter test. Visit the remaining shops
 // through the visible controls and check every scheduled stop before the boss.
@@ -202,7 +202,7 @@ async function travelWithVendors(page,travel){
     });
     const interval=stop.version===4?740:stop.chapter==='caves'?950:1000;
     if(stop.boss&&stop.version>=3){
-      const end=stop.version===4?2460:bossMeters[stop.chapter];
+      const end=stop.chapter==='forest'&&stop.version===3?3500:bossMeters[stop.chapter];
       assert.ok(stop.distance>=end&&stop.distance<end+1,'Boss entered at '+stop.distance);
       assert.equal(stop.number,Math.floor(end/interval));
     }
@@ -4286,11 +4286,9 @@ async function bossFoley(browser, chosen) {
       await require('./endless-playtest-browser.js')(browser,{url,boot,advance,finishRevival,wallet});
       return;
     }
-    if(process.argv.includes('--thorn-trail')){
-      await require('./thorn-trail-browser.js')(browser,{url,boot,openChapters,restoreForest,runForest,
-        touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult});
-      return;
-    }
+    const checkThornTrail=()=>require('./thorn-trail-browser.js')(browser,{url,boot,openChapters,
+      restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult});
+    if(process.argv.includes('--thorn-trail')){await checkThornTrail();return;}
     if(process.argv.includes('--forest-playtest')){
       await require('./forest-playtest-browser.js')(browser,{url,boot,start,runForest,touchApproach,defeatGuardian,advance});
       return;
@@ -4425,5 +4423,6 @@ async function bossFoley(browser, chosen) {
     await guardianRevivals(browser);
     await originalAttempt(browser);
     console.log('Scythe-only clears, interrupted victory, missed counters and both boss revivals passed.');
+    await checkThornTrail();
   }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
