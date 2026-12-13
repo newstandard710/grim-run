@@ -108,7 +108,8 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
   const final=chapter==='finalRealm',lava=chapter==='lava',ash=chapter==='ashlands',crystal=chapter==='crystals';
   const hills=chapter==='foothills',ice=chapter==='tundra',cave=chapter==='caves',legacyEnd=final?16300:lava?12380:ash?12420:crystal?11420:cave?10000:ice?9050:hills?8100:END;
   const hunt=version===4 && chapter==='forest';
-  const plan=hunt?groveRun:version===3?chapters[chapter]:null;
+  const twins=version===5 && ice;
+  const plan=hunt?groveRun:version===3||twins?chapters[chapter]:null;
   const end=plan?.end??legacyEnd,vendorInterval=plan?.vendorInterval??1000;
   let sectionIndex=0;
   const wisps=[],spiders=[],prisms=[],embers=[];
@@ -282,6 +283,21 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     ];
     section(1010,15,248,galleries);section(4800,19,251,shafts);
     finish([9660,'gap'],[9720,'spider'],[9752,'rock'],[9830,'spider'],[9862,'rock']);
+  }else if(twins){
+    // A flat introduction, a pair after a landing, then the same shot during
+    // takeoff or under a ledge. Reserve a full dodge and return before a shop.
+    beats.length=0;
+    beats.push(...(hard?hardIceOpening:[
+      [45,'wisp'],[238,'wisp'],[302,'branch'],[334,'wisp'],[414,'gap'],
+      [451,'wisp'],[557,'bramble'],[790,'branch'],[831,'wisp']
+    ]));
+    beats.push([1100,'gap'],[1240,'branch'],[1330,'wisp'],[1425,'rock'],
+      [1510,'branch'],[1660,'bramble'],[1755,'gap'],[1910,'rock'],
+      [2105,'bramble'],[2185,'rock'],[2340,'wisp'],[2430,'branch'],[2530,'gap'],
+      [2645,'gap'],[2800,'bramble'],[2875,'wisp'],[3100,'branch'],[3260,'rock'],
+      [3350,'wisp'],[3440,'gap'],[3580,'branch'],[3640,'bramble'],[3720,'gap']);
+    if(hard)beats.push([1280,'bramble'],[1605,'rock'],[2280,'branch'],[2770,'rock'],[3540,'rock']);
+    beats.sort((a,b)=>a[0]-b[0]);
   }else if(ice&&hard){
     section(955,30,256,hardFloes);
     finish([8720,'branch'],[8741,'wisp'],[8812,'gap'],[8888,'wisp'],[8960,'gap']);
@@ -326,6 +342,10 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
   const encounters=new Map(obstacles.map((ob,i)=>[ob.x,{type:ob.type,...(ob.lesson?{lesson:ob.lesson}:{}),
     nextX:obstacles[i+1]?.x??origin+(end+500)*unit}]));
   return {
+    // Five ordinary pickups per Angel. Two ground pickups per stretch move
+    // into the encounters, keeping a no-combat shopping route possible.
+    ...(twins?{twinCoins:[125,625,1125,1500,2250,2625],twins:[hard?126:108,hard?562:561,1102,1511,1756,2186,2647,3101,3441,3721]
+      .map((m,i)=>({x:origin+m*unit,index:i,bonusHigh:[1,2,4,5,8].includes(i)}))}:{}),
     ...(hunt?{snares:groveRun.knots.map((m,i)=>({
       x:origin+m*unit, meters:m, practice:i===0, paired:i!==0 && (hard || ![502,1003,1855].includes(m))
     }))}:{}),

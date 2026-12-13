@@ -89,6 +89,11 @@
     'portal-land':    ['shale', [[0, 135, .22, .29], [.043, 248, .16, .18]]],
     'road-jump':      ['wood',  [[0, 410, .075, .17], [.065, 735, .11, .19, 92]]],
     'road-slide':     ['wood',  [[0, 735, .075, .17], [.065, 410, .12, .19, -80]]],
+    'twins-rise':     ['glass', [[0, 578, .26, .14], [.095, 866, .22, .16], [.165, 1156, .24, .12]]],
+    'twins-crack':    ['glass', [[0, 325, .14, .22, -188], [.026, 1580, .11, .18], [.081, 997, .15, .16]]],
+    'twins-turn':     ['gust',  [[0, 388, .24, .21, 830]]],
+    'twins-gold':     ['metal', [[0, 692, .16, .14], [.058, 1038, .21, .16], [.14, 1384, .32, .13]]],
+    'twins-latch':    ['wood',  [[0, 380, .058, .13], [.054, 925, .08, .16]]],
     'wisp-form':      ['glass', [[0, 930, .22, .15], [.09, 1395, .21, .12]]],
     'wisp-low':       ['glass', [[0, 505, .21, .18, 105], [.10, 758, .19, .13]]],
     'wisp-high':      ['glass', [[0, 1150, .21, .16, -180], [.10, 865, .19, .13]]],
@@ -212,7 +217,7 @@
     'rush-refund','bones-burst','bones-bridge','raven-hover','skeletal-kick','gravewing-kick',
     'gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
     'cleave-hit','cleave-reach','cleave-miss','rewind-start','rewind-pass','rewind-return','rewind-heal']);
-  const warnings = new Set(['thorn-wind','chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
+  const warnings = new Set(['twins-rise','thorn-wind','chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
     'crawler-warn','crawler-close','bramble-warn','bramble-snap','road-jump','road-slide','wisp-form',
     'wisp-low','wisp-high','prism-low','prism-high','gate-low','gate-high','damage','lava-guard','fallen']);
   function lowerCombatForWarning(seconds) {

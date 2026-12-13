@@ -5,12 +5,12 @@ import {BasaltColossus} from './basalt-causeway.js?v=748fb864034d';
 import {CinderKeeper} from './cinder-hearth.js?v=ccb52b23cbea';
 import {PrismSentinel} from './prism-duel.js?v=a31823bcb52c';
 import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
-import {FrostCrown} from './frost-duel.js?v=f8d8109532e7';
+import {FrostCrown} from './frost-duel.js?v=c49579688085';
 import {StoneGuardian} from './stone-pursuit.js?v=91cc9de2eedc';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=9ba7f9f8c9c4';
 
-import {forestRoute} from './route.js?v=3fb2ac1c650e';
+import {forestRoute} from './route.js?v=de512c7d71eb';
 import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8ccc39d';
 
 (function(scope){
@@ -24,7 +24,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
   const supportsHard=chapter=>Object.hasOwn(difficultyButtons,chapter);
   const nextChapter={forest:'foothills',foothills:'tundra',tundra:'caves',caves:'crystals',crystals:'ashlands',ashlands:'lava',lava:'finalRealm',finalRealm:null};
   const openingKey=chapter=>meta().saveKey(chapter==='forest'?'grim-run-forest-opening-seen-v1':'grim-run-'+chapter+'-intro-seen');
-  const canEnter=(chapter,record)=>Object.hasOwn(nextChapter,chapter)&&(meta().testSave||chapter==='forest'||
+  const canEnter=(chapter,record)=>Object.hasOwn(nextChapter,chapter)&&(meta().testSave||chapter==='forest'||(meta().tundraPlaytest&&chapter==='tundra')||
     record[chapter+'Unlocked']||Object.keys(nextChapter).some(previous=>nextChapter[previous]===chapter&&record[previous]?.cleared));
   const progress=()=>JSON.parse(localStorage.getItem(meta().CAMPAIGN_PROGRESS)||'{}');
   const MODES=new Set(['playing','countdown','dying','revive','respawning','vendorIntro','upgrade','rewinding']);
@@ -83,7 +83,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
   }
   function validateAttempt(d,chapter,hard){
     if((d.difficulty==='hard')!==hard)throw Error('Unexpected difficulty in this save.');
-    if((d.routeVersion!==undefined&&![1,2,3].includes(d.routeVersion)&&!(chapter==='forest'&&d.routeVersion===4))||d.version!==1||d.chapter!==chapter||typeof d.id!=='string'||!Number.isInteger(d.seed)||
+    const supported=d.routeVersion===undefined||[1,2,3].includes(d.routeVersion)||
+      (chapter==='forest'&&d.routeVersion===4)||(chapter==='tundra'&&d.routeVersion===5);
+    if(!supported||d.version!==1||d.chapter!==chapter||typeof d.id!=='string'||!Number.isInteger(d.seed)||
       !MODES.has(d.mode)||!Number.isFinite(d.world?.player?.x)||!Array.isArray(d.history))
       throw Error('This '+title(chapter)+' save could not be read.');
   }
@@ -198,6 +200,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     screen(title,detail,primary,secondary,back){
       const s=this.scene;
       s.state='campaignMenu';s.ui.setMode('campaignMenu');
+      visible('campaign-primary',true);
       el('campaign-title').textContent=title;el('campaign-detail').textContent=detail;
       visible('campaign-souls',false);
       visible('campaign-ending-replay',false);
@@ -227,7 +230,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         const tundra=canEnter('tundra',record);
         const caves=canEnter('caves',record);
         const crystals=canEnter('crystals',record),ashlands=canEnter('ashlands',record),lava=canEnter('lava',record);
-        const detail=meta().testSave?'Test save · Choose any playable chapter.':record.finalRealm?.cleared?'Campaign Complete · The Souls have crossed. Replay any unlocked chapter.':canEnter('finalRealm',record)?'Lava cleared. The Last Gate is unlocked.':lava?'Ashlands cleared. Lava is unlocked. Cross the cooling basalt.':ashlands?'Crystals cleared. Ashlands is unlocked. Follow the embers.':crystals?'Caves cleared. Crystals is unlocked. Follow the light.':caves?'Tundra cleared. Caves is unlocked. Follow the silk underground.':tundra?'Foothills cleared. Tundra is unlocked. Cross the ice field.':
+        const detail=meta().tundraPlaytest?'Tundra playtest · Separate save.':meta().testSave?'Test save · Choose any playable chapter.':record.finalRealm?.cleared?'Campaign Complete · The Souls have crossed. Replay any unlocked chapter.':canEnter('finalRealm',record)?'Lava cleared. The Last Gate is unlocked.':lava?'Ashlands cleared. Lava is unlocked. Cross the cooling basalt.':ashlands?'Crystals cleared. Ashlands is unlocked. Follow the embers.':crystals?'Caves cleared. Crystals is unlocked. Follow the light.':caves?'Tundra cleared. Caves is unlocked. Follow the silk underground.':tundra?'Foothills cleared. Tundra is unlocked. Cross the ice field.':
           foothills?'Foothills is unlocked. '+(record.forest?.cleared?'Forest Hard is available for replay.':'Follow the Souls up the ridge.'):'A guardian keeps watch at the edge of the woods.';
         this.screen('CAMPAIGN',detail,[forest,()=>this.enter('forest')],
           foothills?[savedLabel('foothills','START FOOTHILLS','REPLAY FOOTHILLS'),()=>this.enter('foothills')]:
@@ -248,7 +251,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         visible('campaign-caves',tundra||caves);
         el('campaign-caves').disabled=!caves;
         el('campaign-caves').textContent=caves?savedLabel('caves','START CAVES','REPLAY CAVES'):'CAVES · LOCKED';
-        visible('campaign-tundra',foothills);
+        visible('campaign-tundra',foothills||meta().tundraPlaytest);
         el('campaign-tundra').disabled=!tundra;
         el('campaign-tundra').textContent=tundra?savedLabel('tundra','START TUNDRA','REPLAY TUNDRA'):'TUNDRA · LOCKED';
         this.normalLabels={forest,foothills:el('campaign-secondary').textContent,tundra:el('campaign-tundra').textContent,caves:el('campaign-caves').textContent,crystals:el('campaign-crystals').textContent,ashlands:el('campaign-ashlands').textContent,lava:el('campaign-lava').textContent,finalRealm:el('campaign-final').textContent};
@@ -264,6 +267,11 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           el(chapter+'-difficulty').querySelector('[value="normal"]').checked=true;
           el(chapter+'-hard-mark').textContent=record[chapter]?.hardCleared?' · Cleared':'';
           this.selectDifficulty(chapter);
+        }
+        if(meta().tundraPlaytest){
+          for(const [chapter,button] of Object.entries(difficultyButtons)){
+            if(chapter!=='tundra'){visible(button,false);visible(chapter+'-difficulty',false);}
+          }
         }
         if(meta().forestPlaytest){
           for(const [chapter,button] of Object.entries(difficultyButtons)){
@@ -314,6 +322,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     async enter(chapter=this.chapter,hard=false,rematch=false){
       if(this.busy||this.active)return;
       if(meta().forestPlaytest && (chapter!=='forest'||hard||rematch))return;
+      if(meta().tundraPlaytest && (chapter!=='tundra'||rematch))return;
       const record=progress();
       const allowed=rematch?canBattle(record[chapter],hard,meta().testSave)
         :canEnter(chapter,record)&&(!hard||supportsHard(chapter)&&(record[chapter]?.cleared||meta().testSave));
@@ -349,7 +358,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             s.frame=0;
             const trial=new URLSearchParams(scope.location.search);
             const classic=meta().forestPlaytest&&trial.get('route')==='classic';
-            this.routeVersion=d?(d.routeVersion??1):chapter==='forest'&&!classic?4:3;
+            this.routeVersion=d?(d.routeVersion??1):chapter==='forest'&&!classic?4:chapter==='tundra'&&!rematch?5:3;
             this.focusEnabled=this.routeVersion===4 && (d?d.focusEnabled!==false:trial.get('tempo')!=='normal');
             if(this.study && !d)this.study.trail=this.routeVersion===4?(this.focusEnabled?'Earned slowdown':'Normal speed'):'Classic route';
             s.startRun(d?.seed);
@@ -400,7 +409,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       };
       this.finishStory=finish;
       el('campaign-screen').dataset[sceneArt]='1';
-      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':'THE BONE CROSSBOW',this.chapter==='finalRealm'?'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.':lava?'The crust splits from the near edge. Jump the fracture and land on solid basalt.':ash?'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.':crystals?'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.':caves?'A thread trembles in the still air. Something above you lets go.':'Press Shoot when four corners frame a wisp. Your crossbow aims for you. Watch for the same mark on the Frost Crown.',
+      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':'THE BONE CROSSBOW',this.chapter==='finalRealm'?'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.':lava?'The crust splits from the near edge. Jump the fracture and land on solid basalt.':ash?'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.':crystals?'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.':caves?'A thread trembles in the still air. Something above you lets go.':'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
         ['SKIP',finish]);
       const timer=setTimeout(finish,4200);
     }
@@ -485,6 +494,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           p[field]=next<0?markers.length:next;
         }
         if(route.snares)this.encounter.trail.reset(p);
+        if(route.twins)this.encounter.twins.reset(x);
         p.gate=null;p.spiderX=null;p.wispMs=null;p.wispHit=false;p.ashPhase=null;p.prismPhase=null;
       }
       if(x>=this.entranceX)this.encounter.enter();
@@ -566,6 +576,11 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       const firstForest=chapter==='forest'&&first;
       if(firstForest)destination='Foothills and Forest Hard are available in Chapters.';
       if(this.routeVersion===4)destination=[destination,this.encounter.trail.result()].filter(Boolean).join(' ');
+      if(this.routeVersion===5 && !this.scene.teleportUsed && !this.scene.forestPracticeUsed){
+        const p=this.scene.player;
+        if(meta().tundraPlaytest)destination='Separate playtest save.';
+        destination+=' Twin finishes '+(p.twinFinishes||0)+' / '+this.scene.forestRoute.twins.length+' · '+(p.twinGold||0)+' Gold';
+      }
       const victory=()=>{
         const chapters=['CHAPTERS',()=>this.chapters()];
         const replay=['REPLAY '+label,()=>this.enter(chapter,hard)];

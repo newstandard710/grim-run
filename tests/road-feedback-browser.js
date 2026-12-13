@@ -102,6 +102,9 @@ async function wisps(page, h, hard, muted, markers) {
 
   for (const [index,high] of [[1,true],[2,false]]) {
     await h.touchApproach(page,markers[index]-3);
+    // The first twin pair now separates the first two solo wisps. The
+    // pilot shoots low on the flat and high coming off the Hard gap.
+    if(index===1)await hear(page,muted,hard?'wisp-low':'wisp-high',hard?'road-jump':'road-slide');
     await caption(page,high?'HIGH SWEEP · HOLD SLIDE':'LOW WAVE · HOLD JUMP');
     const firedAt=await page.evaluate(()=>grimRun.scene.scenes[0].player.wispMs);
     await h.holdControl(page,high?'slide':'jump',45);
@@ -110,6 +113,7 @@ async function wisps(page, h, hard, muted, markers) {
     await hear(page,muted,high?'wisp-high':'wisp-low',high?'road-slide':'road-jump','wisp-pass');
   }
   await h.touchApproach(page,markers[3]-3);
+  if(hard)await hear(page,muted,'wisp-low','road-jump'); // Hard rock takeoff
   await caption(page,'HIGH SWEEP · HOLD SLIDE');
   const untilRelease=await page.evaluate(()=>1440-grimRun.scene.scenes[0].player.wispMs);
   await h.advance(page,'frames',Math.ceil(untilRelease/frame)-1);

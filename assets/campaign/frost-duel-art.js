@@ -114,7 +114,7 @@ function diamond(g,x,y,w,h,color,alpha=1) {
   polygon(g,[x-w,y,x,y-h,x+w,y,x,y+h],color,alpha);
 }
 
-function wisp(g,x,y,kind,r,time,active=true) {
+export function wisp(g,x,y,kind,r,time,active=true) {
   const high=kind==='halo', tint=high?violet:ice, shimmer=.5+.5*Math.sin(time*5);
   const a=active?1:.68;
   g.fillStyle(tint,.10*a).fillCircle(x,y,r*1.64);
@@ -139,7 +139,7 @@ function wisp(g,x,y,kind,r,time,active=true) {
   }
 }
 
-function paintWave(g,w,kind,t) {
+export function paintWave(g,w,kind,t) {
   const {x,y,points}=w, high=kind==='halo', tint=high?violet:ice;
   for(let i=1;i<=4;i++){
     const tail=x+i*8;
@@ -159,7 +159,7 @@ function paintWave(g,w,kind,t) {
   }
 }
 
-function splinters(g,p,t,color) {
+export function splinters(g,p,t,color) {
   const spread = ease(t)*p.size*.65;
   for(let i=0;i<10;i++){
     const angle=i*Math.PI/5+.21;
