@@ -533,6 +533,9 @@ async function freshClear(browser,viewport,seed){
     await page.getByRole('button',{name:'CONTINUE RUN'}).tap();
     // Stop on a clear trail between phrases, reload, and finish the same seed.
     await touchApproach(page,1720);
+    // The pilot skips draws between inputs. Let the regular frame loop retire
+    // the last landing pose before comparing the automatic save with a reload.
+    await page.evaluate(()=>grimRun.scene.scenes[0].update(0,1000/60));
     const middle=await saved(page);
     assert.ok(middle.world.distance>=1720);assert.equal(middle.world.player.hp,3);
     page=await reopen(ctx,page);assert.deepEqual(comparable(await saved(page)),comparable(middle));
