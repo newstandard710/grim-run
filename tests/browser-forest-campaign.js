@@ -291,6 +291,15 @@ async function touchSegment(page,stopMeters){
             }
             if(held==='slide'&&p.prismPhase==='warning'&&actedX===prismCue){s.update(0,1000/60);continue;}
             if(!held&&p.prismPhase==='open'&&s.gunCooldownMs<=0)return {shoot:true};
+            if(!held&&p.twins){
+              const cue=s.campaign.encounter.twins.cue();
+              if(cue?.control==='crossbow'&&!s.gunCooldownMs)return {shoot:true};
+              if(['jump','slide'].includes(cue?.control)&&actedX!=='twin-'+p.twins.index)
+                return {press:cue.control,x:'twin-'+p.twins.index};
+            }
+            if(held==='slide'&&p.twins?.phase==='dive'){
+              s.update(0,1000/60);continue;
+            }
             if(!held&&p.wispMs!=null&&s.gunCooldownMs<=0)return {shoot:true};
             if(p.spiderX!=null&&!held&&p.spiderX!==actedX&&p.spiderX-x<100){
               return {press:p.nextSpider%2?'attack':'slide',x:p.spiderX};
@@ -4287,6 +4296,10 @@ async function bossFoley(browser, chosen) {
     }
     if(process.argv.includes('--endless-playtest')){
       await require('./endless-playtest-browser.js')(browser,{url,boot,advance,finishRevival,wallet});
+      return;
+    }
+    if(process.argv.includes('--rime-twins')){
+      await require('./rime-twins-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl});
       return;
     }
     const checkThornTrail=()=>require('./thorn-trail-browser.js')(browser,{url,boot,openChapters,

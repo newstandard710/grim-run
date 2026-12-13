@@ -136,7 +136,7 @@ async function checkTundra(page, h, hard) {
   assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].player.wispMs),null);
 
   const seen = [];
-  for (const marker of (hard ? [246,376] : [170,300])) {
+  for (const marker of (hard ? [246,376] : [238,334])) {
     await h.touchApproach(page,marker-3);
     await waitCue(page,'road',wispShots);
     seen.push(await evade('road'));

@@ -1,3 +1,27 @@
+# Grim Run — v0.21.0 · The Rime Twins
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.21.0) · Campaign → Tundra
+[Try Tundra with a separate save](https://newstandard710.github.io/grim-run/?playtest=tundra&session=rime&seed=33) · No previous chapters or upgrades required
+
+The Frost Crown has sent two wisps down the pass. Look for a gold crown on one of them. Start a new Normal run and the first pair arrives at 108 m. That pair is safe to miss.
+
+- **Choose a shot.** Fire on the ground to break the lower wisp, or jump and fire to break the upper one. The brackets follow your stance until you fire. Landing won't pull a bolt off its target.
+- **Dodge the survivor.** Slide under the purple sweep or jump the ice teeth. If you leave both alone, jump the combined wave.
+- **Catch the rebound.** Shoot again for one Gold. Breaking the crowned wisp first makes the finish worth two. A tap in the last 150 ms before the rebound carries into the shot.
+- **Try Death’s Delay.** The first Angel offers it for five Gold. Slide to slow time, then shoot while both targets light up. One bolt shatters the linked pair.
+
+Ten pairs appear on both difficulties, including at gaps and under branches. Two loose Gold pickups per shop stretch have moved into combat. Gold and temporary abilities last for the run. The three shops, the 3,900 m approach, the Frost Crown, Soul rewards and Caves unlock keep their existing rules. Saved attempts from earlier builds finish on their original route.
+
+### Playtest
+
+For a first impression, share only the separate-save link. Let the player start from Home, choose Campaign and play without coaching. At a natural stop ask **Which shot, if any, would you try differently on another run?** Use a different session name in the link for each new player on a shared browser. The playtest leaves the regular Campaign save alone.
+
+In a scripted seed 33 run at 844 × 390, both this build and v0.20.0 reached the Crown in 147.2 seconds with three hearts and two Souls. The new run finished all ten pairs and collected 27 Gold, including 17 from twins. The earlier run collected 15. An interrupted v0.20.0 attempt resumed at 49.27 m and reached the Crown on the old route. Player impressions and physical phone checks are still open.
+
+With Playwright and Chromium available, run `node tests/browser-forest-campaign.js --rime-twins` for targeting, dodge timing, reward and retry checks. Use `--tundra` and `--tundra-hard` separately for full chapter runs.
+
+---
+
 # Grim Run — v0.20.0 · The Thorn Trail
 
 [Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.20.0) · Home → Campaign → Forest

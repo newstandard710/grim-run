@@ -1,15 +1,18 @@
 import {FrostCrown as OriginalCrown} from './frost-crown.js?v=6c2146a4f193';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=49fb2731ac09';
+import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=cf8ed31fdd9f';
+
+import {RimeTwins} from './rime-twins.js?v=02cf8ef234a4';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-frost-' + name);
 
-// The Tundra approach and already-started Crown fights keep their original rules.
+// Earlier routes retain their solo wisps and original Crown fights.
 // A new encounter carries every choice, timer and queued cast in the normal save.
 export class FrostCrown extends OriginalCrown {
   constructor(campaign) {
     super(campaign);
     this.art = new CrownArt(this.scene);
+    this.twins = new RimeTwins(this.scene);
   }
 
   prepare() {
@@ -17,7 +20,18 @@ export class FrostCrown extends OriginalCrown {
     this.art.prepare();
   }
 
+  crossing(dt) {
+    if (this.scene.forestRoute.twins) {
+      this.twins.step(dt);
+      // A rush can cross the next marker early. Let the current pair finish
+      // before giving the solo wisp control of the reticle and damage clock.
+      if (this.scene.player.twins || this.scene.state!=='playing') return;
+    }
+    super.crossing(dt);
+  }
+
   enter() {
+    delete this.scene.player.twins;
     super.enter();
     const b = this.campaign.guardian;
     const hp = this.campaign.hard ? 9 : 7;
@@ -135,7 +149,8 @@ export class FrostCrown extends OriginalCrown {
 
   bound(b) { return b.phase === 'gather' && b.ms >= this.duration(b)*.32; }
 
-  target() {
+  target(lockedId) {
+    if (this.scene.player.twins) return this.twins.target(lockedId);
     const b = this.campaign.guardian;
     if (!b?.wispDuel) return super.target();
     const id = b.cycle + '-' + Number(b.follow);
@@ -149,6 +164,7 @@ export class FrostCrown extends OriginalCrown {
   }
 
   strike(aim) {
+    if (this.scene.player.twins) return this.twins.strike(aim);
     const b = this.campaign.guardian, s = this.scene;
     if (!b?.wispDuel) return super.strike(aim);
     if (!aim || aim.id !== this.target()?.id) return;
@@ -171,6 +187,13 @@ export class FrostCrown extends OriginalCrown {
 
   render() {
     const b = this.campaign.guardian;
+    if (this.campaign.active && this.scene.player.twins) {
+      super.hide();
+      this.art.hide();
+      this.twins.draw();
+      return;
+    }
+    this.twins.hide();
     if (!this.campaign.active || !b?.wispDuel) {
       this.art.hide();
       return super.render();
@@ -179,5 +202,5 @@ export class FrostCrown extends OriginalCrown {
     this.art.draw(this,b);
   }
 
-  hide() { super.hide(); this.art.hide(); }
+  hide() { super.hide(); this.art.hide(); this.twins.hide(); }
 }
