@@ -229,8 +229,8 @@ function cue(fight,b) {
     case 'burr': return dodgeCue(fight,b,true) || 'Thorn burr rolling';
     case 'wind': return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Snare set' : b.returning && b.ms<220 ? 'It turns back' : '');
     case 'bound': return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Antlers to the snare' : 'Incoming charge');
-    case 'snag': return 'Antlers caught';
-    case 'rise': return b.caught ? 'The vine tears free' : '';
+    case 'snag': return b.countered ? 'Charge broken · Strike the heart' : 'Antlers caught';
+    case 'rise': return b.countered ? 'The stag recovers' : b.caught ? 'The vine tears free' : '';
     default: return '';
   }
 }
@@ -301,7 +301,7 @@ export class GroveArt {
     const controls=document.getElementById('controls');
     if (control) controls.dataset.forestAim=control;
     else controls.removeAttribute('data-forest-aim');
-    const action=dodgePrompts[text];
+    const action=dodgePrompts[text.split(' · or Cut')[0]];
     const pad=this.scene.ui.joystick.pad;
     if (action) pad.dataset.dodge=action;
     else pad.removeAttribute('data-dodge');
@@ -444,6 +444,18 @@ export class GroveArt {
     this.hud.fillStyle(0xdfb477,.98).fillRoundedRect(cx-w/2,barY,w*limit(b.hp/b.maxHp),5,2);
     for(let i=1;i<b.maxHp;i++) this.hud.lineStyle(1,0x473d32,.75)
       .lineBetween(cx-w/2+w*i/b.maxHp,barY,cx-w/2+w*i/b.maxHp,barY+5);
+    const counter=fight.chargeGuide(b);
+    if(counter) {
+      const {x,y}=counter;
+      const points=[x,y-22,x+22,y,x,y+22,x-22,y,x,y-22];
+      rope(fx,points,5,0x30211e);
+      rope(fx,points,2,ivory);
+    }
+    if(b.countered&&b.phase==='snag') {
+      const x=p.x+p.dir*33*p.scale,y=p.floor-92;
+      fx.lineStyle(3,ivory,1-t).lineBetween(x-24,y+22,x+24,y-22);
+      fx.lineStyle(2,0xa8f9ee,1-t).strokeCircle(x,y,18+31*t);
+    }
     const warning=cue(fight,b);
     const guide=!warning && (b.phase==='wind' || b.phase==='open') ? scytheGuide(fight,b) : null;
     if (guide?.target) {
@@ -452,9 +464,10 @@ export class GroveArt {
       rope(fx,diamond,4,0x30251d);
       rope(fx,diamond,2,ivory);
     }
-    const text=warning || guide?.text || '';
+    const text=counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
+      : warning || guide?.text || '';
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
-    if (s.state==='playing') this.setPrompt(text,guide?.control);
+    if (s.state==='playing') this.setPrompt(text,counter?'cut':guide?.control);
     else this.setPrompt('');
   }
 }

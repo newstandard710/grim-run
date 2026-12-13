@@ -145,7 +145,7 @@ async function soak(page, h, campaign) {
   }, campaign);
   await page.waitForFunction(() => window.soakResult.done, null, {timeout:1200000,polling:1000});
   const result = await page.evaluate(() => window.soakResult);
-  assert.ok(result.frames > 4000 && result.distance >= (campaign ? 3500 : 10000));
+  assert.ok(result.frames > 4000 && result.distance >= (campaign ? 2460 : 10000));
   await page.locator('#pause-btn').tap();
   await page.locator('#pause-pacing').tap();
   const totals = await page.locator('#pacing-rows').innerText();
@@ -181,7 +181,7 @@ module.exports = async function framePacing(browser, h, baseline) {
     await h.untilBossPhase(page,'wind',10);
     await measure(page, 'Forest Guardian');
     const before = await h.saved(page), bank = await h.wallet(page);
-    assert.ok(before.world.distance >= 3500 && before.world.guardian);
+    assert.ok(before.world.distance >= 2460 && before.world.guardian);
 
     // Leave the document through a real pagehide, then reopen the exact fight.
     await page.goto('about:blank');

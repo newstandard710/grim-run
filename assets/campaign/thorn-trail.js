@@ -1,0 +1,283 @@
+// The point of contact is the gold knot, just like the seed carried by the stag.
+// Distance drives the drop and rolling seed, including during Death's Delay.
+// The thrown seed, blade and jump use the player's clock.
+const clamp = t => Math.max(0, Math.min(1,t));
+const ease = t => clamp(t)**2*(3-2*clamp(t));
+const play = cue => window.GRIM_ACTION_AUDIO?.play(cue);
+const gold=0xffcc6d, light=0xfff2cb, deep=0x30211e, ice=0xa8f9ee;
+const focusDuration=780;
+const focusSpeed=.48;
+const trailArt='forest-grove';
+
+function diamond(g,x,y,r,ready) {
+  for(const [width,color] of [[5,deep],[2,ready?light:gold]]) {
+    g.lineStyle(width,color,1).beginPath().moveTo(x-r,y).lineTo(x,y-r)
+      .lineTo(x+r,y).lineTo(x,y+r).closePath().strokePath();
+  }
+  g.fillStyle(ready?light:gold).fillTriangle(x-4,y-3,x+4,y-3,x,y+5);
+}
+
+export function earnFocus(s) {
+  if(s.campaign.focusEnabled)s.player.focusMs=focusDuration;
+  play('thorn-split');
+}
+
+export class ThornTrail {
+  constructor(scene) {this.s=scene;}
+
+  rate(p) {return p.focusMs>0?focusSpeed:1;}
+
+  result() {
+    const s=this.s,p=s.player;
+    if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
+    const counts=[];
+    if(p.snareCuts||p.snareDodges)counts.push('Snares cut '+(p.snareCuts||0),'Dodged '+(p.snareDodges||0));
+    if(p.chargesBroken)counts.push('Charges broken '+p.chargesBroken);
+    return counts.join(' · ');
+  }
+
+  reset(p) {
+    delete p.thorn; delete p.focusMs; delete p.bufferCutMs; delete p.bufferJumpMs;
+  }
+
+  // A short buffer accepts the next tap as the feet land or the blade recovers.
+  // Do not replace wing presses or intentionally airborne swings.
+  tick(ms) {
+    const s=this.s,p=s.player;
+    if(p.focusMs>0)p.focusMs=Math.max(0,p.focusMs-ms);
+    if(p.bufferJumpMs>0) {
+      p.bufferJumpMs=Math.max(0,p.bufferJumpMs-ms);
+      if(p.grounded) {p.bufferJumpMs=0;s.jump();}
+    }
+    if(p.bufferCutMs>0) {
+      p.bufferCutMs=Math.max(0,p.bufferCutMs-ms);
+      if(p.attackCooldownMs<=0) {p.bufferCutMs=0;s.attack();}
+    }
+  }
+
+  observe(action) {
+    const s=this.s,study=s.campaign.study;
+    if(!study)return;
+    const events=study.choices??=[];
+    events.push({at:s.player.thorn?.meters??'Guardian',action,seconds:+s.elapsed.toFixed(2)});
+  }
+
+  // Keep only the current encounter in the frame, including its follow-up.
+  // Its mutable state is copied separately from the immutable route on Rewind.
+  advance() {
+    const s=this.s,p=s.player;
+    const next=s.forestRoute.snares.find(k=>k.x-p.x>=-478 && k.x-p.x<=450);
+    if(!next){delete p.thorn;return;}
+    if(next.x!==p.thorn?.x)p.thorn={...next};
+    const a=p.thorn,dx=a.x-p.x;
+    if(!a.warned && dx<=s.speed*1.18 && dx>0) {
+      a.warned=true;
+      play('thorn-wind');
+    }
+    if((!a.action||a.action==='evade') && (s.graveRush||a.x<=s.brittleClearUntilX) && dx<=100) {
+      a.action='cleared';a.burr='cleared';
+    }
+  }
+
+  knot(a) {
+    const s=this.s;
+    const drop=ease((s.speed*1.14-(a.x-s.player.x))/(s.speed*.56));
+    return {x:a.x,y:s.terrain.anchorAt(a.x)-77-90*(1-drop),drop};
+  }
+
+  roller(a) {
+    const s=this.s;
+    // A second seed falls from the outer bough and rolls ahead, losing
+    // momentum. The player catches it even on a cover screen. Solve for the
+    // crossing on that same parabola so the jump cue leads actual contact.
+    const drag=s.campaign.hard ? .00138 : .0011;
+    const distance=Math.max(0,s.player.x-a.x+130);
+    const travel=Math.min(distance,.5/drag);
+    const x=a.x+76+travel-drag*travel*travel;
+    const fall=clamp(distance/115);
+    const lift=fall<1?122*(1-fall*fall):Math.max(0,1-((distance-153)/38)**2)*21;
+    return {x,y:s.terrain.anchorAt(x)-18-lift,lead:Math.sqrt(206/drag)-distance};
+  }
+
+  ready(a) {
+    const s=this.s,p=s.player;
+    const dx=a.x-p.x;
+    if(a.action||!p.grounded||s.lowProfile||p.attackCooldownMs>0||s.graveRush)return false;
+    const speed=s.speed*(p.slowMs>0?s.powerManager.slowEffect().multiplier:1);
+    const reach=119+speed*.17+126*s.powerManager.attackBonus();
+    // Even a long blade has to wait for the knot to descend.
+    return dx>46+speed*.16 && dx<=Math.min(reach,s.speed*.66+speed*.14);
+  }
+
+  cut(hits) {
+    const s=this.s,p=s.player,a=p.thorn;
+    if(!a || a.action || a.x<p.x || s.graveRush || s.lowProfile)return;
+    const {x,y,drop}=this.knot(a);
+    if(drop<.9 || !hits({x:x-19,y:y-24,width:38,height:48}))return;
+    a.action='cut';a.time=s.elapsed;a.launch=p.x;
+    p.snareCuts=(p.snareCuts||0)+1;
+    this.observe(a.paired?'Cut against rolling seed':'Cut');
+    s.puff(x,y,gold,12);
+    earnFocus(s);
+    // Both paths fit a base jump. The first pickup commits the choice.
+    for(const [distance,offset,lane] of [[148,-138,'high'],[191,-140,'high'],[170,-36,'low']]) {
+      const cx=p.x+distance;
+      s.coins.push({x:cx,baseY:s.terrain.anchorAt(cx),offset,kind:'thorn',knot:a.x,lane,taken:false});
+    }
+  }
+
+  collect(coin) {
+    const s=this.s;
+    for(const other of s.coins)
+      if(other.knot===coin.knot&&other.lane!==coin.lane)other.taken=true;
+    this.observe(coin.lane==='high'?'Upper Gold':'Lower Gold');
+  }
+
+  resolve() {
+    const s=this.s,p=s.player,a=p.thorn;
+    if(!a)return;
+    const core=window.GRIM_CORE,box=core.collisionBox(p.x,p.y,s.lowProfile);
+    const hurt=kind=>{
+      if(p.invulMs>0 || s.graveRush)return;
+      p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
+      s.takeDamage(1,kind);
+    };
+    if(!a.action) {
+      const {x,y}=this.knot(a);
+      if(core.overlaps(box,{x:x-15,y:y-18,width:30,height:36})) {
+        a.action='miss';a.time=s.elapsed;
+        this.observe(a.practice?'Practice miss':'Miss');
+        s.puff(x,y,0xb5835b,7);
+        if(a.practice)play('bramble-snap');
+        else hurt('thorn snare');
+      } else if(box.x>a.x+17) {
+        a.action='evade';p.snareDodges=(p.snareDodges||0)+1;
+        this.observe(s.lowProfile?'Slide':'Jump');
+      }
+    }
+    if(!a.paired||a.burr||s.state!=='playing')return;
+    const q=this.roller(a);
+    if(a.action==='cut') {
+      if(s.elapsed-a.time>=.46) {
+        a.burr='broken';a.breakAt=s.elapsed;a.breakX=q.x;
+        s.puff(q.x,q.y,0xfee48c,16);
+        play('thorn-crush');
+      }
+    } else if(core.overlaps(box,{x:q.x-16,y:q.y-16,width:32,height:32})) {
+      a.burr='hit';this.observe('Rolling seed contact');hurt('rolling seed');
+    } else if(box.x>q.x+18) {
+      a.burr='clear';this.observe('Cleared rolling seed');
+      play('chasm-land');
+    }
+  }
+
+  cue() {
+    const s=this.s,p=s.player,a=p.thorn;
+    if(!a||s.graveRush)return;
+    const dx=a.x-p.x;
+    if(!a.action&&dx<s.speed*1.22) {
+      if(s.lowProfile&&p.holdSlide)return {text:'Stay low'};
+      if(p.attackMs>0)return {text:'Thorn snare'};
+      if(this.ready(a))return {text:'Cut now or hold Slide',control:'attack'};
+      if(dx<90)return {text:'Hold Slide',control:'slide'};
+      return {text:a.paired?'Snare + rolling seed':'Gold knot · Cut or Slide'};
+    }
+    if(a.action==='cut') {
+      if(p.x<a.launch+94&&p.grounded)
+        return {text:(p.focusMs>0?'Time slowed':'Clean cut')+' · Hold Jump for 2 Gold',control:'jump'};
+      if(a.burr==='broken'&&s.elapsed-a.breakAt<.78)return {text:'Rolling seed shattered'};
+      if(s.elapsed-a.time<.91)return {text:'Snare split'};
+    } else if(a.paired&&!a.burr) {
+      const d=this.roller(a).lead;
+      if(!p.grounded)return {text:'Clear the seed'};
+      const rate=p.slowMs>0?s.powerManager.slowEffect().multiplier:1;
+      if(d<s.speed*.48*rate)return {text:'Hold Jump now',control:'jump'};
+      return {text:'Rolling seed · Get ready'};
+    } else if(a.practice&&a.action==='miss'&&dx>-130)return {text:'Practice snare · Safe'};
+  }
+
+  hide() {
+    if(!this.ink)return;
+    this.ink.clear();
+    for(const sprite of this.sprites.values())sprite.setVisible(false);
+  }
+
+  sprite(id,frame,x,y,size,angle=0,depth=13) {
+    const s=this.s;
+    if(!s.textures.exists(trailArt))return;
+    if(!this.sprites.has(id))this.sprites.set(id,s.add.image(0,0,trailArt,frame).setDepth(depth));
+    return this.sprites.get(id).setVisible(true).setPosition(x,y).setDisplaySize(size,size).setAngle(angle);
+  }
+
+  draw() {
+    const s=this.s,p=s.player,a=p.thorn;
+    this.hide();
+    if(!this.ink){this.ink=s.add.graphics().setDepth(15.15);this.sprites=new Map();}
+    // Keep the tree rooted as the cut vine recoils, including at wide aspect ratios.
+    const g=this.ink;
+    for(const k of s.forestRoute.snares) {
+      const dx=k.x-p.x;
+      if(dx < -s.width*.32-260 || dx > s.width*.68+140)continue;
+      const ground=s.terrain.anchorAt(k.x+141);
+      this.sprite('post'+k.meters,'post',k.x+91,ground-117,258,0,7.2)
+        ?.setFlipX(true).setTint(0xc3b69c).setAlpha(.83);
+      if(dx>450){
+        const ty=s.terrain.anchorAt(k.x)-167;
+        g.lineStyle(3,gold,.8).lineBetween(k.x,ground-210,k.x,ty);
+        this.sprite('far'+k.meters,'burr',k.x,ty,48);
+        diamond(g,k.x,ty,31,false);
+      }
+    }
+    if(!a)return;
+    const {x,y,drop}=this.knot(a);
+    const t=s.elapsed-(a.time??s.elapsed),cut=a.action==='cut';
+    const rest=s.reducedMotion;
+    const top=s.terrain.anchorAt(x+141)-210;
+    if(!a.action||a.action==='evade'||(a.time!=null&&t<.42)) {
+      const recoil=a.action&&a.action!=='evade'?ease(t/.37):0;
+      const bottom=y-(y-top)*.83*recoil;
+      const height=Math.max(1,(bottom-top)/.84);
+      this.sprite('vine','vine',x,top+height/2,height,0,7.85);
+      g.lineStyle(4,deep,.9).lineBetween(x,top,x,bottom);
+      g.lineStyle(1.6,gold,1).lineBetween(x,top,x,bottom);
+      if(!a.action||a.action==='evade') {
+        const ready=this.ready(a),rot=rest?0:drop*93;
+        const radius=ready?25:31-9*drop;
+        g.fillStyle(ready?gold:deep,.28).fillCircle(x,y,radius+4);
+        this.sprite('knot','burr',x,y,48,rot);
+        diamond(g,x,y,radius,ready);
+        if(ready)g.lineStyle(2,light,1).lineBetween(x-33,y,x-22,y).lineBetween(x+22,y,x+33,y);
+      }
+    }
+    if(cut && t<.45) {
+      const v=t/.45;
+      if(!rest)for(const sign of [-1,1]) {
+        const xx=x+sign*(8+v*51),yy=y-v*(sign===1?84:32)+92*v*v;
+        this.sprite('shard'+sign,'leaves',xx,yy,32-18*v,sign*210*v,15)?.setAlpha(1-v);
+      }
+      g.lineStyle(3,light,1-v).lineBetween(x-23-v*14,y+28+v*16,x+24+v*14,y-28-v*16);
+      if(!s.reducedFlashes)g.lineStyle(2,gold,1-v).strokeCircle(x,y,18+36*v);
+    }
+    if(a.paired&&!a.burr) {
+      const q=this.roller(a);
+      g.fillStyle(deep,.4).fillEllipse(q.x,s.terrain.anchorAt(q.x),43,7);
+      if(!this.sprite('roll','burr',q.x,q.y,42,rest?0:3*(q.x-x),14.8))
+        g.fillStyle(0x815438).fillCircle(q.x,q.y,18);
+      g.lineStyle(1.5,0xff9a65,.95).strokeCircle(q.x,q.y,19);
+      if(cut) {
+        const v=clamp(t/.46),xx=x+(q.x-x)*v,yy=y+(q.y-y)*v-(rest?0:21*4*v*(1-v));
+        g.lineStyle(3,gold,.75).lineBetween(xx-18,yy+4-16*v,xx,yy);
+        this.sprite('thrown','burr',xx,yy,28,rest?0:v*320,15)?.setTint(0xffcf68);
+        diamond(g,xx,yy,14,true);
+      }
+    }
+    if(a.burr==='broken'&&s.elapsed-a.breakAt<.34) {
+      const v=(s.elapsed-a.breakAt)/.34;
+      g.lineStyle(3,gold,1-v).strokeCircle(a.breakX,s.terrain.anchorAt(a.breakX)-18,19+v*26);
+    }
+    if(p.focusMs>0) {
+      const y=p.y-45;
+      g.lineStyle(2,ice,.84).beginPath().arc(p.x,y,52,-Math.PI/2,Math.PI*(2*p.focusMs/focusDuration-.5)).strokePath();
+    }
+  }
+}

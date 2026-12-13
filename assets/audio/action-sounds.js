@@ -113,6 +113,9 @@
     'crawler-close':  ['thorn', [[0, 242, .14, .20, -83], [.037, 468, .12, .16, -220]]],
     'crawler-hit':    ['bone',  [[0, 610, .115, .22], [.018, 370, .11, .13]]],
     'crawler-down':   ['bone',  [[0, 515, .12, .23], [.056, 325, .16, .18], [.125, 215, .15, .16]]],
+    'thorn-wind':     ['thorn', [[0, 182, .19, .18, 122],[.10, 374, .24, .17, 214,'silk']]],
+    'thorn-split':    ['wood', [[0, 124, .15, .27,-68],[.017, 804, .13, .16, 310,'metal'],[.08, 1046, .42, .13, -320,'glass']]],
+    'thorn-crush':    ['thorn', [[0, 210, .16, .24,-130],[.045, 112, .21, .25, -55,'shale'],[.09, 784, .26, .12, 120,'glass']]],
     'bramble-warn':   ['thorn', [[0, 319, .16, .18, 135], [.105, 415, .17, .15, 170]]],
     'bramble-snap':   ['thorn', [[0, 890, .07, .30, -440], [.022, 218, .115, .20]]],
     'bramble-break':  ['thorn', [[0, 610, .09, .23, -265], [.051, 377, .14, .18, -185], [.14, 245, .13, .13]]],
@@ -209,7 +212,7 @@
     'rush-refund','bones-burst','bones-bridge','raven-hover','skeletal-kick','gravewing-kick',
     'gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
     'cleave-hit','cleave-reach','cleave-miss','rewind-start','rewind-pass','rewind-return','rewind-heal']);
-  const warnings = new Set(['chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
+  const warnings = new Set(['thorn-wind','chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
     'crawler-warn','crawler-close','bramble-warn','bramble-snap','road-jump','road-slide','wisp-form',
     'wisp-low','wisp-high','prism-low','prism-high','gate-low','gate-high','damage','lava-guard','fallen']);
   function lowerCombatForWarning(seconds) {

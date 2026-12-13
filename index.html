@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.19.67</title>
+  <title>GRIM RUN — v0.20.0</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -414,7 +414,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.19.67</div>
+    <div class="home-edition">GRIM RUN · v0.20.0</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -478,7 +478,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Forest playtest</a> · <a href="?playtest=endless" target="_blank" rel="noopener">Endless playtest</a></div>
-      <div class="mini" id="menu-edition">v0.19.67</div>
+      <div class="mini" id="menu-edition">v0.20.0</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -825,7 +825,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <script src="assets/audio/sound-settings.js?v=48ba5abf5bc3"></script>
   <script type="module" src="assets/audio/forest-score.js?v=2f5a61014c31"></script>
   <script src="assets/audio/terrain-foley.js?v=8da90d05eb09"></script>
-  <script src="assets/audio/action-sounds.js?v=333daec46b6e"></script>
+  <script src="assets/audio/action-sounds.js?v=3e92e8b8d51d"></script>
   <script src="assets/ui/v0160/startup.js?v=1"></script>
   <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title" aria-describedby="vendor-intro-caption">
     <div class="vendor-film-credit">
@@ -836,7 +836,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.19.67',
+  version: '0.20.0',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -1985,6 +1985,8 @@ window.GRIM_CONFIG = Object.freeze({
     Rock:'Hold Jump just before the rock to clear it.',
     Overhang:'Hold Slide before the low edge and stay down until you pass it.',
     Bramble:'Tap Cut as the bramble comes within scythe reach.',
+    'Thorn snare':'Cut the gold knot as it drops, or hold Slide until the knot passes.',
+    'Rolling seed':'Jump over the rolling seed, or cut the hanging knot to smash it.',
     'Hanging bramble':'Jump from the lip, then tap Cut as you reach the hanging bramble.',
     'Overhead gate':'Jump from the lip, then hold Slide in the air to tuck under the gate.',
     'Snapping bramble':'Cut the root as it comes within reach, or jump as the jaws open.',
@@ -2794,7 +2796,7 @@ window.GRIM_CONFIG = Object.freeze({
       row('Wallet',scope.GRIM_META.load().souls.toLocaleString());
       show(id,true);
     }
-    gameOver(distance, receipt, coins, score, best, summary=[],victory=false,hit) {
+    gameOver(distance, receipt, coins, score, best, summary=[],victory=false,hit,trailResult='') {
       el('end-eyebrow').textContent=victory?'THE SOULS RETURN TO THE UNDERWORLD':'THE GRIM REAPER HAS FALLEN';
       el('end-title').textContent=victory?'THE GATE IS REACHED':'RUN ENDED';
       el('end-distance').textContent = Math.floor(distance).toLocaleString() + ' m';
@@ -2802,7 +2804,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.showSoulResult('end-souls',receipt);
       el('end-coins').textContent = String(coins); // Caller passes 'remaining / collected' string
       el('end-score').textContent = score.toLocaleString();
-      el('best-label').textContent = best ? '✦ NEW PERSONAL BEST ✦' : '';
+      el('best-label').textContent = best ? '✦ NEW PERSONAL BEST ✦' : trailResult;
       el('end-build').textContent = summary.length ? 'BUILD: '+summary.map(x=>x.oneOff?x.name:`${x.name} ${x.detail||'Lv'+x.level}`).join(' · ') : 'BUILD: NO POWERS';
       this.setMode('dead');
     }
@@ -3373,7 +3375,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=bed1e368f7be');
+        await import('./assets/campaign/forest.js?v=8e28d8472751');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -3810,7 +3812,7 @@ window.GRIM_CONFIG = Object.freeze({
       return {
         ...(this.campaign?.guardian ? {guardian:{...this.campaign.guardian}} : {}),
         at:this.rewindClockMs,
-        player:{...this.player},
+        player:{...this.player,...(this.player.thorn?{thorn:{...this.player.thorn}}:{})},
         speed:this.speed,distance:this.distance,elapsed:this.elapsed,frame:this.frame,
         cameraX:this.cameraX,cameraY:this.cameraY,
         nextEncounterX:this.nextEncounterX,nextEnemySpawnX:this.nextEnemySpawnX,
@@ -3848,7 +3850,7 @@ window.GRIM_CONFIG = Object.freeze({
     applyRewindSnapshot(saved){
       const copy=a=>a.map(o=>({...o}));
       if(this.campaign?.active)this.campaign.guardian=saved.guardian?{...saved.guardian}:null;
-      this.player={...saved.player};
+      this.player={...saved.player,...(saved.player.thorn?{thorn:{...saved.player.thorn}}:{})};
       this.slideRotation=saved.slideRotation??null;
       // Don't leave touch controls held after teleporting the player back.
       this.player.jumpHeld=false;this.player.holdSlide=false;
@@ -4244,7 +4246,11 @@ window.GRIM_CONFIG = Object.freeze({
       const extraJumpVelocity=this.powerManager.secondJumpVelocity();
       const airAvailable=extraJumpVelocity<0&&!p.airJumpUsed;
       const canHover=p.hoverBudgetMs>0&&this.powerManager.hoverBudgetMs()>0;
-      if(!grounded&&!airAvailable&&!canHover)return;
+      if(!grounded&&!airAvailable&&!canHover){
+        if(this.forestRoute?.snares&&p.velocityY>0)p.bufferJumpMs=120;
+        return;
+      }
+      if(this.forestRoute?.snares){p.bufferJumpMs=0;if(!this.campaign.guardian)p.focusMs=0;}
       scope.GRIM_ACTION_AUDIO?.terrain?.slide(null);
       if(Core.canAirTuck(p.holdSlide,p.slideReleaseBufferMs))p.airTuck=true;
       p.slideReleaseBufferMs=0;
@@ -4287,6 +4293,7 @@ window.GRIM_CONFIG = Object.freeze({
     }
     jumpEnd() {
       const p=this.player;
+      if(p.bufferJumpMs)p.bufferJumpMs=0;
       if(!p.jumpHeld)return;
       const wingJump=p.airJumpUsed&&p.hoverPressKind==='air';
       p.jumpHeld=false;p.hoverPressKind='none';p.hoverHoldMs=0;
@@ -4302,7 +4309,12 @@ window.GRIM_CONFIG = Object.freeze({
     }
     attack() {
       const p = this.player;
-      if (this.state!=='playing' || this.practiceScale()===0 || p.attackCooldownMs > 0) return;
+      if (this.state!=='playing' || this.practiceScale()===0) return;
+      if(p.attackCooldownMs>0){
+        if(this.forestRoute?.snares&&p.attackCooldownMs<=110)p.bufferCutMs=110;
+        return;
+      }
+      if(p.bufferCutMs)p.bufferCutMs=0;
       scope.GRIM_ACTION_AUDIO?.play('swing');
       p.attackMs = C.attackDurationMs;
       p.previousAttackMs=p.attackMs;p.visualLandingMs=0;
@@ -4375,7 +4387,7 @@ window.GRIM_CONFIG = Object.freeze({
       ];
     }
     populateGold(){
-      // Seven, and only seven, pickups per 666m vendor interval.
+      // Seven ordinary pickups per vendor interval. Forest cuts can free extra Gold.
       // Special portal interval keeps pickups after portal clear of the midway Soul.
       const interval=this.vendorInterval;
       for(let k=0;k<=(this.forestRoute?this.vendorCount-1:14);k++){
@@ -4643,6 +4655,7 @@ window.GRIM_CONFIG = Object.freeze({
         return true;
       }:contact;
       if(this.campaign?.guardian||this.player.spiderX!=null)this.campaign.encounter.cut(hits);
+      else if(this.forestRoute?.snares)this.campaign.encounter.trail.cut(hits);
       for (const ob of this.obstacles) {
         if (!Combat.cuttable(ob) || ob.destroyed) continue;
         const target=ob.type==='snappingBramble'?this.snappingBox(ob):ob;
@@ -5064,7 +5077,10 @@ window.GRIM_CONFIG = Object.freeze({
         const slowWasCharging=p.slowCooldownMs>0,guardWasCharging=p.fireproofCooldownMs>0,blastWasCharging=this.blastCooldownMs>0;
         this.elapsed += dt;
         const wasSlowed=p.slowMs>0;
-        const worldFactor=wasSlowed?this.powerManager.slowEffect().multiplier:1;
+        const trail=this.forestRoute?.snares?this.campaign.encounter.trail:null;
+        // A cut never spends, extends or stacks with Death's Delay.
+        const worldFactor=Math.min(wasSlowed?this.powerManager.slowEffect().multiplier:1,
+          trail?.rate(p)??1);
         // Sample the previous terrain BEFORE horizontal movement. This is
         // required for correct landings on steep uphill sections.
         const causeway=this.campaign?.guardian?.causeway ? this.campaign.encounter : null;
@@ -5218,6 +5234,7 @@ window.GRIM_CONFIG = Object.freeze({
             p.slideRiseMs=22;
           }
         }
+        trail?.tick(frameMs);
         // The summit shrine precedes the portal and is an irreversible reward boundary.
         if(!this.forestRoute&&!this.shrineClaimed&&this.distance>=4900&&!this.hasTeleported){
           this.startChest();this.drawScene();return;
@@ -5248,6 +5265,7 @@ window.GRIM_CONFIG = Object.freeze({
         else {
           this.spawnAhead();
           if(this.forestRoute)this.campaign.encounter.crossing?.(frameMs*worldFactor);
+          trail?.advance();
         }
         if(this.state!=='playing'){this.drawScene();return;}
         this.updatePlants(frameMs*worldFactor);
@@ -5262,6 +5280,8 @@ window.GRIM_CONFIG = Object.freeze({
             this.combatOutcome('cleaveOutcome','cleave-miss','Soul Cleave · missed');
           delete p.cleaveSwing;
         }
+        if(trail&&!this.campaign.guardian)trail.resolve();
+        if(this.state!=='playing'){this.drawScene();return;}
         this.updateCombat(frameMs,dt);
         if(this.state!=='playing'){this.drawScene();return;}
         this.checkCollectibles();
@@ -5800,6 +5820,7 @@ window.GRIM_CONFIG = Object.freeze({
         const y=coin.baseY+coin.offset;
         if(Math.abs(p.x-coin.x)<34 && Math.abs(centerY-y)<41) {
           coin.taken=true;this.coinCount++;this.goldCollected++;
+          if(coin.kind==='thorn')this.campaign.encounter.trail.collect(coin);
           this.puff(coin.x,y,GOLD,5);
         }
       }
@@ -5870,7 +5891,8 @@ window.GRIM_CONFIG = Object.freeze({
         const hover=this.powerManager.secondJumpVelocity()<0?'Gravewing · hovering':'Raven Wings · hovering';
         result=result?result+' / '+hover:hover;
       }
-      const lesson=!p.trailWarning&&this.forestOpeningCue();
+      const lesson=!p.trailWarning&&((this.forestRoute?.snares&&!this.campaign.guardian&&
+        this.campaign.encounter.trail.cue())||this.forestOpeningCue());
       this.ui?.showTrailFeedback?.(p.trailWarning||lesson?.text,result,lesson?.control);
     }
     forestOpeningCue(){
@@ -6407,6 +6429,7 @@ window.GRIM_CONFIG = Object.freeze({
       document.getElementById('banked-souls').textContent=String(this.totalSouls);
       const p=this.player;
       p.maxHp=3;p.hp=3;
+      if(this.forestRoute?.snares){delete p.bufferJumpMs;delete p.bufferCutMs;delete p.focusMs;}
       this.clearTrailFeedback();
       // Move to immediately solid ground if death occurred inside a chasm.
       if(this.terrain.groundAt(p.x)===null){
@@ -6466,7 +6489,8 @@ window.GRIM_CONFIG = Object.freeze({
       }catch(_){}
       scope.GRIM_ENDLESS_STUDY?.finish('Defeated',declined);
       this.ui.gameOver(this.distance,this.runSoulResult(),
-        `${this.coinCount} / ${this.goldCollected}`,this.points,best,this.powerManager.summary(),false,this.lastDamage);
+        `${this.coinCount} / ${this.goldCollected}`,this.points,best,this.powerManager.summary(),false,this.lastDamage,
+        forest&&this.forestRoute?.snares?this.campaign.encounter.trail.result():'');
       this.clearPracticePowers();
     }
     puff(x,y,color,count,hidden=false,rng=this.rng) {
@@ -8983,7 +9007,7 @@ window.GRIM_CONFIG = Object.freeze({
   }
   if(window.GRIM_META?.playtest){
     const notebook=window.GRIM_META.forestPlaytest
-      ? import('./assets/campaign/forest-playtest.js?v=7ec1b7213858')
+      ? import('./assets/campaign/forest-playtest.js?v=85780dc5319b')
       : import('./assets/ui/endless-playtest.js?v=e1febf9947d8');
     notebook.then(start).catch(()=>{
       document.getElementById('error-message').textContent='The playtest notebook could not load. Refresh to try again.';

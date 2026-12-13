@@ -1,6 +1,7 @@
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
-import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=bed24acf66ad';
+import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=c1e80f830b98';
 
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=ff95105f1df3';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue, 2*u - 1);
 
@@ -10,6 +11,7 @@ export class ForestGuardian extends EarlierGuardian {
   constructor(campaign) {
     super(campaign);
     this.grove = new GroveArt(this.scene);
+    this.trail = new ThornTrail(this.scene);
   }
 
   prepare() { this.grove.prepare(); }
@@ -29,6 +31,7 @@ export class ForestGuardian extends EarlierGuardian {
       lastSwing:-1, cuts:0, flash:0
     };
     this.prepare();
+    if(this.campaign.routeVersion===4)this.scene.ui.runNotice('pickup-notice','');
     sound('arrive', 1);
   }
 
@@ -62,6 +65,9 @@ export class ForestGuardian extends EarlierGuardian {
     if (b?.overhaul !== 2) return super.resizeArena(b, p, previousWidth, width);
     if (previousWidth === width) return;
     const before = this.bounds(b, previousWidth), after = this.bounds(b, width);
+    if(b.phase==='bound' && this.campaign.routeVersion===4){
+      b.ms*=this.chargeDuration(width)/this.chargeDuration(previousWidth);
+    }
     const center = (before.left + before.right) / 2;
     // Preserve the player's relation to the animal and both gates mid-leap.
     const u = (p.x - center) / this.span(previousWidth);
@@ -80,9 +86,14 @@ export class ForestGuardian extends EarlierGuardian {
       b.facing = direction;
       p.x = clamp(p.x + direction * this.moveSpeed() * dt, left, right);
     } else if (p.attackMs <= 0 && !s.motionArt?.rising?.upright()) {
-      const aim = this.target();
+      const aim = this.chargeTarget(b) || this.target();
       if (aim && Math.abs(aim.x - p.x) > 4) b.facing = Math.sign(aim.x - p.x);
     }
+  }
+
+  chargeDuration(width) {
+    const hard=this.campaign.hard,base=hard?900:1120;
+    return this.campaign.routeVersion===4 ? Math.max(base,this.span(width)/(hard ? .395 : .34)) : base;
   }
 
   duration(b) {
@@ -92,7 +103,7 @@ export class ForestGuardian extends EarlierGuardian {
       case 'hoof': return b.second ? 760 : hard ? 870 : 1080;
       case 'burr': return hard ? 1090 : 1340;
       case 'wind': return b.pass === 0 ? 2180 : b.returning ? 1060 : hard ? 1160 : 1480;
-      case 'bound': return hard ? 900 : 1120;
+      case 'bound': return this.chargeDuration();
       case 'snag': return 480;
       case 'land': return 380;
       case 'open': return b.caught ? (hard ? 1980 : 2380) : (hard ? 1090 : 1450);
@@ -126,7 +137,7 @@ export class ForestGuardian extends EarlierGuardian {
       case 'rise': {
         const again = !b.caught && !b.returning && b.hp <= b.maxHp / 2;
         b.dir *= -1; b.anchor = b.dir > 0 ? 0 : 1;
-        b.returning = again; b.second = false; b.caught = false;
+        b.returning = again; b.second = false; b.caught = false; b.countered = false;
         if (!again) { b.spent = b.armed; b.armed = -1; b.pass++; }
         b.phase = again ? 'wind' : 'hoof';
         sound(again ? 'call' : 'paw', b.anchor); break;
@@ -215,11 +226,55 @@ export class ForestGuardian extends EarlierGuardian {
     else if (b.cuts === (b.caught ? 2 : 1)) { b.phase = 'rise'; b.ms = 0; }
   }
 
+  // Only the thorn leading an untrapped charge can be turned against the stag.
+  // Mirror its contact space in exactly the same way as the stationary vines.
+  chargeTarget(b) {
+    if(this.campaign.routeVersion!==4||b.hit||b.armed>=0||b.phase!=='bound')return;
+    const pose=hartPose(this,b),q=chargeBurr(this,pose);
+    if((q.x-this.scene.player.x)*b.dir>=0)return;
+    return {...q,u:pose.u,slot:'charge'};
+  }
+
+  chargeGuide(b) {
+    const s=this.scene,p=s.player;
+    const q=this.chargeTarget(b);
+    if(!q||!p.grounded||s.lowProfile||p.attackCooldownMs>0||s.graveRush||
+       s.ui.arenaDirection||b.facing!==-b.dir)return;
+    const slow=p.slowMs>0?s.powerManager.slowEffect().multiplier:1;
+    const core=window.GRIM_CORE,reach=core.attackBox(p.x,s.feetY,126*s.powerManager.attackBonus());
+    // Predict where the moving seed will meet the registered standing swing.
+    if(Math.abs(q.x-p.x)>reach.width+210)return;
+    for(let age=96;age<=204;age+=12){
+      const ms=b.ms+age-(1-slow)*Math.min(age,p.slowMs||0);
+      if(ms>=this.duration(b))break;
+      const next=this.chargeTarget({...b,ms});
+      if(!next||Math.abs(next.x-p.x)<41)break;
+      const box=this.cutBox(next,b.facing);
+      if(core.overlaps(reach,box)&&(s.motionArt?.standingCutContactAt(age,box)??true))return q;
+    }
+  }
+
+  counter(b,q) {
+    const s=this.scene;
+    b.lastSwing=s.swingSequence;b.anchor=q.u;b.caught=true;b.countered=true;
+    b.phase='snag';b.ms=0;b.hp=Math.max(1,b.hp-2);b.flash=190;
+    s.player.chargesBroken=(s.player.chargesBroken||0)+1;
+    this.trail.observe('Charge interrupted');
+    s.puff(q.x,q.y,0xffdf8c,18);
+    sound('catch',q.u);earnFocus(s);
+  }
+
   cut(hits) {
     const b = this.campaign.guardian;
     if (b?.overhaul !== 2) return super.cut(hits);
     const s = this.scene;
     if (b.lastSwing === s.swingSequence) return;
+    const seed=this.chargeTarget(b);
+    // A nearby stationary vine must not spend a swing aimed at the moving thorn.
+    if(seed && b.facing===-b.dir && !s.lowProfile) {
+      if(hits(this.cutBox(seed,b.facing)))this.counter(b,seed);
+      return;
+    }
     for (const aim of this.targets(b)) {
       if (!hits(this.cutBox(aim, b.facing))) continue;
       b.lastSwing = s.swingSequence;
@@ -243,7 +298,8 @@ export class ForestGuardian extends EarlierGuardian {
     // during the swing. Use a small inset so grazing contact isn't required.
     const slow = p.slowMs > 0 ? s.powerManager.slowEffect().multiplier : 1;
     for (let age = 104; age <= 218; age += 6) {
-      const worldMs = age - (1-slow) * Math.min(age,p.slowMs || 0);
+      const worldMs = age - Math.max((1-slow)*Math.min(age,p.slowMs||0),
+        (1-this.trail.rate(p))*Math.min(age,p.focusMs||0));
       const aim = target.slot === undefined ? this.heart({...b, ms:b.ms+worldMs, flash:Math.max(0,b.flash-worldMs)}) : target;
       const box = this.cutBox(aim, facing);
       const inset = {x:box.x+1, y:box.y+1, width:box.width-2, height:box.height-2};
@@ -278,11 +334,14 @@ export class ForestGuardian extends EarlierGuardian {
     const b = this.campaign.guardian;
     if (b?.overhaul !== 2 || !this.campaign.active) {
       this.grove.hide();
+      if(this.campaign.active && !b && this.scene.forestRoute?.snares)this.trail.draw();
+      else this.trail.hide();
       return super.render();
     }
     super.hide();
+    this.trail.hide();
     this.grove.draw(this, b);
   }
 
-  hide() { super.hide(); this.grove.hide(); }
+  hide() { super.hide(); this.grove.hide(); this.trail.hide(); }
 }

@@ -109,6 +109,9 @@ function attemptLine(r) {
 
 function details(r) {
   const lines = ['Game v' + r.version + ' · ' + r.viewport + ' CSS px at start · seed ' + r.seed];
+  if (r.trail) lines.push(r.trail + '.');
+  if (r.choices?.length) lines.push(r.choices.map(e =>
+    e.seconds+' s · '+e.at+(typeof e.at==='number'?' m':'')+' · '+e.action).join(' / '));
   if (r.guardianAt != null) {
     lines.push('Guardian reached at ' + r.guardianAt + ' s. First vine cut: ' +
       (r.vineAt == null ? 'unobserved' : r.vineAt - r.guardianAt + ' s into fight') +
