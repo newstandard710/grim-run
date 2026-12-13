@@ -1,3 +1,25 @@
+# Grim Run — v0.20.0 · The Thorn Trail
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.20.0) · Home → Campaign → Forest
+
+Look for the gold knot hanging from a tree. Slide under it or cut it as it drops. The first knot is safe to miss. Later, a second seed rolls ahead of you. A well-timed swing sends the first knot into the second. If you slide, be ready to jump.
+
+A clean cut slows the trail for just under a second. Stay low for one Gold or hold Jump for two. Jumping releases the slowdown. At the Guardian, you can still set a vine or slide under a charge. When the stag carries an untrapped thorn toward you, cut the marked thorn to stop the charge and expose the heartwood.
+
+New Forest attempts reach the clearing at 2,460 m. All three shops and both early Soul trials remain. Interrupted games finish on their original route. The new Gold is for the current run. The permanent Soul rewards and unlock rules are unchanged.
+
+### Try the opening with a fresh profile
+
+These links use separate local playtest saves and the same seed. Each profile keeps its attempts. For another player, use the notebook's fresh participant option.
+
+- [Forest with earned slowdown](https://newstandard710.github.io/grim-run/?playtest=forest&session=thorn-focus&seed=33)
+- [Same Forest at normal speed](https://newstandard710.github.io/grim-run/?playtest=forest&session=thorn-normal&tempo=normal&seed=33)
+- [Earlier Forest route and Guardian](https://newstandard710.github.io/grim-run/?playtest=forest&session=thorn-classic&route=classic&seed=33) in the current engine. The [original v0.19.67 source](https://github.com/newstandard710/grim-run/tree/906a6bf751d0ddfba9fff5fbcff498e118bc9ffc) remains the reference build.
+
+For a first impression, share only the play link and let the player try Forest for five minutes without coaching. At the first natural stop, leave the choice to replay to them. Then ask **Which moment, if any, would you want to try again?** The optional notebook shows the route, play time, actions at each snare, damage and Guardian counters. It stays on that device.
+
+---
+
 # Grim Run — v0.19.67
 
 In the Forest Guardian fight, a diamond marks the golden vine you can set or the exposed heartwood you can strike. Follow the highlighted joystick arrow to get into Scythe range. If you're standing against the knot, the prompt can ask you to step back. Release the stick and tap **Cut** when the button lights up.

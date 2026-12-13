@@ -188,7 +188,7 @@ async function transactions(browser){
   }finally{await ctx.close();}
 }
 // Travel the generated approach at a fixed clock; menu selections use touch.
-const bossMeters={forest:3500,foothills:3700,tundra:3900,caves:4100,crystals:4300,ashlands:4500,lava:4700,finalRealm:6666};
+const bossMeters={forest:2460,foothills:3700,tundra:3900,caves:4100,crystals:4300,ashlands:4500,lava:4700,finalRealm:6666};
 
 // The first stop is inspected by each chapter test. Visit the remaining shops
 // through the visible controls and check every scheduled stop before the boss.
@@ -200,14 +200,14 @@ async function travelWithVendors(page,travel){
       return {chapter:s.campaign.chapter,version:s.campaign.routeVersion,mode:s.state,boss:!!s.campaign.guardian,
         number:s.lastVendorNumber,next:s.nextVendorNumber,distance:s.distance};
     });
-    const interval=stop.chapter==='caves'?950:1000;
-    if(stop.boss&&stop.version===3){
-      const end=bossMeters[stop.chapter];
+    const interval=stop.version===4?740:stop.chapter==='caves'?950:1000;
+    if(stop.boss&&stop.version>=3){
+      const end=stop.chapter==='forest'&&stop.version===3?3500:bossMeters[stop.chapter];
       assert.ok(stop.distance>=end&&stop.distance<end+1,'Boss entered at '+stop.distance);
       assert.equal(stop.number,Math.floor(end/interval));
     }
     if(!['upgrade','vendorIntro'].includes(stop.mode))return;
-    if(stop.version===3){
+    if(stop.version>=3){
       const pad=await page.evaluate(()=>{
         const s=grimRun.scene.scenes[0];
         s.vendorArt.renderWorld();
@@ -233,6 +233,7 @@ async function runForestSegment(page){
       let acted,gapUsed;
       for(let tick=0;tick<18000&&s.state==='playing'&&!s.campaign.guardian;tick++){
         const p=s.player,x=p.x;
+        if(p.thorn&&!p.thorn.action&&p.thorn.x-x<=141&&p.thorn.x-x>50&&p.grounded)s.attack();
         const ob=s.obstacles.filter(o=>!o.destroyed&&!o.dealtDamage&&o.x+o.width>x-32)
           .sort((a,b)=>a.x-b.x)[0];
         const gap=s.terrain.segments.find(z=>z.kind==='gap'&&z.start>=x&&z.start-x<s.speed*.17);
@@ -272,6 +273,8 @@ async function touchSegment(page,stopMeters){
           for(let frame=0;frame<1000;frame++){
             if(s.state!=='playing'||s.campaign.guardian||s.distance>=stopMeters)return {done:true};
             const p=s.player,x=p.x;
+            if(!held&&p.grounded&&p.thorn&&!p.thorn.action&&p.thorn.x!==actedX&&p.thorn.x-x<=141&&p.thorn.x-x>50)
+              return {press:'attack',x:p.thorn.x};
             if(p.gate?.phase==='warning'&&p.gate.ms>=1030&&!held){
               const id=p.gate.anchor+':'+p.gate.cycle+':'+(p.gate.sweepIndex??Number(!!p.gate.second));
               if(actedX!==id)return {press:p.gate.high?'slide':'jump',x:id};
@@ -529,15 +532,18 @@ async function freshClear(browser,viewport,seed){
     await page.locator('#vendor-intro-skip').tap();
     await page.getByRole('button',{name:'CONTINUE RUN'}).tap();
     // Stop on a clear trail between phrases, reload, and finish the same seed.
-    await touchApproach(page,2420);
+    await touchApproach(page,1720);
+    // The pilot skips draws between inputs. Let the regular frame loop retire
+    // the last landing pose before comparing the automatic save with a reload.
+    await page.evaluate(()=>grimRun.scene.scenes[0].update(0,1000/60));
     const middle=await saved(page);
-    assert.ok(middle.world.distance>=2420);assert.equal(middle.world.player.hp,3);
+    assert.ok(middle.world.distance>=1720);assert.equal(middle.world.player.hp,3);
     page=await reopen(ctx,page);assert.deepEqual(comparable(await saved(page)),comparable(middle));
     assert.equal(await page.locator('#music-volume').inputValue(),'67');
     assert.equal(await page.locator('#mute-music').isChecked(),seed===91);
     assert.equal(await page.locator('#mute-actions').isChecked(),false);
     await resume(page);
-    await touchApproach(page,3340);
+    await touchApproach(page,2300);
     const rehearsal=await saved(page);
     assert.equal(rehearsal.world.player.hp,3);
     assert.deepEqual(await page.evaluate(()=>{
@@ -552,7 +558,7 @@ async function freshClear(browser,viewport,seed){
     await touchApproach(page);
     const arrival=await saved(page);
     assert.equal(arrival.world.guardian.phase,'arrival');assert.equal(arrival.world.player.hp,3);
-    assert.ok(arrival.world.distance>=3500&&arrival.world.distance<3501);
+    assert.ok(arrival.world.distance>=2460&&arrival.world.distance<2461);
     assert.ok(Object.values(arrival.run.runLoadout.levels).every(rank=>rank===0));
     await expectScore(page,seed===91?null:'guardian');
     if(seed===33)assert.ok(await audibleMusic(page),'The Guardian score reaches the music bus');
@@ -642,9 +648,9 @@ async function mistimedRehearsal(browser,viewport,frame){
       await boot(page);await restoreForest(page);
       await resume(page);
       if(timing==='early')await page.locator('#jump-btn').tap();
-      await advance(page,'meters',timing==='late'?3359:3370);
+      await advance(page,'meters',timing==='late'?2319:2330);
       if(timing==='late')await page.locator('#jump-btn').tap();
-      await advance(page,'meters',3380);
+      await advance(page,'meters',2340);
       const after=await saved(page);
       assert.equal(after.world.player.hp,2,timing+' jump should cost one HP');
       assert.equal(after.mode,'playing');
@@ -696,7 +702,7 @@ async function originalAttempt(browser){
     assert.equal((await soulResult(page))['First clear bonus'],'+3');
     await page.getByRole('button',{name:'REPLAY FOREST'}).tap();
     await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
-    const replay=await saved(page);assert.equal(replay.routeVersion,3);
+    const replay=await saved(page);assert.equal(replay.routeVersion,4);
     assert.equal(replay.world.distance,0);assert.notEqual(replay.id,old.id);
     console.log('Original 900 m save cleared on its own route. Replay started the full chapter.');
   }finally{await ctx.close();}
@@ -4283,6 +4289,9 @@ async function bossFoley(browser, chosen) {
       await require('./endless-playtest-browser.js')(browser,{url,boot,advance,finishRevival,wallet});
       return;
     }
+    const checkThornTrail=()=>require('./thorn-trail-browser.js')(browser,{url,boot,openChapters,
+      restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult});
+    if(process.argv.includes('--thorn-trail')){await checkThornTrail();return;}
     if(process.argv.includes('--forest-playtest')){
       await require('./forest-playtest-browser.js')(browser,{url,boot,start,runForest,touchApproach,defeatGuardian,advance});
       return;
@@ -4417,5 +4426,6 @@ async function bossFoley(browser, chosen) {
     await guardianRevivals(browser);
     await originalAttempt(browser);
     console.log('Scythe-only clears, interrupted victory, missed counters and both boss revivals passed.');
+    await checkThornTrail();
   }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});

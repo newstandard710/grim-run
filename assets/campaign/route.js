@@ -1,6 +1,23 @@
 // Forest Campaign distances are real run metres. Each phrase reserves its landing
 // and recovery space. A seed changes the order inside a section, never its lesson.
 const END = 6500;
+// Route 4. A safe first swing, a second seed rolling behind the knot,
+// then shorter landings into the same choice. The final charge is in the grove.
+// Keep the three merchant stops and the original two Soul trials.
+const groveRun = {
+  end:2460, vendorInterval:740,
+  steps:[
+    [70,'rock'], [143,'branch'], [205,'bramble'],
+    [368,'rock'], [445,'branch'], [581,'branch'], [635,'bramble'],
+    [823,'gap'], [916,'branch'], [977,'rock'], [1095,'bramble'],
+    [1170,'gap'], [1212,'branch'], [1375,'rock'],
+    [1576,'branch'], [1630,'gap'], [1760,'bramble'],
+    [1830,'rock'], [1960,'gap'], [2010,'branch'], [2125,'bramble'],
+    [2318,'rock'], [2354,'branch']
+  ],
+  // Solo, rolling pair, then a last unassisted read on the way into the glade.
+  knots:[111,294,502,853,1003,1302,1657,1855,2060,2400]
+};
 const opening = [
   [70,'rock'], [143,'branch'], [205,'bramble'], [290,'rock'], [365,'bramble'],
   [445,'branch'], [525,'rock'], [581,'branch'], [766,'gap'], [830,'bramble']
@@ -90,7 +107,8 @@ const chapters={
 export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=false){
   const final=chapter==='finalRealm',lava=chapter==='lava',ash=chapter==='ashlands',crystal=chapter==='crystals';
   const hills=chapter==='foothills',ice=chapter==='tundra',cave=chapter==='caves',legacyEnd=final?16300:lava?12380:ash?12420:crystal?11420:cave?10000:ice?9050:hills?8100:END;
-  const plan=version===3?chapters[chapter]:null;
+  const hunt=version===4 && chapter==='forest';
+  const plan=hunt?groveRun:version===3?chapters[chapter]:null;
   const end=plan?.end??legacyEnd,vendorInterval=plan?.vendorInterval??1000;
   let sectionIndex=0;
   const wisps=[],spiders=[],prisms=[],embers=[];
@@ -136,7 +154,14 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     const shift=plan?end-legacyEnd+(cave?110:crystal?145:0):0;
     for(const [m,type] of phrase)beats.push([m+shift,type]);
   }
-  if(final){
+  if(hunt){
+    beats.length=0;
+    for(const [m,type] of groveRun.steps){
+      const hardGap=hard && [368,977,1830].includes(m);
+      beats.push([m+(m===205?seed%13:0),hardGap?'gap':type]);
+    }
+    if(hard)beats.splice(4,0,[394,'branch']);
+  }else if(final){
     // The three courts leave a level, empty approach on either side of each gate.
     section(1020,16,255,practice);
     section(5590,18,260,combinations);
@@ -301,6 +326,9 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
   const encounters=new Map(obstacles.map((ob,i)=>[ob.x,{type:ob.type,...(ob.lesson?{lesson:ob.lesson}:{}),
     nextX:obstacles[i+1]?.x??origin+(end+500)*unit}]));
   return {
+    ...(hunt?{snares:groveRun.knots.map((m,i)=>({
+      x:origin+m*unit, meters:m, practice:i===0, paired:i!==0 && (hard || ![502,1003,1855].includes(m))
+    }))}:{}),
     end, vendorInterval:plan?vendorInterval:666, vendorCount:plan?Math.floor(end/vendorInterval):1, biome:final?'boss':chapter,
     openingLessons:chapter==='forest'?obstacles.slice(0,3):null,
     gates:final?(plan?.gates??[155,868,5160,5390,10460,10730,15840]).map(m=>origin+m*unit):[],

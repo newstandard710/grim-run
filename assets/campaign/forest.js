@@ -8,9 +8,9 @@ import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
 import {FrostCrown} from './frost-duel.js?v=f8d8109532e7';
 import {StoneGuardian} from './stone-pursuit.js?v=91cc9de2eedc';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=cfebd271ad92';
+import {ForestGuardian} from './forest-hunt.js?v=9ba7f9f8c9c4';
 
-import {forestRoute} from './route.js?v=3cb7cf5096b5';
+import {forestRoute} from './route.js?v=3fb2ac1c650e';
 import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8ccc39d';
 
 (function(scope){
@@ -83,7 +83,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
   }
   function validateAttempt(d,chapter,hard){
     if((d.difficulty==='hard')!==hard)throw Error('Unexpected difficulty in this save.');
-    if((d.routeVersion!==undefined&&![1,2,3].includes(d.routeVersion))||d.version!==1||d.chapter!==chapter||typeof d.id!=='string'||!Number.isInteger(d.seed)||
+    if((d.routeVersion!==undefined&&![1,2,3].includes(d.routeVersion)&&!(chapter==='forest'&&d.routeVersion===4))||d.version!==1||d.chapter!==chapter||typeof d.id!=='string'||!Number.isInteger(d.seed)||
       !MODES.has(d.mode)||!Number.isFinite(d.world?.player?.x)||!Array.isArray(d.history))
       throw Error('This '+title(chapter)+' save could not be read.');
   }
@@ -347,7 +347,11 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(!rematch&&!d)pruneRewindSlot(key,null);
             this.encounter.prepare?.();
             s.frame=0;
-            this.routeVersion=d?(d.routeVersion??1):3;
+            const trial=new URLSearchParams(scope.location.search);
+            const classic=meta().forestPlaytest&&trial.get('route')==='classic';
+            this.routeVersion=d?(d.routeVersion??1):chapter==='forest'&&!classic?4:3;
+            this.focusEnabled=this.routeVersion===4 && (d?d.focusEnabled!==false:trial.get('tempo')!=='normal');
+            if(this.study && !d)this.study.trail=this.routeVersion===4?(this.focusEnabled?'Earned slowdown':'Normal speed'):'Classic route';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -480,6 +484,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           const next=markers.findIndex(marker=>(marker.x??marker)>x);
           p[field]=next<0?markers.length:next;
         }
+        if(route.snares)this.encounter.trail.reset(p);
         p.gate=null;p.spiderX=null;p.wispMs=null;p.wispHit=false;p.ashPhase=null;p.prismPhase=null;
       }
       if(x>=this.entranceX)this.encounter.enter();
@@ -560,6 +565,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       let destination=first?title(nextChapter[chapter])+' unlocked.':'';
       const firstForest=chapter==='forest'&&first;
       if(firstForest)destination='Foothills and Forest Hard are available in Chapters.';
+      if(this.routeVersion===4)destination=[destination,this.encounter.trail.result()].filter(Boolean).join(' ');
       const victory=()=>{
         const chapters=['CHAPTERS',()=>this.chapters()];
         const replay=['REPLAY '+label,()=>this.enter(chapter,hard)];
@@ -657,6 +663,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
+        ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled} : {}),
         ...(this.study ? {study:this.study} : {}),
         ...(s.lastDamage ? {lastDamage:s.lastDamage} : {}),
         ...(s.healthNotice ? {healthNotice:s.healthNotice} : {}),
