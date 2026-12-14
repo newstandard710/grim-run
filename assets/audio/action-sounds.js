@@ -124,6 +124,9 @@
     'crawler-close':  ['thorn', [[0, 242, .14, .20, -83], [.037, 468, .12, .16, -220]]],
     'crawler-hit':    ['bone',  [[0, 610, .115, .22], [.018, 370, .11, .13]]],
     'crawler-down':   ['bone',  [[0, 515, .12, .23], [.056, 325, .16, .18], [.125, 215, .15, .16]]],
+    'time-bank':      ['glass', [[.09, 587, .20, .10],[.19, 880, .43, .12]]],
+    'time-spend':     ['glass', [[0, 880, .21, .15, -410],[.05, 440, .48, .15, -300],[.12, 168, .54, .13, -104,'silk']]],
+    'time-reclaim':   ['glass', [[.06, 587, .17, .11],[.14, 880, .23, .12],[.22, 1175, .54, .13]]],
     'thorn-wind':     ['thorn', [[0, 182, .19, .18, 122],[.10, 374, .24, .17, 214,'silk']]],
     'thorn-split':    ['wood', [[0, 124, .15, .27,-68],[.017, 804, .13, .16, 310,'metal'],[.08, 1046, .42, .13, -320,'glass']]],
     'thorn-crush':    ['thorn', [[0, 210, .16, .24,-130],[.045, 112, .21, .25, -55,'shale'],[.09, 784, .26, .12, 120,'glass']]],
@@ -221,7 +224,7 @@
   const combatCues = new Set(['bow-shot','bow-ready','rapid-ready','shield-ready','fire-block','flame-shot','bolt-ignite','bramble-burn',
     'chain-1','chain-2','chain-3','power-blast','rush','rush-impact','rush-land','rush-block',
     'rush-refund','bones-burst','bones-bridge','raven-hover','skeletal-kick','gravewing-kick',
-    'gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
+    'time-bank','time-spend','time-reclaim','gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
     'cleave-hit','cleave-reach','cleave-miss','rewind-start','rewind-pass','rewind-return','rewind-heal']);
   const warnings = new Set(['stone-lift','stone-leap','twins-rise','thorn-wind','chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
     'crawler-warn','crawler-close','bramble-warn','bramble-snap','road-jump','road-slide','wisp-form',

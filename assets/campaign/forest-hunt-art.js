@@ -141,7 +141,10 @@ function crossing(fight, boss, jump) {
     const triggers = !jump && !player.holdSlide && player.slowCooldownMs <= waitMs;
     const remaining = triggers ? slow.durationMs : Math.max(0, active - waitMs);
     const slowed = Math.min(waitMs, active) + Math.min(actionMs, remaining);
-    const t = (age + waitMs + actionMs - (1 - slow.multiplier) * slowed) / duration;
+    // A dodge releases stored time on input. Only the waiting period
+    // is slowed by it. Death's Delay still owns the actual slide.
+    const waitLoss = fight.campaign.manualFocus && player.focusMs>0 ? waitMs-fight.trail.worldMs(waitMs) : 0;
+    const t = (age + waitMs + actionMs - waitLoss - (1 - slow.multiplier) * slowed) / duration;
     if (t < 0) return -Infinity;
     const x = origin + (to - from) * dir * (jump ? t : boundProgress(t));
     return t >= 1 || x >= end ? Infinity : x;
@@ -224,12 +227,14 @@ function scytheGuide(fight, b) {
 
 function cue(fight,b) {
   switch(b.phase) {
-    case 'arrival': return 'The grove wakes';
+    case 'arrival': return fight.scene.player.focusReady ? 'Slow Time saved for the charge' : 'The grove wakes';
     case 'hoof': return dodgeCue(fight,b,true) || (b.second ? 'Another stomp' : 'Watch the forehoof');
     case 'burr': return dodgeCue(fight,b,true) || 'Thorn burr rolling';
     case 'wind': return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Snare set' : b.returning && b.ms<220 ? 'It turns back' : '');
-    case 'bound': return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Antlers to the snare' : 'Incoming charge');
-    case 'snag': return b.countered ? 'Charge broken · Strike the heart' : 'Antlers caught';
+    case 'bound': return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Antlers to the snare' :
+      fight.focusGuide(b) ? 'Slow Time to line up a cut' : 'Incoming charge');
+    case 'snag': return b.countered ? (fight.scene.player.focusReady&&fight.scene.player.focusMs>0?
+      'Charge broken · Time reclaimed':'Charge broken · Strike the heart') : 'Antlers caught';
     case 'rise': return b.countered ? 'The stag recovers' : b.caught ? 'The vine tears free' : '';
     default: return '';
   }
@@ -444,6 +449,7 @@ export class GroveArt {
     this.hud.fillStyle(0xdfb477,.98).fillRoundedRect(cx-w/2,barY,w*limit(b.hp/b.maxHp),5,2);
     for(let i=1;i<b.maxHp;i++) this.hud.lineStyle(1,0x473d32,.75)
       .lineBetween(cx-w/2+w*i/b.maxHp,barY,cx-w/2+w*i/b.maxHp,barY+5);
+    fight.trail.drawClock(fx);
     const counter=fight.chargeGuide(b);
     if(counter) {
       const {x,y}=counter;

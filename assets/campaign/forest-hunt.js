@@ -1,7 +1,7 @@
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
-import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=c1e80f830b98';
+import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=645cffdce5da';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=ff95105f1df3';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=64fc884e002d';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue, 2*u - 1);
 
@@ -235,17 +235,26 @@ export class ForestGuardian extends EarlierGuardian {
     return {...q,u:pose.u,slot:'charge'};
   }
 
+  // A charge can cross up to 640 pixels. Offer Slow Time once the
+  // incoming thorn can actually reach the blade within one stored use.
+  focusGuide(b) {
+    if(!this.trail.available())return false;
+    const q=this.chargeTarget(b);
+    if(!q)return false;
+    const travel=this.span()/this.chargeDuration()*500;
+    return Math.abs(q.x-this.scene.player.x)<=104+travel;
+  }
+
   chargeGuide(b) {
     const s=this.scene,p=s.player;
     const q=this.chargeTarget(b);
     if(!q||!p.grounded||s.lowProfile||p.attackCooldownMs>0||s.graveRush||
        s.ui.arenaDirection||b.facing!==-b.dir)return;
-    const slow=p.slowMs>0?s.powerManager.slowEffect().multiplier:1;
     const core=window.GRIM_CORE,reach=core.attackBox(p.x,s.feetY,126*s.powerManager.attackBonus());
     // Predict where the moving seed will meet the registered standing swing.
     if(Math.abs(q.x-p.x)>reach.width+210)return;
     for(let age=96;age<=204;age+=12){
-      const ms=b.ms+age-(1-slow)*Math.min(age,p.slowMs||0);
+      const ms=b.ms+this.trail.worldMs(age);
       if(ms>=this.duration(b))break;
       const next=this.chargeTarget({...b,ms});
       if(!next||Math.abs(next.x-p.x)<41)break;
@@ -296,10 +305,8 @@ export class ForestGuardian extends EarlierGuardian {
     if (Math.abs(target.x - p.x) > reach.width + 65) return false;
     // Check the blade against the knot, or where the lifting heart will be
     // during the swing. Use a small inset so grazing contact isn't required.
-    const slow = p.slowMs > 0 ? s.powerManager.slowEffect().multiplier : 1;
     for (let age = 104; age <= 218; age += 6) {
-      const worldMs = age - Math.max((1-slow)*Math.min(age,p.slowMs||0),
-        (1-this.trail.rate(p))*Math.min(age,p.focusMs||0));
+      const worldMs = this.trail.worldMs(age);
       const aim = target.slot === undefined ? this.heart({...b, ms:b.ms+worldMs, flash:Math.max(0,b.flash-worldMs)}) : target;
       const box = this.cutBox(aim, facing);
       const inset = {x:box.x+1, y:box.y+1, width:box.width-2, height:box.height-2};
@@ -332,6 +339,7 @@ export class ForestGuardian extends EarlierGuardian {
 
   render() {
     const b = this.campaign.guardian;
+    if(this.campaign.active)this.trail.syncButton();
     if (b?.overhaul !== 2 || !this.campaign.active) {
       this.grove.hide();
       if(this.campaign.active && !b && this.scene.forestRoute?.snares)this.trail.draw();

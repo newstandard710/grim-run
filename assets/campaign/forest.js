@@ -8,7 +8,7 @@ import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
 import {FrostCrown} from './frost-duel.js?v=c49579688085';
 import {StoneGuardian} from './stone-pursuit.js?v=bbdf27f23bc2';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=9ba7f9f8c9c4';
+import {ForestGuardian} from './forest-hunt.js?v=ac429c8fd2ff';
 
 import {forestRoute} from './route.js?v=ce7c0f3f10a0';
 import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8ccc39d';
@@ -361,7 +361,11 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             const classic=meta().forestPlaytest&&trial.get('route')==='classic';
             this.routeVersion=d?(d.routeVersion??1):chapter==='forest'&&!classic?4:chapter==='tundra'&&!rematch?5:chapter==='foothills'?6:3;
             this.focusEnabled=this.routeVersion===4 && (d?d.focusEnabled!==false:trial.get('tempo')!=='normal');
-            if(this.study && !d)this.study.trail=this.routeVersion===4?(this.focusEnabled?'Earned slowdown':'Normal speed'):'Classic route';
+            // Pre-0.23 attempts have no manualFocus flag. Keep their original clock,
+            // even if a different comparison link reopened the save.
+            this.manualFocus=this.focusEnabled && (d?d.manualFocus===true:trial.get('tempo')!=='auto');
+            if(this.study && !d)this.study.trail=this.routeVersion!==4?'Classic route':
+              this.manualFocus?'Stored slowdown':this.focusEnabled?'Automatic slowdown':'Normal speed';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -686,7 +690,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
-        ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled} : {}),
+        ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus} : {}),
         ...(this.study ? {study:this.study} : {}),
         ...(s.lastDamage ? {lastDamage:s.lastDamage} : {}),
         ...(s.healthNotice ? {healthNotice:s.healthNotice} : {}),

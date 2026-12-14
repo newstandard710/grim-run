@@ -1,3 +1,29 @@
+# Grim Run — v0.23.0 · Borrowed Time
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.23.0) · Home → Campaign → Forest
+[Try Forest with a separate save](https://newstandard710.github.io/grim-run/?playtest=forest&session=borrowed&seed=33)
+
+The first gold knot at 111 m used to spend your slowdown the instant you cut it. Now the cut fills an hourglass. Take the high Gold, slow the next snare or keep that first charge all the way to the Guardian.
+
+- **Save one charge.** Cut a hanging gold knot or interrupt the Guardian’s charge. A full hourglass stays full through dodges and shop visits. You can clear the whole chapter without touching it.
+- **Tap Slow Time above Cut, or press F.** While standing, you get up to 1.3 seconds at 48% world speed. Your blade still swings at full speed. Jump or Slide releases the slowdown so you can use your usual timing. Death’s Delay keeps its own cooldown.
+- **Win it back.** At 294 m, try slowing the falling knot and cutting it before the ring drains. The cut smashes the rolling seed and refills the hourglass. Spend the next charge once the current slowdown ends.
+- **Turn the charge against the Guardian.** Slow the moving thorn and cut when the diamond lights up. A counter takes up to two health off the Guardian and exposes the heartwood. A successful cut earns time in rematches, too.
+
+New Normal and Hard Forest runs use this rule. A saved run keeps the timing it started with. The 2,460 m route, Gold paths, Souls, shops, revival prices and Foothills unlock are unchanged.
+
+### Playtest
+
+Give a new player the separate-save link and let them choose when to stop. Watch their next move after the hourglass appears. Ask **Which moment, if any, would you play differently on another run?** Record voluntary retries separately from requests to compare builds. For returning players, use [automatic slowdown](https://newstandard710.github.io/grim-run/?playtest=forest&session=borrowed-auto&tempo=auto&seed=33) and [normal speed](https://newstandard710.github.io/grim-run/?playtest=forest&session=borrowed-normal&tempo=normal&seed=33) with separate saves. Change the session name for each player sharing a browser.
+
+On seed 33 at 844 × 390, scripted runs reached the Guardian with three hearts, two Souls and 23 Gold. Keeping the charge took 93.2 simulation seconds, matching normal speed. Automatically spending every cut took 97.3 seconds, matching v0.22.0. Reclaiming time on all nine following snares took 99.3 seconds. A v0.22.0 save reopened mid-slowdown at 106.17 m and completed the chapter with five Souls.
+
+The first charge was countered in 90 of 90 scripted timing cases with Slow Time and 68 of 90 without it. The cases cover five viewport sizes, both difficulties, 30/60/120 Hz and three delays after the Cut cue. These are repeatable timing checks. Independent player impressions, return visits and physical phone checks remain open.
+
+Run `node tests/borrowed-time.cjs` for the clock and charge rules. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --borrowed-time` for the touch route, saves, sounds and Guardian. Use `--borrowed-timing` for the charge comparison, `--thorn-trail` for the other two clocks and `--forest-playtest` for failure, retry and the notebook.
+
+---
+
 # Grim Run — v0.22.0 · Skystone Pass
 
 [Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.22.0) · Home → Campaign → Foothills
@@ -60,7 +86,7 @@ New Forest attempts reach the clearing at 2,460 m. All three shops and both earl
 
 These links use separate local playtest saves and the same seed. Each profile keeps its attempts. For another player, use the notebook's fresh participant option.
 
-- [Forest with earned slowdown](https://newstandard710.github.io/grim-run/?playtest=forest&session=thorn-focus&seed=33)
+- [Forest with earned slowdown](https://newstandard710.github.io/grim-run/?playtest=forest&session=thorn-focus&tempo=auto&seed=33)
 - [Same Forest at normal speed](https://newstandard710.github.io/grim-run/?playtest=forest&session=thorn-normal&tempo=normal&seed=33)
 - [Earlier Forest route and Guardian](https://newstandard710.github.io/grim-run/?playtest=forest&session=thorn-classic&route=classic&seed=33) in the current engine. The [original v0.19.67 source](https://github.com/newstandard710/grim-run/tree/906a6bf751d0ddfba9fff5fbcff498e118bc9ffc) remains the reference build.
 
