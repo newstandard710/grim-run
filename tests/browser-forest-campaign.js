@@ -4313,8 +4313,14 @@ async function bossFoley(browser, chosen) {
       await require('./rime-twins-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl});
       return;
     }
-    const checkThornTrail=()=>require('./thorn-trail-browser.js')(browser,{url,boot,openChapters,
-      restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult});
+    const forestTools={url,boot,openChapters,checkArenaLayout,
+      restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult};
+    const checkThornTrail=()=>require('./thorn-trail-browser.js')(browser,forestTools);
+    const checkBorrowedTime=()=>require('./borrowed-time-browser.js')(browser,forestTools);
+    if(process.argv.includes('--borrowed-timing')){
+      await require('./borrowed-time-browser.js').timing(browser,forestTools);return;
+    }
+    if(process.argv.includes('--borrowed-time')){await checkBorrowedTime();return;}
     if(process.argv.includes('--thorn-trail')){await checkThornTrail();return;}
     if(process.argv.includes('--forest-playtest')){
       await require('./forest-playtest-browser.js')(browser,{url,boot,start,runForest,touchApproach,defeatGuardian,advance});
@@ -4451,5 +4457,6 @@ async function bossFoley(browser, chosen) {
     await originalAttempt(browser);
     console.log('Scythe-only clears, interrupted victory, missed counters and both boss revivals passed.');
     await checkThornTrail();
+    await checkBorrowedTime();
   }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});

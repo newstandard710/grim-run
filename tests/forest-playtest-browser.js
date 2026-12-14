@@ -64,11 +64,18 @@ module.exports = async function forestPlaytest(browser, game) {
 
     await retry();
     await touchApproach(page,260);
+    assert.equal((await active()).world.player.focusReady,true);
+    await page.locator('#crossbow-btn').tap();
+    assert.equal((await active()).world.player.focusUses,1);
     assert.equal(await stopWithoutInputs(),'revive');
     await page.locator('#revive-no-btn').tap();
     const practicedLoss = (await rows()).at(-1);
     assert.ok(practicedLoss.pickups > 0);
+    assert.equal(practicedLoss.trail,'Stored slowdown');
+    assert(practicedLoss.choices.some(e=>e.at===260&&e.action==='Slow Time'));
     await retry();
+    assert(await page.locator('#crossbow-btn').isHidden());
+    assert.equal((await active()).world.player.focusUses,undefined);
     await advance(page,'meters',10);
     const before = await active();
     await boot(page);

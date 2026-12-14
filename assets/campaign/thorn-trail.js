@@ -5,7 +5,7 @@ const clamp = t => Math.max(0, Math.min(1,t));
 const ease = t => clamp(t)**2*(3-2*clamp(t));
 const play = cue => window.GRIM_ACTION_AUDIO?.play(cue);
 const gold=0xffcc6d, light=0xfff2cb, deep=0x30211e, ice=0xa8f9ee;
-const focusDuration=780;
+const focusDuration=780, storedDuration=1300;
 const focusSpeed=.48;
 const trailArt='forest-grove';
 
@@ -18,8 +18,9 @@ function diamond(g,x,y,r,ready) {
 }
 
 export function earnFocus(s) {
-  if(s.campaign.focusEnabled)s.player.focusMs=focusDuration;
   play('thorn-split');
+  if(s.campaign.manualFocus)s.campaign.encounter.trail.bank();
+  else if(s.campaign.focusEnabled)s.player.focusMs=focusDuration;
 }
 
 export class ThornTrail {
@@ -27,16 +28,71 @@ export class ThornTrail {
 
   rate(p) {return p.focusMs>0?focusSpeed:1;}
 
+  // The blade runs at full speed. Predict the actual ground (or stag) travel
+  // during a swing, including a slowdown which ends before contact.
+  worldMs(ms) {
+    const s=this.s,p=s.player;
+    const delay=p.slowMs>0 ? (1-s.powerManager.slowEffect().multiplier)*Math.min(ms,p.slowMs) : 0;
+    return ms-Math.max(delay,(1-focusSpeed)*Math.min(ms,p.focusMs||0));
+  }
+
+  bank() {
+    const s=this.s,p=s.player;
+    if(p.focusReady)return; // One charge. Another cut cannot extend the timer.
+    p.focusReady=true;
+    p.focusAt=s.elapsed;
+    p.focusReclaimed=p.focusMs>0;
+    if(p.focusReclaimed){
+      p.focusReturns=(p.focusReturns||0)+1;
+      play('time-reclaim');
+      this.observe('Time reclaimed');
+    }else{
+      play('time-bank');
+      this.observe('Slow Time ready');
+    }
+    this.syncButton();
+  }
+
+  available() {
+    const s=this.s,p=s.player,b=s.campaign.guardian;
+    return p.focusReady && !(p.focusMs>0||p.slowMs>0||s.graveRush||s.lowProfile||
+      p.holdSlide||!p.grounded||b?.phase==='arrival'||b?.phase==='fall'||b?.phase==='cleared');
+  }
+
+  spend() {
+    if(!this.available())return false;
+    const s=this.s,p=s.player,b=s.campaign.guardian;
+    p.focusReady=false;
+    p.focusMs=storedDuration;
+    p.focusUses=(p.focusUses||0)+1;
+    this.observe(b?'Slow Time · '+b.phase:'Slow Time',b?'Guardian':Math.floor(s.distance));
+    play('time-spend');
+    this.syncButton();
+    return true;
+  }
+
+  syncButton() {
+    const s=this.s,p=s.player;
+    if(!s.campaign.manualFocus||s.gunUnlocked)return;
+    const active=p.focusMs>0;
+    const state=active?(p.focusReady?'refilled':'active'):
+      this.available()?'ready':p.focusReady?'held':p.focusUses?'empty':'';
+    s.ui.showForestTime(state,active?Math.ceil(p.focusMs/storedDuration*60):0);
+  }
+
   result() {
     const s=this.s,p=s.player;
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.snareCuts||p.snareDodges)counts.push('Snares cut '+(p.snareCuts||0),'Dodged '+(p.snareDodges||0));
     if(p.chargesBroken)counts.push('Charges broken '+p.chargesBroken);
+    if(p.focusUses)counts.push('Time slowed '+p.focusUses,'Reclaimed '+(p.focusReturns||0));
+    else if(p.focusReady)counts.push('Slow Time unused');
     return counts.join(' · ');
   }
 
   reset(p) {
+    delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
     delete p.thorn; delete p.focusMs; delete p.bufferCutMs; delete p.bufferJumpMs;
   }
 
@@ -44,7 +100,8 @@ export class ThornTrail {
   // Do not replace wing presses or intentionally airborne swings.
   tick(ms) {
     const s=this.s,p=s.player;
-    if(p.focusMs>0)p.focusMs=Math.max(0,p.focusMs-ms);
+    // Avoid an extra slowed frame from fractional millisecond residue.
+    if(p.focusMs>0)p.focusMs=p.focusMs-ms>1e-7?p.focusMs-ms:0;
     if(p.bufferJumpMs>0) {
       p.bufferJumpMs=Math.max(0,p.bufferJumpMs-ms);
       if(p.grounded) {p.bufferJumpMs=0;s.jump();}
@@ -55,11 +112,11 @@ export class ThornTrail {
     }
   }
 
-  observe(action) {
+  observe(action,at=this.s.player.thorn?.meters??'Guardian') {
     const s=this.s,study=s.campaign.study;
     if(!study)return;
     const events=study.choices??=[];
-    events.push({at:s.player.thorn?.meters??'Guardian',action,seconds:+s.elapsed.toFixed(2)});
+    events.push({at,action,seconds:+s.elapsed.toFixed(2)});
   }
 
   // Keep only the current encounter in the frame, including its follow-up.
@@ -103,10 +160,10 @@ export class ThornTrail {
     const s=this.s,p=s.player;
     const dx=a.x-p.x;
     if(a.action||!p.grounded||s.lowProfile||p.attackCooldownMs>0||s.graveRush)return false;
-    const speed=s.speed*(p.slowMs>0?s.powerManager.slowEffect().multiplier:1);
-    const reach=119+speed*.17+126*s.powerManager.attackBonus();
+    const travel=ms=>s.speed*this.worldMs(ms)/1000;
+    const reach=119+travel(170)+126*s.powerManager.attackBonus();
     // Even a long blade has to wait for the knot to descend.
-    return dx>46+speed*.16 && dx<=Math.min(reach,s.speed*.66+speed*.14);
+    return dx>46+travel(160) && dx<=Math.min(reach,s.speed*.66+travel(140));
   }
 
   cut(hits) {
@@ -180,11 +237,17 @@ export class ThornTrail {
       if(p.attackMs>0)return {text:'Thorn snare'};
       if(this.ready(a))return {text:'Cut now or hold Slide',control:'attack'};
       if(dx<90)return {text:'Hold Slide',control:'slide'};
+      if(s.campaign.manualFocus&&a.paired&&this.available()&&dx<=Math.min(s.speed*.88,s.width*.68-20)&&dx>s.speed*.58)
+        return {text:'Slow Time · Cut to refill',control:'crossbow'};
       return {text:a.paired?'Snare + rolling seed':'Gold knot · Cut or Slide'};
     }
     if(a.action==='cut') {
       if(p.x<a.launch+94&&p.grounded)
         return {text:(p.focusMs>0?'Time slowed':'Clean cut')+' · Hold Jump for 2 Gold',control:'jump'};
+      if(s.campaign.manualFocus&&p.focusReady&&s.elapsed-p.focusAt<1.28){
+        if(p.focusReclaimed)return {text:'Time reclaimed'};
+        if(!p.focusUses)return {text:'Tap Slow Time or save it'};
+      }
       if(a.burr==='broken'&&s.elapsed-a.breakAt<.78)return {text:'Rolling seed shattered'};
       if(s.elapsed-a.time<.91)return {text:'Snare split'};
     } else if(a.paired&&!a.burr) {
@@ -194,6 +257,28 @@ export class ThornTrail {
       if(d<s.speed*.48*rate)return {text:'Hold Jump now',control:'jump'};
       return {text:'Rolling seed · Get ready'};
     } else if(a.practice&&a.action==='miss'&&dx>-130)return {text:'Practice snare · Safe'};
+  }
+
+  // The same clock follows the Reaper from the trail into the clearing.
+  // Its hands and the button use simulation time so pause and Rewind agree.
+  drawClock(g) {
+    const s=this.s,p=s.player;
+    if(!s.campaign.manualFocus||!(p.focusMs>0))return;
+    const left=clamp(p.focusMs/storedDuration),x=p.x,y=p.y-44,r=52;
+    const start=-Math.PI/2,end=start+2*Math.PI*left;
+    g.lineStyle(4,0x102b36,.52).strokeCircle(x,y,r);
+    g.lineStyle(2,ice,.92).beginPath().arc(x,y,r,start,end).strokePath();
+    for(let i=0;i<12;i++){
+      const angle=i*Math.PI/6,dx=Math.cos(angle),dy=Math.sin(angle),len=i%3===0?7:3;
+      g.lineStyle(1.6,ice,.78).lineBetween(x+dx*(r+1),y+dy*(r+1),x+dx*(r+1+len),y+dy*(r+1+len));
+    }
+    if(!s.reducedMotion){
+      g.fillStyle(light,1).fillCircle(x+Math.cos(end)*r,y+Math.sin(end)*r,3);
+      for(let i=0;i<3;i++){
+        const a=end+2*Math.PI*i/3;
+        g.lineStyle(1.4,ice,.45).beginPath().arc(x,y,r+10,a,a+.53).strokePath();
+      }
+    }
   }
 
   hide() {
@@ -215,6 +300,7 @@ export class ThornTrail {
     if(!this.ink){this.ink=s.add.graphics().setDepth(15.15);this.sprites=new Map();}
     // Keep the tree rooted as the cut vine recoils, including at wide aspect ratios.
     const g=this.ink;
+    this.drawClock(g);
     for(const k of s.forestRoute.snares) {
       const dx=k.x-p.x;
       if(dx < -s.width*.32-260 || dx > s.width*.68+140)continue;
@@ -275,7 +361,7 @@ export class ThornTrail {
       const v=(s.elapsed-a.breakAt)/.34;
       g.lineStyle(3,gold,1-v).strokeCircle(a.breakX,s.terrain.anchorAt(a.breakX)-18,19+v*26);
     }
-    if(p.focusMs>0) {
+    if(!s.campaign.manualFocus&&p.focusMs>0) {
       const y=p.y-45;
       g.lineStyle(2,ice,.84).beginPath().arc(p.x,y,52,-Math.PI/2,Math.PI*(2*p.focusMs/focusDuration-.5)).strokePath();
     }

@@ -33,7 +33,7 @@ module.exports=async function thornTrail(browser,h){
         jump:s.player.jumpHeld,m:s.distance,wallet:s.totalSouls,cue:s.ui.trailWarning};
     });
     try{
-      if(normal)h.url.searchParams.set('tempo','normal');
+      h.url.searchParams.set('tempo',normal?'normal':'auto');
       await h.boot(p);await h.openChapters(p);await tap(p,'campaign-primary');
       await tap(p,'forest-story-skip');
       await p.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');

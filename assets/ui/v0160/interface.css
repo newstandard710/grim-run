@@ -101,6 +101,25 @@ p{font-size:clamp(13px,2.9vh,17px);color:#d3d0c6;line-height:1.35;margin:7px aut
   content:"";position:absolute;right:7px;top:5px;width:5px;height:10px;
   border:solid #eddfad;border-width:0 2px 2px 0;transform:rotate(42deg);pointer-events:none;
 }
+/* The hourglass and its draining rim replace Shoot only after a clean cut. */
+.time-symbol,#crossbow-btn[data-time] .symbol,#controls #crossbow-btn[data-time]::after{display:none}
+#crossbow-btn[data-time]{
+  color:#cbfff3;border-color:#83d9c4;letter-spacing:.035em;
+  background:radial-gradient(ellipse at 50% 40%,#24534de3,#081b25e8),var(--stone) center/cover;
+  box-shadow:inset 0 0 0 3px #0a1820cc,inset 0 0 0 4px #78bfaa55,0 3px 13px #0008
+}
+#crossbow-btn[data-time] .time-symbol{display:block;width:53%;height:53%;filter:drop-shadow(0 2px 2px #0008)}
+#crossbow-btn[data-time] .time-grain{color:#ffda8e}
+#crossbow-btn[data-time] #secondary-label{font-size:clamp(8px,calc(var(--action-size) * .116),12px);white-space:nowrap}
+#crossbow-btn[data-time="ready"]{outline:1px solid #9eedcf66;outline-offset:2px}
+#crossbow-btn[data-time="ready"].lesson-ready{outline:3px double #ffeac0}
+#crossbow-btn[data-time="refilled"]{color:#ffe4a2;border-color:#ffe4a2}
+#crossbow-btn[data-time="held"]{color:#d3ded3;border-color:#94a69e}
+#crossbow-btn[data-time="empty"]{opacity:.65;filter:grayscale(.85)}
+#crossbow-btn[data-time="empty"] .time-grain{display:none}
+@media(hover:hover) and (pointer:fine){
+  #crossbow-btn[data-time="ready"]::before{content:"F";position:absolute;right:9%;top:7%;font:700 12px var(--body)}
+}
 #controls #rush-btn:has(#rush-status:not(.hidden))::after{display:none}
 .run-notices{position:absolute;top:100%;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:2px;margin-top:3px}
 .run-notices span:empty{display:none}
