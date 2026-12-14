@@ -1,3 +1,27 @@
+# Grim Run — v0.22.0 · Skystone Pass
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.22.0) · Home → Campaign → Foothills
+[Try Foothills with a separate save](https://newstandard710.github.io/grim-run/?playtest=foothills&session=skystone&seed=33) · No Forest clear required
+
+The cairns are coming loose. The first stone crosses the trail at 112 m. On Normal you can miss it safely. Watch the gold rim and choose how to cross.
+
+- **Slide underneath.** Stay low until the stone passes. Look for Gold underneath the stones marked with a second diamond.
+- **Land on top.** Hold Jump as the rim lights up. Land on it on the way down to shatter the stone, collect one Gold and bounce. With Raven Wings, release Jump before hovering.
+- **Break the seal.** On a marked stone, tap Slide during the rebound to dive onto the seal for another Gold. Missing the seal costs you the bonus. Your first Gold is safe.
+- **Return the Guardian’s stone.** A rebound strikes the Guardian and interrupts its next blow. Break the seal to land a second hit. You can also slide past the cast and cut the exposed wrist. Jump over the ground ridge as before.
+
+Twelve encounters on each difficulty build from a single jump to a second takeoff just after a ravine. The results screen counts rebounds, seals broken and hits returned to the Guardian. The pursuit also changes in earned rematches. The route remains 3,700 m with three shops. The low path offers five Gold per shop stretch. Souls, clear bonuses, revival prices and the Tundra unlock keep their existing rules. Earlier saves finish their original Foothills route and fight.
+
+### Playtest
+
+Give a first-time player the separate-save link and let them play without coaching. Use a different session name for each player on the same browser. Watch their second approach to a stone and what happens after a rebound. At a natural stop ask **Which part of the climb, if any, would you try differently on another run?**
+
+In scripted runs at 844 × 390 on seed 33, the old and new approaches took 139.7 simulation seconds with three hearts and two Souls. The v0.21.0 run collected 16 Gold. Sliding under every stone collected 15. Landing on 11 stones and diving onto 10 seals collected 28. Some Gold comes after the last shop. Check whether earlier bonuses change what players can afford. A v0.21.0 save resumed at 43.41 m and finished on its earlier route. Independent player impressions and physical phone checks remain open.
+
+Run `node tests/skystone.cjs` for the jump and dive timing matrix. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --skystone` for the touch route, sound, saves, failure, retry and boss counter. Use `--foothills`, `--foothills-hard` and `--stone-rematches` separately for low-route clears and rematches.
+
+---
+
 # Grim Run — v0.21.0 · The Rime Twins
 
 [Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.21.0) · Campaign → Tundra

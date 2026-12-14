@@ -109,7 +109,8 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
   const hills=chapter==='foothills',ice=chapter==='tundra',cave=chapter==='caves',legacyEnd=final?16300:lava?12380:ash?12420:crystal?11420:cave?10000:ice?9050:hills?8100:END;
   const hunt=version===4 && chapter==='forest';
   const twins=version===5 && ice;
-  const plan=hunt?groveRun:version===3||twins?chapters[chapter]:null;
+  const pass=version===6 && hills;
+  const plan=hunt?groveRun:version===3||twins||pass?chapters[chapter]:null;
   const end=plan?.end??legacyEnd,vendorInterval=plan?.vendorInterval??1000;
   let sectionIndex=0;
   const wisps=[],spiders=[],prisms=[],embers=[];
@@ -310,6 +311,26 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     ];
     section(955,30,256,floes);
     finish([8720,'gap'],[8756,'wisp'],[8860,'branch'],[8894,'wisp']);
+  }else if(pass){
+    // Each shelf leaves room for both a full rebound and a low crossing.
+    // At the second and third climbs, land from a ravine or an overhang
+    // before deciding whether to jump again. No moving stone in a shop pad.
+    beats.length=0;
+    beats.push([52,'rock'],[205,'gap'],[232,'branch'],[396,'bramble'],
+      [482,'rock'],[564,'branch'],[718,'gap'],[744,'branch'],[816,'gap'],
+      [1095,'bramble'],[1138,'rock'],[1280,'gap'],[1307,'branch'],
+      [1390,'branch'],[1475,'gap'],[1620,'bramble'],[1700,'rock'],
+      [1798,'branch'],[1910,'rock'],[2108,'gap'],[2135,'branch'],
+      [2191,'gap'],[2330,'bramble'],[2410,'branch'],[2496,'rock'],
+      [2640,'gap'],[2667,'branch'],[2750,'bramble'],[2825,'gap'],
+      [3110,'rock'],[3186,'branch'],[3312,'gap'],[3337,'branch'],
+      [3418,'bramble'],[3490,'branch'],[3556,'gap']);
+    if(hard){
+      beats.push([275,'rock'],[508,'gap'],[770,'gap'],[1334,'gap'],
+        [1591,'branch'],[1750,'gap'],[2161,'gap'],[2360,'rock'],[2693,'gap'],
+        [3141,'gap'],[3364,'gap'],[3521,'rock']);
+      beats.sort((a,b)=>a[0]-b[0]);
+    }
   }else if(hills&&hard){
     section(930,10,248,hardTerraces);
     section(3440,17,240,hardRidges);
@@ -341,7 +362,14 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
   const gaps=entries.filter(e=>e.type==='gap');
   const encounters=new Map(obstacles.map((ob,i)=>[ob.x,{type:ob.type,...(ob.lesson?{lesson:ob.lesson}:{}),
     nextX:obstacles[i+1]?.x??origin+(end+500)*unit}]));
+  const stones=pass?[112,315,615,852,1175,1510,1835,2225,2530,2860,3220,3590]
+    .map((m,index)=>({x:origin+m*unit,index,paired:index>=2 || hard,
+      high:[3,5,6,8,10].includes(index),practice:index===0&&!hard})):null;
   return {
+    // Five reachable Gold per low route. Paired stones before a shop
+    // suspend one of those pickups under the cap, opposite the rebound.
+    ...(pass?{stones,passCoins:[[163,260,453,615,852],[1175,1355,1510,1718,1835],
+      [2225,2370,2530,2710,2860]]}:{}),
     // Five ordinary pickups per Angel. Two ground pickups per stretch move
     // into the encounters, keeping a no-combat shopping route possible.
     ...(twins?{twinCoins:[125,625,1125,1500,2250,2625],twins:[hard?126:108,hard?562:561,1102,1511,1756,2186,2647,3101,3441,3721]
@@ -359,6 +387,13 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     terrain(add,cursor,baseY,sequences){
       const phase=rng.next()*2*Math.PI;
       const elevation=x=>{
+        if(pass){
+          // Include the takeoff bank when a ravine leads straight into a
+          // rebound. Both banks and the landing shelf need the same height.
+          const shelf=stones.find(a=>Math.abs(a.x-x)<unit*56);
+          if(shelf?.index===0)return baseY;
+          if(shelf)x=shelf.x;
+        }
         const m=(x-origin)/unit;
         const vendor=Math.round(m/vendorInterval);
         const onPad=plan? (vendor>=1&&vendor<=Math.floor(end/vendorInterval)&&Math.abs(m-vendor*vendorInterval)<80)
