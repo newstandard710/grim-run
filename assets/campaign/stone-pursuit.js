@@ -2,7 +2,7 @@ import {StoneGuardian as OriginalPursuit} from './stone-guardian.js?v=c24c25040a
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
 import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=04a0440e8b55';
 
-import {SkystonePass} from './skystone.js?v=893b8e93c87e';
+import {SkystonePass} from './skystone.js?v=6a92e9fb2354';
 
 const opposite = action => action === 'ridge' ? 'sweep' : 'ridge';
 const sound = cue => window.GRIM_ACTION_AUDIO?.play('guardian-stone-' + cue);

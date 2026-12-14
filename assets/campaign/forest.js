@@ -6,11 +6,11 @@ import {CinderKeeper} from './cinder-hearth.js?v=ccb52b23cbea';
 import {PrismSentinel} from './prism-duel.js?v=a31823bcb52c';
 import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
 import {FrostCrown} from './frost-duel.js?v=c49579688085';
-import {StoneGuardian} from './stone-pursuit.js?v=5d1e6b0b9add';
+import {StoneGuardian} from './stone-pursuit.js?v=bbdf27f23bc2';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=9ba7f9f8c9c4';
 
-import {forestRoute} from './route.js?v=18b17331f7f1';
+import {forestRoute} from './route.js?v=ce7c0f3f10a0';
 import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8ccc39d';
 
 (function(scope){
