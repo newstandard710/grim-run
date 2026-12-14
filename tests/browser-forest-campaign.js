@@ -234,10 +234,12 @@ async function runForestSegment(page){
       for(let tick=0;tick<18000&&s.state==='playing'&&!s.campaign.guardian;tick++){
         const p=s.player,x=p.x;
         if(p.thorn&&!p.thorn.action&&p.thorn.x-x<=141&&p.thorn.x-x>50&&p.grounded)s.attack();
+        const stone=p.stone?.phase==='glide'&&s.campaign.encounter.pass.remaining()<=330;
+        if(stone&&!p.holdSlide)s.startSlide();
         const ob=s.obstacles.filter(o=>!o.destroyed&&!o.dealtDamage&&o.x+o.width>x-32)
           .sort((a,b)=>a.x-b.x)[0];
         const gap=s.terrain.segments.find(z=>z.kind==='gap'&&z.start>=x&&z.start-x<s.speed*.17);
-        if(p.holdSlide&&(!ob||ob.type!=='branch'||ob.x-x>s.speed*.25))s.endSlide();
+        if(p.holdSlide&&!stone&&(!ob||ob.type!=='branch'||ob.x-x>s.speed*.25))s.endSlide();
         if(gap&&p.grounded&&gap!==gapUsed){s.jump();gapUsed=gap;}
         if(ob&&ob!==acted){
           const dx=ob.x-x;
@@ -291,6 +293,11 @@ async function touchSegment(page,stopMeters){
             }
             if(held==='slide'&&p.prismPhase==='warning'&&actedX===prismCue){s.update(0,1000/60);continue;}
             if(!held&&p.prismPhase==='open'&&s.gunCooldownMs<=0)return {shoot:true};
+            if(p.stone?.phase==='glide'){
+              if(!held&&s.campaign.encounter.pass.cue()?.control==='slide')
+                return {press:'slide',x:'stone-'+p.stone.index};
+              if(held==='slide'&&actedX==='stone-'+p.stone.index){s.update(0,1000/60);continue;}
+            }
             if(!held&&p.twins){
               const cue=s.campaign.encounter.twins.cue();
               if(cue?.control==='crossbow'&&!s.gunCooldownMs)return {shoot:true};
@@ -4296,6 +4303,10 @@ async function bossFoley(browser, chosen) {
     }
     if(process.argv.includes('--endless-playtest')){
       await require('./endless-playtest-browser.js')(browser,{url,boot,advance,finishRevival,wallet});
+      return;
+    }
+    if(process.argv.includes('--skystone')){
+      await require('./skystone-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,defeatStoneGuardian});
       return;
     }
     if(process.argv.includes('--rime-twins')){

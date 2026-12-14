@@ -67,6 +67,11 @@ export function pursuitPose(s,b,t) {
       if(ridge){
         const heave=stance(arm(waveStart-25,h*.48,span-width*.22,h*.63,-28),-width*.16,h*.04,-13,1);
         pose=track(t,[[0,loaded],[.28,heave],[.47,heave],[1,end]]);
+      }else if(b.cast){
+        // Punch the stone across the runner's path, stopping the fist well
+        // behind it. Only the detached gold rim travels into contact.
+        const cast=stance(arm(133,115,span-width*.10,h*.50,-12),-width*.06,h*.04,-12,1);
+        pose=track(t,[[0,loaded],[.19,cast],[.57,cast],[1,end]]);
       }else{
         // The backhand comes down ahead of the runner before it travels across.
         // Keeping the knuckle's lower edge fixed makes the full-sized slide legible.
@@ -75,6 +80,11 @@ export function pursuitPose(s,b,t) {
         const lift=stance(arm(-11,lane+65,span-width*.43,h*.53,-25),-width*.10,h*.10,-17,1);
         pose=track(t,[[0,loaded],[.29,shelf],[.56,cross],[.64,cross],[.83,lift],[1,end]]);
       }
+      break;
+    }
+    case 'stagger': {
+      const knocked=stance(arm(142,113,span-width*.12,h*.54,-12),-width*.045,h*.045,-9,1);
+      pose=track(t,[[0,knocked],[.28,recoil],[.58,recoil],[1,exposed]]);
       break;
     }
     case 'link': pose=idle;break;
@@ -273,7 +283,7 @@ export class PursuitArt {
       this.debris(g,tip.x+12,floor,t,1,43);
       if(t<.49) this.debris(ink,p.x+p.waveStart,floor,t/.49,1,77);
     }
-    if(b.phase==='strike'&&b.attack==='sweep'&&t>.29&&t<.74) {
+    if(b.phase==='strike'&&b.attack==='sweep'&&!b.cast&&t>.29&&t<.74) {
       const trail=57*Math.sin(Math.PI*clamp((t-.29)/.45));
       g.lineStyle(3,palette.edge,.55).lineBetween(fist.x+10,fist.y-18,fist.x+trail+15,fist.y-22);
       ink.lineStyle(2,palette.edge,.85).strokePoints(knuckles(p).slice(5),false);
@@ -330,8 +340,12 @@ export class PursuitArt {
 
   health(b,t) {
     const s=this.s,ink=this.edge,portrait=s.height>s.width;
-    const x=s.cameraX+s.width*(portrait?.49:.46),y=s.renderCameraY+(portrait?88:46);
-    this.label.setVisible(b.phase==='arrival').setPosition(x,y-4).setAlpha(1-ease((t-.74)/.26));
+    // The center of the landscape HUD carries the movement cue. In
+    // portrait the same stack runs down from the upper left instead.
+    const x=s.cameraX+(portrait?s.width*.5:78);
+    const y=s.renderCameraY+(portrait?Math.min(177,s.height*.25):48);
+    this.label.setVisible(b.phase==='arrival').setPosition(s.cameraX+s.width*.5,
+      s.renderCameraY+(portrait?114:61)).setAlpha(1-ease((t-.74)/.26));
     const space=10,start=x-b.maxHp*space/2;
     ink.fillStyle(0x211e2a,.84*this.alpha).fillRoundedRect(start-3,y-2,b.maxHp*space+5,8,3);
     for(let i=0;i<b.maxHp;i++){

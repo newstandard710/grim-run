@@ -1,6 +1,8 @@
 import {StoneGuardian as OriginalPursuit} from './stone-guardian.js?v=c24c25040ac2';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=d62bc202d056';
+import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=04a0440e8b55';
+
+import {SkystonePass} from './skystone.js?v=893b8e93c87e';
 
 const opposite = action => action === 'ridge' ? 'sweep' : 'ridge';
 const sound = cue => window.GRIM_ACTION_AUDIO?.play('guardian-stone-' + cue);
@@ -11,9 +13,14 @@ export class StoneGuardian {
     this.scene = campaign.scene;
     this.original = new OriginalPursuit(campaign);
     this.art = new PursuitArt(this.scene);
+    this.pass = new SkystonePass(this);
   }
 
   prepare() { this.art.prepare(); }
+
+  crossing() {
+    if (this.scene.forestRoute?.stones) this.pass.step();
+  }
 
   enter() {
     const s = this.scene;
@@ -32,7 +39,8 @@ export class StoneGuardian {
     const hard = this.campaign.hard, ridge = b.attack === 'ridge';
     switch (b.phase) {
       case 'arrival': return 1320;
-      case 'wind': return hard ? (ridge ? 840 : 760) : (ridge ? 1080 : 980);
+      case 'stagger': return 910;
+      case 'wind': return b.cast ? (hard ? 1260 : 1570) : hard ? (ridge ? 840 : 760) : (ridge ? 1080 : 980);
       case 'strike': return ridge ? 640 : 570;
       case 'link': return 340;
       case 'fracture': return 880;
@@ -45,6 +53,13 @@ export class StoneGuardian {
 
   nextPhase(b) {
     switch (b.phase) {
+      case 'stagger':
+        b.cast = false;
+        if (!b.hp) { b.phase = 'fall'; sound('break'); }
+        else if (b.hp <= 2 && !b.split) {
+          b.split = true; b.phase = 'fracture'; sound('fracture');
+        } else { b.phase = 'open'; b.cuts = 0; sound('open'); }
+        break;
       case 'arrival':
       case 'fracture':
       case 'recover': {
@@ -61,6 +76,12 @@ export class StoneGuardian {
         b.linked = false;
         b.pass++;
         b.phase = 'wind';
+        // A thrown slab replaces the leading backswing. Linked return
+        // strokes remain ordinary fists, and older approaches retain both.
+        if (this.scene.forestRoute?.stones) {
+          b.cast = b.attack === 'sweep';
+          if (b.cast) this.pass.launch({paired:true,high:hard && b.pass>2},true);
+        }
         sound(b.attack === 'ridge' ? 'grind' : 'knock');
         break;
       }
@@ -69,6 +90,7 @@ export class StoneGuardian {
         sound(b.attack === 'ridge' ? 'heave' : 'swing');
         break;
       case 'strike':
+        if (b.cast) b.cast = false;
         b.phase = b.follow ? 'link' : 'open';
         if (!b.follow) sound('open');
         b.cuts = 0;
@@ -88,12 +110,16 @@ export class StoneGuardian {
     if (!b.ridgeVersion) return this.original.step(dt);
     if (b.phase === 'cleared') return;
     b.flash = Math.max(0, b.flash - dt);
+    if (this.scene.player.stone) {
+      this.pass.step();
+      if (this.scene.state !== 'playing') return;
+    }
     // Preserve the remainder on frame boundaries, including after a slow frame.
     while (dt > 0 && b.phase !== 'cleared') {
       const duration = this.duration(b);
       const amount = Math.min(dt, duration - b.ms);
       b.ms += amount; dt -= amount;
-      if (b.phase === 'strike' && !b.hit) {
+      if (b.phase === 'strike' && !b.hit && !b.cast) {
         this.contact(b, b.ms / duration);
         if (this.scene.state !== 'playing') return;
       }
@@ -101,6 +127,20 @@ export class StoneGuardian {
       b.ms = 0;
       this.nextPhase(b);
     }
+  }
+
+  rebound(dive) {
+    const s = this.scene, b = this.campaign.guardian;
+    if (!b.hp) return;
+    if (!dive) {
+      b.phase = 'stagger'; b.ms = 0; b.follow = ''; b.hit = true;
+    }
+    b.hp--; b.flash = 230;
+    s.player.stoneHits = (s.player.stoneHits || 0) + 1;
+    if (!b.hp) s.player.stone.paired = false;
+    s.trailCounter(dive ? 'stone-seal' : 'stone-spring',
+      dive ? 'Seal broken · double hit' : 'Stone returned · 1 hit');
+    sound('crack');
   }
 
   contact(b, t) {
@@ -144,12 +184,14 @@ export class StoneGuardian {
     if (!b?.ridgeVersion) {
       this.art.hide();
       if (b) this.original.prepare();
+      this.pass.draw();
       this.original.render(); // Also owns the three Souls on the chapter approach.
       return;
     }
     this.original.hide();
     this.art.draw(b, b.ms / this.duration(b));
+    this.pass.draw();
   }
 
-  hide() { this.original.hide(); this.art.hide(); }
+  hide() { this.original.hide(); this.art.hide(); this.pass.hide(); }
 }
