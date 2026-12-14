@@ -20,6 +20,7 @@ for(const hard of [false,true]){
   for(const seed of [17,33,91,547]){
     const old=route(seed,100,12,'foothills',3,hard),path=route(seed,100,12,'foothills',6,hard);
     assert.equal(old.stones,undefined);
+    assert.equal(path.first,old.first,'Preserve the opening runway on both tiers');
     assert.deepEqual([path.end,path.vendorCount,path.stones.length,path.stones[0].practice],[old.end,3,12,!hard]);
     let cursor=0;
     const segments=[];

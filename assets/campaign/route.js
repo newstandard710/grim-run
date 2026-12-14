@@ -316,7 +316,7 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     // At the second and third climbs, land from a ravine or an overhang
     // before deciding whether to jump again. No moving stone in a shop pad.
     beats.length=0;
-    beats.push([52,'rock'],[205,'gap'],[232,'branch'],[396,'bramble'],
+    beats.push([58,'rock'],[205,'gap'],[232,'branch'],[396,'bramble'],
       [482,'rock'],[564,'branch'],[718,'gap'],[744,'branch'],[816,'gap'],
       [1095,'bramble'],[1138,'rock'],[1280,'gap'],[1307,'branch'],
       [1390,'branch'],[1475,'gap'],[1620,'bramble'],[1700,'rock'],

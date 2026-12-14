@@ -83,7 +83,10 @@ export class SkystonePass {
     const s=this.s,p=s.player,b=s.campaign.guardian;
     if(!this.a&&!b){
       const index=p.nextStone||0,k=s.forestRoute.stones[index];
-      if(!k||(k.x-p.x)>s.speed*(k.practice?2.7:s.campaign.hard?1.55:2.05))return;
+      if(!k||(k.x-p.x)>s.speed*(s.campaign.hard?1.55:2.05))return;
+      // The previous rock or overhang still owns the approach. In particular,
+      // never suggest a slide while the runner needs to jump the opening rock.
+      if(s.obstacles.some(o=>!o.destroyed&&o.x<k.x&&o.x+o.width>p.x-30))return;
       p.nextStone=index+1;
       this.launch(k);
     }

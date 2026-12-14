@@ -69,6 +69,8 @@ module.exports=async function skystone(browser,h){
       await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
       if(muted)await page.evaluate(()=>document.getElementById('mute-actions').click());
       await observe(page);
+      await h.advance(page,'meters',49);
+      assert.equal((await read()).stone,undefined,'Keep the opening jump clear of stone prompts');
       await h.touchApproach(page,76);
       if(width===680){
         await frames(125);
