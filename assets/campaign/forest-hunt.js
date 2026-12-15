@@ -1,7 +1,7 @@
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
 import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=645cffdce5da';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=64fc884e002d';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=b3bc251c0cb5';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue, 2*u - 1);
 

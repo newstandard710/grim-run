@@ -4315,6 +4315,8 @@ async function bossFoley(browser, chosen) {
     }
     const forestTools={url,boot,openChapters,checkArenaLayout,
       restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult};
+    if(process.argv.includes('--canopy')){await require('./canopy-browser.js')(browser,forestTools);return;}
+    if(process.argv.includes('--canopy-timing')){await require('./canopy-browser.js').timing(browser,forestTools);return;}
     const checkThornTrail=()=>require('./thorn-trail-browser.js')(browser,forestTools);
     const checkBorrowedTime=()=>require('./borrowed-time-browser.js')(browser,forestTools);
     if(process.argv.includes('--borrowed-timing')){

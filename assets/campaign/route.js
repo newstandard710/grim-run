@@ -104,7 +104,7 @@ const chapters={
                                   [4640,5100,5380,5660]],gates:[155,868,2150,2390,4250,4510,6230]}
 };
 
-export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=false){
+export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=false,canopy=false){
   const final=chapter==='finalRealm',lava=chapter==='lava',ash=chapter==='ashlands',crystal=chapter==='crystals';
   const hills=chapter==='foothills',ice=chapter==='tundra',cave=chapter==='caves',legacyEnd=final?16300:lava?12380:ash?12420:crystal?11420:cave?10000:ice?9050:hills?8100:END;
   const hunt=version===4 && chapter==='forest';
@@ -362,6 +362,9 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
   const gaps=entries.filter(e=>e.type==='gap');
   const encounters=new Map(obstacles.map((ob,i)=>[ob.x,{type:ob.type,...(ob.lesson?{lesson:ob.lesson}:{}),
     nextX:obstacles[i+1]?.x??origin+(end+500)*unit}]));
+  // One optional bough before each shop. Each wind hits exactly the next
+  // obstacle on the original trail, then drops the runner back onto solid ground.
+  const forks=canopy?new Map([[502,'cut'],[1302,'slide'],[2060,'swing']]):null;
   const stones=pass?[112,315,615,852,1175,1510,1835,2225,2530,2860,3220,3590]
     .map((m,index)=>({x:origin+m*unit,index,paired:index>=2 || hard,
       high:[3,5,6,8,10].includes(index),practice:index===0&&!hard})):null;
@@ -375,7 +378,9 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     ...(twins?{twinCoins:[125,625,1125,1500,2250,2625],twins:[hard?126:108,hard?562:561,1102,1511,1756,2186,2647,3101,3441,3721]
       .map((m,i)=>({x:origin+m*unit,index:i,bonusHigh:[1,2,4,5,8].includes(i)}))}:{}),
     ...(hunt?{snares:groveRun.knots.map((m,i)=>({
-      x:origin+m*unit, meters:m, practice:i===0, paired:i!==0 && (hard || ![502,1003,1855].includes(m))
+      x:origin+m*unit, meters:m,
+      ...(forks?.has(m)?{fork:forks.get(m),gate:obstacles.find(ob=>ob.x>origin+m*unit).x}:{}),
+      practice:i===0, paired:i!==0 && (hard || ![502,1003,1855].includes(m))
     }))}:{}),
     end, vendorInterval:plan?vendorInterval:666, vendorCount:plan?Math.floor(end/vendorInterval):1, biome:final?'boss':chapter,
     openingLessons:chapter==='forest'?obstacles.slice(0,3):null,

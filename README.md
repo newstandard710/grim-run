@@ -1,3 +1,30 @@
+# Grim Run — v0.24.0 · Canopy Run
+
+[Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.24.0) · Home → Campaign → Forest
+[Try Forest with a separate save](https://newstandard710.github.io/grim-run/?playtest=forest&session=canopy&seed=33)
+
+Three leafy knots open a path through the trees. Cut the knot and hold Jump to land on the glowing bough. Stay on the ground for one Gold and take the familiar trail, or climb for one Gold and try for a second.
+
+| Knot | In the canopy | On the ground |
+| --- | --- | --- |
+| 502 m | Cut the wind seed when its diamond lights up. | Slide under the branch. |
+| 1,302 m | Hold Slide through the wind arch. | Jump over the rock. |
+| 2,060 m | Cut the swinging seed. Spend Slow Time up here and a clean cut refills it. | Cut through the bramble. |
+
+Finish the move to send a gust down the trail. It breaks the obstacle ahead and extends the bough. Sprint across and drop back onto the path before the shop. Miss the move and you keep your climbing Gold. The fall is safe, with the ground obstacle still ahead.
+
+New Normal and Hard runs have all three shortcuts. Older attempts keep the route they started on. The three shops, two Soul trials, Guardian and chapter rewards keep their existing rules.
+
+### Playtest
+
+Let a new player explore without instructions. Watch what happens at the second leafy knot and whether the player chooses another attempt. At a natural stop ask **Which part of that run, if any, would you want to try again?** The notebook records climbs, misses and completed shortcuts by distance. For a returning player, compare [the previous trail](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-canopy&route=trail&seed=33) on a separate save. Change the session name for each person sharing a browser.
+
+On seed 33 at 844 × 390, the ground route and v0.23.0 both took 93.2 simulation seconds to reach the Guardian with 23 Gold. Taking all three shortcuts and slowing the last seed took 91.0 seconds with 26 Gold. All three runs arrived with three hearts and two Souls. An actual v0.23.0 save resumed at 500.13 m and cleared with five Souls and Foothills unlocked.
+
+Run `node tests/canopy.cjs` for route and reward rules. With Chromium and Playwright, use `node tests/browser-forest-campaign.js --canopy` for touch, resume, misses, replay and boss clears. Use `--canopy-timing` for the 576 successful follow-ups and 288 recoveries across both difficulties, all four jump ranks, normal and slowed time, and 30, 60 and 120 simulated frames per second. Human impressions, return visits and physical phone checks are still open.
+
+---
+
 # Grim Run — v0.23.0 · Borrowed Time
 
 [Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.23.0) · Home → Campaign → Forest
