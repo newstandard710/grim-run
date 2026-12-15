@@ -1,6 +1,8 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {Canopy} from './canopy.js?v=ee9b775aea70';
+
 const clamp = t => Math.max(0, Math.min(1,t));
 const ease = t => clamp(t)**2*(3-2*clamp(t));
 const play = cue => window.GRIM_ACTION_AUDIO?.play(cue);
@@ -24,7 +26,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;}
+  constructor(scene) {this.s=scene;this.canopy=new Canopy(this);}
 
   rate(p) {return p.focusMs>0?focusSpeed:1;}
 
@@ -85,6 +87,7 @@ export class ThornTrail {
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.snareCuts||p.snareDodges)counts.push('Snares cut '+(p.snareCuts||0),'Dodged '+(p.snareDodges||0));
+    if(p.boughs)counts.push('Climbs '+p.boughs+' · Shortcuts '+(p.tailwinds||0));
     if(p.chargesBroken)counts.push('Charges broken '+p.chargesBroken);
     if(p.focusUses)counts.push('Time slowed '+p.focusUses,'Reclaimed '+(p.focusReturns||0));
     else if(p.focusReady)counts.push('Slow Time unused');
@@ -123,7 +126,8 @@ export class ThornTrail {
   // Its mutable state is copied separately from the immutable route on Rewind.
   advance() {
     const s=this.s,p=s.player;
-    const next=s.forestRoute.snares.find(k=>k.x-p.x>=-478 && k.x-p.x<=450);
+    const next=s.forestRoute.snares.find(k=>k.x-p.x<=450 &&
+      (k.fork?p.x<=k.gate+405:k.x-p.x>=-478));
     if(!next){delete p.thorn;return;}
     if(next.x!==p.thorn?.x)p.thorn={...next};
     const a=p.thorn,dx=a.x-p.x;
@@ -168,6 +172,7 @@ export class ThornTrail {
 
   cut(hits) {
     const s=this.s,p=s.player,a=p.thorn;
+    if(a?.path==='high'){this.canopy.cut(a,hits);return;}
     if(!a || a.action || a.x<p.x || s.graveRush || s.lowProfile)return;
     const {x,y,drop}=this.knot(a);
     if(drop<.9 || !hits({x:x-19,y:y-24,width:38,height:48}))return;
@@ -176,6 +181,7 @@ export class ThornTrail {
     this.observe(a.paired?'Cut against rolling seed':'Cut');
     s.puff(x,y,gold,12);
     earnFocus(s);
+    if(a.fork){this.canopy.open(a);return;}
     // Both paths fit a base jump. The first pickup commits the choice.
     for(const [distance,offset,lane] of [[148,-138,'high'],[191,-140,'high'],[170,-36,'low']]) {
       const cx=p.x+distance;
@@ -184,7 +190,13 @@ export class ThornTrail {
   }
 
   collect(coin) {
-    const s=this.s;
+    const s=this.s,a=s.player.thorn;
+    // A short hop with Wings can reach the low pickup before an air jump.
+    // Committing to that lane closes the bough, just like the ordinary arc.
+    if(a?.path==='jump'&&a.x===coin.knot&&coin.lane==='low'){
+      a.path='low';a.closed=s.elapsed;
+      this.observe('Low jump under the bough');
+    }
     for(const other of s.coins)
       if(other.knot===coin.knot&&other.lane!==coin.lane)other.taken=true;
     this.observe(coin.lane==='high'?'Upper Gold':'Lower Gold');
@@ -212,6 +224,7 @@ export class ThornTrail {
         this.observe(s.lowProfile?'Slide':'Jump');
       }
     }
+    if(a.path)this.canopy.step(a);
     if(!a.paired||a.burr||s.state!=='playing')return;
     const q=this.roller(a);
     if(a.action==='cut') {
@@ -239,8 +252,10 @@ export class ThornTrail {
       if(dx<90)return {text:'Hold Slide',control:'slide'};
       if(s.campaign.manualFocus&&a.paired&&this.available()&&dx<=Math.min(s.speed*.88,s.width*.68-20)&&dx>s.speed*.58)
         return {text:'Slow Time · Cut to refill',control:'crossbow'};
+      if(a.fork)return {text:'Cut to open the canopy'};
       return {text:a.paired?'Snare + rolling seed':'Gold knot · Cut or Slide'};
     }
+    if(a.path)return this.canopy.cue(a);
     if(a.action==='cut') {
       if(p.x<a.launch+94&&p.grounded)
         return {text:(p.focusMs>0?'Time slowed':'Clean cut')+' · Hold Jump for 2 Gold',control:'jump'};
@@ -282,6 +297,7 @@ export class ThornTrail {
   }
 
   hide() {
+    this.canopy.hide();
     if(!this.ink)return;
     this.ink.clear();
     for(const sprite of this.sprites.values())sprite.setVisible(false);
@@ -315,6 +331,7 @@ export class ThornTrail {
       }
     }
     if(!a)return;
+    if(a.fork)this.canopy.draw(a);
     const {x,y,drop}=this.knot(a);
     const t=s.elapsed-(a.time??s.elapsed),cut=a.action==='cut';
     const rest=s.reducedMotion;
