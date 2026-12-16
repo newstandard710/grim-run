@@ -8,9 +8,9 @@ import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
 import {FrostCrown} from './frost-duel.js?v=c49579688085';
 import {StoneGuardian} from './stone-pursuit.js?v=bbdf27f23bc2';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=1444c28379e9';
+import {ForestGuardian} from './forest-hunt.js?v=087119383b98';
 
-import {forestRoute} from './route.js?v=dbd03ffb2b1b';
+import {forestRoute} from './route.js?v=a7e0509fa908';
 import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8ccc39d';
 
 (function(scope){
@@ -368,9 +368,12 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // arc. Never substitute a platform for the original follow-up.
             this.canopy=this.routeVersion===4&&!rematch&&(d?d.canopy===true:
               !(meta().forestPlaytest&&trial.get('route')==='trail'));
+            // Older saves keep their original jumps and boss, even on a new URL.
+            this.gale=this.routeVersion===4&&(d?d.gale===true:
+              rematch||this.canopy&&!(meta().forestPlaytest&&trial.get('route')==='canopy'));
             if(this.study && !d)this.study.trail=this.routeVersion!==4?'Classic route':
               this.manualFocus?'Stored slowdown':this.focusEnabled?'Automatic slowdown':'Normal speed';
-            if(this.study && !d && this.canopy)this.study.trail+=' · Canopy Run';
+            if(this.study && !d && this.canopy)this.study.trail+=this.gale?' · Gale Cut':' · Canopy Run';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -486,7 +489,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       this.release(keepVictory);
     }
     prepareRoute(seed,origin,unit){
-      return this.routeVersion>=2?forestRoute(seed,origin,unit,this.chapter,this.routeVersion,this.hard,this.canopy):null;
+      return this.routeVersion>=2?forestRoute(seed,origin,unit,this.chapter,this.routeVersion,this.hard,this.canopy,this.gale):null;
     }
     canTeleport(){return !this.rematch&&['playing','countdown'].includes(this.resumeMode)&&!this.requiredArt;}
     get endMeters(){return this.scene.forestRoute?.end??LEGACY_END;}
@@ -695,7 +698,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
-        ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy} : {}),
+        ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale} : {}),
         ...(this.study ? {study:this.study} : {}),
         ...(s.lastDamage ? {lastDamage:s.lastDamage} : {}),
         ...(s.healthNotice ? {healthNotice:s.healthNotice} : {}),

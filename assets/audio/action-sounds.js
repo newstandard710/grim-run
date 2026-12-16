@@ -127,6 +127,9 @@
     'time-bank':      ['glass', [[.09, 587, .20, .10],[.19, 880, .43, .12]]],
     'time-spend':     ['glass', [[0, 880, .21, .15, -410],[.05, 440, .48, .15, -300],[.12, 168, .54, .13, -104,'silk']]],
     'time-reclaim':   ['glass', [[.06, 587, .17, .11],[.14, 880, .23, .12],[.22, 1175, .54, .13]]],
+    'gale-lift':      ['silk', [[0,392,.27,.11,175],[.085,587,.26,.09,225,'glass']]],
+    'gale-send':      ['silk', [[0,174,.32,.19,616],[.024,880,.24,.14,-295,'metal'],[.12,1175,.38,.10,80,'glass']]],
+    'gale-break':     ['wood', [[0,215,.27,.22,-138],[.036,136,.28,.20,-69,'shale'],[.1,587,.42,.11,162,'silk']]],
     'canopy-rise':    ['wood', [[0, 186, .22, .17, 86],[.075, 370, .28, .13, 93],[.17, 740, .33, .10, 99,'silk']]],
     'canopy-step':    ['wood', [[0, 132, .15, .19, -60],[.036, 659, .25, .11, 20,'glass']]],
     'canopy-wind':    ['silk', [[0, 234, .55, .18, 530],[.048, 392, .38, .13, 182,'glass'],[.16, 784, .48, .12, 274,'glass']]],
@@ -227,7 +230,7 @@
   const combatCues = new Set(['bow-shot','bow-ready','rapid-ready','shield-ready','fire-block','flame-shot','bolt-ignite','bramble-burn',
     'chain-1','chain-2','chain-3','power-blast','rush','rush-impact','rush-land','rush-block',
     'rush-refund','bones-burst','bones-bridge','raven-hover','skeletal-kick','gravewing-kick',
-    'time-bank','time-spend','time-reclaim','canopy-rise','canopy-step','canopy-wind','gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
+    'time-bank','time-spend','time-reclaim','gale-lift','gale-send','gale-break','canopy-rise','canopy-step','canopy-wind','gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
     'cleave-hit','cleave-reach','cleave-miss','rewind-start','rewind-pass','rewind-return','rewind-heal']);
   const warnings = new Set(['stone-lift','stone-leap','twins-rise','thorn-wind','chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
     'crawler-warn','crawler-close','bramble-warn','bramble-snap','road-jump','road-slide','wisp-form',

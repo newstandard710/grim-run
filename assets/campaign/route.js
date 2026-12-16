@@ -104,7 +104,7 @@ const chapters={
                                   [4640,5100,5380,5660]],gates:[155,868,2150,2390,4250,4510,6230]}
 };
 
-export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=false,canopy=false){
+export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=false,canopy=false,gale=false){
   const final=chapter==='finalRealm',lava=chapter==='lava',ash=chapter==='ashlands',crystal=chapter==='crystals';
   const hills=chapter==='foothills',ice=chapter==='tundra',cave=chapter==='caves',legacyEnd=final?16300:lava?12380:ash?12420:crystal?11420:cave?10000:ice?9050:hills?8100:END;
   const hunt=version===4 && chapter==='forest';
@@ -377,6 +377,11 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
     // into the encounters, keeping a no-combat shopping route possible.
     ...(twins?{twinCoins:[125,625,1125,1500,2250,2625],twins:[hard?126:108,hard?562:561,1102,1511,1756,2186,2647,3101,3441,3721]
       .map((m,i)=>({x:origin+m*unit,index:i,bonusHigh:[1,2,4,5,8].includes(i)}))}:{}),
+    ...(hunt&&gale?{gales:[368,1170,1960,2318].map(meters=>{
+      const x=origin+meters*unit;
+      const gate=obstacles.find(o=>o.x>x);
+      return {x,meters,gate:gate.x,gap:gaps.some(g=>g.x===x),cross:meters>=1960};
+    })}:{}),
     ...(hunt?{snares:groveRun.knots.map((m,i)=>({
       x:origin+m*unit, meters:m,
       ...(forks?.has(m)?{fork:forks.get(m),gate:obstacles.find(ob=>ob.x>origin+m*unit).x}:{}),
