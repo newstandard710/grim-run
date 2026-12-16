@@ -1,7 +1,8 @@
+import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
-import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=645cffdce5da';
+import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=74cca35e8eaa';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=b3bc251c0cb5';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=eccd37ccb080';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue, 2*u - 1);
 
@@ -68,6 +69,8 @@ export class ForestGuardian extends EarlierGuardian {
     if(b.phase==='bound' && this.campaign.routeVersion===4){
       b.ms*=this.chargeDuration(width)/this.chargeDuration(previousWidth);
     }
+    if(b.phase==='burr'&&this.campaign.gale)
+      b.ms*=this.burrDuration(width)/this.burrDuration(previousWidth);
     const center = (before.left + before.right) / 2;
     // Preserve the player's relation to the animal and both gates mid-leap.
     const u = (p.x - center) / this.span(previousWidth);
@@ -86,7 +89,7 @@ export class ForestGuardian extends EarlierGuardian {
       b.facing = direction;
       p.x = clamp(p.x + direction * this.moveSpeed() * dt, left, right);
     } else if (p.attackMs <= 0 && !s.motionArt?.rising?.upright()) {
-      const aim = this.chargeTarget(b) || this.target();
+      const aim = this.windSeed(b) || this.chargeTarget(b) || this.target();
       if (aim && Math.abs(aim.x - p.x) > 4) b.facing = Math.sign(aim.x - p.x);
     }
   }
@@ -96,12 +99,20 @@ export class ForestGuardian extends EarlierGuardian {
     return this.campaign.routeVersion===4 ? Math.max(base,this.span(width)/(hard ? .395 : .34)) : base;
   }
 
+  burrDuration(width=this.scene.width){
+    const base=this.campaign.hard?1090:1340;
+    // At cover width a fixed-duration roll could spend nearly the whole
+    // jump under the player. Keep time to react and still clear both edges.
+    return this.campaign.gale?Math.min(base,((width+this.span(width))/2-46)/.24):base;
+  }
+
   duration(b) {
     const hard = this.campaign.hard;
     switch (b.phase) {
       case 'arrival': return 1450;
       case 'hoof': return b.second ? 760 : hard ? 870 : 1080;
-      case 'burr': return hard ? 1090 : 1340;
+      case 'return': return 510;
+      case 'burr': return this.burrDuration();
       case 'wind': return b.pass === 0 ? 2180 : b.returning ? 1060 : hard ? 1160 : 1480;
       case 'bound': return this.chargeDuration();
       case 'snag': return 480;
@@ -114,6 +125,7 @@ export class ForestGuardian extends EarlierGuardian {
   }
 
   startBound(b) {
+    delete b.burrU;delete b.seedU;
     b.phase = 'bound'; b.hit = false;
     sound('leap', b.anchor);
   }
@@ -122,7 +134,19 @@ export class ForestGuardian extends EarlierGuardian {
     switch (b.phase) {
       case 'arrival': b.phase = 'wind'; sound('call', b.anchor); break;
       case 'hoof': b.phase = 'burr'; b.hit = false; sound('burr', b.anchor); break;
+      case 'return': {
+        const s=this.scene,p=s.player,pt=this.heart(b);
+        b.hp--;b.flash=190;
+        p.returnsHit=(p.returnsHit||0)+1;
+        this.trail.observe('Thorn returned','Guardian');
+        s.puff(pt.x,pt.y,0x73ffe4,15);
+        sound(b.hp?'split':'release',b.anchor);
+        if(!b.hp){b.phase='fall';break;}
+        b.phase='wind';sound('call',b.anchor);
+        break;
+      }
       case 'burr':
+        delete b.loft;
         if (this.campaign.hard && b.hp <= b.maxHp / 2 && !b.second) {
           b.second = true; b.phase = 'hoof'; sound('paw', b.anchor);
         } else { b.phase = 'wind'; sound('call', b.anchor); }
@@ -196,6 +220,7 @@ export class ForestGuardian extends EarlierGuardian {
     const s = this.scene;
     b.flash = Math.max(0, b.flash - dt);
     b.ms += dt;
+    if(this.campaign.gale&&(b.phase==='hoof'||b.phase==='burr'))this.trackJump(b);
     if (b.phase === 'burr') this.contact(b, rollingBurr(this, b), false);
     if (b.phase === 'bound') {
       const pose = hartPose(this, b);
@@ -209,6 +234,53 @@ export class ForestGuardian extends EarlierGuardian {
       this.contact(b, chargeBurr(this, pose), true);
     }
     if (s.state === 'playing' && b.ms >= this.duration(b)) this.transition(b);
+  }
+
+  // A jump in the path of a rolling thorn pulls a seed up from it.
+  // Measure against the actual crossing, including a point-blank takeoff
+  // during the hoof tell. A jump behind an already-passed thorn earns nothing.
+  trackJump(b){
+    const s=this.scene,p=s.player;
+    if(!airborne(s)||b.phase==='burr'&&b.hit){delete b.loft;return;}
+    if(b.loft)return;
+    const wind=b.phase==='hoof'?this.duration(b)-b.ms:0;
+    const active={...b,phase:'burr',ms:b.phase==='hoof'?0:b.ms};
+    const q=rollingBurr(this,active);
+    const ahead=rollingBurr(this,{...active,ms:active.ms+Math.max(0,390-wind)});
+    const gap=(p.x-q.x)*b.dir;
+    if(wind>390||gap< -q.radius-18||(p.x-ahead.x)*b.dir>q.radius+21)return;
+    b.loft=true;
+    window.GRIM_ACTION_AUDIO?.play('gale-lift');
+  }
+
+  windSeed(b){
+    if(!b.loft||!airborne(this.scene)||b.phase==='burr'&&b.hit)return;
+    const p=this.scene.player,{left,right}=this.bounds(b);
+    // Keep the seed inside the arena, including jumps beside either edge.
+    const dir=(b.dir===1?p.x-left:right-p.x)<68?b.dir:-b.dir;
+    const dist=Math.min(94,dir===1?right-p.x:p.x-left);
+    const x=p.x+dir*dist;
+    return {x,y:this.scene.terrain.anchorAt(p.x)-175,dir};
+  }
+
+  canReturn(b){
+    const p=this.scene.player;
+    return b.loft&&p.attackCooldownMs<=0&&p.jumpAgeMs>=115&&p.jumpAgeMs<=385&&
+      (b.phase==='hoof'||this.duration(b)-b.ms>=185);
+  }
+
+  sendBack(b,q){
+    const s=this.scene;
+    const burr=rollingBurr(this,{...b,phase:'burr',ms:b.phase==='hoof'?0:b.ms});
+    // Store normalized positions so a pause, Rewind or turn of the phone
+    // cannot move the origin or award the hit a second time.
+    b.seedU=(q.x-this.world(b,0))/this.span();
+    b.burrU=(burr.x-this.world(b,0))/this.span();
+    b.phase='return';b.ms=0;b.lastSwing=s.swingSequence;
+    delete b.loft;
+    s.puff(q.x,q.y,0x73ffe4,10);
+    if(s.campaign.manualFocus)this.trail.bank();
+    window.GRIM_ACTION_AUDIO?.play('gale-send');
   }
 
   arm(b, slot) {
@@ -278,6 +350,11 @@ export class ForestGuardian extends EarlierGuardian {
     if (b?.overhaul !== 2) return super.cut(hits);
     const s = this.scene;
     if (b.lastSwing === s.swingSequence) return;
+    const wind=this.windSeed(b);
+    if(wind){
+      if(b.facing===wind.dir&&hits(galeBox(s.player,wind,b.facing)))this.sendBack(b,wind);
+      return;
+    }
     const seed=this.chargeTarget(b);
     // A nearby stationary vine must not spend a swing aimed at the moving thorn.
     if(seed && b.facing===-b.dir && !s.lowProfile) {

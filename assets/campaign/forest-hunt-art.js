@@ -1,3 +1,4 @@
+import {drawSeed,drawGust,drawBurst} from './gale.js?v=d584f2851629';
 const limit = t => Math.max(0, Math.min(1, t));
 const ease = t => { t = limit(t); return t*t*(3-2*t); };
 const mix = (a,b,t) => a + (b-a)*t;
@@ -30,6 +31,10 @@ export function hartPose(fight, b) {
     case 'burr':
       frame = t < .14 ? anim(1, t/.14) : anim(2, (t-.28)/.56);
       stretch = 1 - .04*Math.sin(Math.PI*limit(t/.24)); break;
+    case 'return':
+      frame=anim(0,Math.sin(t*Math.PI));
+      angle=-dir*5*ease(t);
+      break;
     case 'wind': {
       // A paw scrape, a gather through all four legs, then visible lift-off.
       if (t < .40) frame = anim(0, Math.sin(Math.PI*t/.40));
@@ -228,9 +233,11 @@ function scytheGuide(fight, b) {
 function cue(fight,b) {
   switch(b.phase) {
     case 'arrival': return fight.scene.player.focusReady ? 'Slow Time saved for the charge' : 'The grove wakes';
+    case 'return': return 'Thorn returned';
+    case 'wind': if(b.burrU!=null&&b.ms<400)return 'Gale Cut · −1';
+      return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Snare set' : b.returning && b.ms<220 ? 'It turns back' : '');
     case 'hoof': return dodgeCue(fight,b,true) || (b.second ? 'Another stomp' : 'Watch the forehoof');
     case 'burr': return dodgeCue(fight,b,true) || 'Thorn burr rolling';
-    case 'wind': return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Snare set' : b.returning && b.ms<220 ? 'It turns back' : '');
     case 'bound': return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Antlers to the snare' :
       fight.focusGuide(b) ? 'Slow Time to line up a cut' : 'Incoming charge');
     case 'snag': return b.countered ? (fight.scene.player.focusReady&&fight.scene.player.focusMs>0?
@@ -279,6 +286,8 @@ export class GroveArt {
     this.prompt=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontSize:'14px',color:'#ffe5ab',
       stroke:'#201e21',strokeThickness:3}).setScrollFactor(0).setOrigin(.5,0).setDepth(17.1);
     this.images=new Map();
+    this.galeSprite=(id,frame,x,y,size,angle)=>this.image('gale'+id,grove,frame,14.9)
+      ?.setPosition(x,y).setDisplaySize(size,size).setAngle(angle).setAlpha(1);
   }
 
   image(id,texture,frame,depth) {
@@ -360,6 +369,32 @@ export class GroveArt {
       this.glow.fillStyle(0x6b5137).fillCircle(q.x,q.y,q.radius);
       this.glow.lineStyle(3,amber,1).strokeCircle(q.x,q.y,q.radius-2);
     }
+  }
+
+  gale(fight,b,t){
+    const s=this.scene,g=this.glow,q=fight.windSeed(b);
+    if(q){
+      const burr=rollingBurr(fight,{...b,phase:'burr',ms:b.phase==='hoof'?0:b.ms});
+      const points=[burr.x,burr.y,mix(burr.x,q.x,.55),q.y+68,q.x,q.y+20];
+      rope(this.ink,points,4,0x112829,.75);
+      rope(this.ink,points,1.8,0x83ffdf,.86);
+      const ready=fight.canReturn(b)&&b.facing===q.dir;
+      drawSeed(s,g,this.galeSprite,q,ready,q.dir);
+      return ready;
+    }
+    if(b.phase==='return'){
+      const x=fight.world(b,b.burrU),y=s.terrain.anchorAt(x)-22;
+      if(t<.29){
+        const u=ease(t/.29);
+        this.burr({x,y,radius:22},b.dir*270*u);
+        drawGust(s,g,this.galeSprite,{x:mix(fight.world(b,b.seedU),x,u),y:y-153*(1-u)},-b.dir,t);
+      }else{
+        const k=fight.heart(b),u=(t-.29)/.71;
+        drawGust(s,g,this.galeSprite,{x:mix(x,k.x,u),y:mix(y,k.y,u)-79*4*u*(1-u)},-b.dir,t);
+      }
+    }
+    if(b.burrU!=null&&b.flash>0&&(b.phase==='wind'||b.phase==='fall')&&b.ms<190)
+      drawBurst(s,g,this.galeSprite,fight.heart(b),b.ms/190);
   }
 
   draw(fight,b) {
@@ -462,7 +497,9 @@ export class GroveArt {
       fx.lineStyle(3,ivory,1-t).lineBetween(x-24,y+22,x+24,y-22);
       fx.lineStyle(2,0xa8f9ee,1-t).strokeCircle(x,y,18+31*t);
     }
-    const warning=cue(fight,b);
+    const gale=fight.campaign.gale&&this.gale(fight,b,t);
+    const warning=gale?(s.player.jumpAgeMs<window.GRIM_CONFIG.jumpCutWindowMs?
+      'Keep Jump held · Cut':'Cut to return the thorn'):cue(fight,b);
     const guide=!warning && (b.phase==='wind' || b.phase==='open') ? scytheGuide(fight,b) : null;
     if (guide?.target) {
       const {x,y}=guide.target, radius=guide.control==='cut'?17:14;
@@ -473,7 +510,7 @@ export class GroveArt {
     const text=counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
       : warning || guide?.text || '';
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
-    if (s.state==='playing') this.setPrompt(text,counter?'cut':guide?.control);
+    if (s.state==='playing') this.setPrompt(text,counter||gale?'cut':guide?.control);
     else this.setPrompt('');
   }
 }

@@ -1,6 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {Gale} from './gale.js?v=d584f2851629';
 import {Canopy} from './canopy.js?v=ee9b775aea70';
 
 const clamp = t => Math.max(0, Math.min(1,t));
@@ -26,7 +27,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.canopy=new Canopy(this);}
+  constructor(scene) {this.s=scene;this.canopy=new Canopy(this);this.gale=new Gale(this);}
 
   rate(p) {return p.focusMs>0?focusSpeed:1;}
 
@@ -88,6 +89,8 @@ export class ThornTrail {
     const counts=[];
     if(p.snareCuts||p.snareDodges)counts.push('Snares cut '+(p.snareCuts||0),'Dodged '+(p.snareDodges||0));
     if(p.boughs)counts.push('Climbs '+p.boughs+' · Shortcuts '+(p.tailwinds||0));
+    if(p.gales)counts.push('Branches broken '+p.gales);
+    if(p.returnsHit)counts.push('Thorns returned '+p.returnsHit);
     if(p.chargesBroken)counts.push('Charges broken '+p.chargesBroken);
     if(p.focusUses)counts.push('Time slowed '+p.focusUses,'Reclaimed '+(p.focusReturns||0));
     else if(p.focusReady)counts.push('Slow Time unused');
@@ -96,7 +99,7 @@ export class ThornTrail {
 
   reset(p) {
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
-    delete p.thorn; delete p.focusMs; delete p.bufferCutMs; delete p.bufferJumpMs;
+    delete p.thorn; delete p.gale; delete p.focusMs; delete p.bufferCutMs; delete p.bufferJumpMs;
   }
 
   // A short buffer accepts the next tap as the feet land or the blade recovers.
@@ -126,6 +129,7 @@ export class ThornTrail {
   // Its mutable state is copied separately from the immutable route on Rewind.
   advance() {
     const s=this.s,p=s.player;
+    this.gale.advance();
     const next=s.forestRoute.snares.find(k=>k.x-p.x<=450 &&
       (k.fork?p.x<=k.gate+405:k.x-p.x>=-478));
     if(!next){delete p.thorn;return;}
@@ -172,6 +176,7 @@ export class ThornTrail {
 
   cut(hits) {
     const s=this.s,p=s.player,a=p.thorn;
+    if(p.gale)this.gale.cut(hits);
     if(a?.path==='high'){this.canopy.cut(a,hits);return;}
     if(!a || a.action || a.x<p.x || s.graveRush || s.lowProfile)return;
     const {x,y,drop}=this.knot(a);
@@ -243,6 +248,7 @@ export class ThornTrail {
 
   cue() {
     const s=this.s,p=s.player,a=p.thorn;
+    if(p.gale&&!s.graveRush&&!a)return this.gale.cue(p.gale);
     if(!a||s.graveRush)return;
     const dx=a.x-p.x;
     if(!a.action&&dx<s.speed*1.22) {
@@ -317,6 +323,7 @@ export class ThornTrail {
     // Keep the tree rooted as the cut vine recoils, including at wide aspect ratios.
     const g=this.ink;
     this.drawClock(g);
+    if(p.gale)this.gale.draw(p.gale);
     for(const k of s.forestRoute.snares) {
       const dx=k.x-p.x;
       if(dx < -s.width*.32-260 || dx > s.width*.68+140)continue;

@@ -1,3 +1,29 @@
+# Grim Run — v0.25.0 · Gale Cut
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.25.0) · Home → Campaign → Forest
+[Try it with a separate save](https://newstandard710.github.io/grim-run/?playtest=forest&session=gale&seed=33)
+
+The jump at 368 m used to end with a landing and another branch to duck. Now a wind seed rises above the jump. Keep Jump held and tap Cut when the two arcs close around the seed. Your swing sends a gust ahead to break the next branch and fills an empty hourglass. Miss it and you can still land and slide.
+
+| Jump | What to look for | Branch in reach |
+| --- | --- | --- |
+| 368 m | A rock on Normal, a gap on Hard | 445 m on Normal, 394 m on Hard |
+| 1,170 m | A rising seed above a gap | 1,212 m |
+| 1,960 m | A seed blowing back across the gap | 2,010 m |
+| 2,318 m | One last swing over a rock before the glade | 2,354 m |
+
+**Turn the Guardian's stomp against it.** Push the stick up as the thorn rolls toward you. A strand connects the thorn to a wind seed. Tap Cut in the air to send the thorn back. The impact takes one point of health, can finish the fight and cancels the second stomp on Hard. A normal jump, vine traps, sliding and the charging-thorn counter still work. The clear screen counts broken branches and returned thorns.
+
+Fresh Normal and Hard attempts and Forest rematches get the new move. An interrupted attempt keeps the rules it started with. The three shops, Gold, Souls and chapter unlocks are unchanged.
+
+### Playtest
+
+Let a new player try Forest unaided. Watch the next jump after they see a seed, their first response to the stomp and whether they choose to replay. At a natural stop ask **Which jump, if any, would you try differently next time?** Compare [the previous Canopy route](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-gale&route=canopy&seed=33) on a separate profile. Change the session name for each player sharing a browser.
+
+Run `node tests/gale.cjs` to check both routes, branch selection and single hits. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --gale` for two-thumb play, pause and reload, sound, the Guardian, rewards and replay. Use `--gale-timing` for 864 swings and 288 skipped swings on the trail and `--gale-rematches` for 576 Guardian cases. Set `GRIM_RENDERER=webgl` for WebGL. These scripted runs leave independent first impressions and physical phone checks open.
+
+---
+
 # Grim Run — v0.24.0 · Canopy Run
 
 [Play Grim Run](https://newstandard710.github.io/grim-run/?release=0.24.0) · Home → Campaign → Forest
