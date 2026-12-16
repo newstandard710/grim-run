@@ -1,3 +1,4 @@
+import {drawRoot,flare} from './root-rush.js?v=efec311fd15c';
 import {drawSeed,drawGust,drawBurst} from './gale.js?v=d584f2851629';
 const limit = t => Math.max(0, Math.min(1, t));
 const ease = t => { t = limit(t); return t*t*(3-2*t); };
@@ -46,10 +47,14 @@ export function hartPose(fight, b) {
       u = mix(start, end, boundProgress(t));
       lift = 78 + 11*Math.sin(Math.PI*t);
       frame = anim(5, ease((t-.18)/.61)); break;
-    case 'snag':
-      u = b.anchor + dir*.035*Math.sin(Math.PI*t);
-      frame = anim(6, ease(t/.78)); lift = 83*(1-ease(t/.79));
-      angle = dir*7*Math.sin(Math.PI*t); break;
+    case 'snag': {
+      // A second strike drives the stag down from its current height.
+      // Keep the landing pose clock independent of the shortened stun.
+      const fall=b.rooted?limit(b.ms/860):t;
+      u = b.anchor + dir*.035*Math.sin(Math.PI*fall);
+      frame = anim(6, ease(fall/.78)); lift = 83*(1-ease(fall/.79));
+      angle = dir*7*Math.sin(Math.PI*fall); break;
+    }
     case 'land':
       u = b.anchor; lift = 78*(1-ease(t));
       frame = anim(10, ease(t)); break;
@@ -487,6 +492,18 @@ export class GroveArt {
       .lineBetween(cx-w/2+w*i/b.maxHp,barY,cx-w/2+w*i/b.maxHp,barY+5);
     fight.trail.drawClock(fx);
     if(s.player.rescues)fight.trail.moths.drawEcho(fight,b,fx);
+    const root=fight.rootTarget(b);
+    const low=root&&fight.rootReady(b,root);
+    if(root)drawRoot(fx,root,root.thorn,low,-b.dir);
+    const follow=b.phase==='snag'&&b.rooted&&!b.followed;
+    let again=false;
+    if(follow){
+      const q=fight.rootSeed(b);
+      again=s.player.grounded&&s.player.attackCooldownMs<=0&&b.facing===q.dir&&b.ms<825;
+      drawRoot(fx,q,{x:p.x,y:p.y-49*p.scale},again,q.dir);
+    }
+    if(b.rooted&&(b.phase==='snag'||b.phase==='fall'))
+      flare(s,fx,p.x,p.y-45*p.scale,(b.followed&&b.phase==='snag'?b.ms-b.finishAt+430:b.ms)/310);
     const counter=fight.chargeGuide(b);
     if(counter) {
       const {x,y}=counter;
@@ -509,11 +526,12 @@ export class GroveArt {
       rope(fx,diamond,4,0x30251d);
       rope(fx,diamond,2,ivory);
     }
-    const text=counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
+    const text=low?'Stay low · Cut the root':again?'Cut again · Double hit':
+      follow?'Root Rush · −1':b.rooted&&b.phase==='snag'?'Double hit · −2':counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
       : b.echoMs>0?'Mothlight · Echo':!guide?.control&&b.echoAt!=null&&s.elapsed-b.echoAt<.32?'Echo hit · −1'
       : warning || guide?.text || '';
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
-    if (s.state==='playing') this.setPrompt(text,counter||gale?'cut':guide?.control);
+    if (s.state==='playing') this.setPrompt(text,low||again||counter||gale?'cut':guide?.control);
     else this.setPrompt('');
   }
 }

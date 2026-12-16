@@ -1,3 +1,24 @@
+# Grim Run — v0.28.0 · Root Rush
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.28.0) · Home → Campaign → **Start Forest** or **Race the Stag**
+
+A slide used to leave you with a rolling thorn to jump. Now you can turn it into a sprint. Hold Slide as you approach a gold knot. When a red root lights up, tap Cut.
+
+- At **111 m**, try the low strike. It gives you a burst of speed and one Gold. Missing this knot costs no health.
+- At **294 m**, stay on the ground and watch the rolling thorn curl back toward your blade. Tap Cut again as it lights up to extend the sprint and fill an empty hourglass. Once the first cut lands, missing the second is safe.
+- At the **leafy knots**, choose the ground sprint or cut standing and jump for the canopy. The upper route offers more Gold and a way through the next obstacle. The ground sprint leaves that obstacle in place.
+- In the **Guardian fight**, leave the vines alone for a charge. Pull the stick down to slide, then cut the red root for one hit. A second cut deals two more and gives you a longer opening if the Guardian survives. Both hits can finish the fight.
+
+There are ten roots. Six have a second cut on Normal and nine on Hard. The sprint counts toward the race. A saved attempt keeps its original rules. Replays and earned Guardian rematches start fresh.
+
+### Playtest
+
+Start on [a separate save](https://newstandard710.github.io/grim-run/?playtest=forest&session=root-rush&seed=33). Let the player choose how to get past the first knot. Watch what changes at the rolling thorn and whether they choose another attempt. At a natural pause ask **Which move, if any, would you try again?** For a returning player, offer [the previous route](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-root&route=stag&seed=33) separately. Change the session name for each player. Keep prompted comparisons separate from voluntary replays.
+
+Run `node tests/root-rush.cjs` for attack, recovery and reward boundaries. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --root-rush` for the touch route, saves, audio, a Guardian clear and retry. Set `GRIM_RENDERER=webgl` to repeat in WebGL. Use `--root-timing` to test different reaction times, slide releases, Death’s Delay and the first race bell at 30, 60 and 120 simulated frames per second.
+
+---
+
 # Grim Run — v0.27.0 · Ghost Stag
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.27.0) · Home → Campaign → **Race the Stag**

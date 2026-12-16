@@ -8,7 +8,7 @@ import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
 import {FrostCrown} from './frost-duel.js?v=c49579688085';
 import {StoneGuardian} from './stone-pursuit.js?v=bbdf27f23bc2';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=218b33575d80';
+import {ForestGuardian} from './forest-hunt.js?v=03aa96e82b02';
 
 import {raceScore, beats, scoreText} from './ghost-stag.js?v=2bc5b53df47f';
 import {forestRoute} from './route.js?v=a7e0509fa908';
@@ -400,10 +400,14 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
               !(meta().forestPlaytest&&trial.get('route')==='gale'));
             // An interrupted attempt always keeps the original choice of race or solo.
             this.stag=this.mothlight&&(d?d.stag===true:stag);
+            // Do not introduce a second target in the middle of a saved dodge.
+            this.rootRush=(rematch&&this.gale||this.mothlight)&&(d?d.rootRush===true:
+              !(meta().forestPlaytest&&trial.get('route')==='stag'));
             if(this.study && !d)this.study.trail=this.routeVersion!==4?'Classic route':
               this.manualFocus?'Stored slowdown':this.focusEnabled?'Automatic slowdown':'Normal speed';
             if(this.study && !d && this.canopy)this.study.trail+=this.mothlight?' · Mothlight':this.gale?' · Gale Cut':' · Canopy Run';
             if(this.study&&!d&&this.stag)this.study.trail+=' · Ghost Stag';
+            if(this.study&&!d&&this.rootRush)this.study.trail+=' · Root Rush';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -739,7 +743,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
-        ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,...(this.stag?{stag:true}:{})} : {}),
+        ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,...(this.stag?{stag:true}:{})} : {}),
         ...(this.study ? {study:this.study} : {}),
         ...(s.lastDamage ? {lastDamage:s.lastDamage} : {}),
         ...(s.healthNotice ? {healthNotice:s.healthNotice} : {}),
