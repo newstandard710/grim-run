@@ -1,8 +1,9 @@
+import {recoil,rootBox} from './root-rush.js?v=efec311fd15c';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
-import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=72e8af3eb559';
+import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=959f9b2529ca';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=1c4f4a74d697';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=4715c0694014';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue, 2*u - 1);
 
@@ -89,7 +90,8 @@ export class ForestGuardian extends EarlierGuardian {
       b.facing = direction;
       p.x = clamp(p.x + direction * this.moveSpeed() * dt, left, right);
     } else if (p.attackMs <= 0 && !s.motionArt?.rising?.upright()) {
-      const aim = this.windSeed(b) || this.chargeTarget(b) || this.target();
+      const aim = (b.phase==='snag'&&b.rooted&&!b.followed&&this.rootSeed(b)) ||
+        this.windSeed(b) || this.rootTarget(b) || this.chargeTarget(b) || this.target();
       if (aim && Math.abs(aim.x - p.x) > 4) b.facing = Math.sign(aim.x - p.x);
     }
   }
@@ -115,7 +117,7 @@ export class ForestGuardian extends EarlierGuardian {
       case 'burr': return this.burrDuration();
       case 'wind': return b.pass === 0 ? 2180 : b.returning ? 1060 : hard ? 1160 : 1480;
       case 'bound': return this.chargeDuration();
-      case 'snag': return 480;
+      case 'snag': return b.rooted?(b.followed?b.finishAt:1050):480;
       case 'land': return 380;
       case 'open': return b.caught ? (hard ? 1980 : 2380) : (hard ? 1090 : 1450);
       case 'rise': return 760;
@@ -156,6 +158,9 @@ export class ForestGuardian extends EarlierGuardian {
         b.anchor = b.dir > 0 ? 1 : 0;
         b.phase = 'land'; sound('hoof', b.anchor); break;
       case 'snag':
+        if(b.rooted&&!b.followed)b.caught=false;
+        delete b.rooted;delete b.followed;delete b.rootFacing;delete b.finishAt;
+        // fall through
       case 'land': b.phase = 'open'; b.cuts = 0; sound('open', b.anchor); break;
       case 'open': b.phase = 'rise'; break;
       case 'rise': {
@@ -337,6 +342,55 @@ export class ForestGuardian extends EarlierGuardian {
     }
   }
 
+  // Slide underneath an untrapped charge. Its trailing root stays within
+  // reach a little longer than the high thorn, even on the cover screen.
+  rootTarget(b){
+    const s=this.scene,p=s.player;
+    if(!this.campaign.rootRush||b.phase!=='bound'||b.hit||b.armed>=0||
+       !p.sliding||!p.grounded||s.graveRush)return;
+    const pose=hartPose(this,b),thorn=chargeBurr(this,pose);
+    const x=thorn.x-b.dir*43;
+    if((p.x-x)*b.dir<0)return;
+    return {x,y:s.terrain.anchorAt(x)-42,u:pose.u,thorn};
+  }
+
+  rootReady(b,q){
+    const s=this.scene,p=s.player;
+    return p.attackCooldownMs<=0&&b.facing===-b.dir&&
+      this.duration(b)-b.ms>130&&Math.abs(q.x-p.x)<=157+this.span()/this.duration(b)*125;
+  }
+
+  rootStrike(b,q,follow){
+    const s=this.scene,p=s.player;
+    b.lastSwing=s.swingSequence;
+    if(!follow){
+      b.anchor=q.u;b.rooted=true;b.caught=true;b.rootFacing=b.facing;
+      p.rootCounters=(p.rootCounters||0)+1;
+      this.trail.observe('Root Rush · charge stopped');
+      window.GRIM_ACTION_AUDIO?.play('root-rush');
+      s.puff(q.x,q.y,0xff795a,10);
+    }else{
+      b.followed=true;b.finishAt=b.ms+430;
+      p.rootFinishes=(p.rootFinishes||0)+1;
+      this.trail.observe('Root Rush · double hit');
+      this.trail.roots.burst(q);
+      if(this.campaign.manualFocus)this.trail.bank();
+    }
+    b.hp=Math.max(0,b.hp-(follow?2:1));b.flash=190;
+    b.phase=b.hp?'snag':'fall';
+    if(!follow||!b.hp)b.ms=0;
+    sound(b.hp?'catch':'release',b.anchor);
+  }
+
+  rootSeed(b){
+    // Lock the second target to the side of the original cut when possible.
+    // Turn it inward near an edge so it survives rotation and movement.
+    const s=this.scene,p=s.player,{left,right}=this.bounds(b);
+    const dir=(b.rootFacing===1?right-p.x:p.x-left)<74?-b.rootFacing:b.rootFacing;
+    const q=recoil(s,b.ms/1000,dir);
+    return {...q,x:clamp(q.x,left,right),dir};
+  }
+
   counter(b,q) {
     const s=this.scene;
     b.lastSwing=s.swingSequence;b.anchor=q.u;b.caught=true;b.countered=true;
@@ -356,6 +410,16 @@ export class ForestGuardian extends EarlierGuardian {
     if(wind){
       if(b.facing===wind.dir&&hits(galeBox(s.player,wind,b.facing)))this.sendBack(b,wind);
       return;
+    }
+    if(b.phase==='snag'&&b.rooted&&!b.followed){
+      const q=this.rootSeed(b);
+      if(b.ms>=180&&s.player.grounded&&!s.graveRush&&b.facing===q.dir&&hits(rootBox(s,q,q.dir)))
+        this.rootStrike(b,q,true);
+      return;
+    }
+    const root=this.rootTarget(b);
+    if(root&&b.facing===-b.dir&&hits(rootBox(s,root,b.facing))){
+      this.rootStrike(b,root,false);return;
     }
     const seed=this.chargeTarget(b);
     // A nearby stationary vine must not spend a swing aimed at the moving thorn.

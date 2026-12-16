@@ -1,6 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {RootRush} from './root-rush.js?v=efec311fd15c';
 import {GhostStag} from './ghost-stag.js?v=2bc5b53df47f';
 import {Mothlight} from './mothlight.js?v=1a7e0538e18e';
 import {Gale} from './gale.js?v=d584f2851629';
@@ -29,7 +30,14 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);}
+  constructor(scene) {this.s=scene;this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+
+  speed(){
+    const p=this.s.player;
+    // The previous knot can still be on screen when the bell rings.
+    const route=p.thorn?.action==='rush'?this.roots.speed(p.thorn):this.canopy.speed();
+    return p.race?Math.max(route,this.stag.speed()):route;
+  }
 
   rate(p) {return p.focusMs>0?focusSpeed:1;}
 
@@ -91,6 +99,8 @@ export class ThornTrail {
     const counts=[];
     if(p.race)counts.push(this.stag.result());
     if(p.snareCuts||p.snareDodges)counts.push('Snares cut '+(p.snareCuts||0),'Dodged '+(p.snareDodges||0));
+    if(p.rootDashes)counts.push('Root Rush '+p.rootDashes+' · Double cuts '+(p.rootChains||0));
+    if(p.rootCounters)counts.push('Roots severed '+p.rootCounters+' · Follow-ups '+(p.rootFinishes||0));
     if(p.boughs)counts.push('Climbs '+p.boughs+' · Shortcuts '+(p.tailwinds||0));
     if(p.gales)counts.push('Branches broken '+p.gales);
     if(p.returnsHit)counts.push('Thorns returned '+p.returnsHit);
@@ -103,6 +113,7 @@ export class ThornTrail {
 
   reset(p) {
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
+    delete p.rootSwing;delete p.rootDashes;delete p.rootChains;delete p.rootCounters;delete p.rootFinishes;
     delete p.race;delete p.moth;delete p.rescues;delete p.echoHits;
     delete p.thorn; delete p.gale; delete p.focusMs; delete p.bufferCutMs; delete p.bufferJumpMs;
   }
@@ -185,6 +196,9 @@ export class ThornTrail {
     const s=this.s,p=s.player,a=p.thorn;
     if(p.race)this.stag.cut(hits);
     if(p.gale)this.gale.cut(hits);
+    if(a&&s.campaign.rootRush&&(a.action==='rush'||!a.action&&p.sliding)){
+      this.roots.cut(a,hits);return;
+    }
     if(a?.path==='high'){this.canopy.cut(a,hits);return;}
     if(!a || a.action || a.x<p.x || s.graveRush || s.lowProfile)return;
     const {x,y,drop}=this.knot(a);
@@ -218,6 +232,7 @@ export class ThornTrail {
   resolve() {
     const s=this.s,p=s.player,a=p.thorn;
     if(!a)return;
+    if(a.action==='rush'){this.roots.resolve(a);return;}
     const core=window.GRIM_CORE,box=core.collisionBox(p.x,p.y,s.lowProfile);
     const hurt=kind=>{
       if(p.invulMs>0 || s.graveRush)return;
@@ -256,6 +271,10 @@ export class ThornTrail {
 
   cue() {
     const s=this.s,p=s.player,a=p.thorn;
+    if(s.campaign.rootRush&&a&&!s.graveRush){
+      const cue=this.roots.cue(a);
+      if(cue)return cue;
+    }
     if(p.race){
       const cue=this.stag.cue();
       // Let the rolling seed and the diving moth finish before calling for a swing.
@@ -273,6 +292,8 @@ export class ThornTrail {
       if(s.campaign.manualFocus&&a.paired&&this.available()&&dx<=Math.min(s.speed*.88,s.width*.68-20)&&dx>s.speed*.58)
         return {text:'Slow Time · Cut to refill',control:'crossbow'};
       if(a.fork)return {text:'Cut to open the canopy'};
+      if(s.campaign.rootRush&&(a.practice||a.paired)&&dx<=s.speed*.96)
+        return {text:'Slide then Cut to rush',control:'slide'};
       return {text:a.paired?'Snare + rolling seed':'Gold knot · Cut or Slide'};
     }
     if(a.path)return this.canopy.cue(a);
@@ -360,6 +381,7 @@ export class ThornTrail {
       }
     }
     if(!a)return;
+    if(s.campaign.rootRush)this.roots.draw(a,g);
     if(a.fork)this.canopy.draw(a);
     const {x,y,drop}=this.knot(a);
     const t=s.elapsed-(a.time??s.elapsed),cut=a.action==='cut';
@@ -390,6 +412,7 @@ export class ThornTrail {
       g.lineStyle(3,light,1-v).lineBetween(x-23-v*14,y+28+v*16,x+24+v*14,y-28-v*16);
       if(!s.reducedFlashes)g.lineStyle(2,gold,1-v).strokeCircle(x,y,18+36*v);
     }
+    if(a.action==='rush')return;
     if(a.paired&&!a.burr) {
       const q=this.roller(a);
       g.fillStyle(deep,.4).fillEllipse(q.x,s.terrain.anchorAt(q.x),43,7);

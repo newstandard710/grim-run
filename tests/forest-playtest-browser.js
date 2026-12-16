@@ -71,7 +71,7 @@ module.exports = async function forestPlaytest(browser, game) {
     await page.locator('#revive-no-btn').tap();
     const practicedLoss = (await rows()).at(-1);
     assert.ok(practicedLoss.pickups > 0);
-    assert.equal(practicedLoss.trail,'Stored slowdown · Mothlight');
+    assert.equal(practicedLoss.trail,'Stored slowdown · Mothlight · Root Rush');
     assert(practicedLoss.choices.some(e=>e.at===260&&e.action==='Slow Time'));
     await retry();
     assert(await page.locator('#crossbow-btn').isHidden());
@@ -165,7 +165,16 @@ module.exports = async function forestPlaytest(browser, game) {
     assert.equal(await page.evaluate(key=>localStorage.getItem(key),key),hitNote);
     console.log('No input and skilled clear:',JSON.stringify([loss,practicedLoss,clear]));
 
-    url.searchParams.set('session',new URL(await page.locator('#study-new').getAttribute('href')).searchParams.get('session'));
+    const nextSession=new URL(await page.locator('#study-new').getAttribute('href')).searchParams.get('session');
+    // Check the original route label on a separate comparison profile too.
+    url.searchParams.set('session','before-root');
+    url.searchParams.set('route','stag');
+    await boot(page);await start(page);
+    const comparison=await active();
+    assert.equal(comparison.study.trail,'Stored slowdown · Mothlight');
+    assert.equal(comparison.rootRush,false);
+    url.searchParams.delete('route');
+    url.searchParams.set('session',nextSession);
     await boot(page);
     assert.equal(await bank(),0);
     await start(page);
