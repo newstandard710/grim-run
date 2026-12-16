@@ -1,8 +1,8 @@
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
-import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=74cca35e8eaa';
+import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=72e8af3eb559';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=eccd37ccb080';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=9bcf20b97754';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue, 2*u - 1);
 
@@ -220,6 +220,7 @@ export class ForestGuardian extends EarlierGuardian {
     const s = this.scene;
     b.flash = Math.max(0, b.flash - dt);
     b.ms += dt;
+    if(b.echoMs>0)this.trail.moths.stepEcho(this,b,dt);
     if(this.campaign.gale&&(b.phase==='hoof'||b.phase==='burr'))this.trackJump(b);
     if (b.phase === 'burr') this.contact(b, rollingBurr(this, b), false);
     if (b.phase === 'bound') {
@@ -289,11 +290,12 @@ export class ForestGuardian extends EarlierGuardian {
     this.scene.puff(knot.x, knot.y, 0xf7c585, 8); sound('twang', vineU(slot));
   }
 
-  wound(b) {
+  wound(b,blade=false) {
     const pt = this.heart(b);
     b.hp--; b.cuts++; b.flash = 190;
     this.scene.puff(pt.x, pt.y, 0xffdc91, 10);
     sound(b.hp ? 'split' : 'release', b.anchor);
+    if(blade&&b.hp>0&&this.campaign.mothlight)this.trail.moths.echo(b);
     if (!b.hp) { b.phase = 'fall'; b.ms = 0; }
     else if (b.cuts === (b.caught ? 2 : 1)) { b.phase = 'rise'; b.ms = 0; }
   }
@@ -364,7 +366,7 @@ export class ForestGuardian extends EarlierGuardian {
     for (const aim of this.targets(b)) {
       if (!hits(this.cutBox(aim, b.facing))) continue;
       b.lastSwing = s.swingSequence;
-      if (aim.slot === undefined) this.wound(b); else this.arm(b, aim.slot);
+      if (aim.slot === undefined) this.wound(b,true); else this.arm(b, aim.slot);
       return;
     }
   }

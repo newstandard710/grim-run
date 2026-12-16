@@ -1,6 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {Mothlight} from './mothlight.js?v=1a7e0538e18e';
 import {Gale} from './gale.js?v=d584f2851629';
 import {Canopy} from './canopy.js?v=ee9b775aea70';
 
@@ -27,7 +28,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.canopy=new Canopy(this);this.gale=new Gale(this);}
+  constructor(scene) {this.s=scene;this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);}
 
   rate(p) {return p.focusMs>0?focusSpeed:1;}
 
@@ -91,6 +92,7 @@ export class ThornTrail {
     if(p.boughs)counts.push('Climbs '+p.boughs+' · Shortcuts '+(p.tailwinds||0));
     if(p.gales)counts.push('Branches broken '+p.gales);
     if(p.returnsHit)counts.push('Thorns returned '+p.returnsHit);
+    if(p.rescues)counts.push('Moths saved '+p.rescues+'/3','Echo hits '+(p.echoHits||0));
     if(p.chargesBroken)counts.push('Charges broken '+p.chargesBroken);
     if(p.focusUses)counts.push('Time slowed '+p.focusUses,'Reclaimed '+(p.focusReturns||0));
     else if(p.focusReady)counts.push('Slow Time unused');
@@ -99,6 +101,7 @@ export class ThornTrail {
 
   reset(p) {
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
+    delete p.moth;delete p.rescues;delete p.echoHits;
     delete p.thorn; delete p.gale; delete p.focusMs; delete p.bufferCutMs; delete p.bufferJumpMs;
   }
 
@@ -130,6 +133,7 @@ export class ThornTrail {
   advance() {
     const s=this.s,p=s.player;
     this.gale.advance();
+    if(s.campaign.mothlight)this.moths.advance();
     const next=s.forestRoute.snares.find(k=>k.x-p.x<=450 &&
       (k.fork?p.x<=k.gate+405:k.x-p.x>=-478));
     if(!next){delete p.thorn;return;}
@@ -248,6 +252,7 @@ export class ThornTrail {
 
   cue() {
     const s=this.s,p=s.player,a=p.thorn;
+    if(p.moth&&!s.graveRush)return this.moths.cue(p.moth);
     if(p.gale&&!s.graveRush&&!a)return this.gale.cue(p.gale);
     if(!a||s.graveRush)return;
     const dx=a.x-p.x;
@@ -304,6 +309,7 @@ export class ThornTrail {
 
   hide() {
     this.canopy.hide();
+    this.mothInk?.clear();
     if(!this.ink)return;
     this.ink.clear();
     for(const sprite of this.sprites.values())sprite.setVisible(false);
@@ -323,6 +329,11 @@ export class ThornTrail {
     // Keep the tree rooted as the cut vine recoils, including at wide aspect ratios.
     const g=this.ink;
     this.drawClock(g);
+    if(s.campaign.mothlight&&(p.moth||p.rescues)){
+      // Keep the mark on the front of the tree, above the obstacle painting.
+      this.mothInk??=s.add.graphics().setDepth(16.3);
+      this.moths.draw(this.mothInk);
+    }
     if(p.gale)this.gale.draw(p.gale);
     for(const k of s.forestRoute.snares) {
       const dx=k.x-p.x;
