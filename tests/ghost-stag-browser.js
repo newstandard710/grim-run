@@ -64,6 +64,9 @@ module.exports=async(browser,h)=>{
       ignoreHTTPSErrors:Boolean(process.env.GRIM_BASE_URL)});
     const page=await ctx.newPage(),errors=[],sounds=[];
     page.on('pageerror',e=>errors.push(e.message));
+    page.on('response',r=>{
+      if(r.status()>=400&&r.url().includes('reliquary-stone.webp'))errors.push(r.url());
+    });
     const tap=id=>page.locator('#'+id+'-btn').tap();
     const frames=n=>h.advance(page,'frames',n);
     const shot=async name=>{
@@ -76,6 +79,13 @@ module.exports=async(browser,h)=>{
       if(hard)await page.evaluate(()=>document.getElementById('mute-actions').click());
       await observe(page);
       for(const [i,[bell,air,fork,finish]] of legs.entries()){
+        if(i===1){
+          // The sprint result must yield before the marked tree's swing.
+          await h.touchApproach(page,620);
+          await wait(page,'Cut to free the moth');await frames(7);await tap('attack');
+          await wait(page,'Hold Jump for the moth');await frames(9);await h.holdControl(page,'jump',25);
+          assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].player.rescues),1);
+        }
         await approach(page,h,bell-16);
         await wait(page,'Cut now for speed');await frames(6);await shot('bell-'+i);
         await tap('attack');await frames(14);await shot('surge-'+i);

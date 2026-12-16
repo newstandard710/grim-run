@@ -50,7 +50,7 @@
 /* Optional Forest race, using the existing portrait and menu materials. */
 #stag-race{display:flex;align-items:center;justify-content:flex-start;width:min(100%,368px);margin:7px auto;
   gap:12px;padding:6px 14px;text-align:left;border-color:#7ba9b8;color:#c4edff;
-  background:linear-gradient(110deg,#29597699,#0c1925ec),var(--stone) center/cover}
+  background:linear-gradient(110deg,#29597699,#0c1925ec),url('../ui/v0160/reliquary-stone.webp') center/cover}
 #stag-race .boss-portrait{width:46px;flex:none;filter:grayscale(1) brightness(1.5) sepia(.6) hue-rotate(150deg)}
 #stag-guide{display:block;margin-top:3px;color:var(--ivory);font:500 14px/1.18 var(--body);letter-spacing:0}
 #stag-split{font:700 clamp(12px,2.6vh,16px)/1.15 var(--body);letter-spacing:.02em;

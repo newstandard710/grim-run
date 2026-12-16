@@ -122,6 +122,9 @@ export class GhostStag {
     if(!a||s.graveRush)return;
     const leg=sprints[a.index];
     if(a.ended){
+      // Leave the full cue window for the tree just beyond flag one.
+      // The diamonds still show the result during the moth chase.
+      if(s.player.moth)return;
       if(a.finished===3&&s.elapsed-a.at<1.65)return {text:this.result()};
       if(s.elapsed-a.at<1.12)return {text:(a.lead>0?'Sprint won':'Sprint lost')+' · '+signed(a.lead)};
       return;

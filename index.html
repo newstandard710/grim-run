@@ -406,7 +406,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
     #study-dialog .test-save:focus-visible,#study-dialog a:focus-visible,#study-dialog textarea:focus-visible {outline:2px solid #bde9da;outline-offset:2px}
     .test-rank {grid-column:1/-1;width:100%;min-width:0;margin-top:auto}
   </style>
-  <link rel="stylesheet" href="assets/campaign/bosses.css?v=d3e6d72ff99a">
+  <link rel="stylesheet" href="assets/campaign/bosses.css?v=7a9c0c468487">
   <link rel="preload" as="script" href="assets/vendor/phaser-3.90.0/phaser.min.js">
 </head>
 <body>
@@ -3442,7 +3442,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=3942b1690711');
+        await import('./assets/campaign/forest.js?v=16180d5a1dbc');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
