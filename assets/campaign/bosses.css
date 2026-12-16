@@ -46,3 +46,35 @@
   #boss-figure {width:min(23vw,42vh);justify-self:center}
   #boss-back {margin-top:8px}
 }
+
+/* Optional Forest race, using the existing portrait and menu materials. */
+#stag-race{display:flex;align-items:center;justify-content:flex-start;width:min(100%,368px);margin:7px auto;
+  gap:12px;padding:6px 14px;text-align:left;border-color:#7ba9b8;color:#c4edff;
+  background:linear-gradient(110deg,#29597699,#0c1925ec),var(--stone) center/cover}
+#stag-race .boss-portrait{width:46px;flex:none;filter:grayscale(1) brightness(1.5) sepia(.6) hue-rotate(150deg)}
+#stag-guide{display:block;margin-top:3px;color:var(--ivory);font:500 14px/1.18 var(--body);letter-spacing:0}
+#stag-split{font:700 clamp(12px,2.6vh,16px)/1.15 var(--body);letter-spacing:.02em;
+  color:#c7f3ff;margin-left:7px;padding:2px 6px;background:#092035eb;border-bottom:1px solid #72c8e9}
+#stag-split:not([hidden])+.score-inline{display:none}
+@media(max-width:380px){#stag-split{font-size:12px;margin-left:4px;padding-inline:3px}}
+
+#stag-split i{display:inline-block;width:7px;height:7px;transform:rotate(45deg);border:1px solid #8394a2;margin:0 2px 1px}
+#stag-split .now{border-color:#e3faff;background:#56a6da}
+#stag-split .W{border-color:#fff2cd;background:#ffc653}
+#stag-split .L{background:linear-gradient(45deg,transparent 38%,#ffac99 40% 60%,transparent 62%);border-color:#f59886}
+#stag-split b{margin-left:5px}
+@media(max-height:440px) and (orientation:landscape){
+  #campaign-screen .modal:has(#stag-race:not(.hidden)) #stag-race{padding:3px 10px;margin:4px auto}
+  #campaign-screen .stag-clear{
+    display:grid;grid-template-columns:1fr 1fr auto;align-items:center}
+  #campaign-screen .stag-clear :is(#campaign-title,#campaign-detail,#campaign-souls,#stag-race){
+    grid-column:1/-1;width:100%}
+  #campaign-screen .stag-clear #stag-race{max-width:368px}
+  #campaign-screen .stag-clear #campaign-souls{margin:2px auto 6px;gap:1px;padding:5px 12px;font-size:13px}
+  #campaign-screen .stag-clear #campaign-secondary{grid-area:4/2}
+  #campaign-screen .stag-clear #campaign-primary{grid-area:4/1}
+  #campaign-screen .stag-clear #campaign-back{grid-area:4/3}
+  #campaign-screen .stag-clear :is(#campaign-secondary,#campaign-primary,#campaign-back){
+    min-height:40px;padding:6px 10px}
+  #campaign-screen .stag-clear #campaign-detail{font-size:13px;margin-bottom:6px}
+}

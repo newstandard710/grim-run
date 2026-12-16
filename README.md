@@ -1,3 +1,28 @@
+# Grim Run — v0.27.0 · Ghost Stag
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.27.0) · Home → Campaign → **Race the Stag**
+[Forest with a separate save](https://newstandard710.github.io/grim-run/?playtest=forest&session=ghost-stag&seed=33)
+
+In Mothlight, three perfect canopy rides shaved about two seconds off the trail. Could you tell? Now a blue stag runs alongside you. Beat it to two of three flags. Each sprint starts even, so losing the first one still leaves a way back.
+
+| Sprint | Cut the blue bell | Jump and cut the wind seed | Climb for a shortcut | Flag |
+| --- | --- | --- | --- | --- |
+| 1 | 332 m | 368 m | 502 m · Cut | 600 m |
+| 2 | 1,135 m | 1,170 m | 1,302 m · Slide | 1,418 m |
+| 3 | 1,910 m | 1,960 m | 2,060 m · Cut | 2,170 m |
+
+Swing on the ground as the bell's rim turns gold. An early hit gives you more of the straight to accelerate. A Gale Cut earns another burst through the broken branch. At a leafy knot, cut and hold Jump to reach the canopy. Slow Time slows both racers together. The stag sets a tougher pace on Hard.
+
+The three diamonds show each finish. Win or lose, keep running to the Guardian. A chapter clear records your best result separately for Normal and Hard. Most sprints won comes first, then the sum of the three winning or losing margins in meters. The race pays the usual chapter rewards. Retry starts a fresh race. **Replay Forest** returns to the solo trail. If a run is already in progress, resume it before choosing a different route.
+
+### Playtest
+
+Let a player choose between the solo trail and the race. Watch what changes between the first and last flag, and whether they choose a second run. At a natural pause ask **Which part of that run, if any, would you want another shot at?** Keep prompted comparisons separate from voluntary replays. Change the session name between players.
+
+Run `node tests/ghost-stag.cjs` for pace, spacing, contact and records. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --stag` for touch controls, interrupted play, race results, the Guardian and retry. Set `GRIM_RENDERER=webgl` for WebGL. Use `--stag-timing` for six routes across both difficulties, 30/60/120 simulated frames per second, two jump ranks, normal and slowed approaches and three reaction times. Human playtests and physical phone performance are pending.
+
+---
+
 # Grim Run — v0.26.0 · Mothlight
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.26.0) · Home → Campaign → Forest

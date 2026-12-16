@@ -1,6 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {GhostStag} from './ghost-stag.js?v=c0b6cbb783a2';
 import {Mothlight} from './mothlight.js?v=1a7e0538e18e';
 import {Gale} from './gale.js?v=d584f2851629';
 import {Canopy} from './canopy.js?v=ee9b775aea70';
@@ -28,7 +29,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);}
+  constructor(scene) {this.s=scene;this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);}
 
   rate(p) {return p.focusMs>0?focusSpeed:1;}
 
@@ -88,6 +89,7 @@ export class ThornTrail {
     const s=this.s,p=s.player;
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
+    if(p.race)counts.push(this.stag.result());
     if(p.snareCuts||p.snareDodges)counts.push('Snares cut '+(p.snareCuts||0),'Dodged '+(p.snareDodges||0));
     if(p.boughs)counts.push('Climbs '+p.boughs+' · Shortcuts '+(p.tailwinds||0));
     if(p.gales)counts.push('Branches broken '+p.gales);
@@ -101,7 +103,7 @@ export class ThornTrail {
 
   reset(p) {
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
-    delete p.moth;delete p.rescues;delete p.echoHits;
+    delete p.race;delete p.moth;delete p.rescues;delete p.echoHits;
     delete p.thorn; delete p.gale; delete p.focusMs; delete p.bufferCutMs; delete p.bufferJumpMs;
   }
 
@@ -130,9 +132,10 @@ export class ThornTrail {
 
   // Keep only the current encounter in the frame, including its follow-up.
   // Its mutable state is copied separately from the immutable route on Rewind.
-  advance() {
+  advance(previousX,ordinary) {
     const s=this.s,p=s.player;
     this.gale.advance();
+    if(s.campaign.stag)this.stag.advance(previousX,ordinary);
     if(s.campaign.mothlight)this.moths.advance();
     const next=s.forestRoute.snares.find(k=>k.x-p.x<=450 &&
       (k.fork?p.x<=k.gate+405:k.x-p.x>=-478));
@@ -180,6 +183,7 @@ export class ThornTrail {
 
   cut(hits) {
     const s=this.s,p=s.player,a=p.thorn;
+    if(p.race)this.stag.cut(hits);
     if(p.gale)this.gale.cut(hits);
     if(a?.path==='high'){this.canopy.cut(a,hits);return;}
     if(!a || a.action || a.x<p.x || s.graveRush || s.lowProfile)return;
@@ -252,6 +256,11 @@ export class ThornTrail {
 
   cue() {
     const s=this.s,p=s.player,a=p.thorn;
+    if(p.race){
+      const cue=this.stag.cue();
+      // Let the rolling seed and the diving moth finish before calling for a swing.
+      if(cue&&!(a?.paired&&!a.burr)&&(!p.moth||p.moth.done||p.moth.launch==null))return cue;
+    }
     if(p.moth&&!s.graveRush)return this.moths.cue(p.moth);
     if(p.gale&&!s.graveRush&&!a)return this.gale.cue(p.gale);
     if(!a||s.graveRush)return;
@@ -307,7 +316,8 @@ export class ThornTrail {
     }
   }
 
-  hide() {
+  hide(redraw=false) {
+    if(!redraw)this.stag.hide();
     this.canopy.hide();
     this.mothInk?.clear();
     if(!this.ink)return;
@@ -324,11 +334,12 @@ export class ThornTrail {
 
   draw() {
     const s=this.s,p=s.player,a=p.thorn;
-    this.hide();
+    this.hide(s.campaign.stag);
     if(!this.ink){this.ink=s.add.graphics().setDepth(15.15);this.sprites=new Map();}
     // Keep the tree rooted as the cut vine recoils, including at wide aspect ratios.
     const g=this.ink;
     this.drawClock(g);
+    if(s.campaign.stag)this.stag.draw();
     if(s.campaign.mothlight&&(p.moth||p.rescues)){
       // Keep the mark on the front of the tree, above the obstacle painting.
       this.mothInk??=s.add.graphics().setDepth(16.3);
