@@ -4315,6 +4315,8 @@ async function bossFoley(browser, chosen) {
     }
     const forestTools={url,boot,openChapters,checkArenaLayout,
       restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult};
+    if(process.argv.includes('--mothlight')){await require('./mothlight-browser.js')(browser,forestTools);return;}
+    if(process.argv.includes('--mothlight-timing')){await require('./mothlight-browser.js').timing(browser,forestTools);return;}
     if(process.argv.includes('--gale')){await require('./gale-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--gale-timing')){await require('./gale-browser.js').timing(browser,forestTools);return;}
     if(process.argv.includes('--gale-rematches')){await require('./gale-browser.js').rematches(browser,forestTools);return;}

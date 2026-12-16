@@ -232,7 +232,8 @@ function scytheGuide(fight, b) {
 
 function cue(fight,b) {
   switch(b.phase) {
-    case 'arrival': return fight.scene.player.focusReady ? 'Slow Time saved for the charge' : 'The grove wakes';
+    case 'arrival': if(fight.scene.player.rescues && b.ms<1150)return 'Moths echo heartwood cuts';
+      return fight.scene.player.focusReady ? 'Slow Time saved for the charge' : 'The grove wakes';
     case 'return': return 'Thorn returned';
     case 'wind': if(b.burrU!=null&&b.ms<400)return 'Gale Cut · −1';
       return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Snare set' : b.returning && b.ms<220 ? 'It turns back' : '');
@@ -485,6 +486,7 @@ export class GroveArt {
     for(let i=1;i<b.maxHp;i++) this.hud.lineStyle(1,0x473d32,.75)
       .lineBetween(cx-w/2+w*i/b.maxHp,barY,cx-w/2+w*i/b.maxHp,barY+5);
     fight.trail.drawClock(fx);
+    if(s.player.rescues)fight.trail.moths.drawEcho(fight,b,fx);
     const counter=fight.chargeGuide(b);
     if(counter) {
       const {x,y}=counter;
@@ -508,6 +510,7 @@ export class GroveArt {
       rope(fx,diamond,2,ivory);
     }
     const text=counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
+      : b.echoMs>0?'Mothlight · Echo':!guide?.control&&b.echoAt!=null&&s.elapsed-b.echoAt<.32?'Echo hit · −1'
       : warning || guide?.text || '';
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
     if (s.state==='playing') this.setPrompt(text,counter||gale?'cut':guide?.control);

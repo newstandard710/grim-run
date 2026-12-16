@@ -1,3 +1,28 @@
+# Grim Run — v0.26.0 · Mothlight
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.26.0) · Home → Campaign → Forest
+[Try it with a separate save](https://newstandard710.github.io/grim-run/?playtest=forest&session=mothlight&seed=33)
+
+The trees you cut on the way to the clearing can now send help into the fight. Look for a violet moth tangled in the trunk. Cut it free, then follow its flight. A moth you catch travels at your shoulder. Let one fly away and you can carry on unharmed.
+
+| Bramble | How to catch the moth |
+| --- | --- |
+| 635 m | Collect the Gold, then hold Jump as the moth rises. |
+| 1,095 m | Hold Slide as the moth dives toward the trail. |
+| 1,760 m | Slide to meet the moth, release Slide and hold Jump when it takes off again. |
+
+**In the clearing**, land a Scythe hit on the exposed heartwood. If the Guardian survives the swing, one moth flies in for another point of damage. The echo can end the fight. A trap, a returned thorn or a charge counter leaves your moths available for the next heartwood cut.
+
+Normal and Hard each offer three rescues. You can see rescues and echo hits on the results screen. Each replay starts fresh, and a rematch starts in the clearing without moths. Interrupted runs keep their original rules, including a flight or echo in progress.
+
+### Playtest
+
+Give a new player an uninterrupted Forest attempt. Watch what they do after the first marked tree, how they approach the last one and whether they choose another run. At a natural stopping point ask **What, if anything, would you try differently on the way to the clearing?** Returning players can compare [Gale Cut](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-mothlight&route=gale&seed=33) on another profile. Change the session name between players.
+
+Run `node tests/mothlight.cjs` for contact, save and echo checks. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --mothlight` for touch play, mute, reload, rewards and replay. Set `GRIM_RENDERER=webgl` for WebGL. Use `--mothlight-timing` to test 1,080 catches and 480 missed or skipped chases at 30, 60 and 120 simulated frames per second. Independent play and physical phone performance remain open.
+
+---
+
 # Grim Run — v0.25.0 · Gale Cut
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.25.0) · Home → Campaign → Forest
