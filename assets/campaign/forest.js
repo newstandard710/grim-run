@@ -8,7 +8,7 @@ import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
 import {FrostCrown} from './frost-duel.js?v=c49579688085';
 import {StoneGuardian} from './stone-pursuit.js?v=bbdf27f23bc2';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=1bd6a3b4b39f';
+import {ForestGuardian} from './forest-hunt.js?v=5fef3491ff72';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
@@ -420,6 +420,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // a previous build was interrupted in the middle of a charge.
             this.chaseCut=this.rootRush&&(d?d.chaseCut===true:
               !(meta().forestPlaytest&&['root','shadow'].includes(trial.get('route'))));
+            // Saves from Chase Cut retain their short hops, Gold lanes and split times.
+            this.thornVault=this.chaseCut&&!rematch&&(d?d.thornVault===true:
+              !(meta().forestPlaytest&&trial.get('route')==='chase'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -795,7 +798,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
-        ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,...(this.stag?{stag:true}:{})} : {}),
+        ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),
         ...(s.lastDamage ? {lastDamage:s.lastDamage} : {}),

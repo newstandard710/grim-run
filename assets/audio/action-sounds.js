@@ -148,6 +148,7 @@
     'canopy-step':    ['wood', [[0, 132, .15, .19, -60],[.036, 659, .25, .11, 20,'glass']]],
     'canopy-wind':    ['silk', [[0, 234, .55, .18, 530],[.048, 392, .38, .13, 182,'glass'],[.16, 784, .48, .12, 274,'glass']]],
     'thorn-wind':     ['thorn', [[0, 182, .19, .18, 122],[.10, 374, .24, .17, 214,'silk']]],
+    'thorn-vault':    ['wing', [[0,185,.16,.19,168],[.041,523,.20,.13,249,'silk'],[.102,1046,.31,.095,44,'glass']]],
     'thorn-split':    ['wood', [[0, 124, .15, .27,-68],[.017, 804, .13, .16, 310,'metal'],[.08, 1046, .42, .13, -320,'glass']]],
     'thorn-crush':    ['thorn', [[0, 210, .16, .24,-130],[.045, 112, .21, .25, -55,'shale'],[.09, 784, .26, .12, 120,'glass']]],
     'bramble-warn':   ['thorn', [[0, 319, .16, .18, 135], [.105, 415, .17, .15, 170]]],
@@ -244,7 +245,7 @@
   const combatCues = new Set(['bow-shot','bow-ready','rapid-ready','shield-ready','fire-block','flame-shot','bolt-ignite','bramble-burn',
     'chain-1','chain-2','chain-3','power-blast','rush','rush-impact','rush-land','rush-block',
     'rush-refund','bones-burst','bones-bridge','raven-hover','skeletal-kick','gravewing-kick',
-    'chase-step','chase-hit','root-rush','root-burst','stag-shadow','stag-go','stag-bell','stag-wind','stag-win','stag-pass',
+    'thorn-vault','chase-step','chase-hit','root-rush','root-burst','stag-shadow','stag-go','stag-bell','stag-wind','stag-win','stag-pass',
     'moth-free','moth-rise','moth-catch','moth-echo',
     'time-bank','time-spend','time-reclaim','gale-lift','gale-send','gale-break','canopy-rise','canopy-step','canopy-wind','gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
     'cleave-hit','cleave-reach','cleave-miss','rewind-start','rewind-pass','rewind-return','rewind-heal']);

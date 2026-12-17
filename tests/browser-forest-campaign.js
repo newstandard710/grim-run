@@ -4315,6 +4315,7 @@ async function bossFoley(browser, chosen) {
     }
     const forestTools={url,boot,openChapters,checkArenaLayout,
       restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult};
+    if(process.argv.includes('--thorn-vault')){await require('./thorn-vault-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--chase-cut')){await require('./chase-cut-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--shadow')){await require('./shadow-run-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--root-rush')){await require('./root-rush-browser.js')(browser,forestTools);return;}

@@ -3,7 +3,7 @@ import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
 import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=9d5f7f7465b8';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=20272af8a1f0';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=9262c41a21c3';
 const chaseDuration = .115;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue, 2*u - 1);
