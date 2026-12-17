@@ -268,6 +268,24 @@ export class AmbushArt {
       const k=clamp(b.ms/260),at=fight.world(b,b.landing);
       fg.lineStyle(2,ivory,.7*(1-k)).strokeEllipse(at,p.floor-3,22+78*k,7+9*k);
     }
+    let caption='THE BROODMOTHER';
+    if(fight.campaign.silkDraw){
+      const canShoot=coiling&&b.ms>=160&&fight.duration(b)-b.ms>=300&&!s.gunCooldownMs;
+      const ready=canShoot&&fight.target()?.drawn;
+      if(canShoot)caption=ready?'SHOOT TO PULL':'DOWN + SHOOT';
+      if(diving&&b.drawn)caption='SILK DRAW';
+      if(phase==='pinned'&&b.drawn)caption='PINNED · CUT';
+      if(ready||diving&&b.drawn){
+        const x=fight.world(b,b.clutch),y=p.floor-21;
+        const from=ready?anchorPoint(fight,b):{x:p.x,y:p.bottom-p.h*.42};
+        strand(fg,from.x,from.y,x,y,ready?11:0,plum,.9,5);
+        strand(fg,from.x,from.y,x,y,ready?11:0,mint,.94,2.4);
+        fg.lineStyle(2.5,amber,1).strokeEllipse(x,y,56+4*pulse,49+4*pulse);
+        for(const side of [-1,1])fg.fillStyle(ivory,1)
+          .fillTriangle(x+side*9,y-36,x,y-27,x,y-34);
+      }
+    }
+    if(this.title.text!==caption)this.title.setText(caption);
     const cx=s.width/2, cy=s.height>s.width?48:8;
     const barY=cy+20;
     this.title.setVisible(true).setPosition(cx,cy);

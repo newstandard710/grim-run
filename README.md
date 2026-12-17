@@ -1,3 +1,19 @@
+# Grim Run — v0.34.0 · Silk Draw
+
+[Play Caves](https://newstandard710.github.io/grim-run/?release=0.34.0) · Home → Campaign → **Start Caves** after Tundra
+
+Hold **Slide** as a spider drops. Tap **Shoot** when the brackets appear. The spider rolls ahead in a ball of silk. If it hits a rock within 50 m, it breaks the rock and earns one Gold. On Normal, practice at 65 m and try the spider at 398 m against the rock at 432 m. On Hard, the first spider already has a rock behind it.
+
+When the Broodmother tightens her web, hold the joystick down and shoot the anchor. The glowing strand pulls her onto the eggs for one damage. Move to her exposed belly and land up to two Scythe hits. A standing shot still drops her straight down. Older attempts keep their original rules.
+
+### Playtest
+
+[Try a separate Caves save](https://newstandard710.github.io/grim-run/?playtest=caves&session=silk&seed=33) or [compare the previous rules](https://newstandard710.github.io/grim-run/?playtest=caves&session=before-silk&route=classic&seed=33). Watch the second approach to a spider and the first web in the nest. Ask **What made you choose where to shoot?**
+
+Run `node tests/silk-draw.cjs` for shot locks, rolling hits and clutch damage. Run `node tests/browser-forest-campaign.js --silk-draw --timing` with Playwright and Chromium for touch controls, slowdown ranks, interrupted shots, both difficulty levels, clear rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.33.0 · Last Thread
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.33.0) · Home → Campaign → **Start Forest**

@@ -181,6 +181,8 @@
     'fire-reflect':   ['metal', [[0, 462, .14, .17], [.049, 924, .19, .16]]],
     'silk-warn':      ['silk',  [[0, 517, .22, .16], [.070, 690, .17, .12]]],
     'silk-cut':       ['silk',  [[0, 880, .073, .26], [.021, 395, .13, .21]]],
+    'silk-reel':      ['silk',  [[0, 246, .23, .19, 490], [.052, 493, .25, .14, 340], [.14, 147, .15, .16, -62,'wood']]],
+    'silk-crash':     ['shale', [[0, 155, .27, .24, -100], [.028, 365, .15, .13, -205], [.09, 740, .27, .13, 130,'silk']]],
     'silk-pass':      ['silk',  [[0, 291, .13, .12], [.052, 367, .15, .13]]],
     damage:           ['hide',  hurtNotes],
     'lava-guard':     ['hide',  [...hurtNotes, [.095, 560, .24, .16, -340, 'ember']]],
@@ -249,7 +251,7 @@
   const combatCues = new Set(['bow-shot','bow-ready','rapid-ready','shield-ready','fire-block','flame-shot','bolt-ignite','bramble-burn',
     'chain-1','chain-2','chain-3','power-blast','rush','rush-impact','rush-land','rush-block',
     'rush-refund','bones-burst','bones-bridge','raven-hover','skeletal-kick','gravewing-kick',
-    'thread-lift','heart-pulse','heart-break','thorn-vault','chase-step','chase-hit','root-rush','root-burst','stag-shadow','stag-go','stag-bell','stag-wind','stag-win','stag-pass',
+    'silk-reel','silk-crash','thread-lift','heart-pulse','heart-break','thorn-vault','chase-step','chase-hit','root-rush','root-burst','stag-shadow','stag-go','stag-bell','stag-wind','stag-win','stag-pass',
     'moth-free','moth-rise','moth-catch','moth-echo',
     'time-bank','time-spend','time-reclaim','gale-lift','gale-send','gale-break','canopy-rise','canopy-step','canopy-wind','gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
     'cleave-hit','cleave-reach','cleave-miss','rewind-start','rewind-pass','rewind-return','rewind-heal']);
