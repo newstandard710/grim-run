@@ -1,3 +1,21 @@
+# Grim Run — v0.36.0 · Backdraft
+
+[Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.36.0) · Home → Campaign → **Start Ashlands** after Crystals
+
+An ember starts toward you at 52 m. Shoot early to put it out, or wait for the ring to close and hold **Jump**. When the blue arrow points down, tap **Shoot**. The blast throws you upward. Tap **Cut** to split the crown for one Gold.
+
+At 168 m on Normal or 240 m on Hard, the crown sweeps in from farther out. Wait for it to come within reach for two Gold. Only blue rings offer a lift. Miss the crown and you can still land safely.
+
+At the Cinder Keeper, move to the glowing grate. Jump as the coal lands and shoot into the eruption to stop the fire and deal one damage. Cut the crown in the air for two more. The earlier coal shot and the two-damage cut at the grate still work. Saved attempts keep their original rules.
+
+### Playtest
+
+[Start with a separate Ashlands save](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=backdraft&seed=33) or [compare the previous rules](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=before-draft&route=classic&seed=33). Watch the second blue ring and the first grate. Ask **What made you decide when to shoot?**
+
+Run `node tests/backdraft.cjs` for route spacing, shot timing, misses and Keeper damage. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --backdraft --timing` for touch input, upgrades, reloads, clears and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.35.0 · Light Thief
 
 [Play Crystals](https://newstandard710.github.io/grim-run/?release=0.35.0) · Home → Campaign → **Start Crystals** after Caves

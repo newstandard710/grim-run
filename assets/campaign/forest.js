@@ -2,7 +2,7 @@ import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3bd';
 import {Gatekeeper} from './gatehouse.js?v=086724bf2437';
 import {BasaltColossus} from './basalt-causeway.js?v=748fb864034d';
-import {CinderKeeper} from './cinder-hearth.js?v=ccb52b23cbea';
+import {CinderKeeper} from './cinder-hearth.js?v=b6515cc8d459';
 import {PrismSentinel} from './prism-duel.js?v=6080a9abfa8a';
 import {Broodmother} from './brood-ambush.js?v=8e07b3e8d166';
 import {FrostCrown} from './frost-duel.js?v=c49579688085';
@@ -402,6 +402,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A saved spider or anchor keeps the original projectile rules.
             this.silkDraw=chapter==='caves'&&(d?d.silkDraw===true:
               !(meta().chapterPlaytest==='caves'&&trial.get('route')==='classic'));
+            // A pre-Backdraft jump or furnace fight keeps its original shots.
+            this.backdraft=chapter==='ashlands'&&(d?d.backdraft===true:
+              !(meta().chapterPlaytest==='ashlands'&&trial.get('route')==='classic'));
             this.focusEnabled=this.routeVersion===4 && (d?d.focusEnabled!==false:trial.get('tempo')!=='normal');
             // Pre-0.23 attempts have no manualFocus flag. Keep their original clock,
             // even if a different comparison link reopened the save.
@@ -494,11 +497,13 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       };
       this.finishStory=finish;
       el('campaign-screen').dataset[sceneArt]='1';
+      const ashLesson=this.backdraft?'Shoot early to quench an ember. At a blue ring, jump and shoot down as it erupts. Ride the blast and cut the crown for Gold.':
+        'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.';
       const crystalLesson=this.routeVersion===7?'Jump low beams or slide under high ones. To steal either beam, stand and tap Cut at the gold diamond. Shoot it back or risk a second catch.':
         'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.';
       const silkLesson=this.silkDraw?'Slide and tap Shoot to roll a spider into a rock. In the nest, hold Down and shoot to pull the queen onto her eggs.':
         'A thread trembles in the still air. Something above you lets go.';
-      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':'THE BONE CROSSBOW',this.chapter==='finalRealm'?'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.':lava?'The crust splits from the near edge. Jump the fracture and land on solid basalt.':ash?'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.':crystals?crystalLesson:caves?silkLesson:'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
+      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':'THE BONE CROSSBOW',this.chapter==='finalRealm'?'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.':lava?'The crust splits from the near edge. Jump the fracture and land on solid basalt.':ash?ashLesson:crystals?crystalLesson:caves?silkLesson:'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
         ['SKIP',finish]);
       const timer=setTimeout(finish,4200);
     }
@@ -584,6 +589,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         }
         if(route.snares){this.encounter.trail.reset(p);delete p.chaseHits;delete p.heartBreaks;}
         if(this.silkDraw)delete p.silkWrap;
+        if(this.backdraft)delete p.ashVent;
         if(this.routeVersion===7){delete p.lightShot;delete p.lightGuard;delete p.stolenLight;}
         if(route.twins)this.encounter.twins.reset(x);
         if(route.stones)this.encounter.pass.reset(x);
@@ -698,6 +704,11 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(meta().chapterPlaytest)destination='Separate playtest save.';
         destination+=' Silk Draws '+(p.silkDraws||0)+' · Rocks smashed '+(p.silkSmashes||0)+
           ' · Egg hits '+(p.silkCrushes||0);
+      }
+      if(this.backdraft&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
+        const p=this.scene.player;
+        if(meta().chapterPlaytest)destination='Separate playtest save.';
+        destination+=' Backdraft · '+(p.ashGold||0)+' Gold · '+(p.ashDamage||0)+' Keeper damage';
       }
       if(this.routeVersion===7&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
@@ -831,6 +842,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
         ...(this.silkDraw?{silkDraw:true}:{}),
+        ...(this.backdraft?{backdraft:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),

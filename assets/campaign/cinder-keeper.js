@@ -1,3 +1,5 @@
+import {roadValue,draftTarget,launch,cutCrest,vent,drawCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
+
 // Timers use simulation time. The approach stores its marker and phase on the
 // player, and the arena stores its source and destination in the guardian frame.
 const TRAVEL=1380, ERUPT=340, SHORT_OPEN=1050, LONG_OPEN=2150;
@@ -63,17 +65,26 @@ export class CinderKeeper {
     const s=this.scene,p=s.player,index=p.nextEmber??0;
     if(!p.ashPhase){
       if(!(p.x>=s.forestRoute.embers[index]))return;
+      if(this.campaign.backdraft)p.ashVent=roadValue(s,index);
       p.nextEmber=index+1;p.ashPhase='travel';p.ashMs=0;
       window.GRIM_ACTION_AUDIO?.play('fire-warn');
     }
     p.ashMs+=dt;
     if(p.ashPhase==='travel'&&p.ashMs>=TRAVEL){
       p.ashPhase='erupt';p.ashMs-=TRAVEL;this.erupt();
-    }else if(p.ashPhase==='erupt'&&p.ashMs>=ERUPT)p.ashPhase=null;
+    }else if(p.ashPhase==='erupt'&&p.ashMs>=ERUPT){
+      // Close the prompt on time, but let a committed bolt reach the flame.
+      if(!p.ashVent||p.ashMs>=540||!s.bullets.some(v=>!v.dead&&v.campaignTarget==='draft-'+p.nextEmber))
+        p.ashPhase=null;
+    }else if(p.ashPhase==='lift'&&(p.ashMs>=liftMs||p.grounded))p.ashPhase=null;
+    else if(p.ashPhase==='split'&&p.ashMs>=320){
+      delete p.crestBreakMs;p.ashPhase=null;
+    }
   }
   erupt(){
     const s=this.scene,p=s.player,floor=s.terrain.anchorAt(p.x);
     s.puff(p.x,floor-6,amber,7);
+    if(p.ashVent&&(s.feetY>floor-31||s.graveRush))p.ashVent=0;
     if(this.campaign.guardian)window.GRIM_ACTION_AUDIO?.play('guardian-cinder-vent');
     else if(s.feetY<=floor-31&&!s.graveRush)s.trailCounter('fire-clear','Eruption cleared');
     if(s.feetY>floor-31&&p.invulMs<=0&&!s.graveRush&&!s.blockFireHit()){
@@ -83,6 +94,7 @@ export class CinderKeeper {
   enter(){
     const s=this.scene;
     this.campaign.guardian={phase:'arrival',ms:0,hp:3,cycle:0,standX:s.player.x+62,musicStart:s.elapsed};
+    delete s.player.ashVent;
     s.player.ashPhase=null;s.obstacles=[];s.enemies=[];s.bullets=[];s.fireballs=[];
     for(const tip of s.tips)tip.label.destroy();
     s.tips=[];
@@ -124,13 +136,20 @@ export class CinderKeeper {
       p.x+mix(Math.min(192,s.width*.44),0,t);
     return {x,y:s.terrain.anchorAt(x)-10-5*Math.sin(Math.PI*clamp(t))};
   }
-  target(){
+  target(lock){
     const b=this.campaign.guardian,p=this.scene.player;
+    if(!b&&p.ashPhase==='erupt')return draftTarget(this,lock);
     if((b?.phase??p.ashPhase)!=='travel')return null;
     return {...this.ember(),kind:'ember',id:b?'brazier-'+b.cycle+(b.second?'-second':''):'wraith-'+p.nextEmber};
   }
   strike(aim){
-    if(aim.id!==this.target()?.id)return;
+    if(!aim||aim.id!==this.target(aim.id)?.id)return;
+    const p=this.scene.player;
+    if(!this.campaign.guardian&&p.ashPhase==='erupt'){
+      p.ashPhase='lift';p.ashMs=0;
+      launch(this.scene,aim);
+      return;
+    }
     this.scene.puff(aim.x,aim.y,white,10);
     const b=this.campaign.guardian;
     if(b){
@@ -146,7 +165,15 @@ export class CinderKeeper {
     return {x,y:this.scene.terrain.anchorAt(x)-48};
   }
   cut(hits){
-    const b=this.campaign.guardian;
+    const b=this.campaign.guardian,s=this.scene,p=s.player;
+    if(!b&&this.campaign.backdraft&&p.ashPhase==='lift'&&cutCrest(this,null,hits)){
+      const n=p.ashVent;
+      p.ashPhase='split';p.ashMs=0;
+      p.ashGold=(p.ashGold||0)+n;
+      s.coinCount+=n;s.goldCollected+=n;
+      s.trailCounter('draft-split','Backdraft · +'+n+' Gold');
+      return;
+    }
     if(!b||!['stunned','open'].includes(b.phase))return;
     const {x,y}=this.keeper();
     if(!hits({x:x-16,y:y-23,width:32,height:46}))return;
@@ -163,6 +190,8 @@ export class CinderKeeper {
         color:'#ffead1',stroke:'#261b25',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
     }
     const g=this.ink.clear().setVisible(true),ms=b?.ms??p.ashMs;
+    const depth=!b&&p.ashVent?7.95:7.8;
+    if(g.depth!==depth)g.setDepth(depth);
     this.body?.setVisible(false);
     const floor=s.terrain.anchorAt(p.x),destination=b?this.brazierAt(1):p.x;
     if(b)for(let i=0;i<3;i++){
@@ -190,8 +219,23 @@ export class CinderKeeper {
       if(TRAVEL-ms<=340)cue=p.grounded?'JUMP THE ERUPTION':'ERUPTION BELOW';
       else cue=s.gunUnlocked&&s.gunCooldownMs<=0?'SHOOT THE EMBER':'EMBER APPROACHING';
     }
+    if(!b&&p.ashVent){
+      if(phase==='travel'){
+        vent(g,p.x,floor-2,false);
+        if(ms>=370&&ms<TRAVEL-340)cue='OR WAIT FOR FIRE';
+        if(!p.grounded&&ms>=TRAVEL-340)cue='WAIT FOR FIRE';
+      }else if(phase==='erupt'){
+        const ready=s.gunCooldownMs<=0&&this.target();
+        vent(g,p.x,floor-2,ready);
+        if(ready)cue='SHOOT ↓';
+      }else if(phase==='lift'||phase==='split'){
+        drawCrest(g,this,null,phase==='split');
+        if(phase==='lift'&&!p.attackMs&&p.attackCooldownMs<=0)
+          cue=p.ashVent===2&&ms<140?'WAIT':'CUT · +'+p.ashVent+' GOLD';
+      }
+    }
     const x=Math.min(s.cameraX+s.width-91,Math.max(s.cameraX+90,p.x+62));
-    const y=Math.max(s.renderCameraY+72,floor-111);
+    const y=Math.max(s.renderCameraY+72,floor-(!b&&p.ashVent?251:111));
     this.label.setText(cue).setPosition(x,y).setVisible(!!cue);
     if(b)for(let i=0;i<3;i++)g.fillStyle(i<b.hp?amber:coal).fillRoundedRect(x-23+16*i,y+4,12,4,2);
   }

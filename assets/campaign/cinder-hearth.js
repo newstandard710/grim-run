@@ -1,5 +1,6 @@
-import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=bb6a5e9ce95d';
-import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=4ea85ace0d55';
+import {draftTarget,launch,cutCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
+import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=4fa19dfddc56';
+import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=7eb7986ae2d8';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const mix = (a, b, t) => a + (b-a)*t;
@@ -71,6 +72,7 @@ export class CinderKeeper extends RoadKeeper {
       case 'carry': return (hard?1240:1480)+(b.via>=0?580:0);
       case 'latch': return hard?700:890;
       case 'blast': return 650;
+      case 'lift': return liftMs;
       case 'surface': return 380;
       case 'open': return b.quenched?2350:hard?1510:1780;
       case 'struck': return 390;
@@ -112,6 +114,7 @@ export class CinderKeeper extends RoadKeeper {
     b.source=3-previous-b.destination;
     b.hot=this.campaign.hard?previous:-1;
     b.via=b.hp<=b.maxHp/2 && b.cycle%2===0 ? previous : -1;
+    delete b.crestOffset;delete b.crestDamage;delete b.crestBreakMs;
     b.hotHit=false; b.blastHit=false; b.hitValue=0; b.quenched=false;
   }
 
@@ -122,7 +125,7 @@ export class CinderKeeper extends RoadKeeper {
       case 'carry': b.phase='latch'; b.landing=hearths[b.destination]; sound('catch', b.landing); break;
       case 'latch': b.phase='blast'; sound('vent', b.landing); break;
       case 'blast': case 'surface': b.phase='open'; sound('open', b.landing); break;
-      case 'open': case 'struck':
+      case 'lift': case 'open': case 'struck':
         this.nextThrow(b); b.phase='withdraw'; break;
       case 'withdraw': b.phase='stoke'; sound('bell', hearths[b.source]); break;
       case 'fall': b.phase='cleared'; break;
@@ -158,9 +161,10 @@ export class CinderKeeper extends RoadKeeper {
     }
   }
 
-  target() {
+  target(lock) {
     const b=this.campaign.guardian;
-    if (!b?.hearthHunt) return super.target();
+    if (!b?.hearthHunt) return super.target(lock);
+    if (b.phase==='blast') return draftTarget(this,lock);
     if (b.phase!=='carry') return null;
     return {...this.coal(b),kind:'ember',id:'keeper-coal-'+b.cycle};
   }
@@ -168,14 +172,40 @@ export class CinderKeeper extends RoadKeeper {
   strike(aim) {
     const b=this.campaign.guardian;
     if (!b?.hearthHunt) return super.strike(aim);
-    if (!aim || aim.id!==this.target()?.id) return;
+    if (!aim || aim.id!==this.target(aim.id)?.id) return;
+    if (b.phase==='blast') {
+      const s=this.scene,p=s.player;
+      // A close shot blows the crown toward the room. From farther away
+      // it hangs over its grate. Moving after impact can still miss it.
+      const dir=b.destination===2?-1:b.destination===0?1:b.facing;
+      b.crestOffset=Math.abs(p.x-aim.x)<44?dir*72:0;
+      if(!s.ui.arenaDirection)b.facing=aim.x+b.crestOffset<p.x?-1:1;
+      launch(s,aim);
+      this.draftHit(b,1,'lift');
+      return;
+    }
     b.landing=this.fraction(b,aim.x); b.quenched=true; b.phase='surface'; b.ms=0;
     this.scene.puff(aim.x,aim.y,0xb1efe8,14); sound('quench', b.landing);
+  }
+
+  draftHit(b,n,next) {
+    const p=this.scene.player;
+    b.hitValue=Math.min(b.hp,n);
+    b.hp-=b.hitValue;
+    b.crestDamage=(b.crestDamage||0)+b.hitValue;
+    p.ashDamage=(p.ashDamage||0)+b.hitValue;
+    b.phase=b.hp?next:'fall';b.ms=0;
+    if(n===2)window.GRIM_ACTION_AUDIO?.play('draft-split');
+    if(!b.hp||n===2)sound(b.hp?'break':'fall',b.landing);
   }
 
   cut(hits) {
     const b=this.campaign.guardian, s=this.scene;
     if (!b?.hearthHunt) return super.cut(hits);
+    if(b.phase==='lift'){
+      if(cutCrest(this,b,hits))this.draftHit(b,2,'struck');
+      return;
+    }
     const catchCoal=b.phase==='latch';
     if (!catchCoal && b.phase!=='open') return;
     const core=catchCoal?{x:this.hearth(b,b.destination),y:s.terrain.anchorAt(this.hearth(b,b.destination))-44}
