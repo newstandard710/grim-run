@@ -1,6 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {offerThread,tickThread,threadInput,cutThread,rideThread,threadCue,drawThread} from './last-thread.js?v=316580f9b6dc';
 import {vaultReady,vaultJump,vaultContact,vaultFlight,vaultPace,drawVault} from './thorn-vault.js?v=1583db90dc56';
 import {RootRush} from './root-rush.js?v=efec311fd15c';
 import {GhostStag} from './ghost-stag.js?v=c95a994b5e51';
@@ -44,7 +45,13 @@ export class ThornTrail {
     return p.race?Math.max(route,this.stag.speed()):route;
   }
 
-  rate(p) {return p.focusMs>0?focusSpeed:1;}
+  rate(p) {
+    if(p.thread&&p.thread.cut==null)return 0;
+    return p.focusMs>0?focusSpeed:1;
+  }
+
+  threadInput(){threadInput(this.s);}
+  rideThread(){rideThread(this.s);}
 
   // The blade runs at full speed. Predict the actual ground (or stag) travel
   // during a swing, including a slowdown which ends before contact.
@@ -94,7 +101,7 @@ export class ThornTrail {
     if(!s.campaign.manualFocus||s.gunUnlocked)return;
     const active=p.focusMs>0;
     const state=active?(p.focusReady?'refilled':'active'):
-      this.available()?'ready':p.focusReady?'held':p.focusUses?'empty':'';
+      this.available()?'ready':p.focusReady?'held':p.focusUses||p.threadSaves?'empty':'';
     s.ui.showForestTime(state,active?Math.ceil(p.focusMs/storedDuration*60):0);
   }
 
@@ -113,12 +120,13 @@ export class ThornTrail {
     if(p.rescues)counts.push('Moths saved '+p.rescues+'/3','Echo hits '+(p.echoHits||0));
     if(p.chargesBroken)counts.push('Charges broken '+p.chargesBroken);
     if(p.focusUses)counts.push('Time slowed '+p.focusUses,'Reclaimed '+(p.focusReturns||0));
-    else if(p.focusReady)counts.push('Slow Time unused');
+    else if(p.focusReady&&!p.threadSaves)counts.push('Slow Time unused');
     return counts.join(' · ');
   }
 
   reset(p) {
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
+    delete p.thread;delete p.threadTried;delete p.threadSaves;
     delete p.vaults;delete p.rootSwing;delete p.rootDashes;delete p.rootChains;delete p.rootCounters;delete p.rootFinishes;
     delete p.race;delete p.moth;delete p.rescues;delete p.echoHits;
     delete p.thorn; delete p.gale; delete p.focusMs; delete p.bufferCutMs; delete p.bufferJumpMs;
@@ -128,6 +136,10 @@ export class ThornTrail {
   // Do not replace wing presses or intentionally airborne swings.
   tick(ms) {
     const s=this.s,p=s.player;
+    if(s.campaign.lastThread){
+      offerThread(this);
+      tickThread(this);
+    }
     // Avoid an extra slowed frame from fractional millisecond residue.
     if(p.focusMs>0)p.focusMs=p.focusMs-ms>1e-7?p.focusMs-ms:0;
     if(p.bufferJumpMs>0) {
@@ -200,6 +212,7 @@ export class ThornTrail {
 
   cut(hits) {
     const s=this.s,p=s.player,a=p.thorn;
+    if(p.thread){cutThread(this,hits);return;}
     if(p.race)this.stag.cut(hits);
     if(p.gale)this.gale.cut(hits);
     if(a&&s.campaign.rootRush&&(a.action==='rush'||!a.action&&p.sliding)){
@@ -281,6 +294,8 @@ export class ThornTrail {
 
   cue() {
     const s=this.s,p=s.player,a=p.thorn;
+    if(p.thread)return threadCue(p.thread);
+    if(p.threadTried!=null&&p.threadTried===p.crossingGapEnd&&p.y>s.terrain.anchorAt(p.x))return;
     if(s.campaign.rootRush&&a&&!s.graveRush){
       const cue=this.roots.cue(a);
       if(cue)return cue;
@@ -379,7 +394,8 @@ export class ThornTrail {
       this.mothInk??=s.add.graphics().setDepth(16.3);
       this.moths.draw(this.mothInk);
     }
-    if(p.gale)this.gale.draw(p.gale);
+    if(p.thread)drawThread(s,g);
+    else if(p.gale)this.gale.draw(p.gale);
     for(const k of s.forestRoute.snares) {
       const dx=k.x-p.x;
       if(dx < -s.width*.32-260 || dx > s.width*.68+140)continue;
