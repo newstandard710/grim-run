@@ -403,6 +403,49 @@ export class GroveArt {
       drawBurst(s,g,this.galeSprite,fight.heart(b),b.ms/190);
   }
 
+  // Two mint chevrons point into the heart. Their ring runs down on the
+  // Guardian's clock. The foot trail and impact use the player's clock.
+  chase(fight,b,barX,barY,w) {
+    const s=this.scene,g=this.glow,dir=b.dir,mint=0x8ffff0;
+    const ready=fight.chaseReady(b),moving=fight.chasing(b);
+    if(ready||moving){
+      const {x,y}=fight.heart(b);
+      if(ready){
+        const time=fight.chaseWindow(b);
+        g.lineStyle(5,0x172c30,.92).strokeCircle(x,y,22);
+        g.lineStyle(2.5,mint,1).beginPath().arc(x,y,22,-Math.PI/2,Math.PI*(2*time-.5)).strokePath();
+        for(const d of [30,39]){
+          const cx=x-dir*d,mark=[cx-dir*5,y-7,cx+dir*2,y,cx-dir*5,y+7];
+          rope(g,mark,5,0x142627);
+          rope(g,mark,2,mint);
+        }
+      }else if(!s.reducedMotion){
+        const from=fight.world(b,b.chaseFrom),to=s.player.x,feet=s.player.y;
+        for(let i=0;i<3;i++){
+          const h=feet-13-i*10;
+          const start=mix(from,to,i*.19);
+          g.fillStyle(mint,.58-i*.12).fillTriangle(start,h,to,h-4,to,h+1);
+        }
+      }
+      return ready?'Tap Cut · Chase the stag':'Chase Cut';
+    }
+    // An echo has its own impact and removes a different health segment.
+    if(b.chaseDamage && !(b.echoAt>=b.chaseHitAt)){
+      const t=limit((s.elapsed-b.chaseHitAt)/.48);
+      if(t<1){
+        const {x,y}=fight.heart(b);
+        const alpha=s.reducedFlashes ? .67 : 1-t;
+        this.hud.fillStyle(mint,alpha).fillRect(barX+w*b.hp/b.maxHp,barY,w*b.chaseDamage/b.maxHp,5);
+        const r=s.reducedMotion?24:16+22*t;
+        g.lineStyle(2,mint,alpha).strokeCircle(x,y,r);
+        g.lineStyle(3,ivory,alpha).lineBetween(x-dir*r,y+r,x+dir*r,y-r);
+        if(!s.reducedMotion)leaves(g,x,y,t,12,mint,61);
+        return 'Chase Cut · −'+b.chaseDamage;
+      }
+    }
+    if(b.slipped&&b.phase==='land')return 'Clean slide · Watch the heart';
+  }
+
   draw(fight,b) {
     if(!this.ink) this.init();
     if(!this.active) {
@@ -517,21 +560,22 @@ export class GroveArt {
       fx.lineStyle(2,0xa8f9ee,1-t).strokeCircle(x,y,18+31*t);
     }
     const gale=fight.campaign.gale&&this.gale(fight,b,t);
+    const chase=fight.campaign.chaseCut&&this.chase(fight,b,cx-w/2,barY,w);
     const warning=gale?(s.player.jumpAgeMs<window.GRIM_CONFIG.jumpCutWindowMs?
       'Keep Jump held · Cut':'Cut to return the thorn'):cue(fight,b);
-    const guide=!warning && (b.phase==='wind' || b.phase==='open') ? scytheGuide(fight,b) : null;
+    const guide=!chase && !warning && (b.phase==='wind' || b.phase==='open') ? scytheGuide(fight,b) : null;
     if (guide?.target) {
       const {x,y}=guide.target, radius=guide.control==='cut'?17:14;
       const diamond=[x,y-radius,x+radius,y,x,y+radius,x-radius,y,x,y-radius];
       rope(fx,diamond,4,0x30251d);
       rope(fx,diamond,2,ivory);
     }
-    const text=low?'Stay low · Cut the root':again?'Cut again · Double hit':
+    const text=chase || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
       follow?'Root Rush · −1':b.rooted&&b.phase==='snag'?'Double hit · −2':counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
       : b.echoMs>0?'Mothlight · Echo':!guide?.control&&b.echoAt!=null&&s.elapsed-b.echoAt<.32?'Echo hit · −1'
-      : warning || guide?.text || '';
+      : warning || guide?.text || '');
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
-    if (s.state==='playing') this.setPrompt(text,low||again||counter||gale?'cut':guide?.control);
+    if (s.state==='playing') this.setPrompt(text,low||again||counter||gale||fight.chaseReady(b)?'cut':guide?.control);
     else this.setPrompt('');
   }
 }
