@@ -184,6 +184,23 @@ export class CausewayArt {
         elbow.y+=u*95;hand.y+=u*53;
       }
     }
+    // Brace the fist against the exit lip, then pull the arm back on impact.
+    const hit=s.player.slabImpact;
+    const recoil=hit?.boss?clamp(1-(s.elapsed-hit.at)/.42):0;
+    if(s.player.slab?.boss){
+      const brace=ease((x-b.left)/((b.right-b.left)*.28));
+      hand=between(hand,{x:b.right+11,y:floor-6},brace);
+      elbow=between(elbow,{x:b.right+58,y:floor-75},brace);
+    }
+    if(b.hitPart==='fist'&&b.phase==='fall'){
+      const u=ease(b.ms/1150);
+      frame=5;sole+=u*51;lean=7*u;
+      hand={x:x+48,y:floor-35+53*u};elbow={x:x+92,y:floor-92+95*u};
+    }
+    if(recoil){
+      hand=between(hand,{x:hit.x+20+(1-recoil)*70,y:floor-12-86*Math.sin(recoil*Math.PI)},recoil);
+      if(!s.reducedMotion)lean+=recoil*7;
+    }
     const shoulder={x:socketX,y:sole-socketHeights[frame]*bodySize/cell};
     return {frame,sole,shoulder,elbow,hand,lean,bridge};
   }
@@ -238,7 +255,7 @@ export class CausewayArt {
         g.lineStyle(2.5,pale).lineBetween(land.x,land.y-2,land.x+9,land.y-3);
       }
     }
-    if (!s.reducedMotion&&(b.phase==='struck'||b.phase==='fall')) {
+    if (!s.reducedMotion&&b.hitPart!=='fist'&&(b.phase==='struck'||b.phase==='fall')) {
       const t=clamp(b.ms/440),point=f.targetPart(b,b.hitPart);
       for (let i=0;i<8;i++) {
         const a=i*Math.PI/4,x=point.x+Math.cos(a)*(12+t*27),y=point.y+Math.sin(a)*(12+t*27)+20*t*t;
@@ -248,6 +265,15 @@ export class CausewayArt {
   }
 
   caption(b) {
+    if(this.fight.campaign.slabRide){
+      const cue=this.fight.ride.cue();
+      if(cue)return cue;
+      if(b.phase==='break'&&this.s.player.grounded&&this.s.player.x<b.left){
+        if(b.left-this.s.player.x>this.s.speed*b.scrollRate*.34)return 'STRIPED SLAB';
+        return 'JUMP OR HOLD SLIDE';
+      }
+      if(b.phase==='fall'&&b.hitPart==='fist')return 'FIST SHATTERED';
+    }
     switch (b.phase) {
       case 'arrival': return 'BASALT COLOSSUS';
       case 'mark': return b.slab?'THE SECOND SLAB':'WATCH THE SLAB';
@@ -276,8 +302,11 @@ export class CausewayArt {
     if (!this.active) { document.getElementById('game').classList.add('basalt-causeway'); this.active=true; }
     this.back.clear().setVisible(true); this.details.clear().setVisible(true); this.hud.clear().setVisible(true);
     this.backdrop(b,this.fight.floor()); this.roadAndSlab(b,this.fight.floor()); this.giant(b);
+    if(this.fight.campaign.slabRide)this.fight.ride.draw(this.details,b);
     const x=s.width*.50, floorY=this.fight.floor()-s.renderCameraY;
-    const y=s.height>s.width?Math.max(102,floorY-246):Math.max(64,Math.min(75,floorY-225));
+    // Keep release instructions and health below the pickup and hit notices.
+    const y=s.height>s.width?Math.max(this.fight.campaign.slabRide?145:102,floorY-246):this.fight.campaign.slabRide?112:
+      Math.max(64,Math.min(75,floorY-225));
     const cue=this.caption(b);
     this.label.setText(cue).setPosition(x,y).setVisible(Boolean(cue));
     for (let i=0;i<b.maxHp;i++) {

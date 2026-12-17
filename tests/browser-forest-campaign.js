@@ -4309,6 +4309,11 @@ async function bossFoley(browser, chosen) {
       await require('./skystone-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,defeatStoneGuardian});
       return;
     }
+    if(process.argv.includes('--slab-ride')){
+      await require('./slab-ride-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,basaltPosition,holdControl,wallet});
+      return;
+    }
     if(process.argv.includes('--backdraft')){
       await require('./backdraft-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,untilRoadEmber,holdControl,moveInArena,wallet});
