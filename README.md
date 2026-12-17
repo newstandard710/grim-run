@@ -1,3 +1,19 @@
+# Grim Run — v0.31.0 · Thorn Vault
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.31.0) · Home → Campaign → **Start Forest**
+
+Cut the gold knot standing up, then tap **Jump** as it splits. Two gold arrows mark the timing. The broken vine springs you forward, even if you release Jump right away. Try it at the safe first snare at 111 m. Vault at 294 m to fly through both Gold pickups while the cut thorn smashes the roller below. At 502 m, land on the bough and cut the wind seed to finish the shortcut.
+
+A tap during the swing works if the blade connects. The arrows last 220 ms after contact. Wait for them to fade for an ordinary jump, stay low for one Gold, or slide and cut the red root for Root Rush. All ten snares work on Normal and Hard, solo or racing. The flying start counts toward your lead in both races. The clear screen counts vaults. Resuming an older run preserves its original jumps and race timing.
+
+### Playtest
+
+[Start with a separate save](https://newstandard710.github.io/grim-run/?playtest=forest&session=vault&seed=33). Watch what the player tries after their first standing cut and which route they take at the leafy knot. After the run, ask **Which jump, if any, would you try again?** Use [Chase Cut rules](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-vault&route=chase&seed=33) for a separate comparison.
+
+Run `node tests/thorn-vault.cjs` for contact and movement checks. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --thorn-vault --timing` for both difficulties, timing, touch, saved flights, Gold and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.30.0 · Chase Cut
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.30.0) · Home → Campaign → **Start Forest**

@@ -1,6 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {vaultReady,vaultJump,vaultContact,vaultFlight,vaultPace,drawVault} from './thorn-vault.js?v=1583db90dc56';
 import {RootRush} from './root-rush.js?v=efec311fd15c';
 import {GhostStag} from './ghost-stag.js?v=c95a994b5e51';
 import {Mothlight} from './mothlight.js?v=1a7e0538e18e';
@@ -32,9 +33,13 @@ export function earnFocus(s) {
 export class ThornTrail {
   constructor(scene) {this.s=scene;this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
+  jump(){vaultJump(this);}
+  get vaulting(){return vaultFlight(this.s.player);}
+
   speed(){
     const p=this.s.player;
     // The previous knot can still be on screen when the bell rings.
+    if(this.vaulting)return vaultPace(this.s,p.thorn);
     const route=p.thorn?.action==='rush'?this.roots.speed(p.thorn):this.canopy.speed();
     return p.race?Math.max(route,this.stag.speed()):route;
   }
@@ -99,6 +104,7 @@ export class ThornTrail {
     const counts=[];
     if(p.race)counts.push(this.stag.result());
     if(p.snareCuts||p.snareDodges)counts.push('Snares cut '+(p.snareCuts||0),'Dodged '+(p.snareDodges||0));
+    if(p.vaults)counts.push('Thorn Vaults '+p.vaults);
     if(p.rootDashes)counts.push('Root Rush '+p.rootDashes+' · Double cuts '+(p.rootChains||0));
     if(p.rootCounters)counts.push('Roots severed '+p.rootCounters+' · Follow-ups '+(p.rootFinishes||0));
     if(p.boughs)counts.push('Climbs '+p.boughs+' · Shortcuts '+(p.tailwinds||0));
@@ -113,7 +119,7 @@ export class ThornTrail {
 
   reset(p) {
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
-    delete p.rootSwing;delete p.rootDashes;delete p.rootChains;delete p.rootCounters;delete p.rootFinishes;
+    delete p.vaults;delete p.rootSwing;delete p.rootDashes;delete p.rootChains;delete p.rootCounters;delete p.rootFinishes;
     delete p.race;delete p.moth;delete p.rescues;delete p.echoHits;
     delete p.thorn; delete p.gale; delete p.focusMs; delete p.bufferCutMs; delete p.bufferJumpMs;
   }
@@ -208,12 +214,13 @@ export class ThornTrail {
     this.observe(a.paired?'Cut against rolling seed':'Cut');
     s.puff(x,y,gold,12);
     earnFocus(s);
-    if(a.fork){this.canopy.open(a);return;}
+    if(a.fork)this.canopy.open(a);
     // Both paths fit a base jump. The first pickup commits the choice.
-    for(const [distance,offset,lane] of [[148,-138,'high'],[191,-140,'high'],[170,-36,'low']]) {
+    else for(const [distance,offset,lane] of [[148,-138,'high'],[191,-140,'high'],[170,-36,'low']]) {
       const cx=p.x+distance;
       s.coins.push({x:cx,baseY:s.terrain.anchorAt(cx),offset,kind:'thorn',knot:a.x,lane,taken:false});
     }
+    vaultContact(this,a);
   }
 
   collect(coin) {
@@ -253,6 +260,9 @@ export class ThornTrail {
       }
     }
     if(a.path)this.canopy.step(a);
+    if(a.vaultAt!=null&&p.grounded&&a.landedAt==null){
+      a.landedAt=s.elapsed;a.landedX=p.x;a.landedHeight=s.terrain.anchorAt(p.x)-p.y;
+    }
     if(!a.paired||a.burr||s.state!=='playing')return;
     const q=this.roller(a);
     if(a.action==='cut') {
@@ -286,16 +296,19 @@ export class ThornTrail {
     const dx=a.x-p.x;
     if(!a.action&&dx<s.speed*1.22) {
       if(s.lowProfile&&p.holdSlide)return {text:'Stay low'};
-      if(p.attackMs>0)return {text:'Thorn snare'};
+      if(p.attackMs>0)return {text:s.campaign.thornVault&&p.grounded?'Tap Jump to vault':'Thorn snare'};
       if(this.ready(a))return {text:'Cut now or hold Slide',control:'attack'};
       if(dx<90)return {text:'Hold Slide',control:'slide'};
       if(s.campaign.manualFocus&&a.paired&&this.available()&&dx<=Math.min(s.speed*.88,s.width*.68-20)&&dx>s.speed*.58)
         return {text:'Slow Time · Cut to refill',control:'crossbow'};
+      if(s.campaign.thornVault&&a.practice)return {text:'Cut then tap Jump to vault'};
       if(a.fork)return {text:'Cut to open the canopy'};
       if(s.campaign.rootRush&&(a.practice||a.paired)&&dx<=s.speed*.96)
         return {text:'Slide then Cut to rush',control:'slide'};
       return {text:a.paired?'Snare + rolling seed':'Gold knot · Cut or Slide'};
     }
+    if(vaultReady(s,a)&&p.grounded)return {text:'Tap Jump to vault',control:'jump'};
+    if(this.vaulting)return {text:a.fork?'Thorn Vault · '+(a.fork==='slide'?'Land, then Slide':'Land, then Cut'):'Thorn Vault'};
     if(a.path)return this.canopy.cue(a);
     if(a.action==='cut') {
       if(p.x<a.launch+94&&p.grounded)
@@ -403,6 +416,7 @@ export class ThornTrail {
         if(ready)g.lineStyle(2,light,1).lineBetween(x-33,y,x-22,y).lineBetween(x+22,y,x+33,y);
       }
     }
+    if(cut&&s.campaign.thornVault)drawVault(s,a,g);
     if(cut && t<.45) {
       const v=t/.45;
       if(!rest)for(const sign of [-1,1]) {
