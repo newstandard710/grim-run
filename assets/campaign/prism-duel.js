@@ -1,5 +1,6 @@
-import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=58f29bbfcb37';
-import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=78cd0875e6a8';
+import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=5e928eb9ca64';
+import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=ff213dd2f127';
+import {catchLight,wickDamage} from './light-thief.js?v=122960674375';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-prism-' + name);
 
@@ -47,6 +48,7 @@ export class PrismSentinel extends GalleryPrism {
     const hard = this.campaign.hard;
     const order = hard && b.hp <= 3 ? [true,false,false,true] : [false,true];
     const firstHigh = order[b.cycle % order.length];
+    if(!twin)delete b.stolenLight;
     b.twin = twin;
     b.high = twin && !(hard && b.cycle % 3 === 1) ? !firstHigh : firstHigh;
     b.inverted = hard && (b.cycle + Number(twin)) % 2 === 1;
@@ -59,14 +61,35 @@ export class PrismSentinel extends GalleryPrism {
   transition(b) {
     switch (b.phase) {
       case 'arrival': this.align(b,false); break;
-      case 'align': b.phase = 'pulse'; sound('beam'); break;
-      case 'pulse': b.phase = 'facet'; sound('chime'); break;
+      case 'align':
+        b.phase = 'pulse';
+        if(this.campaign.routeVersion===7&&catchLight(this.scene,b,beamLane(this.scene,b.high).y))b.hit=true;
+        else sound('beam');
+        break;
+      case 'pulse':
+        b.phase = 'facet';
+        if(b.stolenLight)this.releaseReturn(b);
+        else sound('chime');
+        break;
       case 'facet':
-        if (b.twin) b.phase = 'recover';
+        if (b.twin) { delete b.stolenLight; b.phase = 'recover'; }
         else this.align(b,true);
         break;
       case 'turn': b.phase = 'return'; sound('bank'); break;
-      case 'return': b.phase = 'expose'; b.descended = true; sound('release'); break;
+      case 'return': {
+        // The caught beam hits only after the bolt turns the mirror and the
+        // returning ray reaches the shell. A charged wick has one hit left.
+        if(b.stolenLight){
+          const s=this.scene,p=s.player,damage=Math.min(b.hp,b.stolenLight);
+          const at=mirrorRig(this,b).shell;
+          b.hp-=damage;
+          p.lightDamage=(p.lightDamage||0)+damage;
+          s.puff(at.x,at.y,0xffc978,16);
+          s.trailCounter('light-break','Sentinel · −'+damage+' HP');
+          if(!b.hp){b.phase='fall';sound('break');break;}
+        }
+        b.phase = 'expose'; b.descended = true; sound('release'); break;
+      }
       case 'expose': b.phase = 'recover'; break;
       case 'recover':
       case 'struck': b.cycle++; this.align(b,false); break;
@@ -128,7 +151,7 @@ export class PrismSentinel extends GalleryPrism {
     const h = looseHeart(this,b);
     if (!hits({x:h.x-h.rx,y:h.y-h.ry,width:h.rx*2,height:h.ry*2})) return;
     this.scene.puff(h.x,h.y,0xffc978,b.twin ? 20 : 13);
-    b.hp = Math.max(0,b.hp-(b.twin ? 2 : 1));
+    b.hp = Math.max(0,b.hp-wickDamage(b));
     b.phase = b.hp ? 'struck' : 'fall';
     b.ms = 0;
     sound(b.hp ? 'crack' : 'break');

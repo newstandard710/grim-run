@@ -110,7 +110,8 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
   const hunt=version===4 && chapter==='forest';
   const twins=version===5 && ice;
   const pass=version===6 && hills;
-  const plan=hunt?groveRun:version===3||twins||pass?chapters[chapter]:null;
+  const gallery=version===7 && crystal;
+  const plan=hunt?groveRun:version===3||twins||pass||gallery?chapters[chapter]:null;
   const end=plan?.end??legacyEnd,vendorInterval=plan?.vendorInterval??1000;
   let sectionIndex=0;
   const wisps=[],spiders=[],prisms=[],embers=[];
@@ -256,7 +257,10 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
       [[0,'bramble'],[54,'high'],[166,'branch'],[204,'rock']]
     ];
     section(1030,15,270,galleries);section(5150,22,265,vaults);
-    finish([11060,'gap'],[11089,'low'],[11234,'high']);
+    // At 4,259 m a standalone high beam runs into the boss entrance.
+    // With Light Thief the lantern after the gap can fire both lanes.
+    if(gallery)finish([11060,'gap'],[11089,'low']);
+    else finish([11060,'gap'],[11089,'low'],[11234,'high']);
   }else if(cave&&hard){
     const ledges=[
       [[0,'spider'],[39,'rock'],[132,'gap']],
@@ -356,6 +360,11 @@ export function forestRoute(seed,origin,unit,chapter='forest',version=3,hard=fal
   const entries=beats.map(([m,type,lesson])=>({x:origin+m*unit,type,...(lesson?{lesson}:{})}));
   const obstacles=entries.filter(e=>e.type!=='ember'&&e.type!=='gap'&&e.type!=='wisp'&&e.type!=='spider'&&e.type!=='high'&&e.type!=='low');
   for(const e of entries)if(e.type==='high'||e.type==='low')prisms.push({x:e.x,high:e.type==='high'});
+  if(gallery){
+    // Leave the first Normal catch and the shorter obstacle strings single.
+    // The long galleries have room for a second catch and the return bolt.
+    for(const [i,prism] of prisms.entries())prism.paired=hard||i===1||i===prisms.length-1;
+  }
   for(const e of entries)if(e.type==='ember')embers.push(e.x);
   for(const e of entries)if(e.type==='wisp')wisps.push(e.x);
   for(const e of entries)if(e.type==='spider')spiders.push(e.x);
