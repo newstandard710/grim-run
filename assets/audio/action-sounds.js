@@ -129,6 +129,7 @@
     'time-reclaim':   ['glass', [[.06, 587, .17, .11],[.14, 880, .23, .12],[.22, 1175, .54, .13]]],
     'root-rush':      ['silk', [[0,156,.35,.19,460],[.04,110,.22,.17,-66,'wood'],[.12,466,.31,.1,230,'glass']]],
     'root-burst':     ['shale', [[0,197,.24,.18,-140],[.025,622,.28,.14,170,'metal'],[.085,932,.39,.12,72,'glass']]],
+    'stag-shadow':    ['glass', [[0,330,.22,.16,90,'silk'],[.1,494,.24,.15],[.2,659,.28,.19],[.31,988,.24,.14]]],
     'stag-go':        ['wood', [[0,196,.2,.12],[.13,294,.26,.14],[.28,392,.37,.13,50,'glass']]],
     'stag-bell':      ['glass', [[0,988,.49,.14],[.04,1480,.4,.09],[.06,330,.42,.16,580,'silk']]],
     'stag-wind':      ['silk', [[0,262,.45,.14,480],[.09,784,.28,.10,185,'glass']]],
@@ -241,7 +242,7 @@
   const combatCues = new Set(['bow-shot','bow-ready','rapid-ready','shield-ready','fire-block','flame-shot','bolt-ignite','bramble-burn',
     'chain-1','chain-2','chain-3','power-blast','rush','rush-impact','rush-land','rush-block',
     'rush-refund','bones-burst','bones-bridge','raven-hover','skeletal-kick','gravewing-kick',
-    'root-rush','root-burst','stag-go','stag-bell','stag-wind','stag-win','stag-pass',
+    'root-rush','root-burst','stag-shadow','stag-go','stag-bell','stag-wind','stag-win','stag-pass',
     'moth-free','moth-rise','moth-catch','moth-echo',
     'time-bank','time-spend','time-reclaim','gale-lift','gale-send','gale-break','canopy-rise','canopy-step','canopy-wind','gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
     'cleave-hit','cleave-reach','cleave-miss','rewind-start','rewind-pass','rewind-return','rewind-heal']);
