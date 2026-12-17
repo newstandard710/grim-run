@@ -1,9 +1,10 @@
 import {recoil,rootBox} from './root-rush.js?v=efec311fd15c';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
-import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=959f9b2529ca';
+import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=9d5f7f7465b8';
 
 import {ThornTrail, earnFocus} from './thorn-trail.js?v=20272af8a1f0';
+const chaseDuration = .115;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue, 2*u - 1);
 
@@ -85,6 +86,17 @@ export class ForestGuardian extends EarlierGuardian {
     if (b.overhaul !== 2) return super.move(dt);
     if (b.phase === 'fall' || b.phase === 'cleared') return;
     const s = this.scene, p = s.player, direction = s.ui.arenaDirection;
+    if (this.chasing(b)) {
+      // The feet and the swing run on player time, even during Death's Delay.
+      // Hold the approach through blade contact, then immediately yield the stick.
+      const t = clamp((s.elapsed-b.chaseAt)/chaseDuration,0,1);
+      const start = this.world(b,b.chaseFrom);
+      const {left,right} = this.bounds(b);
+      const end = this.world(b,b.anchor)+b.dir*(31*this.scale()-78);
+      b.facing = b.dir;
+      p.x = clamp(start+(end-start)*t*t*(3-2*t),left,right);
+      return;
+    }
     if (direction) {
       const {left, right} = this.bounds(b);
       b.facing = direction;
@@ -128,6 +140,8 @@ export class ForestGuardian extends EarlierGuardian {
 
   startBound(b) {
     delete b.burrU;delete b.seedU;
+    delete b.slipped;delete b.chaseSwing;delete b.chaseFrom;delete b.chaseAt;
+    delete b.chaseDamage;delete b.chaseHitAt;
     b.phase = 'bound'; b.hit = false;
     sound('leap', b.anchor);
   }
@@ -207,13 +221,22 @@ export class ForestGuardian extends EarlierGuardian {
     return {x:pose.x + b.dir * offset * pose.scale, y:pose.y - 51 * pose.scale * pose.stretch};
   }
 
+  // A slide earns pursuit only at the same circle/hood overlap that would
+  // have wounded a standing runner. Standing safely off the path earns nothing.
+  touches(burr, low) {
+    const p=this.scene.player, box=window.GRIM_CORE.collisionBox(p.x,p.y,low);
+    const dx=burr.x-clamp(burr.x,box.x,box.x+box.width);
+    const dy=burr.y-clamp(burr.y,box.y,box.y+box.height);
+    return dx*dx+dy*dy < burr.radius*burr.radius;
+  }
+
   contact(b, burr, overhead) {
     const s = this.scene, p = s.player;
     if (b.hit || p.invulMs > 0 || s.graveRush || (overhead && s.clearingOverhead)) return;
-    const box = window.GRIM_CORE.collisionBox(p.x, p.y, s.lowProfile);
-    const dx = burr.x - clamp(burr.x, box.x, box.x + box.width);
-    const dy = burr.y - clamp(burr.y, box.y, box.y + box.height);
-    if (dx * dx + dy * dy >= burr.radius * burr.radius) return;
+    if (overhead && this.campaign.chaseCut && b.armed<0 && p.grounded &&
+        p.sliding && !b.slipped && this.touches(burr,false)) b.slipped=true;
+    if (!this.touches(burr,s.lowProfile)) return;
+    delete b.slipped;
     b.hit = true; p.invulMs = window.GRIM_CONFIG.damageInvulnerabilityMs;
     s.takeDamage(1, overhead ? 'guardian charge' : 'guardian thorn burr');
   }
@@ -295,9 +318,50 @@ export class ForestGuardian extends EarlierGuardian {
     this.scene.puff(knot.x, knot.y, 0xf7c585, 8); sound('twang', vineU(slot));
   }
 
+  chaseWindow(b) {
+    // Accept a slightly early tap while the stag is coming down. Even at
+    // minimum world speed the heart will open before the blade gets there.
+    if(b.phase==='land' && this.duration(b)-b.ms<=this.trail.worldMs(90))return 1;
+    return b.phase==='open' ? Math.max(0,1-b.ms/520) : 0;
+  }
+
+  chaseReady(b) {
+    const s=this.scene,p=s.player;
+    if(!this.campaign.chaseCut||!b.slipped||b.hit||b.caught||b.armed>=0||
+       !p.grounded||p.attackCooldownMs>0||s.graveRush)return false;
+    return this.chaseWindow(b)>0;
+  }
+
+  beginChase(b) {
+    if(!this.chaseReady(b))return;
+    const s=this.scene,p=s.player;
+    delete b.slipped;
+    b.chaseSwing=s.swingSequence;
+    b.chaseAt=s.elapsed;
+    b.chaseFrom=(p.x-this.world(b,0))/this.span();
+    b.facing=b.dir;
+    p.sliding=false;p.slideRiseMs=0;
+    window.GRIM_ACTION_AUDIO?.play('chase-step');
+  }
+
+  chasing(b) {
+    const s=this.scene,p=s.player;
+    return this.campaign.chaseCut&&b.chaseSwing!=null&&b.chaseSwing===s.swingSequence&&p.attackMs>0&&
+      !b.chaseDamage&&p.grounded&&!p.sliding&&!s.graveRush&&(b.phase==='land'||b.phase==='open');
+  }
+
   wound(b,blade=false) {
     const pt = this.heart(b);
-    b.hp--; b.cuts++; b.flash = 190;
+    const chase=blade&&this.chasing(b);
+    const damage=chase?Math.min(2,b.hp):1;
+    b.hp-=damage; b.cuts++; b.flash = 190;
+    if(chase){
+      const s=this.scene,p=s.player;
+      b.chaseDamage=damage;b.chaseHitAt=s.elapsed;
+      p.chaseHits=(p.chaseHits||0)+1;
+      this.trail.observe('Chase Cut','Guardian');
+      window.GRIM_ACTION_AUDIO?.play('chase-hit',2*b.anchor-1);
+    }
     this.scene.puff(pt.x, pt.y, 0xffdc91, 10);
     sound(b.hp ? 'split' : 'release', b.anchor);
     if(blade&&b.hp>0&&this.campaign.mothlight)this.trail.moths.echo(b);
@@ -364,6 +428,7 @@ export class ForestGuardian extends EarlierGuardian {
     const s=this.scene,p=s.player;
     b.lastSwing=s.swingSequence;
     if(!follow){
+      delete b.slipped;
       b.anchor=q.u;b.rooted=true;b.caught=true;b.rootFacing=b.facing;
       p.rootCounters=(p.rootCounters||0)+1;
       this.trail.observe('Root Rush · charge stopped');
@@ -406,6 +471,8 @@ export class ForestGuardian extends EarlierGuardian {
     if (b?.overhaul !== 2) return super.cut(hits);
     const s = this.scene;
     if (b.lastSwing === s.swingSequence) return;
+    // Wait for the lunge to settle. A chase still needs real blade contact.
+    if (this.chasing(b) && s.elapsed-b.chaseAt < chaseDuration) return;
     const wind=this.windSeed(b);
     if(wind){
       if(b.facing===wind.dir&&hits(galeBox(s.player,wind,b.facing)))this.sendBack(b,wind);

@@ -1,3 +1,19 @@
+# Grim Run — v0.30.0 · Chase Cut
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.30.0) · Home → Campaign → **Start Forest**
+
+When the Forest Guardian charges, leave the golden vines alone and slide under the hanging thorn. Let the stag go past. As it lands, look for two mint arrows at its heart. Tap **Cut** before the ring runs out. The Reaper steps into striking distance and swings for two damage. A rescued moth can follow up if the stag survives.
+
+You can keep holding Slide or release it before tapping Cut. Jump to break off the chase. Miss the ring and you can still move in for an ordinary strike. To stop the stag earlier, cut the red root while it charges. Both choices work in solo runs, races and earned Forest rematches on Normal and Hard. In-progress runs from older builds keep their original rules.
+
+### Playtest
+
+[Start with a separate save](https://newstandard710.github.io/grim-run/?playtest=forest&session=chase&seed=33). Watch what the player does after dodging a charge and what they try the next time. After the fight, ask **Which opening would you try for on another run?** Keep the [v0.29.0 comparison](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-chase&route=shadow&seed=33) separate from unaided attempts.
+
+Run `node tests/chase-cut.cjs` for contact, misses, rotation and finishing hits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --chase-cut --timing` for simulated timing, touch, recovery and rewards. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.29.0 · Race Your Shadow
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.29.0) · Home → Campaign → **Race the Stag**
