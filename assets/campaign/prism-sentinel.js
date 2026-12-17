@@ -1,4 +1,5 @@
 import {canCueShot, dodgeCaption, dodgeTiming, drawShotBrackets, soundDodge} from './road-cues.js?v=d4452cbbda33';
+import {catchLight, drawGuard, drawCharge, ready, returnMs} from './light-thief.js?v=122960674375';
 
 // Timers are simulation time. Route state uses scalar player fields, so the
 // existing exact-attempt and Rewind snapshots capture each discharge and bolt.
@@ -13,14 +14,42 @@ export class PrismSentinel {
     this.campaign.guardian={phase:'arrival',hp:3,cycle:0,ms:0,musicStart:s.elapsed,
       high:false,second:false,pursuit:true,scrollRate:.54};
     s.player.prismPhase=null;
+    delete s.player.lightShot;
+    delete s.player.lightGuard;
+    delete s.player.stolenLight;
     s.obstacles=[];s.enemies=[];s.bullets=[];s.fireballs=[];
     for(const tip of s.tips)tip.label.destroy();
     s.tips=[];
+  }
+  raiseMirror(){
+    const s=this.scene,b=this.campaign.guardian,p=s.player;
+    if(this.campaign.routeVersion!==7)return;
+    if(b?(!b.mirrorDuel||b.phase!=='align'):p.prismPhase!=='warning')return;
+    const holder=b||p,left=b?this.duration(b)-b.ms:durations.warning-p.prismMs;
+    if(ready(s,holder,left))holder.lightGuard=true;
+  }
+  queueReturn(){
+    const b=this.campaign.guardian,p=this.scene.player,h=b||p;
+    if(!h.stolenLight||(b?b.phase!=='pulse':p.prismPhase!=='beam'))return false;
+    // Accept a fast second thumb at the flash. Use the normal bow as soon
+    // as the mirror opens, preserving reload and projectile travel.
+    h.lightShot=true;
+    return true;
+  }
+  releaseReturn(h){
+    if(!h.lightShot)return;
+    delete h.lightShot;
+    this.scene.fireCrossbow();
+  }
+  canBank(){
+    const s=this.scene,p=s.player;
+    return p.stolenLight===1&&!p.prismSecond&&!p.prismRepeat&&s.forestRoute.prisms[p.nextPrism-1]?.paired;
   }
   discharge(high,road=false){
     const s=this.scene,p=s.player,floor=s.terrain.anchorAt(p.x);
     const box=window.GRIM_CORE.collisionBox(p.x,s.feetY,s.lowProfile);
     const y=floor-(high?82:14);
+    if(road&&this.campaign.routeVersion===7&&catchLight(s,p,y))return;
     const contact=!(high&&s.clearingOverhead)&&box.y<y+4.5&&box.y+box.height>y-4.5;
     if(contact){
       if(p.invulMs<=0&&!s.graveRush){
@@ -41,7 +70,7 @@ export class PrismSentinel {
     if(!p.prismPhase){
       if(!(p.x>=s.forestRoute.prisms[index]?.x))return;
       p.nextPrism=index+1;p.prismMs=0;p.prismRepeat=false;
-      if(this.campaign.hard)p.prismSecond=false;
+      if(this.campaign.hard||this.campaign.routeVersion===7)p.prismSecond=false;
       this.warnRoad(s.forestRoute.prisms[index].high);
     }
     p.prismMs+=dt;
@@ -49,19 +78,33 @@ export class PrismSentinel {
       const left=durations.warning-p.prismMs;
       soundDodge(s,p.prismHigh,left+dt,left);
     }
-    if(p.prismMs<durations[p.prismPhase])return;
-    p.prismMs-=durations[p.prismPhase];
+    const span=p.prismPhase==='open'&&p.stolenLight?returnMs:durations[p.prismPhase];
+    if(p.prismMs<span)return;
+    p.prismMs-=span;
     switch(p.prismPhase){
       case 'warning':p.prismPhase='beam';this.discharge(p.prismHigh,true);break;
       case 'beam':
-        if(this.campaign.hard&&!p.prismSecond){
+        if(p.stolenLight){
+          p.prismPhase='open';
+          this.releaseReturn(p);
+        }else if(this.campaign.hard&&!p.prismSecond){
           p.prismSecond=true;this.warnRoad(!p.prismHigh);
         }else{
           p.prismPhase=p.prismRepeat?null:'open';
           if(p.prismPhase)window.GRIM_ACTION_AUDIO?.play('prism-open');
         }
         break;
-      case 'open':p.prismRepeat=true;this.warnRoad(p.prismHigh);break;
+      case 'open':
+        if(p.stolenLight&&!this.canBank()){
+          delete p.stolenLight;
+          p.prismPhase=null;
+        }else{
+          p.prismRepeat=true;
+          // Waiting for a second catch risks the first. A miss loses both.
+          if(p.stolenLight)p.prismSecond=true;
+          this.warnRoad(p.stolenLight?!p.prismHigh:p.prismHigh);
+        }
+        break;
     }
   }
   step(dt){
@@ -99,18 +142,27 @@ export class PrismSentinel {
   target(){
     const b=this.campaign.guardian,p=this.scene.player;
     if((b?.phase??p.prismPhase)!=='open')return null;
-    return {...this.position(),id:b?'facet'+b.cycle:'prism'+p.nextPrism};
+    // A late bolt from the first opening cannot collect the second one.
+    const extra=p.stolenLight?'-light-'+p.stolenLight:'';
+    return {...this.position(),id:b?'facet'+b.cycle:'prism'+p.nextPrism+extra};
   }
   strike(aim){
-    if(aim.id!==this.target()?.id)return;
+    if(!aim?.id||aim.id!==this.target()?.id)return;
     this.scene.puff(aim.x,aim.y,teal,11);
     const b=this.campaign.guardian;
     if(b){
       window.GRIM_ACTION_AUDIO?.play('guardian-prism-turn');
       b.phase='broken';b.ms=0;
     }else{
-      this.scene.player.prismPhase=null;
-      this.scene.trailCounter('prism-break','Facet shattered');
+      const s=this.scene,p=s.player,n=p.stolenLight;
+      p.prismPhase=null;
+      if(n){
+        delete p.stolenLight;
+        p.lightGold=(p.lightGold||0)+n;
+        s.coinCount+=n;s.goldCollected+=n;
+        s.puff(aim.x,aim.y,0xffbf57,10);
+        s.trailCounter('light-break','Light Thief · +'+n+' Gold');
+      }else s.trailCounter('prism-break','Facet shattered');
     }
   }
   cut(hits){
@@ -188,17 +240,31 @@ export class PrismSentinel {
         g.lineStyle(3,teal,1).beginPath().moveTo(arrow-7,lane+dir*6).lineTo(arrow,lane+dir*14).lineTo(arrow+7,lane+dir*6).strokePath();
         g.lineStyle(2,light,1).strokeCircle(x,lane,4+12*(1-clamp(ms/durations.warning)));
       }else{
-        g.lineStyle(9,s.reducedFlashes?edge:violet,.9).lineBetween(left,lane,x,lane);
-        g.lineStyle(s.reducedFlashes?2:4,s.reducedFlashes?teal:light,1).lineBetween(left,lane,x,lane);
+        const end=!b&&p.stolenLight?p.x+32:left;
+        g.lineStyle(9,s.reducedFlashes?edge:violet,.9).lineBetween(end,lane,x,lane);
+        g.lineStyle(s.reducedFlashes?2:4,s.reducedFlashes?teal:light,1).lineBetween(end,lane,x,lane);
       }
     }
     let cue=phase==='warning'?(high?'HIGH BEAM · SLIDE':'LOW BEAM · JUMP'):open?'OPEN FACET · SHOOT':
       broken?'SHELL BROKEN · CUT':phase==='arrival'?'THE PRISM SENTINEL':'';
     if(!b&&phase==='warning')cue=dodgeCaption(high,'BEAM',dodgeTiming(s,high,durations.warning-ms),high?s.lowProfile:p.jumpHeld);
+    if(!b&&this.campaign.routeVersion===7&&!open){
+      const lane=s.terrain.anchorAt(p.x)-(high?82:14);
+      const guard=drawGuard(g,s,p,lane,phase==='warning'?durations.warning-ms:0,phase==='beam');
+      if(guard==='CUT')cue=high?'SLIDE OR CUT':durations.warning-ms<90?'CUT':'JUMP OR CUT';
+      else if(guard)cue=guard;
+      if(p.stolenLight&&phase==='warning')drawCharge(g,s,p,null);
+    }
     if(!b&&open){
-      const ready=canCueShot(s,durations.open-ms);
-      cue=ready?'SHOOT THE FACET':'OPEN FACET';
-      if(ready)drawShotBrackets(g,x,y,18);
+      const span=p.stolenLight?returnMs:durations.open;
+      const shoot=canCueShot(s,span-ms);
+      cue=shoot?'SHOOT THE FACET':'OPEN FACET';
+      if(p.stolenLight){
+        const pair=this.canBank(),sent=drawCharge(g,s,p,this.target().id,1-ms/span,pair);
+        cue=sent?'':shoot?(pair?'SHOOT OR WAIT FOR ×2':'SHOOT · +'+p.stolenLight+' GOLD'):
+          pair?'SECOND BEAM':'LIGHT FADING';
+      }
+      if(shoot)drawShotBrackets(g,x,y,18);
     }
     if(this.label.text!==cue)this.label.setText(cue);
     const margin=this.label.width/2+8;

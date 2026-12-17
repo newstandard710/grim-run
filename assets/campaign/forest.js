@@ -3,7 +3,7 @@ import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3
 import {Gatekeeper} from './gatehouse.js?v=086724bf2437';
 import {BasaltColossus} from './basalt-causeway.js?v=748fb864034d';
 import {CinderKeeper} from './cinder-hearth.js?v=ccb52b23cbea';
-import {PrismSentinel} from './prism-duel.js?v=a31823bcb52c';
+import {PrismSentinel} from './prism-duel.js?v=6080a9abfa8a';
 import {Broodmother} from './brood-ambush.js?v=8e07b3e8d166';
 import {FrostCrown} from './frost-duel.js?v=c49579688085';
 import {StoneGuardian} from './stone-pursuit.js?v=bbdf27f23bc2';
@@ -12,7 +12,7 @@ import {ForestGuardian} from './forest-hunt.js?v=e0d5cc13f0da';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
-import {forestRoute} from './route.js?v=a7e0509fa908';
+import {forestRoute} from './route.js?v=a1fec4cb31df';
 import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8ccc39d';
 
 (function(scope){
@@ -87,7 +87,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     if((d.difficulty==='hard')!==hard)throw Error('Unexpected difficulty in this save.');
     const supported=d.routeVersion===undefined||[1,2,3].includes(d.routeVersion)||
       (chapter==='forest'&&d.routeVersion===4)||(chapter==='tundra'&&d.routeVersion===5)||
-      (chapter==='foothills'&&d.routeVersion===6);
+      (chapter==='foothills'&&d.routeVersion===6)||(chapter==='crystals'&&d.routeVersion===7);
     if(!supported||d.version!==1||d.chapter!==chapter||typeof d.id!=='string'||!Number.isInteger(d.seed)||
       !MODES.has(d.mode)||!Number.isFinite(d.world?.player?.x)||!Array.isArray(d.history))
       throw Error('This '+title(chapter)+' save could not be read.');
@@ -396,7 +396,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             s.frame=0;
             const trial=new URLSearchParams(scope.location.search);
             const classic=meta().forestPlaytest&&trial.get('route')==='classic';
-            this.routeVersion=d?(d.routeVersion??1):chapter==='forest'&&!classic?4:chapter==='tundra'&&!rematch?5:chapter==='foothills'?6:3;
+            // Keep the original beam sequence, even on mid-pulse saves.
+            const gallery=chapter==='crystals'&&!(meta().chapterPlaytest==='crystals'&&trial.get('route')==='classic');
+            this.routeVersion=d?(d.routeVersion??1):chapter==='forest'&&!classic?4:chapter==='tundra'&&!rematch?5:chapter==='foothills'?6:gallery?7:3;
             // A saved spider or anchor keeps the original projectile rules.
             this.silkDraw=chapter==='caves'&&(d?d.silkDraw===true:
               !(meta().chapterPlaytest==='caves'&&trial.get('route')==='classic'));
@@ -492,9 +494,11 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       };
       this.finishStory=finish;
       el('campaign-screen').dataset[sceneArt]='1';
+      const crystalLesson=this.routeVersion===7?'Jump low beams or slide under high ones. To steal either beam, stand and tap Cut at the gold diamond. Shoot it back or risk a second catch.':
+        'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.';
       const silkLesson=this.silkDraw?'Slide and tap Shoot to roll a spider into a rock. In the nest, hold Down and shoot to pull the queen onto her eggs.':
         'A thread trembles in the still air. Something above you lets go.';
-      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':'THE BONE CROSSBOW',this.chapter==='finalRealm'?'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.':lava?'The crust splits from the near edge. Jump the fracture and land on solid basalt.':ash?'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.':crystals?'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.':caves?silkLesson:'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
+      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':'THE BONE CROSSBOW',this.chapter==='finalRealm'?'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.':lava?'The crust splits from the near edge. Jump the fracture and land on solid basalt.':ash?'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.':crystals?crystalLesson:caves?silkLesson:'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
         ['SKIP',finish]);
       const timer=setTimeout(finish,4200);
     }
@@ -580,6 +584,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         }
         if(route.snares){this.encounter.trail.reset(p);delete p.chaseHits;delete p.heartBreaks;}
         if(this.silkDraw)delete p.silkWrap;
+        if(this.routeVersion===7){delete p.lightShot;delete p.lightGuard;delete p.stolenLight;}
         if(route.twins)this.encounter.twins.reset(x);
         if(route.stones)this.encounter.pass.reset(x);
         p.gate=null;p.spiderX=null;p.wispMs=null;p.wispHit=false;p.ashPhase=null;p.prismPhase=null;
@@ -693,6 +698,11 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(meta().chapterPlaytest)destination='Separate playtest save.';
         destination+=' Silk Draws '+(p.silkDraws||0)+' · Rocks smashed '+(p.silkSmashes||0)+
           ' · Egg hits '+(p.silkCrushes||0);
+      }
+      if(this.routeVersion===7&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
+        const p=this.scene.player;
+        if(meta().chapterPlaytest)destination='Separate playtest save.';
+        destination+=' Light Thief · '+(p.lightGold||0)+' Gold · '+(p.lightDamage||0)+' shell damage';
       }
       if(this.routeVersion===5 && !this.scene.teleportUsed && !this.scene.forestPracticeUsed){
         const p=this.scene.player;

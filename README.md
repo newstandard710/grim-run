@@ -1,3 +1,21 @@
+# Grim Run — v0.35.0 · Light Thief
+
+[Play Crystals](https://newstandard710.github.io/grim-run/?release=0.35.0) · Home → Campaign → **Start Crystals** after Caves
+
+At 52 m, watch the two gold points on the beam. When they meet, stand and tap **Cut**. The Scythe raises a mirror for the flash. Tap **Shoot** to fire the stolen light back for one Gold. You can still jump a low beam, slide under a high one and shoot the open facet.
+
+At 208 m on Normal, try letting the first shot pass. Catch the opposite beam and shoot for two Gold. Miss the second catch and you lose the first charge. The last lantern at 4,114 m offers the same choice. On Hard every lantern offers the choice if you catch its first beam.
+
+The Prism Sentinel offers a second beam if you wait. Each beam you catch deals one damage when your bolt turns the mirror and the light strikes the shell. Cut the exposed wick for one more. The ordinary double reflection still gives you a two-damage wick. Saved attempts keep the rules they started with.
+
+### Playtest
+
+[Try a separate Crystals save](https://newstandard710.github.io/grim-run/?playtest=crystals&session=light&seed=33) or [compare the previous rules](https://newstandard710.github.io/grim-run/?playtest=crystals&session=before-light&route=classic&seed=33). Watch the second lantern and the first mirror in the duel. Ask **What made you shoot or wait?**
+
+Run `node tests/light-thief.cjs` for beam timing, misses, late bolts, route spacing and damage. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --light-thief --timing` to test touch, reloads, both difficulties, rewards and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.34.0 · Silk Draw
 
 [Play Caves](https://newstandard710.github.io/grim-run/?release=0.34.0) · Home → Campaign → **Start Caves** after Tundra
