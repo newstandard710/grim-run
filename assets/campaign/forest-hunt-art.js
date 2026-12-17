@@ -74,6 +74,12 @@ export function hartPose(fight, b) {
   }
   const x = fight.world(b,u), floor = fight.scene.terrain.anchorAt(x);
   const recoil = b.flash/190;
+  // Drive the shoulders back on the heavy hit, settling before the next attack.
+  if(b.breakAt!=null&&!fight.scene.reducedMotion){
+    const kick=1-limit((fight.scene.elapsed-b.breakAt)/.26);
+    angle-=dir*8*kick*kick;
+    lift+=7*kick*kick;
+  }
   return {u,x:x-dir*recoil*4,y:floor+2-lift,floor,scale,stretch,
     dir,frame,alpha,angle:angle-dir*recoil*3};
 }
@@ -446,6 +452,47 @@ export class GroveArt {
     if(b.slipped&&b.phase==='land')return 'Clean slide · Watch the heart';
   }
 
+  heartwood(fight,b,guide,barX,barY,w) {
+    const s=this.scene,g=this.glow,red=0xff7958,ink=0x311919;
+    const beat=fight.pulse(b);
+    if(beat!=null){
+      const {x,y}=fight.heart(b),ready=beat>=0;
+      const gap=ready?0:s.reducedMotion?10:-17*beat;
+      // Split chevrons close around the actual hitbox. Keep direction and
+      // stance instructions when another swing would miss.
+      for(const side of [-1,1]){
+        const a=x+side*gap;
+        const half=[a,y-18,a+side*18,y,a,y+18];
+        rope(g,half,6,ink);
+        rope(g,half,3,ready?ivory:red);
+      }
+      rope(g,[x+3,y-12,x-4,y,x+4,y-2,x-3,y+12],3,red);
+      if(ready){
+        g.lineStyle(5,ink,.95).strokeCircle(x,y,24);
+        g.lineStyle(3,red,1).beginPath().arc(x,y,24,-Math.PI/2,Math.PI*(1.5-2*beat)).strokePath();
+      }
+      if(guide?.control==='cut'){
+        if(ready)return {text:'Tap Cut · Break heartwood',control:'cut'};
+        return {text:'Wait for the pulse'};
+      }
+      if(!ready&&s.player.attackCooldownMs>0)return {text:'Wait for the pulse'};
+      return guide;
+    }
+    if(b.breakAt==null || b.echoAt>=b.breakAt)return;
+    const t=limit((s.elapsed-b.breakAt)/.52);
+    if(t>=1)return;
+    const {x,y}=fight.heart(b),fade=s.reducedFlashes ? .66 : 1-t;
+    this.hud.fillStyle(red,fade).fillRect(barX+w*b.hp/b.maxHp,barY,w*b.breakDamage/b.maxHp,5);
+    const spread=s.reducedMotion?23:14+34*(1-(1-t)**3);
+    for(const side of [-1,1]){
+      const a=x+side*spread;
+      rope(g,[a,y-spread,x+side*5,y+4,a,y+spread],6,ink,fade);
+      rope(g,[a,y-spread,x+side*5,y+4,a,y+spread],3,ivory,fade);
+    }
+    if(!s.reducedMotion)leaves(g,x,y,t,18,red,82);
+    return {text:'Heartwood Break · −'+b.breakDamage};
+  }
+
   draw(fight,b) {
     if(!this.ink) this.init();
     if(!this.active) {
@@ -564,18 +611,19 @@ export class GroveArt {
     const warning=gale?(s.player.jumpAgeMs<window.GRIM_CONFIG.jumpCutWindowMs?
       'Keep Jump held · Cut':'Cut to return the thorn'):cue(fight,b);
     const guide=!chase && !warning && (b.phase==='wind' || b.phase==='open') ? scytheGuide(fight,b) : null;
-    if (guide?.target) {
+    const heart=fight.campaign.heartwoodBreak&&this.heartwood(fight,b,guide,cx-w/2,barY,w);
+    if (guide?.target&&!heart) {
       const {x,y}=guide.target, radius=guide.control==='cut'?17:14;
       const diamond=[x,y-radius,x+radius,y,x,y+radius,x-radius,y,x,y-radius];
       rope(fx,diamond,4,0x30251d);
       rope(fx,diamond,2,ivory);
     }
-    const text=chase || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
+    const text=chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
       follow?'Root Rush · −1':b.rooted&&b.phase==='snag'?'Double hit · −2':counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
       : b.echoMs>0?'Mothlight · Echo':!guide?.control&&b.echoAt!=null&&s.elapsed-b.echoAt<.32?'Echo hit · −1'
       : warning || guide?.text || '');
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
-    if (s.state==='playing') this.setPrompt(text,low||again||counter||gale||fight.chaseReady(b)?'cut':guide?.control);
+    if (s.state==='playing') this.setPrompt(text,low||again||counter||gale||fight.chaseReady(b)?'cut':(heart||guide)?.control);
     else this.setPrompt('');
   }
 }

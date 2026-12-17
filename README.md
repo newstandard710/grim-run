@@ -1,3 +1,21 @@
+# Grim Run — v0.32.0 · Heartwood Break
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.32.0) · Home → Campaign → **Start Forest**
+
+Trap the Forest Guardian in a golden vine or stop its charge. Move into reach and cut the exposed heart once. Watch the two red marks close. When the ring appears and the chime sounds, tap **Cut** again. A hit on the beat cracks the heartwood for two damage. The stag recoils and the health bar shows the two points you took.
+
+A late first hit keeps the stag pinned long enough to try the second. The pulse starts half a second after contact and lasts 400 ms at normal speed. Slow Time stretches the window. An early or late swing still deals one damage if it connects. A missed swing or a Crossbow bolt cannot earn the bonus. Slide under an untrapped stag to use Chase Cut as before.
+
+Try it on Normal or Hard in solo Forest, either race or an earned rematch. The Campaign clear screen counts Heartwood Breaks. Older saves keep their original timing and damage.
+
+### Playtest
+
+[Start with a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=heartwood&seed=33). Watch what the player does after the first hit and whether the timing changes on the next opening. Afterward, ask **Which hit, if any, would you like to try again?** Use [Thorn Vault rules](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-heartwood&route=vault&seed=33) for a separate comparison.
+
+Run `node tests/heartwood-break.cjs` for timing boundaries, misses, moths and finishing hits. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --heartwood-break --timing` for blade contact, touch, reloads, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.31.0 · Thorn Vault
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.31.0) · Home → Campaign → **Start Forest**

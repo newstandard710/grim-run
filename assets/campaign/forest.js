@@ -8,7 +8,7 @@ import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
 import {FrostCrown} from './frost-duel.js?v=c49579688085';
 import {StoneGuardian} from './stone-pursuit.js?v=bbdf27f23bc2';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=5fef3491ff72';
+import {ForestGuardian} from './forest-hunt.js?v=c97991044d13';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
@@ -423,6 +423,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Saves from Chase Cut retain their short hops, Gold lanes and split times.
             this.thornVault=this.chaseCut&&!rematch&&(d?d.thornVault===true:
               !(meta().forestPlaytest&&trial.get('route')==='chase'));
+            // Keep the original pin length on older attempts, even mid-swing.
+            this.heartwoodBreak=(this.thornVault||rematch&&this.chaseCut)&&(d?d.heartwoodBreak===true:
+              !(meta().forestPlaytest&&trial.get('route')==='vault'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -567,7 +570,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           const next=markers.findIndex(marker=>(marker.x??marker)>x);
           p[field]=next<0?markers.length:next;
         }
-        if(route.snares){this.encounter.trail.reset(p);delete p.chaseHits;}
+        if(route.snares){this.encounter.trail.reset(p);delete p.chaseHits;delete p.heartBreaks;}
         if(route.twins)this.encounter.twins.reset(x);
         if(route.stones)this.encounter.pass.reset(x);
         p.gate=null;p.spiderX=null;p.wispMs=null;p.wispHit=false;p.ashPhase=null;p.prismPhase=null;
@@ -672,6 +675,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       }
       if(this.chaseCut&&this.scene.player.chaseHits&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed)
         destination+=' · Chase Cuts '+this.scene.player.chaseHits;
+      if(this.heartwoodBreak&&this.scene.player.heartBreaks&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed)
+        destination+=' · Heartwood Breaks '+this.scene.player.heartBreaks;
       if(this.routeVersion===5 && !this.scene.teleportUsed && !this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().tundraPlaytest)destination='Separate playtest save.';
@@ -798,7 +803,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
-        ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,...(this.stag?{stag:true}:{})} : {}),
+        ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),
         ...(s.lastDamage ? {lastDamage:s.lastDamage} : {}),
