@@ -1,3 +1,21 @@
+# Grim Run — v0.33.0 · Last Thread
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.33.0) · Home → Campaign → **Start Forest**
+
+Cut a gold knot and keep the Slow Time charge. If you fall short at a ravine, a glowing thread catches your boots. Tap **Cut** as the hourglass runs down. The Scythe snaps the thread and pulls you onto the far bank. You keep your heart and spend the charge when the blade connects.
+
+You have 800 ms to decide. Let the thread go and the fall costs a heart, but you keep the charge. A swing started before the catch cannot spend it. A clean jump still lets you go for the wind seed, and a rescue earns no race boost.
+
+The first ravine is at 823 m on Normal and 368 m on Hard. Try it in solo Forest, Race the Stag or Race Your Shadow. The clear screen counts your saves. Earlier attempts keep their original rules.
+
+### Playtest
+
+[Start a separate Forest run](https://newstandard710.github.io/grim-run/?playtest=forest&session=thread&seed=33). Watch what the player does after missing a jump and at the next gold knot. Ask **What would you save your next charge for?** Compare with [Heartwood Break rules](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-thread&route=heartwood&seed=33) in a separate save.
+
+Run `node tests/last-thread.cjs` for eligibility, timeout, charge use and return arcs. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --last-thread --timing` for touch input, landings, reloads, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.32.0 · Heartwood Break
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.32.0) · Home → Campaign → **Start Forest**

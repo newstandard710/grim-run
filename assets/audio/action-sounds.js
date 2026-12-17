@@ -129,6 +129,8 @@
     'time-reclaim':   ['glass', [[.06, 587, .17, .11],[.14, 880, .23, .12],[.22, 1175, .54, .13]]],
     'chase-step':     ['silk', [[0,196,.13,.16,495],[.038,392,.16,.12,389,'glass']]],
     'chase-hit':      ['wood', [[0,147,.22,.23,-86],[.018,784,.23,.14,-98,'metal'],[.077,1175,.38,.10,42,'glass']]],
+    'thread-catch':   ['glass', [[0, 880, .16, .13, -310],[.11, 440, .34, .14, -110],[.23, 330, .43, .10]]],
+    'thread-lift':    ['silk', [[0, 160, .28, .20, 330],[.035, 660, .24, .13, 120,'glass'],[.11, 990, .36, .10, 70,'glass']]],
     'heart-pulse':    ['wood', [[0,110,.17,.22,-40],[.012,660,.24,.13,26,'glass'],[.079,990,.21,.08,22,'glass']]],
     'heart-break':    ['wood', [[0,164,.29,.25,-109],[.024,369,.18,.18,-220,'metal'],[.055,82,.37,.19,-24],[.085,1320,.44,.09,-87,'glass']]],
     'root-rush':      ['silk', [[0,156,.35,.19,460],[.04,110,.22,.17,-66,'wood'],[.12,466,.31,.1,230,'glass']]],
@@ -247,11 +249,11 @@
   const combatCues = new Set(['bow-shot','bow-ready','rapid-ready','shield-ready','fire-block','flame-shot','bolt-ignite','bramble-burn',
     'chain-1','chain-2','chain-3','power-blast','rush','rush-impact','rush-land','rush-block',
     'rush-refund','bones-burst','bones-bridge','raven-hover','skeletal-kick','gravewing-kick',
-    'heart-pulse','heart-break','thorn-vault','chase-step','chase-hit','root-rush','root-burst','stag-shadow','stag-go','stag-bell','stag-wind','stag-win','stag-pass',
+    'thread-lift','heart-pulse','heart-break','thorn-vault','chase-step','chase-hit','root-rush','root-burst','stag-shadow','stag-go','stag-bell','stag-wind','stag-win','stag-pass',
     'moth-free','moth-rise','moth-catch','moth-echo',
     'time-bank','time-spend','time-reclaim','gale-lift','gale-send','gale-break','canopy-rise','canopy-step','canopy-wind','gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
     'cleave-hit','cleave-reach','cleave-miss','rewind-start','rewind-pass','rewind-return','rewind-heal']);
-  const warnings = new Set(['stone-lift','stone-leap','twins-rise','thorn-wind','chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
+  const warnings = new Set(['thread-catch','stone-lift','stone-leap','twins-rise','thorn-wind','chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
     'crawler-warn','crawler-close','bramble-warn','bramble-snap','road-jump','road-slide','wisp-form',
     'wisp-low','wisp-high','prism-low','prism-high','gate-low','gate-high','damage','lava-guard','fallen']);
   function lowerCombatForWarning(seconds) {
