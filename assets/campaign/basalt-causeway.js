@@ -1,5 +1,6 @@
 import {BasaltColossus as OriginalColossus} from './basalt-colossus.js?v=b14d9dd45e51';
-import {CausewayArt} from './basalt-causeway-art.js?v=abb6963a6627';
+import {SlabRide} from './slab-ride.js?v=eff3fe5588f2';
+import {CausewayArt} from './basalt-causeway-art.js?v=a943df5ba6d2';
 
 const clamp = t => Math.max(0, Math.min(1, t));
 const mix = (a,b,t) => a+(b-a)*t;
@@ -11,6 +12,7 @@ export class BasaltColossus extends OriginalColossus {
   constructor(campaign) {
     super(campaign);
     this.art=new CausewayArt(this);
+    this.ride=new SlabRide(this);
   }
 
   prepare() { this.art.prepare(); }
@@ -186,6 +188,7 @@ export class BasaltColossus extends OriginalColossus {
       this.art.hide();
       if (b) super.prepare();
       super.render();
+      if(!b&&this.campaign.slabRide)this.ride.draw(this.ink,null);
       return;
     }
     super.hide(); this.art.draw(b);

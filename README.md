@@ -1,3 +1,21 @@
+# Grim Run — v0.37.0 · Slab Ride
+
+[Play Lava](https://newstandard710.github.io/grim-run/?release=0.37.0) · Home → Campaign → **Start Lava** after Ashlands
+
+At 58 m, jump the fracture or hold **Slide** as you reach the mint stripes. A slab breaks loose under your boots. Release **Slide** when the white tick enters the gold band to smash through the far lip for one Gold. An early or late release carries you across without the bonus.
+
+The next band comes later in the ride, at the 164 m crossing on Normal or 174 m on Hard. Each stretch has two marked crossings. Jump the unmarked gaps, including both overhead Souls.
+
+At the Basalt Colossus, a well-timed release rams the planted fist for one damage. You can still jump onto the arm and cut the elbow pin or the shoulder keystone. On Hard, watch for a second split and a later release. Attempts already underway keep their original rules.
+
+### Playtest
+
+[Try Lava with a separate save](https://newstandard710.github.io/grim-run/?playtest=lava&session=slab&seed=33) or [compare the previous rules](https://newstandard710.github.io/grim-run/?playtest=lava&session=before-slab&route=classic&seed=33). Watch the second crossing and the first break in the boss fight. Ask **How did you decide what to do at the edge?**
+
+Run `node tests/slab-ride.cjs` for route placement, missed releases and Colossus damage. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --slab-ride --timing` for touch, upgrades, interrupted rides, clears and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.36.0 · Backdraft
 
 [Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.36.0) · Home → Campaign → **Start Ashlands** after Crystals
