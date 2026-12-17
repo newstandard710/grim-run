@@ -8,9 +8,10 @@ import {Broodmother} from './brood-ambush.js?v=8bc1fbed67fd';
 import {FrostCrown} from './frost-duel.js?v=c49579688085';
 import {StoneGuardian} from './stone-pursuit.js?v=bbdf27f23bc2';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=03aa96e82b02';
+import {ForestGuardian} from './forest-hunt.js?v=28d002cdda73';
 
-import {raceScore, beats, scoreText} from './ghost-stag.js?v=2bc5b53df47f';
+import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
+import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
 import {forestRoute} from './route.js?v=a7e0509fa908';
 import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8ccc39d';
 
@@ -123,6 +124,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         scene.events.once('shutdown',()=>node.removeEventListener(event,fn,options));
       };
       listen(el('stag-race'),'click',()=>this.enter('forest',this.stagHard,false,true));
+      listen(el('shadow-race'),'click',()=>this.enter('forest',this.stagHard,false,true,true));
       this.gallery=new BossGallery(this,progress,listen);
       for(const [index,id] of Object.values(difficultyButtons).entries())
         listen(el(id),'click',()=>this.actions[index]?.());
@@ -205,8 +207,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       s.state='campaignMenu';s.ui.setMode('campaignMenu');
       visible('campaign-primary',true);
       el('campaign-title').textContent=title;el('campaign-detail').textContent=detail;
-      visible('campaign-souls',false);visible('stag-race',false);
+      visible('campaign-souls',false);visible('stag-race',false);visible('shadow-race',false);
       el('campaign-title').parentElement.classList.remove('stag-clear');
+      el('campaign-detail').classList.remove('shadow-result');
       visible('campaign-ending-replay',false);
       visible('campaign-story-replay',false);visible('campaign-tundra',false);visible('campaign-caves',false);visible('campaign-crystals',false);visible('campaign-ashlands',false);visible('campaign-lava',false);visible('campaign-final',false);
       this.actions=[primary[1],secondary?.[1]];
@@ -229,6 +232,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         const savedLabel=(chapter,fresh,replay)=>{
           try{
             const saved=readAttempt(chapter);
+            if(chapter==='forest'&&saved?.shadow)return 'RESUME FOREST · SHADOW';
             if(chapter==='forest'&&saved?.stag)return 'RESUME FOREST · STAG RACE';
             return saved?'RESUME '+title(chapter).toUpperCase():record[chapter]?.cleared?replay:fresh;
           }
@@ -298,11 +302,20 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         (!meta().chapterPlaytest||meta().chapterPlaytest==='forest')&&
         !label.startsWith('RESUME')&&!label.startsWith('OPEN');
       visible('stag-race',available);
+      const rival=record.forest?.shadowBest?.[hard?'hard':'normal'];
+      const hasShadow=available&&route!=='stag'&&route!=='root'&&validShadow(rival?.legs,sprints);
+      visible('shadow-race',hasShadow);
       if(!available)return;
+      if(hasShadow){
+        el('shadow-title').textContent='RACE YOUR SHADOW'+(hard?' · HARD':'');
+        el('shadow-guide').textContent='Beat '+meters(total(rival.legs))+' of boost over 3 sprints';
+      }
       this.stagHard=hard;
       const best=record.forest?.stagBest?.[hard?'hard':'normal'];
       el('stag-title').textContent='RACE THE STAG'+(hard?' · HARD':'');
       el('stag-guide').textContent=best?'Forest best · '+scoreText(best):'Forest · Win 2 of 3. Cut bells for speed.';
+      if(!hasShadow&&route!=='root'&&route!=='stag')el('stag-guide').textContent=best?
+        'Best '+scoreText(best)+' · Clear to race yourself':'Win 2 of 3 flags. Clear to race yourself.';
     }
     selectDifficulty(chapter){
       const hard=el(chapter+'-hard').checked;
@@ -311,7 +324,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         const name=title(chapter).toUpperCase()+' HARD';
         try{
           const saved=readAttempt(chapter,true);
-          label=(saved?'RESUME ':'PLAY ')+name+(saved?.stag?' · STAG RACE':'');
+          label=(saved?'RESUME ':'PLAY ')+name+(saved?.shadow?' · SHADOW':saved?.stag?' · STAG RACE':'');
         }
         catch{label='OPEN '+name+' SAVE';}
       }
@@ -344,7 +357,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       this.scene.ui.setTeleportChapter(null);
       el('pause-screen').removeAttribute('data-travel-locked');
     }
-    async enter(chapter=this.chapter,hard=false,rematch=false,stag=false){
+    async enter(chapter=this.chapter,hard=false,rematch=false,stag=false,shadow=false){
       if(this.busy||this.active)return;
       if(meta().forestPlaytest && (chapter!=='forest'||hard||rematch))return;
       if(meta().chapterPlaytest && (chapter!==meta().chapterPlaytest||rematch))return;
@@ -362,7 +375,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         await navigator.locks.request(slot('forest'),{ifAvailable:true},async lock=>{
           if(!lock){
             this.screen(label+' IS OPEN','Return to the tab with the active Campaign attempt.',
-              ['TRY AGAIN',()=>this.enter(chapter,hard,rematch,stag)],['MAIN MENU',()=>this.scene.goToMenu()]);
+              ['TRY AGAIN',()=>this.enter(chapter,hard,rematch,stag,shadow)],['MAIN MENU',()=>this.scene.goToMenu()]);
             return;
           }
           if(rematch&&!canBattle(progress()[chapter],hard,meta().testSave)){this.gallery.detail(chapter);return;}
@@ -403,16 +416,23 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Do not introduce a second target in the middle of a saved dodge.
             this.rootRush=(rematch&&this.gale||this.mothlight)&&(d?d.rootRush===true:
               !(meta().forestPlaytest&&trial.get('route')==='stag'));
+            // Only fresh, full races record. Load the exact opponent from the
+            // attempt, so resuming never switches to a newer personal best.
+            const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
+              !(meta().forestPlaytest&&trial.get('route')==='root'));
+            this.recording=capture?(d?.recording??[]):null;
+            const target=capture&&(d?d.shadow:shadow&&progress().forest?.shadowBest?.[hard?'hard':'normal']?.legs);
+            this.shadow=validShadow(target,sprints)?target:null;
             if(this.study && !d)this.study.trail=this.routeVersion!==4?'Classic route':
               this.manualFocus?'Stored slowdown':this.focusEnabled?'Automatic slowdown':'Normal speed';
             if(this.study && !d && this.canopy)this.study.trail+=this.mothlight?' · Mothlight':this.gale?' · Gale Cut':' · Canopy Run';
-            if(this.study&&!d&&this.stag)this.study.trail+=' · Ghost Stag';
+            if(this.study&&!d&&this.stag)this.study.trail+=this.shadow?' · Race Your Shadow':' · Ghost Stag';
             if(this.study&&!d&&this.rootRush)this.study.trail+=' · Root Rush';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
             for(const key of ['coins','souls','obstacles'])s[key]=s[key].filter(o=>o.x<limit);
-            el('retry-btn').textContent=this.stag?'RETRY STAG RACE':'RETRY '+label;
+            el('retry-btn').textContent=this.shadow?'RETRY SHADOW RACE':this.stag?'RETRY STAG RACE':'RETRY '+label;
             visible('campaign-save-menu',true);
             s.ui.setTeleportChapter(this.endMeters);
             if(rematch){
@@ -592,10 +612,16 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(nextChapter[chapter])record[nextChapter[chapter]+'Unlocked']=true;
           }
           if(this.stag&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
-            const score=raceScore(this.scene.player.race);
+            const race=this.scene.player.race;
+            const score=!this.shadow&&raceScore(race);
             const best=record.forest.stagBest??={};
             const tier=hard?'hard':'normal';
             if(beats(score,best[tier]))best[tier]={...score,id:this.id};
+            if(race?.finished===3&&validShadow(this.recording,sprints)){
+              const rivals=record.forest.shadowBest??={},prior=rivals[tier]?.legs;
+              if(!validShadow(prior,sprints)||total(this.recording)>total(prior))
+                rivals[tier]={id:this.id,legs:this.recording};
+            }
           }
           // Store the breakdown with the winning attempt so a retried save or
           // interrupted ending can show it without recalculating or paying again.
@@ -631,6 +657,12 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(firstForest)destination='Foothills and Forest Hard are available in Chapters.';
       if(this.routeVersion===4)destination=[destination,this.encounter.trail.result()].filter(Boolean).join(' ');
       if(this.stag&&clear.stagBest?.[hard?'hard':'normal']?.id===this.id)destination+=' · New race best';
+      if(this.recording&&this.scene.player.race?.finished===3&&!this.scene.forestPracticeUsed&&!this.scene.teleportUsed){
+        const race=this.scene.player.race;
+        const saved=clear.shadowBest?.[hard?'hard':'normal']?.id===this.id;
+        if(this.shadow)destination=this.encounter.trail.stag.result();
+        if(saved)destination+=' · '+(this.shadow?'New best':'Shadow saved')+' · '+meters(race.banked)+' boost';
+      }
       if(this.routeVersion===5 && !this.scene.teleportUsed && !this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().tundraPlaytest)destination='Separate playtest save.';
@@ -649,6 +681,20 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           firstForest?chapters:replay,firstForest?replay:chapters,()=>this.scene.goToMenu());
         if(chapter==='forest'){
           this.offerStag(hard,label,{forest:clear});
+          const race=this.scene.player.race;
+          if(this.shadow&&race?.finished===3&&!this.scene.forestPracticeUsed&&!this.scene.teleportUsed){
+            const detail=el('campaign-detail'),splits=document.createElement('span');
+            detail.classList.add('shadow-result');
+            splits.className='shadow-splits';
+            race.deltas.split(',').forEach((value,index)=>{
+              const cell=document.createElement('span'),number=document.createElement('b');
+              number.textContent=+value?margin(+value):'Even';
+              cell.dataset.result=race.splits[index];
+              cell.append('Flag '+(index+1),number);
+              splits.append(cell);
+            });
+            detail.append(splits);
+          }
           if(!el('stag-race').classList.contains('hidden'))el('campaign-title').parentElement.classList.add('stag-clear');
         }
         this.showSoulResult(clear,hard,true);
@@ -744,6 +790,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,...(this.stag?{stag:true}:{})} : {}),
+        ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),
         ...(s.lastDamage ? {lastDamage:s.lastDamage} : {}),
         ...(s.healthNotice ? {healthNotice:s.healthNotice} : {}),

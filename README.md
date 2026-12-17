@@ -1,3 +1,21 @@
+# Grim Run — v0.29.0 · Race Your Shadow
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.29.0) · Home → Campaign → **Race the Stag**
+
+Clear the Forest Guardian after a new stag race, even if you lose every flag. Choose **Race Your Shadow** on the clear screen or in Campaign. A violet Reaper races you through the three flag stretches. Watch where it slides, jumps and swings. Can you pull ahead by changing one move?
+
+Each sprint starts level. The number beside the diamonds shows how far ahead (+) or behind (−) you are in that sprint. At the flag it switches to your total margin. Beat the shadow by gaining more distance from boosts across all three sprints combined. A big comeback can erase two small losses. Bells, midair cuts, canopy shortcuts and low root strikes all count. Slow Time slows both runners.
+
+Beating the Guardian saves a better performance on this browser. The shadow replays one complete set of sprints, with separate records for Normal and Hard. It's a sampled replay of movement and actions, spaced every two meters of ordinary travel. Scoring uses actual boost travel rounded to a tenth of a meter at each flag. A tie keeps the earlier run. The original stag still races for two of three flags and keeps its own records. Your solo trail and attempts saved in earlier builds keep their original rules.
+
+### Playtest
+
+[Start on a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=shadow&seed=33). Watch what the player chooses after clearing a stag race. Give them time to stop. If they race the shadow, note which move they change and what they do at the next finish. Ask **Which part of that race, if any, would you want to try again?** Keep prompted replays and [the earlier Root Rush comparison](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-shadow&route=root&seed=33) separate from voluntary retries.
+
+Run `node tests/shadow-run.cjs` for timing, scoring and Rewind. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --shadow` for a full touch run, a faster replay, a slower replay and a retry. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.28.0 · Root Rush
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.28.0) · Home → Campaign → **Start Forest** or **Race the Stag**

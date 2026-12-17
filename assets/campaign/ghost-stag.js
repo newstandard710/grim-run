@@ -1,3 +1,4 @@
+import {recordStep,drawShadow,shadowResult,margin,meters} from './shadow-run.js?v=854f72fd8529';
 // Each stretch ends before the next merchant. Both runners use the same world
 // clock. The stag follows a fixed pace, independent of the Reaper's lead.
 export const sprints=[
@@ -73,13 +74,18 @@ export class GhostStag {
     let a=p.race;
     const index=a?.finished||0,next=sprints[index];
     if(next&&m>=next.start&&(!a||a.ended)){
+      const previous=a;
       a=p.race={index,finished:index,lead:0,total:a?.total||0,wins:a?.wins||0,splits:a?.splits||''};
-      sound('go');
-      this.trail.observe('Stag sprint '+(index+1),next.start);
+      if(s.campaign.recording)a.banked=previous?.banked||0;
+      if(s.campaign.shadow)a.deltas=previous?.deltas||'';
+      sound(s.campaign.shadow?'shadow':'go');
+      this.trail.observe((s.campaign.shadow?'Shadow sprint ':'Stag sprint ')+(index+1),next.start);
     }
     if(!a||a.ended)return;
     const leg=sprints[a.index];
-    split(a,from,m,s.graveRush?m-from:ordinary/unit(),s.campaign.hard);
+    const step=s.graveRush?m-from:ordinary/unit();
+    if(s.campaign.recording)recordStep(s,a,leg,from,m,step);
+    if(!s.campaign.shadow)split(a,from,m,step,s.campaign.hard);
     if(p.gale?.meters===leg.gale&&p.gale.burst!=null&&!a.gust){
       a.gust=true;
       this.boost(a,p.gale.gate+147,'wind');
@@ -88,8 +94,11 @@ export class GhostStag {
     a.finished++;a.ended=true;a.at=s.elapsed;
     a.total+=a.lead;
     if(a.lead>0)a.wins++;
-    a.splits+=a.lead>0?'W':'L';
-    sound(a.lead>0?'win':'pass');
+    const tied=a.diff===0;
+    a.splits+=tied?'T':a.lead>0?'W':'L';
+    const final=s.campaign.shadow&&a.finished===sprints.length;
+    const result=final?Math.round(10*a.total):a.lead;
+    sound(result>0?'win':result===0&&s.campaign.shadow?'bell':'pass');
     this.trail.observe('Sprint '+(a.index+1)+' · '+signed(a.lead),leg.finish);
   }
 
@@ -121,14 +130,17 @@ export class GhostStag {
     const s=this.s,a=s.player.race;
     if(!a||s.graveRush)return;
     const leg=sprints[a.index];
+    const shadow=s.campaign.shadow;
     if(a.ended){
       // Leave the full cue window for the tree just beyond flag one.
       // The diamonds still show the result during the moth chase.
       if(s.player.moth)return;
       if(a.finished===3&&s.elapsed-a.at<1.65)return {text:this.result()};
+      if(shadow&&s.elapsed-a.at<1.12)return {text:'Sprint '+(a.index+1)+' · '+margin(a.diff)};
       if(s.elapsed-a.at<1.12)return {text:(a.lead>0?'Sprint won':'Sprint lost')+' · '+signed(a.lead)};
       return;
     }
+    if(shadow&&s.distance<leg.start+21)return {text:'Shadow boost · '+meters(shadow[a.index].gain)};
     if(s.distance<leg.start+21)return {text:['Race the stag · Cut blue bells','Break a branch for speed','Ride the canopy for speed'][a.index]};
     const dx=(leg.bell-s.distance)*unit();
     if(!a.rang&&dx>0&&dx<330){
@@ -141,13 +153,14 @@ export class GhostStag {
   result(){
     const a=this.s.player.race;
     if(!a)return '';
+    if(this.s.campaign.shadow)return shadowResult(a);
     const score=raceScore(a);
     if(score)return (score.wins>=2?'Stag beaten':'Stag wins')+' · '+scoreText(score);
     return a.finished?'Stag sprints won '+a.wins+'/'+a.finished:'First sprint unfinished';
   }
 
   hide(){
-    this.ink?.clear();this.body?.setVisible(false);
+    this.ink?.clear();this.body?.setVisible(false);this.echo?.setVisible(false);
     if(this.panel&&!this.panel.hidden)this.panel.hidden=true;
   }
 
@@ -160,7 +173,10 @@ export class GhostStag {
     const marks=this.marks??=panel.querySelectorAll('i');
     const leg=sprints[a.index],m=s.distance;
     const delta=Math.round(Math.abs(a.lead));
-    const label=a.ended?(a.lead>0?'Won':'Lost')+' · '+a.wins+'/'+a.finished:
+    const shadow=s.campaign.shadow;
+    if(panel.classList.contains('shadow')!==!!shadow)panel.classList.toggle('shadow',!!shadow);
+    const label=shadow?(a.ended?'Total '+margin(Math.round(a.total*10)):
+      Math.abs(a.lead)<.05?'Even':margin(Math.round(a.lead*10))):a.ended?(a.lead>0?'Won':'Lost')+' · '+a.wins+'/'+a.finished:
       delta?delta+' m '+(a.lead>0?'ahead':'back'):'Even';
     if(panel.lastElementChild.textContent!==label)panel.lastElementChild.textContent=label;
     for(let i=0;i<3;i++){
@@ -171,7 +187,13 @@ export class GhostStag {
     const fade=a.ended?1-clamp((s.elapsed-a.at)/.75):ease((m-leg.start)/9);
     const fx=s.startX+leg.finish*unit();
     if(fx<s.cameraX+s.width+20&&fx>p.x-120)this.flag(g,fx,a);
-    this.stag(g,a.lead,fade);
+    if(shadow){
+      this.body?.setVisible(false);
+      drawShadow(this,g,a,leg,fade);
+    }else{
+      this.echo?.setVisible(false);
+      this.stag(g,a.lead,fade);
+    }
     const x=s.startX+leg.bell*unit();
     if(x-p.x<550&&p.x-x<130)this.bell(x,a);
     if(this.speed()>1.04&&!s.reducedMotion){
@@ -219,7 +241,7 @@ export class GhostStag {
   }
 
   flag(g,x,a){
-    const y=this.s.terrain.anchorAt(x),color=a.ended&&a.lead>0?gold:blue;
+    const y=this.s.terrain.anchorAt(x),color=a.ended&&a.lead>0?gold:this.s.campaign.shadow?0xe3b0ff:blue;
     g.lineStyle(5,ink,.82).lineBetween(x,y,x,y-153);
     g.lineStyle(2,color,.96).lineBetween(x,y,x,y-155);
     g.fillStyle(ink,.9).fillTriangle(x,y-152,x+53,y-134,x,y-114);

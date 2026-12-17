@@ -2,7 +2,7 @@
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
 import {RootRush} from './root-rush.js?v=efec311fd15c';
-import {GhostStag} from './ghost-stag.js?v=2bc5b53df47f';
+import {GhostStag} from './ghost-stag.js?v=c95a994b5e51';
 import {Mothlight} from './mothlight.js?v=1a7e0538e18e';
 import {Gale} from './gale.js?v=d584f2851629';
 import {Canopy} from './canopy.js?v=ee9b775aea70';
