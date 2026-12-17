@@ -1,3 +1,5 @@
+import {drawCrest,vent} from './backdraft.js?v=1a33a83f27fe';
+
 const iron=0x20272b, soot=0x151318, brass=0xad764d, pale=0xffefd1;
 const amber=0xffbb54, fire=0xf16b36, ice=0xb0f5ed;
 const clamp=t=>Math.max(0,Math.min(1,t));
@@ -25,6 +27,8 @@ export function keeperPose(fight,b,force) {
       x=land;frame='blast';show=.43*ease(t/.85);break;
     case 'blast':
       x=land;frame='blast';show=mix(.43,1,ease(t/.32));squash=1+.025*Math.sin(t*Math.PI*2);break;
+    case 'lift':
+      x=land;frame='blast';angle=-dir*9*Math.sin(t*Math.PI);break;
     case 'surface':
       x=land;frame='open';show=ease(t);break;
     case 'open':
@@ -255,6 +259,11 @@ export class FurnaceArt {
       coal(fg,dest,y,10+2*t,time);
     }
     if(b.phase==='blast')for(const r of blastShapes(fight,b))flames(fg,r,time);
+    const draft=fight.campaign.backdraft;
+    const aim=draft&&b.phase==='blast'&&s.gunCooldownMs<=0&&fight.target();
+    if(draft&&(b.phase==='latch'||b.phase==='blast'))vent(fg,dest,floor-2,aim);
+    if(b.phase==='lift')drawCrest(fg,fight,b);
+    if(b.crestDamage>1&&(b.phase==='struck'||b.phase==='fall')&&b.ms<320)drawCrest(fg,fight,b,true);
     if(b.phase==='open'){
       const c=corePoint(fight,b),color=b.quenched?ice:amber;
       fg.lineStyle(1.6,color,.65+.30*pulse).strokeEllipse(c.x,c.y,25+3*pulse,15+2*pulse);
@@ -268,7 +277,7 @@ export class FurnaceArt {
     for(let i=0;i<b.maxHp;i++){
       const x=cx-width/2+i*12;
       hud.fillStyle(i<b.hp?brass:0x554342).fillRoundedRect(x,hy+1,10,6,2);
-      if(i<b.hp)hud.fillStyle(i>=b.hp-2&&b.phase==='latch'?pale:amber).fillRect(x+2,hy+2,6,2);
+      if(i<b.hp)hud.fillStyle(i>=b.hp-2&&(b.phase==='latch'||b.phase==='lift')?pale:amber).fillRect(x+2,hy+2,6,2);
     }
     let cue='';
     if(overHotGrate)cue='MOVE OFF THE HOT GRATE';
@@ -279,6 +288,13 @@ export class FurnaceArt {
       if(b.phase==='latch')cue='CUT THE COAL  ·  OR JUMP';
       if(b.cycle<2&&b.phase==='open')cue='CUT THE OPEN FURNACE';
       if(b.cycle<2&&b.phase==='surface')cue='QUENCHED';
+    }
+    if(draft){
+      if(b.phase==='latch'&&!overHotGrate)cue=s.player.grounded?'CUT THE COAL · OR JUMP':'SHOOT ON ERUPTION';
+      if(aim)cue='SHOOT ↓';
+      if(b.phase==='lift')cue=s.player.grounded?'':'CUT THE CROWN';
+      if(b.crestDamage>1&&(b.phase==='struck'||b.phase==='fall'))
+        cue='BACKDRAFT  ·  −'+b.crestDamage+' HP';
     }
     this.caption.setPosition(cx,hy+10).setVisible(!!cue).setText(cue);
   }
