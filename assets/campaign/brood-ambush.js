@@ -1,5 +1,6 @@
 import {Broodmother as OldBroodmother} from './broodmother.js?v=4e48ec7dd235';
-import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=5455553a15c5';
+import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=2477718d67b0';
+import {SilkDraw} from './silk-draw.js?v=d5f0b43e02e1';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -9,9 +10,15 @@ export class Broodmother extends OldBroodmother {
   constructor(campaign) {
     super(campaign);
     this.art = new AmbushArt(this.scene);
+    this.silk = new SilkDraw(this);
   }
 
   prepare() { this.art.prepare(); }
+
+  crossing(dt) {
+    super.crossing(dt);
+    if (this.campaign.silkDraw) this.silk.step();
+  }
 
   bounds(b, width = this.scene.width) {
     // Keep the arena stable when height changes alone (e.g. browser chrome).
@@ -58,6 +65,7 @@ export class Broodmother extends OldBroodmother {
       hit: false, podHit: false, cuts: 0, flash: 0, lastSwing: -1
     };
     s.player.spiderX = null;
+    delete s.player.silkWrap;
     s.enemies = []; s.obstacles = []; s.fireballs = []; s.bullets = []; s.coins = []; s.souls = [];
     for (const tip of s.tips) tip.label.destroy();
     s.tips = [];
@@ -96,6 +104,7 @@ export class Broodmother extends OldBroodmother {
   startCoil(b) {
     b.mark = clamp(this.playerFraction(b), .06, .94);
     b.landing = b.mark;
+    b.drawn = false;
     b.hit = false;
     // The nursery occupies the far side of the lock. Even on a cover display
     // there is a traversable lane between the fangs and this cocoon.
@@ -137,8 +146,13 @@ export class Broodmother extends OldBroodmother {
         sound('land', b.landing);
         if (this.hasPod(b)) { b.podMs = 680; sound('pod', b.pod); }
         const eggX = this.world(b, b.clutch);
-        if (!b.severed && !b.crushed && Math.abs(eggX-p.x) <= webRadius(this.scene)+9) {
+        if ((!b.severed || b.drawn) && !b.crushed && Math.abs(eggX-p.x) <= webRadius(this.scene)+9) {
           b.crushed = true; b.burstMs = 460; b.hp--;
+          if (b.drawn) {
+            const player = this.scene.player;
+            player.silkCrushes = (player.silkCrushes || 0) + 1;
+            this.scene.trailCounter('silk-crash', 'Clutch crushed · 1 hit');
+          }
           this.scene.puff(eggX, p.floor-22, 0xffc67b, 16);
           sound(b.hp ? 'crack' : 'fall', b.clutch);
           if (!b.hp) { b.phase = 'fall'; b.podMs = 0; break; }
@@ -190,18 +204,29 @@ export class Broodmother extends OldBroodmother {
     }
   }
 
-  target() {
+  target(lock) {
     const b = this.campaign.guardian;
+    if (!b && this.campaign.silkDraw) return this.silk.roadTarget(lock);
     if (!b?.silkArena) return super.target();
     if (b.phase !== 'coil' || b.ms < 160) return null;
-    return {...anchorPoint(this, b), id:'brood-anchor-' + b.pass + '-' + Number(b.second)};
+    const key = b.pass + '-' + Number(b.second);
+    const drawn = this.campaign.silkDraw && (lock != null ? lock === 'brood-draw-' + key :
+      this.scene.player.sliding && this.scene.player.grounded);
+    return {...anchorPoint(this, b), drawn, id:(drawn ? 'brood-draw-' : 'brood-anchor-') + key};
   }
 
   strike(aim) {
     const b = this.campaign.guardian;
+    if (!b && this.campaign.silkDraw) {
+      if (aim && this.silk.roadTarget(aim.id)) this.silk.wrap(aim);
+      return;
+    }
     if (!b?.silkArena) return super.strike(aim);
-    if (!aim || this.target()?.id !== aim.id) return;
-    b.severed = true; b.landing = b.perch;
+    const target = aim && this.target(aim.id);
+    if (!target || target.id !== aim.id) return;
+    b.drawn = target.drawn;
+    b.severed = true; b.landing = b.drawn ? b.clutch : b.perch;
+    if (b.drawn) window.GRIM_ACTION_AUDIO?.play('silk-reel');
     b.phase = 'dive'; b.ms = 0; b.hit = false;
     this.scene.puff(aim.x, aim.y, 0xd3f6e9, 12);
     sound('snap', b.perch);
@@ -224,14 +249,17 @@ export class Broodmother extends OldBroodmother {
 
   render() {
     const b = this.campaign.guardian;
+    this.silk.hide();
     if (!this.campaign.active || !b?.silkArena) {
       this.art.hide();
       if (b && this.campaign.active && !b.silkArena) super.prepare();
-      return super.render();
+      super.render();
+      if (!b && this.campaign.active && this.campaign.silkDraw) this.silk.draw();
+      return;
     }
     super.hide();
     this.art.draw(this, b);
   }
 
-  hide() { super.hide(); this.art.hide(); }
+  hide() { super.hide(); this.art.hide(); this.silk.hide(); }
 }

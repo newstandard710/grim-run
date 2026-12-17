@@ -4309,6 +4309,11 @@ async function bossFoley(browser, chosen) {
       await require('./skystone-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,defeatStoneGuardian});
       return;
     }
+    if(process.argv.includes('--silk-draw')){
+      await require('./silk-draw-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,controlPoint,moveInArena,wallet});
+      return;
+    }
     if(process.argv.includes('--rime-twins')){
       await require('./rime-twins-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl});
       return;
