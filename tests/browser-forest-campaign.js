@@ -4318,6 +4318,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,breachGate,controlPoint,wallet});
       return;
     }
+    if(process.argv.includes('--fault-line')){
+      await require('./fault-line-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,basaltPosition,holdControl,wallet});
+      return;
+    }
     if(process.argv.includes('--slab-ride')){
       await require('./slab-ride-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,basaltPosition,holdControl,wallet});

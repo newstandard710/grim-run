@@ -1,9 +1,10 @@
 import {BasaltColossus as OriginalColossus} from './basalt-colossus.js?v=b14d9dd45e51';
 import {SlabRide} from './slab-ride.js?v=eff3fe5588f2';
-import {CausewayArt} from './basalt-causeway-art.js?v=a943df5ba6d2';
+import {CausewayArt} from './basalt-causeway-art.js?v=2e295af3b3a9';
 
 const clamp = t => Math.max(0, Math.min(1, t));
 const mix = (a,b,t) => a+(b-a)*t;
+const faultSound = name => window.GRIM_ACTION_AUDIO?.play('fault-'+name);
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-basalt-'+name);
 
 // The road, the fingers, the elbow joint and the far shoulder are world-space
@@ -41,6 +42,9 @@ export class BasaltColossus extends OriginalColossus {
     } else {
       b.slab=1; b.oldLeft=b.left; b.oldRight=b.right;
     }
+    // The first split in a pair still has to be crossed.
+    b.brace=this.campaign.faultLine&&(!b.double||second)?'intact':null;
+    b.ramp=false; b.slipped=false; b.lift=0;
     b.markX=x;
     b.left=x+(second?161:[179,193,184][(b.pass-1)%3]);
     b.right=b.left+(second?61:[65,75,68][(b.pass-1)%3]);
@@ -73,7 +77,7 @@ export class BasaltColossus extends OriginalColossus {
 
   armY(x) {
     const b=this.campaign.guardian;
-    if (!(b.phase==='bridge'||b.phase==='struck'&&b.ms<260)) return null;
+    if (b.ramp || !(b.phase==='bridge'||b.phase==='struck'&&b.ms<260)) return null;
     const {hand,elbow,shoulder}=this.bridge(b);
     if (x<hand.x || x>shoulder.x+38) return null;
     if (b.hinge && x>elbow.x+8 && x<elbow.x+48) return null;
@@ -85,6 +89,7 @@ export class BasaltColossus extends OriginalColossus {
     const b=this.campaign.guardian, floor=this.floor();
     if (b.onArm && this.scene.player.grounded) return this.armY(x);
     if (b.phase==='rescue') return floor+28*(1-clamp((x-b.rescueX)/82));
+    if(b.ramp && x>=b.left)return this.deck(b,x);
     const broken=b.left!=null && b.phase!=='mark' && x>=b.left && x<b.right;
     const previous=b.oldLeft!=null && x>=b.oldLeft && x<b.oldRight;
     return broken||previous?null:floor;
@@ -114,11 +119,63 @@ export class BasaltColossus extends OriginalColossus {
     }
   }
 
+  // Both the painted incline and the boot sweep follow the broken plate.
+  // Only the leading edge rises. Its stone base never opens into a pit.
+  deck(b,x) { return this.floor()-56*b.lift*clamp((x-b.left)/132); }
+
+  latch(b) { return {x:b.left-32,y:this.floor()-42}; }
+
+  // A high hand on Hard sweeps later. Use distance along the causeway so
+  // slowing time or rotating the phone keeps the fist on the same path.
+  guard(b) {
+    const dx=this.scene.player.x-b.sweepX;
+    const t=clamp((dx+154)/68);
+    const x=b.sweepX-Math.min(36,Math.max(-86,dx))*.84;
+    return {x:mix(b.left+14,x,t), y:mix(this.floor()-12,this.deck(b,this.scene.player.x)-61-11*clamp((dx+31)/26),t)-29*Math.sin(t*Math.PI)};
+  }
+
+  heart(b) {
+    return {x:b.sweepX+190,y:this.floor()-109};
+  }
+
+  sweep(b) {
+    const s=this.scene,p=s.player,d=p.x-b.sweepX;
+    b.lift=clamp((b.ms-112)/235);
+    if(!b.warned&&d>=-88){b.warned=true;faultSound('sweep');}
+    if(!b.slipped&&d>=-17){
+      // Stay beneath the whole gauntlet. A block only loses this opening.
+      if(!p.grounded||!p.sliding||s.graveRush){
+        b.phase='recover';b.ms=0;b.missed=true;
+        s.puff(p.x+15,p.y-54,0xff9454,7);sound('knock');return;
+      }
+      if(d>=17){b.slipped=true;faultSound('open');}
+    }
+    if(p.x>this.heart(b).x){
+      b.phase='recover';b.ms=0;b.missed=true;
+    }
+  }
+
+  counter(b,hits) {
+    const s=this.scene,p=s.player;
+    if(!p.grounded||s.graveRush)return;
+    const core=b.slipped,t=core?this.heart(b):this.guard(b);
+    if(!core&&(p.sliding||p.x<b.sweepX-86))return;
+    if(!hits({x:t.x-18,y:t.y-19,width:core?36:46,height:core?38:44}))return;
+    const damage=Math.min(b.hp,core?3:1);
+    b.hp-=damage;p.faultDamage=(p.faultDamage||0)+damage;
+    b.hitPart=core?'heart':'guard';b.impactX=t.x;b.impactY=t.y;b.lastHit=damage;
+    b.phase=b.hp?'struck':'fall';b.ms=0;b.scrollRate=b.hp?.42:.31;
+    s.puff(t.x,t.y,core?0xffe79a:0x89ffde,core?17:9);
+    if(core)faultSound('break');
+    if(!b.hp||!core)sound(b.hp?'knock':'fall');
+  }
+
   step(dt) {
     const b=this.campaign.guardian;
     if (!b.causeway) return super.step(dt);
     const s=this.scene, p=s.player;
     b.ms+=dt;
+    if(b.ramp&&b.phase!=='ramp')b.lift=Math.max(0,b.lift-dt/400);
     if (b.onArm && p.grounded && p.y>=this.floor()-3) b.onArm=false;
     switch (b.phase) {
       case 'arrival':
@@ -126,9 +183,17 @@ export class BasaltColossus extends OriginalColossus {
         break;
       case 'mark':
         if (p.x>=b.left-64) {
+          if(b.brace==='cut'){
+            b.phase='ramp';b.ramp=true;b.ms=0;b.warned=false;
+            b.sweepX=b.left+(b.hinge?168:132);b.scrollRate=this.campaign.hard?.55:.50;
+            sound('plant');break;
+          }
           b.phase='break'; b.ms=0; sound('break');
           s.puff((b.left+b.right)/2,this.floor()+3,0xeeb17f,10);
         }
+        break;
+      case 'ramp':
+        this.sweep(b);
         break;
       case 'break':
         if (p.y>this.floor()+15) this.catchFall(b);
@@ -168,6 +233,14 @@ export class BasaltColossus extends OriginalColossus {
   cut(hits) {
     const b=this.campaign.guardian;
     if (!b?.causeway) return super.cut(hits);
+    if(b.phase==='mark'&&b.brace==='intact'){
+      const s=this.scene,p=s.player,t=this.latch(b);
+      if(p.grounded&&!p.sliding&&!s.graveRush&&hits({x:t.x-14,y:t.y-21,width:28,height:42})){
+        b.brace='cut';s.puff(t.x,t.y,0x8bffdf,10);faultSound('snap');
+      }
+      return;
+    }
+    if(b.phase==='ramp')return this.counter(b,hits);
     if (b.phase!=='bridge' || !b.onArm) return;
     const p=this.scene.player, high=p.x>=b.elbowX+(b.hinge?45:5);
     // On a broken joint the runner must make the far landing. A slash from
