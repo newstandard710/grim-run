@@ -1,3 +1,4 @@
+import {hookId, hookPoint, drawHook, drawBreak} from './soul-hook.js?v=ff90c21c4aca';
 import {drawTwin} from './glass-twin.js?v=96a1b849ae0e';
 import {drawCharge,drawGuard,wickDamage} from './light-thief.js?v=91ae74839c9e';
 import {canCueShot,drawShotBrackets} from './road-cues.js?v=d4452cbbda33';
@@ -44,6 +45,8 @@ function pose(fight,b) {
       frame=t<.45?(b.high?'lift':'lower'):'guard'; break;
     case 'return':
       frame=t>.85?'hurt':'guard'; angle+=t>.85?(t-.85)*42:0; break;
+    case 'reel':
+      frame='open';angle-=ease(b.ms/310)*10;x-=18*ease(b.ms/310);break;
     case 'expose': {
       const drop=ease(b.ms/390);
       frame='open'; x-=drop*Math.min(31,lead*.15); y+=drop*9; angle-=drop*7; break;
@@ -293,14 +296,16 @@ export class PrismArt {
         }
       }
     }
+    if(hookId(fight)&&s.gunCooldownMs<=0)drawShotBrackets(g,r.shell.x,r.shell.y,29);
     if(b.glassCount&&(offering||b.phase==='converge')){
       const cue=drawTwin(g,s,b,r.shell,1-t,offering?null:b.ms);
       lesson=offering&&canCueShot(s,fight.duration(b)-b.ms)?cue+' OR SHOOT':cue;
       if(!offering)lesson+=' · −'+Math.min(b.hp,b.glassCount)+' HP';
     }
-    const ready=wickReady(b);
-    if(b.phase==='expose'){
-      const h=looseHeart(fight,b,p);
+    const reel=b.phase==='reel',hook=reel?hookPoint(s):null;
+    const ready=reel?hook.ready:wickReady(b);
+    if(b.phase==='expose'||reel){
+      const h=reel?{...hook,rx:12,ry:20}:looseHeart(fight,b,p);
       if((b.stolenLight||b.glassCount)&&b.ms<360){
         const n=b.stolenLight||b.glassCount;
         const progress=b.ms/360;
@@ -315,17 +320,19 @@ export class PrismArt {
         this.heart.setPosition(h.x,h.y).setDisplaySize(h.ry*2.16,h.ry*2.16)
           .setTint(ready?0xffffff:0x968276).setAlpha(ready?1:.55).setVisible(true);
       }else diamond(g,h.x,h.y,h.rx,h.ry,ready?gold:brass);
+      if(reel)drawHook(g,s,hook);
       if(ready&&wickDamage(b)===2)for(const side of [-1,1])diamond(g,h.x+side*(h.rx+3),h.y-3,2.5,8,pearl);
     }
+    if(b.hookBreak)drawBreak(g,s,b.hookBreak);
     if(!s.reducedMotion&&(b.phase==='struck'||!alive)){
-      fragments(g,s.player.x+69,p.floor-55,47,t,p.alpha);
+      if(!b.hookBreak)fragments(g,s.player.x+69,p.floor-55,47,t,p.alpha);
       if(!alive)fragments(g,p.x,p.y,p.size*.60,t,p.alpha);
     }
     const hudX=s.player.x+p.lead*.71;
     const hudY=Math.max(s.renderCameraY+(s.height<=450?69:95),p.y-p.size*.49-8);
     const width=b.maxHp*11;
     g.fillStyle(ink,.90*p.alpha).fillRoundedRect(hudX-width/2-5,hudY-5,width+10,11,4);
-    const atRisk=b.glassCount&&(offering||b.phase==='converge')?b.glassCount:ready ? wickDamage(b) : (turning||returning?b.stolenLight||0:0);
+    const atRisk=reel?(hook.air?2:1):b.glassCount&&(offering||b.phase==='converge')?b.glassCount:ready ? wickDamage(b) : (turning||returning?b.stolenLight||0:0);
     for(let i=0;i<b.maxHp;i++){
       const x=hudX-width/2+i*11+5;
       diamond(g,x,hudY,4,3.7,i<b.hp?gold:0x574858,p.alpha);
@@ -333,7 +340,7 @@ export class PrismArt {
     }
     const cue=lesson||(ready&&(b.stolenLight||b.glassCount)?'EXPOSED WICK · CUT':
       b.phase==='arrival'?'PRISM SENTINEL':b.cycle<2&&offering?(b.twin?'TWIN FACET · SHOOT':'SHOOT OR DODGE AGAIN'):
-      b.cycle<2&&ready?'EXPOSED WICK · CUT':'');
+      b.cycle<2&&ready&&!reel?'EXPOSED WICK · CUT':'');
     this.caption.setVisible(Boolean(cue)).setText(cue);
     const margin=this.caption.width/2+6;
     this.caption.setPosition(Math.min(s.cameraX+s.width-margin,Math.max(s.cameraX+margin,hudX)),hudY-7);

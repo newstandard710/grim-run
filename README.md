@@ -1,3 +1,21 @@
+# Grim Run — v0.50.0 · Soul Hook
+
+[Play Crystals](https://newstandard710.github.io/grim-run/?release=0.50.0) · Home → Campaign → **Start Crystals** after Caves
+
+**Shoot** while the gold brackets are around the lantern at **52 m**. The bolt hooks it and pulls it out of its windup. **Cut** when the ring turns mint for one Gold, or let the lantern rise. Hold **Jump** and tap **Cut** when the ring turns gold for two. One dot marks a ground hit and two mark an air hit.
+
+The second lantern starts high at **208 m on Normal** and **282 m on Hard**. Try the air cut again at the last lantern before the **Prism Sentinel**. Hook the Sentinel’s wick during the first windup of each volley. A ground hit deals one damage and an air hit deals two. Both interrupt the volley.
+
+If the chain slips, watch for the beam again. Jump over a low beam or slide under a high one. The mirror shot, Light Thief and Glass Twin still work. On a keyboard, use F to shoot, Up to jump and A to cut. Fresh runs and earned rematches include Soul Hook. Suspended runs keep their original controls.
+
+### Playtest
+
+[Try a separate Crystals save](https://newstandard710.github.io/grim-run/?playtest=crystals&session=hook&seed=33) or [compare the previous controls](https://newstandard710.github.io/grim-run/?playtest=crystals&session=before-hook&route=twin&seed=33). Watch the first low lantern and the first wick. Ask **What made you decide when to swing?**
+
+Run `node tests/soul-hook.cjs` for contact, timing, escape and reward checks. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --soul-hook --timing` for touch clears, reloads, replay and missed hooks at both difficulties. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.49.0 · Piercing Bolt
 
 [Play Tundra](https://newstandard710.github.io/grim-run/?release=0.49.0) · Home → Campaign → **Start Tundra** after Foothills

@@ -1,6 +1,7 @@
+import {hookId, latch, sever, reelMs} from './soul-hook.js?v=ff90c21c4aca';
 import {reflect, clearGlass, linkBlades, convergeMs} from './glass-twin.js?v=96a1b849ae0e';
-import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=eb507136fc60';
-import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=f52d97752a29';
+import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=da2195f735f5';
+import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=419d9977c0f2';
 import {catchLight,wickDamage} from './light-thief.js?v=91ae74839c9e';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-prism-' + name);
@@ -33,6 +34,7 @@ export class PrismSentinel extends GalleryPrism {
       case 'align':
         if (!b.cycle && !b.twin) return 1550;
         return b.twin ? (hard ? 1110 : 1280) : (hard ? 1260 : 1390);
+      case 'reel': return reelMs;
       case 'pulse': return 155;
       case 'facet': return b.twin ? (hard ? 1100 : 1370) : (hard ? 1170 : 1450);
       case 'converge': return convergeMs;
@@ -50,7 +52,7 @@ export class PrismSentinel extends GalleryPrism {
     const hard = this.campaign.hard;
     const order = hard && b.hp <= 3 ? [true,false,false,true] : [false,true];
     const firstHigh = order[b.cycle % order.length];
-    if(!twin){delete b.stolenLight;clearGlass(b);}
+    if(!twin){delete b.hookSpent;delete b.hookBreak;delete b.stolenLight;clearGlass(b);}
     b.twin = twin;
     b.high = twin && !(hard && b.cycle % 3 === 1) ? !firstHigh : firstHigh;
     b.inverted = hard && (b.cycle + Number(twin)) % 2 === 1;
@@ -63,6 +65,10 @@ export class PrismSentinel extends GalleryPrism {
   transition(b) {
     switch (b.phase) {
       case 'arrival': this.align(b,false); break;
+      case 'reel':
+        b.phase='align';b.ms=this.duration(b)-900;
+        sound(b.high?'lift':'lower');
+        break;
       case 'align':
         b.phase = 'pulse';
         if(this.campaign.routeVersion===7&&catchLight(this.scene,b,beamLane(this.scene,b.high).y))b.hit=true;
@@ -141,9 +147,11 @@ export class PrismSentinel extends GalleryPrism {
     }
   }
 
-  target() {
+  target(locked) {
     const b = this.campaign.guardian;
-    if (!b?.mirrorDuel) return super.target();
+    if (!b?.mirrorDuel) return super.target(locked);
+    const id=hookId(this,locked);
+    if(id)return {...mirrorRig(this,b).shell,id};
     if (b.phase !== 'facet') return null;
     return {...mirrorRig(this,b).mirror, id:'prism-mirror-'+b.cycle+'-'+Number(b.twin)};
   }
@@ -151,6 +159,7 @@ export class PrismSentinel extends GalleryPrism {
   strike(aim) {
     const b = this.campaign.guardian;
     if (!b?.mirrorDuel) return super.strike(aim);
+    if(latch(this,aim))return;
     if (!aim || aim.id !== this.target()?.id) return;
     clearGlass(b);
     b.turnHeight = this.scene.terrain.anchorAt(this.scene.player.x)-aim.y;
@@ -163,6 +172,7 @@ export class PrismSentinel extends GalleryPrism {
   cut(hits) {
     const b = this.campaign.guardian;
     if (!b?.mirrorDuel) return super.cut(hits);
+    if(b.phase==='reel')return sever(this,hits);
     if(b.phase==='facet'&&linkBlades(this.scene,b,hits)){
       b.phase='converge';b.ms=0;return;
     }

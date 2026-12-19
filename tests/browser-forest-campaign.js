@@ -4351,6 +4351,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,untilRoadEmber,holdControl,moveInArena,wallet});
       return;
     }
+    if(process.argv.includes('--soul-hook')){
+      await require('./soul-hook-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,controlPoint,wallet});
+      return;
+    }
     if(process.argv.includes('--glass-twin')){
       await require('./glass-twin-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,holdControl,controlPoint,wallet});

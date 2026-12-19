@@ -1,15 +1,18 @@
+import {hookId, hookCue, latch, sever, hookPoint, drawHook, drawBreak, reelMs} from './soul-hook.js?v=ff90c21c4aca';
 import {reflect, clearGlass, linkBlades, drawTwin, convergeMs} from './glass-twin.js?v=96a1b849ae0e';
 import {canCueShot, dodgeCaption, dodgeTiming, drawShotBrackets, soundDodge} from './road-cues.js?v=d4452cbbda33';
 import {catchLight, drawGuard, drawCharge, ready, returnMs} from './light-thief.js?v=91ae74839c9e';
 
 // Timers are simulation time. Route state uses scalar player fields, so the
 // existing exact-attempt and Rewind snapshots capture each discharge and bolt.
-const durations={arrival:1400,warning:1250,beam:140,open:1500,broken:1850,recover:700,struck:750,fall:1550};
+const durations={reel:reelMs,arrival:1400,warning:1250,beam:140,open:1500,broken:1850,recover:700,struck:750,fall:1550};
 const edge=0x211b3b,teal=0x7cf4e1,violet=0x9468d9,light=0xffefbb;
 const clamp=t=>Math.min(1,Math.max(0,t));
 
 export class PrismSentinel {
   constructor(campaign){this.campaign=campaign;this.scene=campaign.scene;}
+  get warningMs(){return durations.warning;}
+  hookCue(){return hookCue(this);}
   enter(){
     const s=this.scene;
     this.campaign.guardian={phase:'arrival',hp:3,cycle:0,ms:0,musicStart:s.elapsed,
@@ -72,9 +75,11 @@ export class PrismSentinel {
   }
   crossing(dt){
     const s=this.scene,p=s.player,index=p.nextPrism??0;
+    if(p.hookBreak&&s.elapsed-p.hookBreak.at>.32)delete p.hookBreak;
     if(!p.prismPhase){
       if(!(p.x>=s.forestRoute.prisms[index]?.x))return;
       clearGlass(p);
+      delete p.hookSpent;
       p.nextPrism=index+1;p.prismMs=0;p.prismRepeat=false;
       if(this.campaign.hard||this.campaign.routeVersion===7)p.prismSecond=false;
       this.warnRoad(s.forestRoute.prisms[index].high);
@@ -88,6 +93,12 @@ export class PrismSentinel {
     if(p.prismMs<span)return;
     p.prismMs-=span;
     switch(p.prismPhase){
+      case 'reel':
+        // A miss restores the original lane with a fresh dodge cue. This
+        // lantern stays spent even if its open facet times out.
+        this.warnRoad(p.prismHigh);
+        p.prismMs+=durations.warning-900;
+        break;
       case 'warning':p.prismPhase='beam';this.discharge(p.prismHigh,true);break;
       case 'beam':
         if(p.stolenLight){
@@ -156,14 +167,17 @@ export class PrismSentinel {
     const x=s.player.x+far+(61-far)*near;
     return {x,y:s.terrain.anchorAt(s.player.x)-95+44*near+4*Math.sin(s.elapsed*3)};
   }
-  target(){
+  target(locked){
     const b=this.campaign.guardian,p=this.scene.player;
+    const id=hookId(this,locked);
+    if(id)return {...this.position(),id};
     if((b?.phase??p.prismPhase)!=='open')return null;
     // A late bolt from the first opening cannot collect the second one.
     const extra=p.stolenLight?'-light-'+p.stolenLight:'';
     return {...this.position(),id:b?'facet'+b.cycle:'prism'+p.nextPrism+extra};
   }
   strike(aim){
+    if(latch(this,aim))return;
     if(!aim?.id||aim.id!==this.target()?.id)return;
     this.scene.puff(aim.x,aim.y,teal,11);
     const b=this.campaign.guardian;
@@ -186,6 +200,7 @@ export class PrismSentinel {
     const b=this.campaign.guardian;
     if(!b){
       const s=this.scene,p=s.player;
+      if(p.prismPhase==='reel')return sever(this,hits);
       if(p.prismPhase==='open'&&linkBlades(s,p,hits)){
         p.prismPhase='converge';p.prismMs=0;
       }
@@ -200,13 +215,21 @@ export class PrismSentinel {
   hide(){this.ink?.setVisible(false);this.label?.setVisible(false);this.glassLabel?.setVisible(false);}
   render(){
     const s=this.scene,b=this.campaign.guardian,p=s.player,phase=b?.phase??p.prismPhase;
-    if(!this.campaign.active||!phase){this.hide();return;}
-    if(!this.ink){
-      this.ink=s.add.graphics().setDepth(7.8);
+    if(!this.campaign.active||!phase){
+      this.hide();
+      if(this.campaign.active&&p.hookBreak){
+        this.ink??=s.add.graphics().setDepth(7.8);
+        drawBreak(this.ink.setVisible(true).clear(),s,p.hookBreak);
+      }
+      return;
+    }
+    if(!this.label){
+      this.ink??=s.add.graphics().setDepth(7.8);
       this.label=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontSize:'14px',fontStyle:'bold',
         color:'#fff5db',stroke:'#19122d',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
     }
-    const g=this.ink.setVisible(true).clear(),pos=this.position(),ms=b?.ms??p.prismMs;
+    const reel=phase==='reel',pos=reel?hookPoint(s):this.position();
+    const g=this.ink.setVisible(true).clear(),ms=b?.ms??p.prismMs;
     const high=b?.high??p.prismHigh,open=phase==='open',broken=phase==='broken';
     const x=pos.x,y=pos.y+(phase==='fall'?ms*.035:0);
     const fade=phase==='fall'?1-clamp(ms/durations.fall):1;
@@ -255,6 +278,8 @@ export class PrismSentinel {
     g.fillStyle(broken?0xe39a66:0x44869c).fillTriangle(-r,0,0,r*1.4,r,0);
     if(open||broken)g.lineStyle(2,light,.85).strokeCircle(0,0,r+6);
     g.restore();
+    if(reel)drawHook(g,s,pos);
+    if(hookId(this)&&s.gunCooldownMs<=0)drawShotBrackets(g,x,y,33);
     if(phase==='warning'||phase==='beam'){
       const lane=s.terrain.anchorAt(p.x)-(high?82:14),left=s.cameraX-5;
       g.lineStyle(2,teal,.7).lineBetween(x,y,x,lane);
