@@ -4,7 +4,7 @@ import {Gatekeeper} from './gatehouse.js?v=a849ee4b5bbc';
 import {markSlabs} from './slab-ride.js?v=eff3fe5588f2';
 import {BasaltColossus} from './basalt-causeway.js?v=8ad79637a3ff';
 import {CinderKeeper} from './cinder-hearth.js?v=0ad6787edb19';
-import {PrismSentinel} from './prism-duel.js?v=49bf44ca4aef';
+import {PrismSentinel} from './prism-duel.js?v=fe9857829555';
 import {Broodmother} from './brood-ambush.js?v=c10ca636bc29';
 import {FrostCrown} from './frost-duel.js?v=448a55e6294a';
 import {StoneGuardian} from './stone-pursuit.js?v=6ffef017e268';
@@ -403,6 +403,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Keep the original response to a dodge in a suspended Gallery run.
             this.glassTwin=this.routeVersion===7&&(d?d.glassTwin===true:
               !(meta().chapterPlaytest==='crystals'&&trial.get('route')==='light'));
+            // Keep pre-hook shots free, including a bolt saved during alignment.
+            this.soulHook=this.glassTwin&&(d?d.soulHook===true:
+              !(meta().chapterPlaytest==='crystals'&&trial.get('route')==='twin'));
             // A stone already in flight in an older attempt is still a jump or slide.
             this.stoneSling=chapter==='foothills'&&(d?d.stoneSling===true:
               !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='classic'));
@@ -547,7 +550,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       const ashLesson=this.coalJuggle?'Shoot an ember or jump it. Shoot down at a blue vent and cut the crown for Gold. At the Keeper, cut the flying coal and chase it to each grate.':
         this.backdraft?'Shoot early to quench an ember. At a blue ring, jump and shoot down as it erupts. Ride the blast and cut the crown for Gold.':
         'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.';
-      const crystalLesson=this.glassTwin?'Jump low beams and slide under high ones. A glass blade stays where you dodged. Switch height and Cut to strike together, or Shoot the open facet.':
+      const crystalLesson=this.soulHook?'Shoot a bracketed lantern to pull it close. Cut low for one Gold or jump and Cut high for two. If it slips away, jump low beams and slide under high ones.':
+        this.glassTwin?'Jump low beams and slide under high ones. A glass blade stays where you dodged. Switch height and Cut to strike together, or Shoot the open facet.':
         this.routeVersion===7?'Jump low beams or slide under high ones. To steal either beam, stand and tap Cut at the gold diamond. Shoot it back or risk a second catch.':
         'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.';
       const silkLesson=this.echoFlock?'Cut a spider under bats. Shoot fleeing bats and cut diving ones. Slide and shoot to roll the spider instead. In the nest, cut the web and run to a peg.':
@@ -788,8 +792,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(this.routeVersion===7&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().chapterPlaytest)destination='Separate playtest save.';
+        if(p.hookGold||p.hookDamage)destination+=' Soul Hook · '+(p.hookGold||0)+' Gold · '+(p.hookDamage||0)+' damage';
         if(p.glassGold||p.glassDamage)destination+=' Glass Twin · '+(p.glassGold||0)+' Gold · '+(p.glassDamage||0)+' shell damage';
-        if(p.lightGold||p.lightDamage||!(p.glassGold||p.glassDamage))
+        if(p.lightGold||p.lightDamage||!(p.glassGold||p.glassDamage||p.hookGold||p.hookDamage))
           destination+=' Light Thief · '+(p.lightGold||0)+' Gold · '+(p.lightDamage||0)+' shell damage';
       }
       if(this.routeVersion===5 && !this.scene.teleportUsed && !this.scene.forestPracticeUsed){
@@ -939,6 +944,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.silkDraw?{silkDraw:true}:{}),
         ...(this.echoFlock?{echoFlock:true}:{}),
         ...(this.glassTwin?{glassTwin:true}:{}),
+        ...(this.soulHook?{soulHook:true}:{}),
         ...(this.crossStitch?{crossStitch:true}:{}),
         ...(this.coalJuggle?{coalJuggle:true}:{}),
         ...(this.backdraft?{backdraft:true}:{}),
