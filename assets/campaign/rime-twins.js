@@ -1,6 +1,8 @@
-import {wisp, waveShape, paintWave, splinters} from './frost-duel-art.js?v=cf8ed31fdd9f';
+import {wisp, waveShape, paintWave, splinters} from './frost-duel-art.js?v=1a3324e6b441';
 import {drawShotBrackets, dodgeTiming, soundDodge} from './road-cues.js?v=d4452cbbda33';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
+
+import {launchWheel, wheelCue, stepWheel, drawWheel, castHit} from './frostwheel.js?v=da12a0775a21';
 
 const play = name => window.GRIM_ACTION_AUDIO?.play(name);
 const clamp = n => Math.max(0,Math.min(1,n));
@@ -38,7 +40,8 @@ export class RimeTwins {
   // relative to the current viewport and floor, never stored as screen pixels.
   position(high,ms){
     const s=this.scene,p=s.player,t=clamp(ms/this.chooseMs);
-    const lead=Math.min(s.width*.40,252);
+    const compact=s.campaign.frostwheel&&s.width>s.height&&s.width<840;
+    const lead=Math.min(s.width*(compact?.33:.40),252);
     const drift=s.reducedMotion?0:Math.sin(t*5.5)*13;
     const x=p.x+lead*(1.14-.37*t)+(high?1:-1)*drift;
     const y=s.terrain.anchorAt(p.x)-(high?138:48)+(high?1:-1)*drift*.65;
@@ -59,6 +62,14 @@ export class RimeTwins {
     if(a.phase==='return')return {...this.rebound(),id:id+'return'};
     const high=lockedId?lockedId===id+'high':!p.grounded;
     return {...this.position(high,a.ms),id:id+(high?'high':'low'),high};
+  }
+
+  cast(){
+    const a=this.a,s=this.scene;
+    if(a.phase!=='choose'||a.inFlight||a.queued)return;
+    a.shotHigh=!s.player.grounded;
+    a.split=true;
+    launchWheel(s,a,a.shotHigh);
   }
 
   onShot(aim){
@@ -119,7 +130,9 @@ export class RimeTwins {
     a.burstX=at.x-p.x;
     a.burstY=at.y-s.terrain.anchorAt(p.x);
     a.phase='won';a.ms=0;
-    s.trailCounter('twins-gold',(chained?(a.frozenShot?'Ice link':'Chain Shot'):'Twin finish')+' · +'+value+' Gold');
+    const wheel=a.bent===true;
+    if(wheel)p.wheelPairs=(p.wheelPairs||0)+1;
+    s.trailCounter(wheel?'wheel-hit':'twins-gold',(wheel?'Frostwheel':chained?(a.frozenShot?'Ice link':'Chain Shot'):'Twin finish')+' · +'+value+' Gold');
   }
 
   dive(high){
@@ -144,6 +157,18 @@ export class RimeTwins {
     }
     const a=p.twins;
     if(!a)return;
+    if(a.phase==='wheel'){
+      const first=this.position(a.shotHigh,a.wheelAt);
+      if(stepWheel(s,a,dt,first)){
+        if(a.bent)this.finish(this.position(!a.shotHigh,a.wheelAt),false);
+        else{
+          // The survivor still attacks. Preserve its original position for the dive.
+          a.ms=a.wheelAt;
+          this.dive(!a.shotHigh);
+        }
+      }
+      return;
+    }
     a.ms+=dt;
     if(a.phase==='choose'){
       if(a.ms>=this.chooseMs)this.dive(false);
@@ -178,6 +203,9 @@ export class RimeTwins {
 
   cue(){
     const s=this.scene,a=this.a;
+    if(s.campaign.frostwheel&&(a.phase==='choose'||a.phase==='wheel')&&s.holdingUnderOverhang())
+      return {text:'Hold Slide under ice',control:'slide'};
+    if(a.phase==='wheel')return wheelCue(a);
     if(a.phase==='won'||a.hit)return;
     if(a.phase==='dive'){
       const high=a.high,left=contact-a.ms;
@@ -191,6 +219,11 @@ export class RimeTwins {
       return high?{text:'Hold Slide now',control:'slide'}:{text:'Hold Jump now',control:'jump'};
     }
     if(a.inFlight)return {text:'Bolt in flight'};
+    if(s.campaign.frostwheel&&a.phase==='choose'&&!a.queued&&!s.player.attackCooldownMs&&s.player.slowMs<=0){
+      const low=s.player.grounded,combo=low?'Cut → Jump':'Cut → Slide';
+      if(this.openMs<shotReserve||s.gunCooldownMs>buffer)return {text:combo,control:'attack'};
+      return {text:(low?'Shoot low or ':'Shoot high or ')+combo,control:'crossbow'};
+    }
     if(this.openMs<shotReserve)return {text:a.phase==='choose'?'Low wave forming':'Wisp escaping'};
     if(a.queued)return {text:'Shot queued'};
     if(s.gunCooldownMs>buffer)return {text:'Reloading'};
@@ -234,7 +267,12 @@ export class RimeTwins {
         g.lineStyle(2,light,1).lineBetween(x-10,y-33,x+10,y-33);
       }
     };
-    if(a.phase==='choose'){
+    if(a.phase==='wheel'){
+      const first=this.position(a.shotHigh,a.wheelAt),second=this.position(!a.shotHigh,a.wheelAt);
+      if(!castHit(a))drawWisp(first,a.shotHigh,false,a.shotHigh===a.bonusHigh);
+      drawWisp(second,!a.shotHigh,a.bent,false);
+      drawWheel(s,g,a,first,second);
+    }else if(a.phase==='choose'){
       const low=this.position(false,a.ms),high=this.position(true,a.ms);
       const link=a.inFlight?a.frozenShot:p.slowMs>0;
       if(link)g.lineStyle(10,ice,.64).lineBetween(low.x,low.y,high.x,high.y);

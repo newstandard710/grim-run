@@ -1,3 +1,5 @@
+import {drawWheel, castHit, wheelCue} from './frostwheel.js?v=da12a0775a21';
+
 const atlas = 'frost-duel';
 const frames = ['guard','rake','halo','open','hurt','fall'];
 const clamp = t => Math.max(0,Math.min(1,t));
@@ -37,6 +39,9 @@ export function crownPose(fight,b,t) {
       x -= 26*throwAt; bottom += (b.kind==='rake' ? 16 : -10)*(1-t);
       angle -= throwAt*(b.kind==='rake' ? 9 : 13); break;
     }
+    case 'wheel':
+      frame='open'; angle=(b.wheelHigh?1:-1)*6*ease(t);
+      bottom+=(b.wheelHigh?19:-14)*ease(t/.6); break;
     case 'return':
       frame = t < .7 ? b.kind : 'hurt';
       x += ease(t)*7; angle += ease(t)*10; break;
@@ -186,7 +191,7 @@ export class CrownArt {
     sheet.src=new URL('./frost-duel.webp?v=6202449a0ede',import.meta.url).href;
   }
 
-  hide() { for(const view of [this.back,this.front,this.body,this.title])view?.setVisible(false); }
+  hide() { for(const view of [this.back,this.front,this.body,this.title,this.alternative])view?.setVisible(false); }
 
   draw(fight,b) {
     const s=this.scene, t=clamp(b.ms/fight.duration(b)), p=crownPose(fight,b,t);
@@ -198,6 +203,7 @@ export class CrownArt {
     }
     const back=this.back.setVisible(true).clear(), g=this.front.setVisible(true).clear();
     const time=s.steadyCues?0:s.elapsed-b.musicStart, heart=heartPoint(p), alive=b.phase!=='fall' && b.phase!=='cleared';
+    let alternative='';
     let caption=b.phase==='arrival'?'THE FROST CROWN':'';
     if(alive){
       back.fillStyle(0x26314d,.38).fillEllipse(p.x,p.floor-2,p.size*.54,7);
@@ -250,6 +256,27 @@ export class CrownArt {
         caption=b.kind==='halo'?'HIGH SWEEP FORMING':'LOW WAVE FORMING';
       }
     }
+    if(b.phase==='gather'&&fight.campaign.frostwheel&&fight.bound(b)&&!s.player.attackCooldownMs){
+      const high=b.kind==='halo',left=fight.duration(b)-b.ms;
+      const ready=fight.canCueShot(left);
+      const match=high!==s.player.grounded;
+      const move=match?(high?'CUT HIGH':'CUT LOW'):(high?'JUMP + CUT':'LAND + CUT');
+      if(left>=(match?130:330)){
+        // Keep the ranged target named for the entire firing window. The
+        // second choice can change as the player jumps or lands.
+        if(ready)alternative='OR '+move;
+        else caption=move;
+      }
+    }
+    if(b.phase==='wheel'){
+      const first=fight.wheelWisp(b);
+      if(!castHit(b))wisp(g,first.x,first.y,b.kind,16,time);
+      g.fillStyle(ink,.9).fillCircle(heart.x,heart.y,13);
+      diamond(g,heart.x,heart.y,7,11,gold);
+      diamond(g,heart.x,heart.y,3,6,pale);
+      drawWheel(s,g,b,first,heart);
+      caption=wheelCue(b).text.toUpperCase();
+    }
     if(b.phase==='flight'){
       const wave=waveShape(fight,b,t);
       paintWave(g,wave,b.kind,t);
@@ -268,7 +295,7 @@ export class CrownArt {
       wisp(g,x,y,b.kind,14-5*t,-time);
       if(t>.76)diamond(g,heart.x,heart.y,5+8*(t-.76),10,gold,t);
     }
-    if(fight.campaign.hard && b.paired && !b.follow && (b.phase==='flight'||b.phase==='return') && t>.24){
+    if(fight.campaign.hard && b.paired && !b.follow && (b.phase==='flight'||b.phase==='return'||b.phase==='wheel') && t>.24){
       const kind=b.kind==='rake'?'halo':'rake', next=nextWisp(p,kind,ease((t-.24)/.76));
       wisp(g,next.x,next.y,kind,5+5*t,time,false);
     }
@@ -294,6 +321,12 @@ export class CrownArt {
     for(let i=0;i<b.maxHp;i++)g.fillStyle(i<b.hp?(b.fractured?violet:ice):0x495270,p.alpha)
       .fillRoundedRect(barX-barW/2+i*9,barY-1,7,3,1.5);
     if(this.title.text!==caption)this.title.setText(caption);
-    this.title.setPosition(barX,barY-7).setVisible(Boolean(caption));
+    if(alternative){
+      this.alternative??=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontStyle:'bold',fontSize:'14px',
+        color:'#95edff',backgroundColor:'#172136',padding:{x:5,y:2}}).setOrigin(0,1).setDepth(12);
+      if(this.alternative.text!==alternative)this.alternative.setText(alternative);
+      this.alternative.setPosition(barX+(this.title.width-this.alternative.width)/2,barY-7).setVisible(true);
+    }else this.alternative?.setVisible(false);
+    this.title.setPosition(barX-(alternative?this.alternative.width/2:0),barY-7).setVisible(Boolean(caption));
   }
 }

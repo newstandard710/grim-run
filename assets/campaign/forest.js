@@ -6,7 +6,7 @@ import {BasaltColossus} from './basalt-causeway.js?v=168c96246491';
 import {CinderKeeper} from './cinder-hearth.js?v=b6515cc8d459';
 import {PrismSentinel} from './prism-duel.js?v=6080a9abfa8a';
 import {Broodmother} from './brood-ambush.js?v=8e07b3e8d166';
-import {FrostCrown} from './frost-duel.js?v=c49579688085';
+import {FrostCrown} from './frost-duel.js?v=ce108bef70cd';
 import {StoneGuardian} from './stone-pursuit.js?v=bbdf27f23bc2';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=e0d5cc13f0da';
@@ -400,6 +400,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Keep the original beam sequence, even on mid-pulse saves.
             const gallery=chapter==='crystals'&&!(meta().chapterPlaytest==='crystals'&&trial.get('route')==='classic');
             this.routeVersion=d?(d.routeVersion??1):chapter==='forest'&&!classic?4:chapter==='tundra'&&!rematch?5:chapter==='foothills'?6:gallery?7:3;
+            // Keep a suspended Tundra duel on its original controls.
+            this.frostwheel=chapter==='tundra'&&(d?d.frostwheel===true:
+              !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='classic'));
             // A saved spider or anchor keeps the original projectile rules.
             this.silkDraw=chapter==='caves'&&(d?d.silkDraw===true:
               !(meta().chapterPlaytest==='caves'&&trial.get('route')==='classic'));
@@ -514,7 +517,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.';
       const silkLesson=this.silkDraw?'Slide and tap Shoot to roll a spider into a rock. In the nest, hold Down and shoot to pull the queen onto her eggs.':
         'A thread trembles in the still air. Something above you lets go.';
-      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':'THE BONE CROSSBOW',this.chapter==='finalRealm'?gateLesson:lava?lavaLesson:ash?ashLesson:crystals?crystalLesson:caves?silkLesson:'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
+      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':this.frostwheel?'FROSTWHEEL':'THE BONE CROSSBOW',this.chapter==='finalRealm'?gateLesson:lava?lavaLesson:ash?ashLesson:crystals?crystalLesson:caves?silkLesson:this.frostwheel?'Cut low, then Jump to bend the blade up. Cut in the air, then Slide to bend down. Hit the crowned twin first for double Gold. Shoot still works.':'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
         ['SKIP',finish]);
       const timer=setTimeout(finish,4200);
     }
@@ -744,6 +747,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         const p=this.scene.player;
         if(meta().tundraPlaytest)destination='Separate playtest save.';
         destination+=' Twin finishes '+(p.twinFinishes||0)+' / '+this.scene.forestRoute.twins.length+' · '+(p.twinGold||0)+' Gold';
+        if(this.frostwheel)destination+=' · Frostwheel '+(p.wheelPairs||0)+' pairs, '+(p.wheelDamage||0)+' damage';
       }
       if(this.routeVersion===6 && !this.scene.teleportUsed && !this.scene.forestPracticeUsed){
         const p=this.scene.player;
@@ -868,6 +872,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
+        ...(this.frostwheel?{frostwheel:true}:{}),
         ...(this.silkDraw?{silkDraw:true}:{}),
         ...(this.backdraft?{backdraft:true}:{}),
         ...(this.slabRide?{slabRide:true}:{}),

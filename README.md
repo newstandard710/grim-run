@@ -1,3 +1,21 @@
+# Grim Run — v0.39.0 · Frostwheel
+
+[Play Tundra](https://newstandard710.github.io/grim-run/?release=0.39.0) · Home → Campaign → **Start Tundra** after Foothills
+
+At 108 m on Normal, tap **Cut** on the ground. An ice blade splits the low twin. Tap **Jump** before the arrow ring runs out to steer the blade back through the high twin. The blade turns gold when it locks on. At 561 m, jump and tap **Cut** in the air, then tap **Slide** to steer down.
+
+Each of the ten pairs pays one Gold, or two if you hit the crowned twin first. Miss the return and the survivor attacks. Dodge and shoot it on the rebound to finish the pair.
+
+At the Frost Crown, cut a low wisp on foot or a high wisp in the air as it gathers. Bend the blade through the heart for up to three damage. A straight return stops that cast but misses the heart. Watch for a second wisp on Hard. Crossbow shots, dodges and opening the heart still work. Saved attempts keep the controls they started with.
+
+### Playtest
+
+[Try a separate Tundra save](https://newstandard710.github.io/grim-run/?playtest=tundra&session=wheel&seed=33) or [compare the Bell Drop rules](https://newstandard710.github.io/grim-run/?playtest=tundra&session=before-wheel&route=classic&seed=33). Watch the second pair and the Crown's first high cast. Ask **What made you choose which twin to hit first?**
+
+Run `node tests/frostwheel.cjs` for timing, shot priority and missed returns. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --frostwheel` for touch controls, both difficulties, reloads, the Crown, replay and recovery. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.38.0 · Bell Drop
 
 [Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.38.0) · Home → Campaign → **Start The Last Gate** after Lava
