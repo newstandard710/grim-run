@@ -1,5 +1,6 @@
 import {Broodmother as OldBroodmother} from './broodmother.js?v=4e48ec7dd235';
 import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=a3c8abab5ee5';
+import {EchoFlock,markRoosts} from './echo-flock.js?v=49114a54dd0d';
 import {SilkDraw} from './silk-draw.js?v=d5f0b43e02e1';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
@@ -11,13 +12,17 @@ export class Broodmother extends OldBroodmother {
     super(campaign);
     this.art = new AmbushArt(this.scene);
     this.silk = new SilkDraw(this);
+    this.flock = new EchoFlock(this.scene);
   }
 
   prepare() { this.art.prepare(); }
 
+  markRoosts(route,origin,unit) { route.roosts = markRoosts(route,origin,unit); }
+
   crossing(dt) {
     super.crossing(dt);
     if (this.campaign.silkDraw) this.silk.step();
+    if (this.campaign.echoFlock) this.flock.step(dt);
   }
 
   bounds(b, width = this.scene.width) {
@@ -67,6 +72,7 @@ export class Broodmother extends OldBroodmother {
     if (this.campaign.crossStitch) s.ui.runNotice('pickup-notice', '');
     s.player.spiderX = null;
     delete s.player.silkWrap;
+    delete s.player.flock;
     s.enemies = []; s.obstacles = []; s.fireballs = []; s.bullets = []; s.coins = []; s.souls = [];
     for (const tip of s.tips) tip.label.destroy();
     s.tips = [];
@@ -292,6 +298,7 @@ export class Broodmother extends OldBroodmother {
 
   target(lock) {
     const b = this.campaign.guardian;
+    if (!b && this.campaign.echoFlock && this.scene.player.flock) return this.flock.target(lock);
     if (!b && this.campaign.silkDraw) return this.silk.roadTarget(lock);
     if (!b?.silkArena) return super.target();
     if (b.phase !== 'coil' || b.ms < 160) return null;
@@ -304,7 +311,8 @@ export class Broodmother extends OldBroodmother {
   strike(aim) {
     const b = this.campaign.guardian;
     if (!b && this.campaign.silkDraw) {
-      if (aim && this.silk.roadTarget(aim.id)) this.silk.wrap(aim);
+      if (this.campaign.echoFlock && aim && this.flock.target(aim.id)) this.flock.hit(aim);
+      else if (aim && this.silk.roadTarget(aim.id)) this.silk.wrap(aim);
       return;
     }
     if (!b?.silkArena) return super.strike(aim);
@@ -322,6 +330,14 @@ export class Broodmother extends OldBroodmother {
 
   cut(hits) {
     const b = this.campaign.guardian, s = this.scene;
+    if (!b && this.campaign.echoFlock) {
+      if (s.player.flock) return this.flock.cut(hits);
+      const x = s.player.spiderX;
+      if (x == null) return;
+      super.cut(hits);
+      if (s.player.spiderX == null) this.flock.wake(x);
+      return;
+    }
     if (!b?.silkArena) return super.cut(hits);
     if (this.hooking(b)) return this.hook(b, hits);
     if (b.phase !== 'pinned' || b.lastSwing === s.swingSequence) return;
@@ -339,16 +355,18 @@ export class Broodmother extends OldBroodmother {
   render() {
     const b = this.campaign.guardian;
     this.silk.hide();
+    this.flock.hide();
     if (!this.campaign.active || !b?.silkArena) {
       this.art.hide();
       if (b && this.campaign.active && !b.silkArena) super.prepare();
       super.render();
       if (!b && this.campaign.active && this.campaign.silkDraw) this.silk.draw();
+      if (!b && this.campaign.active && this.campaign.echoFlock) this.flock.draw();
       return;
     }
     super.hide();
     this.art.draw(this, b);
   }
 
-  hide() { super.hide(); this.art.hide(); this.silk.hide(); }
+  hide() { super.hide(); this.art.hide(); this.silk.hide(); this.flock.hide(); }
 }

@@ -1,3 +1,27 @@
+# Grim Run — v0.47.0 · Echo Flock
+
+[Play Caves](https://newstandard710.github.io/grim-run/?release=0.47.0) · Home → Campaign → **Start Caves** after Tundra
+
+Look for two bats above a descending spider. **Cut** the spider to wake the flock. **Shoot** a fleeing bat when the gold brackets appear. **Cut** a diving bat when the mint ring appears. On a keyboard, use A to cut, F to shoot and Up to jump.
+
+| Spider | Normal | Hard | How to clear the flock | Gold |
+| --- | --- | --- | --- | --- |
+| First | 65 m | 65 m | Shoot the fleeing bat. | 1 |
+| Second | 157 m | 267 m | Cut the diver, then shoot. | 1 |
+| Third | 398 m | 390 m | Jump the rock, shoot in the air and cut after landing. | 1 |
+| After the second shop | Varies | Varies | Jump, shoot, cut and shoot again. | 2 |
+| After the third shop | Varies | Varies | Jump, shoot and cut both divers. | 2 |
+
+Each dot fills on a hit. If a bat escapes, the rest scatter without costing a heart. The rock is still there, so keep an eye on the ground. Sliding under the spider and using Silk Draw still work. Saved runs keep their original encounters.
+
+### Playtest
+
+[Try a separate Caves save](https://newstandard710.github.io/grim-run/?playtest=caves&session=echo&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=caves&session=before-echo&route=stitch&seed=33). Watch the first spider over a rock. Ask **What made you decide which weapon to use next?**
+
+Run `node tests/echo-flock.cjs` for route spacing, flight timing, misses and rewards. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --echo-flock --timing` for touch controls, reloads, audio, both difficulties, the Broodmother and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.46.0 · Vine Swing
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.46.0) · Home → Campaign → **Start Forest**

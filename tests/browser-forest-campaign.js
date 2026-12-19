@@ -4358,6 +4358,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,moveInArena,wallet});
       return;
     }
+    if(process.argv.includes('--echo-flock')){
+      await require('./echo-flock-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        defeatBroodmother,holdControl,controlPoint,wallet});
+      return;
+    }
     if(process.argv.includes('--silk-draw')){
       await require('./silk-draw-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,controlPoint,moveInArena,wallet});
