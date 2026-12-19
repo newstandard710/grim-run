@@ -1,3 +1,23 @@
+# Grim Run — v0.51.0 · Frost Bolt
+
+[Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.51.0) · Home → Campaign → **Start Ashlands** after Crystals
+
+At **52 m**, look for a snowflake over the ember. Hold **Slide** and tap **Shoot** to freeze it. Let go of Slide. When the arrows appear over your hood, hold **Jump** to clear the ice for one Gold.
+
+The next marked ember comes at **168 m on Normal** or **240 m on Hard**. Land and watch behind you. When the arrows turn gold, jump again for a second Gold. The final return at **4,355 m on Normal** or **4,312 m on Hard** comes a little later.
+
+At the **Cinder Keeper**, push the stick down and shoot the flying coal. Push up to jump the ice as it crosses the furnace. One clear sends it back for one damage. Clear the return for up to three. Miss the first jump and you can still cut the exposed Keeper. The ice itself costs no hearts.
+
+Use Down, F and Up on a keyboard. Standing shots still quench the ember. Backdraft and Coal Juggle still work. Fresh runs and earned rematches include Frost Bolt. Suspended attempts keep their original shots.
+
+### Playtest
+
+[Use a separate Ashlands save](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=frost&seed=33) or [compare the previous controls](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=before-frost&route=juggle&seed=33). Watch the first return and the first throw in the furnace. Ask **What told you when to jump again?**
+
+Run `node tests/frost-bolt.cjs` for road spacing, exclusions, rotation and damage. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --frost-bolt --timing` for full touch clears, reloads, missed jumps and timing across jump and slowdown ranks. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.50.0 · Soul Hook
 
 [Play Crystals](https://newstandard710.github.io/grim-run/?release=0.50.0) · Home → Campaign → **Start Crystals** after Caves

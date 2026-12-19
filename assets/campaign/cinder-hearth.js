@@ -1,6 +1,7 @@
+import {frostId,freeze,skate,clearIce,impact} from './frost-bolt.js?v=15a99760760d';
 import {draftTarget,launch,cutCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
-import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=4fa19dfddc56';
-import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=1563da15ee13';
+import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=c8e1d6a9a28d';
+import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=e95670a22d8a';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const mix = (a, b, t) => a + (b-a)*t;
@@ -71,6 +72,8 @@ export class CinderKeeper extends RoadKeeper {
       case 'arrival': return 1280;
       case 'stoke': return b.cycle===0?1100:hard?810:950;
       case 'carry': return (hard?1240:1480)+(b.via>=0?580:0);
+      case 'skate': return 3710; // Two sweeps. An actual crossing ends this phase.
+      case 'ricochet': return 320;
       case 'juggle': return hard?1310:1490;
       case 'spike': return 240;
       case 'latch': return hard?700:890;
@@ -196,7 +199,7 @@ export class CinderKeeper extends RoadKeeper {
     b.destination=destinations[b.cycle%destinations.length];
     // A redirected coal can finish on the next scripted destination.
     if(b.destination===previous)b.destination=(previous+1)%3;
-    this.clearJuggle(b);
+    this.clearJuggle(b);clearIce(b);
     b.source=3-previous-b.destination;
     b.hot=this.campaign.hard?previous:-1;
     b.via=b.hp<=b.maxHp/2 && b.cycle%2===0 ? previous : -1;
@@ -209,6 +212,7 @@ export class CinderKeeper extends RoadKeeper {
       case 'arrival': b.phase='stoke'; sound('bell', hearths[b.source]); break;
       case 'stoke': b.phase='carry'; sound('cast', hearths[b.source]); break;
       case 'juggle': case 'spike': this.landCoal(b); break;
+      case 'ricochet': impact(this,b); break;
       case 'carry': b.phase='latch'; b.landing=hearths[b.destination]; sound('catch', b.landing); break;
       case 'latch': b.phase='blast'; sound('vent', b.landing); break;
       case 'blast': case 'surface': b.phase='open'; sound('open', b.landing); break;
@@ -233,6 +237,11 @@ export class CinderKeeper extends RoadKeeper {
   step(dt) {
     const b=this.campaign.guardian;
     if (!b.hearthHunt) return super.step(dt);
+    if(b.phase==='skate'){
+      b.ms+=dt;
+      skate(this,b);
+      return;
+    }
     while (dt>0 && b.phase!=='cleared') {
       const span=this.duration(b), amount=Math.min(dt,span-b.ms);
       const before = b.ms;
@@ -253,13 +262,14 @@ export class CinderKeeper extends RoadKeeper {
     if (!b?.hearthHunt) return super.target(lock);
     if (b.phase==='blast') return draftTarget(this,lock);
     if (b.phase!=='carry') return null;
-    return {...this.coal(b),kind:'ember',id:'keeper-coal-'+b.cycle};
+    return {...this.coal(b),kind:'ember',id:frostId(this,b,'keeper-coal-'+b.cycle,lock)};
   }
 
   strike(aim) {
     const b=this.campaign.guardian;
     if (!b?.hearthHunt) return super.strike(aim);
     if (!aim || aim.id!==this.target(aim.id)?.id) return;
+    if(aim.id.startsWith('ice-'))return freeze(this,b,aim);
     if (b.phase==='blast') {
       const s=this.scene,p=s.player;
       // A close shot blows the crown toward the room. From farther away

@@ -1,3 +1,4 @@
+import {marked,frostId,freeze,skate,clearIce,snowflake,drawIce} from './frost-bolt.js?v=15a99760760d';
 import {roadValue,draftTarget,launch,cutCrest,vent,drawCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
 
 // Timers use simulation time. The approach stores its marker and phase on the
@@ -70,6 +71,10 @@ export class CinderKeeper {
       window.GRIM_ACTION_AUDIO?.play('fire-warn');
     }
     p.ashMs+=dt;
+    if(p.ashPhase==='skate')return skate(this,null);
+    if(p.ashPhase==='thaw'&&p.ashMs>=350){
+      clearIce(p);p.ashPhase=null;return;
+    }
     if(p.ashPhase==='travel'&&p.ashMs>=TRAVEL){
       p.ashPhase='erupt';p.ashMs-=TRAVEL;this.erupt();
     }else if(p.ashPhase==='erupt'&&p.ashMs>=ERUPT){
@@ -94,7 +99,7 @@ export class CinderKeeper {
   enter(){
     const s=this.scene;
     this.campaign.guardian={phase:'arrival',ms:0,hp:3,cycle:0,standX:s.player.x+62,musicStart:s.elapsed};
-    delete s.player.ashVent;
+    delete s.player.ashVent;clearIce(s.player);
     s.player.ashPhase=null;s.obstacles=[];s.enemies=[];s.bullets=[];s.fireballs=[];
     for(const tip of s.tips)tip.label.destroy();
     s.tips=[];
@@ -140,11 +145,13 @@ export class CinderKeeper {
     const b=this.campaign.guardian,p=this.scene.player;
     if(!b&&p.ashPhase==='erupt')return draftTarget(this,lock);
     if((b?.phase??p.ashPhase)!=='travel')return null;
-    return {...this.ember(),kind:'ember',id:b?'brazier-'+b.cycle+(b.second?'-second':''):'wraith-'+p.nextEmber};
+    const id=b?'brazier-'+b.cycle+(b.second?'-second':''):'wraith-'+p.nextEmber;
+    return {...this.ember(),kind:'ember',id:frostId(this,b,id,lock)};
   }
   strike(aim){
     if(!aim||aim.id!==this.target(aim.id)?.id)return;
     const p=this.scene.player;
+    if(aim.id.startsWith('ice-'))return freeze(this,null,aim);
     if(!this.campaign.guardian&&p.ashPhase==='erupt'){
       p.ashPhase='lift';p.ashMs=0;
       launch(this.scene,aim);
@@ -190,7 +197,7 @@ export class CinderKeeper {
         color:'#ffead1',stroke:'#261b25',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
     }
     const g=this.ink.clear().setVisible(true),ms=b?.ms??p.ashMs;
-    const depth=!b&&p.ashVent?7.95:7.8;
+    const depth=phase==='skate'?15.35:!b&&p.ashVent?7.95:7.8;
     if(g.depth!==depth)g.setDepth(depth);
     this.body?.setVisible(false);
     const floor=s.terrain.anchorAt(p.x),destination=b?this.brazierAt(1):p.x;
@@ -234,6 +241,15 @@ export class CinderKeeper {
           cue=p.ashVent===2&&ms<140?'WAIT':'CUT · +'+p.ashVent+' GOLD';
       }
     }
+    if(!b&&marked(this,b)){
+      const a=this.ember();
+      snowflake(g,a.x,a.y-31);
+      if(p.grounded&&s.gunCooldownMs<=0&&!s.graveRush){
+        if(p.sliding)cue='SHOOT  ·  FREEZE';
+        else if(ms>=170)cue='SLIDE + SHOOT';
+      }
+    }
+    if(!b&&(phase==='skate'||phase==='thaw'))cue=drawIce(g,this,b);
     const x=Math.min(s.cameraX+s.width-91,Math.max(s.cameraX+90,p.x+62));
     const y=Math.max(s.renderCameraY+72,floor-(!b&&p.ashVent?251:111));
     this.label.setText(cue).setPosition(x,y).setVisible(!!cue);
