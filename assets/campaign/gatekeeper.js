@@ -1,8 +1,9 @@
+import {dropMs,unhookMs,breakSeal,drawDrop} from './bell-drop.js?v=4dd3460d03b7';
 import {canCueShot, dodgeCaption, dodgeTiming, drawShotBrackets, soundDodge} from './road-cues.js?v=d4452cbbda33';
 
 // The portcullis, its seal and the Keeper occupy fixed world positions. Opening
 // the gate moves the actual runner and camera through it before Cut can connect.
-const times={arrival:1050,warning:1280,sweep:210,seal:1750,recover:670,exposed:1850,struck:740,fall:1450};
+const times={unhook:unhookMs,drop:dropMs,arrival:1050,warning:1280,sweep:210,seal:1750,recover:670,exposed:1850,struck:740,fall:1450};
 const iron=0x302a39,stone=0x665864,copper=0xcb985e,gold=0xffe091,soul=0xb1f6ee;
 const courts=['COURT OF IRON','COURT OF BELLS','COURT OF SOULS'];
 const clamp=t=>Math.min(1,Math.max(0,t));
@@ -66,7 +67,11 @@ export class Gatekeeper {
       case 'struck':
         Object.assign(g,this.newGate(p.x,3-g.hp,true));
         break;
+      case 'drop':breakSeal(s,g);break;
+      case 'unhook':
+        g.high=!g.high;g.sweepIndex++;g.phase='warning';break;
       case 'arrival':case 'recover':
+        if(!boss&&this.campaign.bellDrop)g.links=0;
         g.phase='warning';g.high=g.index%2===1;g.sweepIndex=0;g.cycle++;break;
       case 'warning':{
         g.phase='sweep';
@@ -198,9 +203,17 @@ export class Gatekeeper {
       cue=ready?'SHOOT THE SEAL':'EXPOSED SEAL';
       if(ready)drawShotBrackets(g,x,sealY,19);
     }
+    if(!b&&this.campaign.bellDrop&&phase!=='approach'){
+      const prompt=drawDrop(this,state,g);
+      if(prompt)cue=prompt;
+    }
     if(this.label.text!==cue)this.label.setText(cue);
     const margin=this.label.width/2+8;
-    const lx=Math.max(s.cameraX+margin,Math.min(x,s.cameraX+s.width-margin)),ly=Math.max(s.renderCameraY+77,floor-152);
+    // Keep the instruction above both the pulley and the jumping blade.
+    const raised=!b&&this.campaign.bellDrop&&['warning','sweep','unhook','drop'].includes(phase);
+    const side=raised&&floor-s.renderCameraY<328&&s.width>565;
+    const lx=Math.max(s.cameraX+margin,Math.min(x+(side?margin+27:0),s.cameraX+s.width-margin));
+    const ly=Math.max(s.renderCameraY+77,floor-(raised&&!side?226:152));
     this.label.setVisible(Boolean(cue)).setPosition(lx,ly);
     if(b)for(let i=0;i<3;i++)g.fillStyle(i<b.hp?gold:iron).fillRect(lx-22+i*16,ly+3,12,4);
   }

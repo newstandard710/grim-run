@@ -1,3 +1,4 @@
+import {drawDrop} from './bell-drop.js?v=4dd3460d03b7';
 const bodyKey='gatehouse-keeper',hallKey='gatehouse-hall',archKey='gatehouse-arch';
 const frames=['guard','brace','charge','stuck','hurt','kneel','lift','highCharge'];
 const sockets={
@@ -20,7 +21,7 @@ export function keeperPose(fight,b) {
   if (phase==='windGate'||phase==='measure'||phase==='brace') frame=b.high?'lift':'brace';
   if (phase==='rush'||phase==='bar') frame=b.high?'highCharge':'charge';
   if (phase==='jam'||phase==='passing') frame='stuck';
-  if (phase==='struck') frame='hurt';
+  if (phase==='struck'||phase==='haul') frame='hurt';
   if (phase==='fall'||phase==='cleared') frame='kneel';
   const t=clamp(b.ms/fight.duration(b));
   let x=b.arena?fight.world(b,b.keeper):b.anchor+43;
@@ -190,6 +191,7 @@ export class GatehouseArt {
       }
       for(const [u,dir] of [[.11,-1],[.89,1]]) {
         const x=fight.world(b,u),y=floor-115,active=b.phase==='measure'&&b.bell===u&&!b.returning;
+        if(fight.campaign.bellDrop&&b.bell===u&&b.rung&&(b.phase==='brace'||b.phase==='haul'||b.bellHit))continue;
         const sway=b.rung&&b.bell===u&&b.phase==='measure'?3*Math.sin(b.ms*.025):0;
         const c=x+sway;
         brassStop(g,x,floor,dir,b.post&&b.stop===u);
@@ -293,7 +295,13 @@ export class GatehouseArt {
       }
     }
     const cx=s.width*.50, cy=s.height>s.width?Math.max(81,(floor-s.renderCameraY-242)*.87):Math.max(23,Math.min(38,s.height*.081));
-    const caption=this.caption(b),hud=this.hud.setVisible(true).clear();
+    let caption=this.caption(b);
+    if(fight.campaign.bellDrop&&b.arena){
+      if(b.phase==='measure'&&!b.returning)caption=b.rung?'CHAIN ARMED':'SHOOT BELL FOR A TRAP';
+      if(b.rung)caption=drawDrop(fight,b,fx)||caption;
+      if(b.bellHit&&b.phase==='struck')caption='BELL DROP · SEAL BROKEN';
+    }
+    const hud=this.hud.setVisible(true).clear();
     this.label.setText(caption).setPosition(cx,cy).setVisible(Boolean(caption));
     for(let i=0;i<3;i++) {
       const x=cx+(i-1)*16,y=cy-9,alive=i<b.hp;

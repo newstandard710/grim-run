@@ -1,6 +1,6 @@
 import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3bd';
-import {Gatekeeper} from './gatehouse.js?v=086724bf2437';
+import {Gatekeeper} from './gatehouse.js?v=b6acacf894f9';
 import {markSlabs} from './slab-ride.js?v=eff3fe5588f2';
 import {BasaltColossus} from './basalt-causeway.js?v=168c96246491';
 import {CinderKeeper} from './cinder-hearth.js?v=b6515cc8d459';
@@ -409,6 +409,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Preserve the original crossing for an attempt saved before Slab Ride.
             this.slabRide=chapter==='lava'&&(d?d.slabRide===true:
               !(meta().chapterPlaytest==='lava'&&trial.get('route')==='classic'));
+            // A saved gate keeps its original sequence, including a mid-sweep restart.
+            this.bellDrop=chapter==='finalRealm'&&(d?d.bellDrop===true:
+              !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='classic'));
             this.focusEnabled=this.routeVersion===4 && (d?d.focusEnabled!==false:trial.get('tempo')!=='normal');
             // Pre-0.23 attempts have no manualFocus flag. Keep their original clock,
             // even if a different comparison link reopened the save.
@@ -501,6 +504,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       };
       this.finishStory=finish;
       el('campaign-screen').dataset[sceneArt]='1';
+      const gateLesson=this.bellDrop?'Jump low sweeps and slide under high ones. Cut a link on each dodge to drop the bell for Gold, or shoot the seal afterward.':
+        'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.';
       const lavaLesson=this.slabRide?'Jump the fracture or hold Slide at a striped edge. Release Slide in the gold band to earn Gold. Ram the giant’s fist the same way.':
         'The crust splits from the near edge. Jump the fracture and land on solid basalt.';
       const ashLesson=this.backdraft?'Shoot early to quench an ember. At a blue ring, jump and shoot down as it erupts. Ride the blast and cut the crown for Gold.':
@@ -509,7 +514,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.';
       const silkLesson=this.silkDraw?'Slide and tap Shoot to roll a spider into a rock. In the nest, hold Down and shoot to pull the queen onto her eggs.':
         'A thread trembles in the still air. Something above you lets go.';
-      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':'THE BONE CROSSBOW',this.chapter==='finalRealm'?'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.':lava?lavaLesson:ash?ashLesson:crystals?crystalLesson:caves?silkLesson:'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
+      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':'THE BONE CROSSBOW',this.chapter==='finalRealm'?gateLesson:lava?lavaLesson:ash?ashLesson:crystals?crystalLesson:caves?silkLesson:'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
         ['SKIP',finish]);
       const timer=setTimeout(finish,4200);
     }
@@ -668,7 +673,13 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             attempt:this.id,...this.scene.runSoulResult(),
             bonus:Math.min(bonus,meta().MAX_SOULS-meta().load().souls)
           };
-          if(chapter==='finalRealm')record[chapter].endingPending=hard?'hard':true;
+          if(chapter==='finalRealm'){
+            const final=record[chapter],s=this.scene;
+            final.endingPending=hard?'hard':true;
+            if(this.bellDrop&&!s.teleportUsed&&!s.forestPracticeUsed)
+              final.lastBells={attempt:this.id,gold:s.player.bellGold||0,hits:s.player.bellHits||0};
+            else delete final.lastBells;
+          }
           if(this.study)scope.GRIM_FOREST_STUDY.finish(record,this,'Cleared',bonus);
           localStorage.setItem(meta().CAMPAIGN_PROGRESS,JSON.stringify(record));
         }
@@ -807,7 +818,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(!replay)forgetEndingPosition(attempt);
         this.chapters();
         if(matchingClear&&!clear.endingPending){
-          el('campaign-detail').textContent='Campaign Complete · The Souls have crossed.';
+          const bells=clear.lastBells;
+          el('campaign-detail').textContent='Campaign Complete · The Souls have crossed.'+
+            (bells?.attempt===attempt?' Bell Drop · '+bells.gold+' Gold · '+bells.hits+' Keeper hits':'');
           this.showSoulResult(clear,hard,confirmed);
         }
       };
@@ -858,6 +871,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.silkDraw?{silkDraw:true}:{}),
         ...(this.backdraft?{backdraft:true}:{}),
         ...(this.slabRide?{slabRide:true}:{}),
+        ...(this.bellDrop?{bellDrop:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),

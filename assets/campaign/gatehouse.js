@@ -1,5 +1,6 @@
-import {Gatekeeper as RoadGate} from './gatekeeper.js?v=6b763a8264db';
-import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=49abecf2f74a';
+import {haulMs,cutLink} from './bell-drop.js?v=4dd3460d03b7';
+import {Gatekeeper as RoadGate} from './gatekeeper.js?v=7ce72e7bc3bc';
+import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=e655ce03c3c2';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -32,7 +33,7 @@ export class Gatekeeper extends RoadGate {
     b.standX=b.anchor-113;
     b.arena=false; b.facing=1; b.dir=-1;
     b.high=(b.court===3)!==this.campaign.hard;
-    b.unlocked=false; b.hit=false; b.lockWaitMs=0;
+    b.bellHit=false; b.unlocked=false; b.hit=false; b.lockWaitMs=0;
     this.phase(b,b.pass===1?'arrival':'approach');
     s.ui.setArena(false);
     sound('bell');
@@ -97,6 +98,7 @@ export class Gatekeeper extends RoadGate {
       case 'doors': return 1050;
       case 'measure': return b.returning?420:hard?720:900;
       case 'brace': return b.returning?870:hard?940:1160;
+      case 'haul': return haulMs;
       case 'rush': return hard?490:590;
       case 'jam': return b.post?2760:hard?1670:2000;
       case 'struck': return 740;
@@ -200,6 +202,19 @@ export class Gatekeeper extends RoadGate {
       case 'brace':
         if (b.ms>=this.duration(b)) { this.phase(b,'rush'); sound('charge', b.keeper); }
         break;
+      case 'haul': {
+        // The cut chain pulls the shield into the post before the charge can start.
+        const t=Math.min(1,b.ms/haulMs);
+        b.keeper=lerp(b.from,b.stop,1-(1-t)**2);
+        if(t===1){
+          b.bellHit=true;
+          p.bellHits=(p.bellHits||0)+1;
+          const x=this.world(b,b.stop);
+          window.GRIM_ACTION_AUDIO?.play('bell-crash');
+          this.hitKeeper(b,x,s.terrain.anchorAt(x)-91);
+        }
+        break;
+      }
       case 'rush': {
         const t=Math.min(1,b.ms/this.duration(b));
         b.keeper=lerp(b.from,b.stop,t*t*(3-2*t));
@@ -255,6 +270,7 @@ export class Gatekeeper extends RoadGate {
 
   cut(hits) {
     const b=this.campaign.guardian,s=this.scene,p=s.player;
+    if(this.campaign.bellDrop&&(!b||b.phase==='brace'))return cutLink(this,b||p.gate,hits);
     if (!b?.gatehouse) return super.cut(hits);
     const passing=b.court===1&&b.phase==='passing'&&p.x>b.anchor+7;
     if (!passing&&b.phase!=='jam') return;
@@ -264,9 +280,13 @@ export class Gatekeeper extends RoadGate {
     const glass={x:x-13,y:lantern.y-15,width:26,height:30};
     const key={x:x-8,y:lantern.y+11,width:16,height:26};
     if (!hits(glass)&&!hits(key)) return;
+    this.hitKeeper(b,lantern.x,lantern.y);
+  }
+
+  hitKeeper(b,x,y) {
     b.hp--;
     this.phase(b,b.hp?'struck':'fall');
-    this.scene.puff(lantern.x,lantern.y,0xb9ffe6,18);
+    this.scene.puff(x,y,0xb9ffe6,18);
     sound(b.hp?'shatter':'release');
   }
 
