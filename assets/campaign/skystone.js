@@ -57,6 +57,7 @@ export class SkystonePass {
   cue(){
     const s=this.s,a=this.a,p=s.player;
     if(!a||s.graveRush)return;
+    if(a.sling)return this.owner.sling.cue();
     if(a.phase==='bounce'&&a.paired&&!p.grounded){
       if(a.diving)return {text:'Diving'};
       if(a.age<90)return {text:'Aim for the seal'};
@@ -72,9 +73,13 @@ export class SkystonePass {
       return {text:a.paired?'Land on the rim · then Slide':'Land on the gold rim'};
     }
     if(p.sliding)return {text:'Stay low'};
+    const hook=s.campaign.stoneSling&&!s.lowProfile;
+    if(hook&&t>jump+115)return {text:a.practice?'Practice · Cut on mint':'Cut on mint · jump or slide'};
     if(t>jump+115)return {text:a.practice?'Practice · land on gold or slide':a.boss?'Guardian cast · jump or slide':
       a.paired?'Jump then dive · or slide':'Land on gold or slide'};
-    if(t>=jump-95)return {text:'Hold Jump now',control:'jump'};
+    const ready=hook&&this.owner.sling.ready();
+    if(t>=jump-95)return {text:ready?'Hold Jump now · or Cut':'Hold Jump now',control:'jump'};
+    if(ready&&t>375)return {text:'Cut to hook · or Slide',control:'attack'};
     if(t>375)return {text:'Get ready to slide'};
     return {text:'Hold Slide now',control:'slide'};
   }
@@ -92,6 +97,7 @@ export class SkystonePass {
     }
     const a=this.a;
     if(!a)return;
+    if(a.sling){this.owner.sling.step();return;}
     if(a.phase!=='glide'){
       // The dive is a movement input. Measure its window on the player's clock.
       a.age=(s.elapsed-a.start)*1000;
@@ -174,6 +180,7 @@ export class SkystonePass {
     if(!a)return this.hide();
     const g=this.g??=s.add.graphics().setDepth(8.1);
     g.setVisible(true).clear();
+    if(a.sling)return this.owner.sling.draw(g);
     if(a.phase==='glide'){
       const t=this.remaining(),x=p.x+this.dx(),floor=s.terrain.anchorAt(p.x);
       const rise=smooth((t-800)/750);
@@ -181,6 +188,7 @@ export class SkystonePass {
       const cue=this.cue()?.control;
       const lead=clamp((this.approachMs()-this.takeoff()-115)/820);
       drawCap(g,x,y,floor,cue,a.paired,t,lead,s.reducedMotion);
+      if(s.campaign.stoneSling)this.owner.sling.mark(g,x,y);
       return;
     }
     if(a.phase==='bounce'&&a.paired){
