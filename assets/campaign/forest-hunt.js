@@ -1,9 +1,9 @@
 import {recoil,rootBox} from './root-rush.js?v=efec311fd15c';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
-import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=ba68f4d8f51f';
+import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=70d5eb2408c1';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=ecacf0273065';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=10379948526c';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -103,7 +103,8 @@ export class ForestGuardian extends EarlierGuardian {
       b.facing = direction;
       p.x = clamp(p.x + direction * this.moveSpeed() * dt, left, right);
     } else if (p.attackMs <= 0 && !s.motionArt?.rising?.upright()) {
-      const aim = (b.phase==='snag'&&b.rooted&&!b.followed&&this.rootSeed(b)) ||
+      const incoming=this.campaign.reapingWave&&p.sliding&&this.trail.wave.incoming(this,b);
+      const aim = incoming || (b.phase==='snag'&&b.rooted&&!b.followed&&this.rootSeed(b)) ||
         this.windSeed(b) || this.rootTarget(b) || this.chargeTarget(b) || this.target();
       if (aim && Math.abs(aim.x - p.x) > 4) b.facing = Math.sign(aim.x - p.x);
     }
@@ -127,6 +128,7 @@ export class ForestGuardian extends EarlierGuardian {
       case 'arrival': return 1450;
       case 'hoof': return b.second ? 760 : hard ? 870 : 1080;
       case 'return': return 510;
+      case 'reap': return 1500;
       case 'burr': return this.burrDuration();
       case 'wind': return b.pass === 0 ? 2180 : b.returning ? 1060 : hard ? 1160 : 1480;
       case 'bound': return this.chargeDuration();
@@ -155,6 +157,9 @@ export class ForestGuardian extends EarlierGuardian {
     switch (b.phase) {
       case 'arrival': b.phase = 'wind'; sound('call', b.anchor); break;
       case 'hoof': b.phase = 'burr'; b.hit = false; sound('burr', b.anchor); break;
+      case 'reap':
+        delete this.scene.player.reap;
+        b.phase='wind';sound('call',b.anchor);break;
       case 'return': {
         const s=this.scene,p=s.player,pt=this.heart(b);
         b.hp--;b.flash=190;
@@ -261,6 +266,10 @@ export class ForestGuardian extends EarlierGuardian {
     if(b.phase==='open' && b.pulseAt!=null &&
        previousMs < b.pulseAt+pulseDelay && b.ms >= b.pulseAt+pulseDelay)
       window.GRIM_ACTION_AUDIO?.play('heart-pulse');
+    if(b.phase==='reap'){
+      this.trail.wave.step(this,b);
+      if(b.phase==='fall')return;
+    }
     if(this.campaign.gale&&(b.phase==='hoof'||b.phase==='burr'))this.trackJump(b);
     if (b.phase === 'burr') this.contact(b, rollingBurr(this, b), false);
     if (b.phase === 'bound') {
@@ -275,6 +284,10 @@ export class ForestGuardian extends EarlierGuardian {
       this.contact(b, chargeBurr(this, pose), true);
     }
     if (s.state === 'playing' && b.ms >= this.duration(b)) this.transition(b);
+  }
+
+  rollingThorn(b){
+    return rollingBurr(this,b.phase==='hoof'?{...b,phase:'burr',ms:0}:b);
   }
 
   // A jump in the path of a rolling thorn pulls a seed up from it.
