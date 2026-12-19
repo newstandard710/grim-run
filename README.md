@@ -1,3 +1,21 @@
+# Grim Run — v0.38.0 · Bell Drop
+
+[Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.38.0) · Home → Campaign → **Start The Last Gate** after Lava
+
+At 155 m, jump the low blade and tap **Cut** on the way up. The mint link snaps and a brass bell smashes the seal for one Gold. At 868 m, hold **Slide** and cut the low link instead.
+
+All seven road gates have bells. On a double or triple sweep, cut one link per dodge. The dots below the bell count the links left. Miss a link and you can still dodge the blades and **Shoot** the seal. The last gate on Hard takes a jump cut, a slide cut and another jump cut.
+
+Cut the Gatekeeper’s passing lantern to reach the arena. **Shoot** a bell to draw the Keeper to that post. Face the link and cut it while jumping or sliding before the charge starts. The chain pulls the shield under the bell for one damage. Both arena seals can break this way. The original lantern attacks still work. Attempts in progress keep their original rules.
+
+### Playtest
+
+[Try a separate Last Gate save](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=bells&seed=33) or [compare Slab Ride rules](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=before-bells&route=classic&seed=33). Watch the second gate and the first arena charge. Ask **What made you choose where to swing?**
+
+Run `node tests/bell-drop.cjs` for link order, missed cuts, rewards and both arena posts. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --bell-drop --timing` for touch, timing, reloads, both difficulties and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.37.0 · Slab Ride
 
 [Play Lava](https://newstandard710.github.io/grim-run/?release=0.37.0) · Home → Campaign → **Start Lava** after Ashlands
