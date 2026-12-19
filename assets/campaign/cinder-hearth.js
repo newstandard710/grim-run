@@ -1,6 +1,6 @@
 import {draftTarget,launch,cutCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
 import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=4fa19dfddc56';
-import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=7eb7986ae2d8';
+import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=1563da15ee13';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const mix = (a, b, t) => a + (b-a)*t;
@@ -51,6 +51,7 @@ export class CinderKeeper extends RoadKeeper {
       source:2,destination:0,via:-1,hot:-1,landing:hearths[2],quenched:false,
       blastHit:false,hotHit:false,hitValue:0});
     s.coins=[]; s.souls=[];
+    if(this.campaign.coalJuggle)s.ui.runNotice('pickup-notice','');
     this.prepare(); s.ui.setArena(true);
     s.cameraX=this.cameraX(); s.syncWorldScroll();
     sound('arrive', hearths[b.source]);
@@ -70,6 +71,8 @@ export class CinderKeeper extends RoadKeeper {
       case 'arrival': return 1280;
       case 'stoke': return b.cycle===0?1100:hard?810:950;
       case 'carry': return (hard?1240:1480)+(b.via>=0?580:0);
+      case 'juggle': return hard?1310:1490;
+      case 'spike': return 240;
       case 'latch': return hard?700:890;
       case 'blast': return 650;
       case 'lift': return liftMs;
@@ -107,10 +110,93 @@ export class CinderKeeper extends RoadKeeper {
     return {x,y:this.scene.terrain.anchorAt(x)-h};
   }
 
+  // The first bat sends the coal to the farther grate. The second sends it
+  // across the room. Store the contact in arena coordinates for rotation.
+  flight(b,t=clamp(b.ms/this.duration(b),0,1)) {
+    const spike=b.phase==='spike', u=spike?t*t:1-(1-t)**2;
+    const x=this.world(b,mix(b.coalStart,b.landing,u));
+    const h=spike?mix(b.coalHeight,18,u):mix(b.coalHeight,18,t)+4*t*(1-t)*(133-b.coalHeight*.5);
+    return {x,y:this.scene.terrain.anchorAt(x)-h};
+  }
+
+  // Leave enough space for the cutting edge to sweep through the ring.
+  stance(b) {
+    return this.hearth(b,b.destination)+(b.destination===0?1:-1)*Math.min(76,this.bounds(b).span*.29);
+  }
+
+  nearGrate(b) {
+    const span=this.bounds(b).span;
+    return Math.abs(this.scene.player.x-this.hearth(b,b.destination))<=Math.min(110,span*.35);
+  }
+
+  canBat(b) {
+    if(!this.campaign.coalJuggle||this.scene.graveRush)return false;
+    const t=b.ms/this.duration(b);
+    if(b.phase==='carry')return t>=.16&&t<.86;
+    return b.phase==='juggle'&&t>=.6&&this.nearGrate(b);
+  }
+
+  // With the stick released, turn into the cut. A held direction always wins.
+  faceCoal(b) {
+    if(this.scene.ui.arenaDirection||!this.canBat(b))return;
+    const a=b.phase==='carry'?this.coal(b):this.flight(b);
+    b.facing=a.x<this.scene.player.x?-1:1;
+  }
+
+  bat(b,hits) {
+    const s=this.scene, p=s.player;
+    if(!this.canBat(b)||b.coalSwing===s.swingSequence)return;
+    const a=b.phase==='carry'?this.coal(b):this.flight(b);
+    const x=b.facing===-1?2*p.x-a.x:a.x;
+    if(!hits({x:x-19,y:a.y-19,width:38,height:38}))return;
+    b.coalSwing=s.swingSequence;
+    b.bats=(b.bats||0)+1;
+    b.coalStart=this.fraction(b,a.x);
+    b.coalHeight=s.terrain.anchorAt(a.x)-a.y;
+    b.hot=-1;
+    b.via=-1;
+    b.ms=0;
+    if(b.bats<3){
+      b.destination=b.coalStart<.5?2:0;
+      b.phase='juggle';
+      window.GRIM_ACTION_AUDIO?.play(b.bats===1?'coal-pop':'coal-rise',2*b.coalStart-1);
+    }else{
+      b.phase='spike';
+      sound('cast',b.coalStart);
+    }
+    b.landing=hearths[b.destination];
+    s.puff(a.x,a.y,b.bats===1?0xabffe3:0xffd676,9);
+  }
+
+  landCoal(b) {
+    // Dropping the first volley gives the Keeper its eruption back. Once
+    // the coal cracks, damage is committed only on impact with the grate.
+    if(b.bats===1){
+      this.clearJuggle(b);
+      b.phase='blast';sound('vent',b.landing);
+      return;
+    }
+    const s=this.scene,p=s.player,x=this.world(b,b.landing);
+    b.hitValue=Math.min(b.hp,b.bats===3?3:1);
+    b.hp-=b.hitValue;
+    p.juggleDamage=(p.juggleDamage||0)+b.hitValue;
+    b.phase=b.hp?'struck':'fall';
+    s.puff(x,s.terrain.anchorAt(x)-18,0xffd676,18);
+    window.GRIM_ACTION_AUDIO?.play('coal-smash',2*b.landing-1);
+    if(!b.hp)sound('fall',b.landing);
+  }
+
+  clearJuggle(b) {
+    delete b.bats;delete b.coalSwing;delete b.coalStart;delete b.coalHeight;
+  }
+
   nextThrow(b) {
     const previous=b.destination;
     b.cycle++;
     b.destination=destinations[b.cycle%destinations.length];
+    // A redirected coal can finish on the next scripted destination.
+    if(b.destination===previous)b.destination=(previous+1)%3;
+    this.clearJuggle(b);
     b.source=3-previous-b.destination;
     b.hot=this.campaign.hard?previous:-1;
     b.via=b.hp<=b.maxHp/2 && b.cycle%2===0 ? previous : -1;
@@ -122,6 +208,7 @@ export class CinderKeeper extends RoadKeeper {
     switch (b.phase) {
       case 'arrival': b.phase='stoke'; sound('bell', hearths[b.source]); break;
       case 'stoke': b.phase='carry'; sound('cast', hearths[b.source]); break;
+      case 'juggle': case 'spike': this.landCoal(b); break;
       case 'carry': b.phase='latch'; b.landing=hearths[b.destination]; sound('catch', b.landing); break;
       case 'latch': b.phase='blast'; sound('vent', b.landing); break;
       case 'blast': case 'surface': b.phase='open'; sound('open', b.landing); break;
@@ -202,6 +289,7 @@ export class CinderKeeper extends RoadKeeper {
   cut(hits) {
     const b=this.campaign.guardian, s=this.scene;
     if (!b?.hearthHunt) return super.cut(hits);
+    if(b.phase==='carry'||b.phase==='juggle')return this.bat(b,hits);
     if(b.phase==='lift'){
       if(cutCrest(this,b,hits))this.draftHit(b,2,'struck');
       return;

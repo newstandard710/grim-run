@@ -3,7 +3,7 @@ import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3
 import {Gatekeeper} from './gatehouse.js?v=b6acacf894f9';
 import {markSlabs} from './slab-ride.js?v=eff3fe5588f2';
 import {BasaltColossus} from './basalt-causeway.js?v=168c96246491';
-import {CinderKeeper} from './cinder-hearth.js?v=b6515cc8d459';
+import {CinderKeeper} from './cinder-hearth.js?v=0ad6787edb19';
 import {PrismSentinel} from './prism-duel.js?v=49bf44ca4aef';
 import {Broodmother} from './brood-ambush.js?v=1e1f64abcb19';
 import {FrostCrown} from './frost-duel.js?v=ce108bef70cd';
@@ -418,6 +418,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A pre-Backdraft jump or furnace fight keeps its original shots.
             this.backdraft=chapter==='ashlands'&&(d?d.backdraft===true:
               !(meta().chapterPlaytest==='ashlands'&&trial.get('route')==='classic'));
+            // A suspended throw keeps the Scythe rules it started with.
+            this.coalJuggle=this.backdraft&&(d?d.coalJuggle===true:
+              !(meta().chapterPlaytest==='ashlands'&&trial.get('route')==='draft'));
             // Preserve the original crossing for an attempt saved before Slab Ride.
             this.slabRide=chapter==='lava'&&(d?d.slabRide===true:
               !(meta().chapterPlaytest==='lava'&&trial.get('route')==='classic'));
@@ -520,7 +523,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.';
       const lavaLesson=this.slabRide?'Jump the fracture or hold Slide at a striped edge. Release Slide in the gold band to earn Gold. Ram the giant’s fist the same way.':
         'The crust splits from the near edge. Jump the fracture and land on solid basalt.';
-      const ashLesson=this.backdraft?'Shoot early to quench an ember. At a blue ring, jump and shoot down as it erupts. Ride the blast and cut the crown for Gold.':
+      const ashLesson=this.coalJuggle?'Shoot an ember or jump it. Shoot down at a blue vent and cut the crown for Gold. At the Keeper, cut the flying coal and chase it to each grate.':
+        this.backdraft?'Shoot early to quench an ember. At a blue ring, jump and shoot down as it erupts. Ride the blast and cut the crown for Gold.':
         'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.';
       const crystalLesson=this.glassTwin?'Jump low beams and slide under high ones. A glass blade stays where you dodged. Switch height and Cut to strike together, or Shoot the open facet.':
         this.routeVersion===7?'Jump low beams or slide under high ones. To steal either beam, stand and tap Cut at the gold diamond. Shoot it back or risk a second catch.':
@@ -749,7 +753,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(this.backdraft&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().chapterPlaytest)destination='Separate playtest save.';
-        destination+=' Backdraft · '+(p.ashGold||0)+' Gold · '+(p.ashDamage||0)+' Keeper damage';
+        if(p.juggleDamage)destination+=' Coal Juggle · '+p.juggleDamage+' Keeper damage';
+        if(p.ashGold||p.ashDamage||!p.juggleDamage)destination+=' Backdraft · '+(p.ashGold||0)+' Gold · '+(p.ashDamage||0)+' Keeper damage';
       }
       if(this.routeVersion===7&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
@@ -896,6 +901,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.silkDraw?{silkDraw:true}:{}),
         ...(this.glassTwin?{glassTwin:true}:{}),
         ...(this.crossStitch?{crossStitch:true}:{}),
+        ...(this.coalJuggle?{coalJuggle:true}:{}),
         ...(this.backdraft?{backdraft:true}:{}),
         ...(this.slabRide?{slabRide:true}:{}),
         ...(this.bellDrop?{bellDrop:true}:{}),

@@ -4323,6 +4323,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,basaltPosition,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--coal-juggle')){
+      await require('./coal-juggle-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,moveInArena,wallet});
+      return;
+    }
     if(process.argv.includes('--backdraft')){
       await require('./backdraft-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,untilRoadEmber,holdControl,moveInArena,wallet});
