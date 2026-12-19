@@ -6,7 +6,7 @@ import {BasaltColossus} from './basalt-causeway.js?v=8ad79637a3ff';
 import {CinderKeeper} from './cinder-hearth.js?v=0ad6787edb19';
 import {PrismSentinel} from './prism-duel.js?v=49bf44ca4aef';
 import {Broodmother} from './brood-ambush.js?v=c10ca636bc29';
-import {FrostCrown} from './frost-duel.js?v=ce108bef70cd';
+import {FrostCrown} from './frost-duel.js?v=448a55e6294a';
 import {StoneGuardian} from './stone-pursuit.js?v=6ffef017e268';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=6bd9b43f72b7';
@@ -412,6 +412,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Keep a suspended Tundra duel on its original controls.
             this.frostwheel=chapter==='tundra'&&(d?d.frostwheel===true:
               !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='classic'));
+            // A bolt already in flight in an older save keeps its original damage.
+            this.piercingBolt=this.frostwheel&&(d?d.piercingBolt===true:
+              !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='wheel'));
             // A saved spider or anchor keeps the original projectile rules.
             this.silkDraw=chapter==='caves'&&(d?d.silkDraw===true:
               !(meta().chapterPlaytest==='caves'&&trial.get('route')==='classic'));
@@ -551,7 +554,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.crossStitch?'Slide and shoot a spider into a rock. In the nest, cut the web and run to a peg. Cross back for a second hit.':
         this.silkDraw?'Slide and tap Shoot to roll a spider into a rock. In the nest, hold Down and shoot to pull the queen onto her eggs.':
         'A thread trembles in the still air. Something above you lets go.';
-      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':this.frostwheel?'FROSTWHEEL':'THE BONE CROSSBOW',this.chapter==='finalRealm'?gateLesson:lava?lavaLesson:ash?ashLesson:crystals?crystalLesson:caves?silkLesson:this.frostwheel?'Cut low, then Jump to bend the blade up. Cut in the air, then Slide to bend down. Hit the crowned twin first for double Gold. Shoot still works.':'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
+      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':this.piercingBolt?'PIERCING BOLT':this.frostwheel?'FROSTWHEEL':'THE BONE CROSSBOW',this.chapter==='finalRealm'?gateLesson:lava?lavaLesson:ash?ashLesson:crystals?crystalLesson:caves?silkLesson:this.piercingBolt?'Shoot through a gold diamond to pierce a wisp. Jump or slide to line up the shot. Against twins, cut low and tap Jump or cut high and tap Slide.':this.frostwheel?'Cut low, then Jump to bend the blade up. Cut in the air, then Slide to bend down. Hit the crowned twin first for double Gold. Shoot still works.':'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
         ['SKIP',finish]);
       const timer=setTimeout(finish,4200);
     }
@@ -793,6 +796,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         const p=this.scene.player;
         if(meta().tundraPlaytest)destination='Separate playtest save.';
         destination+=' Twin finishes '+(p.twinFinishes||0)+' / '+this.scene.forestRoute.twins.length+' · '+(p.twinGold||0)+' Gold';
+        if(p.pierceGold||p.pierceDamage)destination+=' · Piercing Bolt '+(p.pierceGold||0)+' Gold, '+(p.pierceDamage||0)+' damage';
         if(this.frostwheel)destination+=' · Frostwheel '+(p.wheelPairs||0)+' pairs, '+(p.wheelDamage||0)+' damage';
       }
       if(this.routeVersion===6 && !this.scene.teleportUsed && !this.scene.forestPracticeUsed){
@@ -931,6 +935,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.gravebreaker?{gravebreaker:true}:{}),
         ...(this.stoneSling?{stoneSling:true}:{}),
         ...(this.frostwheel?{frostwheel:true}:{}),
+        ...(this.piercingBolt?{piercingBolt:true}:{}),
         ...(this.silkDraw?{silkDraw:true}:{}),
         ...(this.echoFlock?{echoFlock:true}:{}),
         ...(this.glassTwin?{glassTwin:true}:{}),

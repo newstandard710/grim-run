@@ -6,6 +6,8 @@ import {RimeTwins} from './rime-twins.js?v=d4c5ef03d9a3';
 
 import {launchWheel, steerWheel, stepWheel, wheelMs, impact} from './frostwheel.js?v=da12a0775a21';
 
+import {PiercingBolt} from './piercing-bolt.js?v=c4848b689022';
+
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-frost-' + name);
 
 // Earlier routes retain their solo wisps and original Crown fights.
@@ -15,6 +17,7 @@ export class FrostCrown extends OriginalCrown {
     super(campaign);
     this.art = new CrownArt(this.scene);
     this.twins = new RimeTwins(this.scene);
+    this.piercer = new PiercingBolt(this);
   }
 
   prepare() {
@@ -81,6 +84,7 @@ export class FrostCrown extends OriginalCrown {
   }
 
   beginVolley(b) {
+    if(this.campaign.piercingBolt)b.volleyHit=false;
     b.follow = false;
     b.paired = this.campaign.hard ? b.cycle > 0 : b.fractured && b.cycle % 2 === 0;
     // First teach each gesture alone. After the shell breaks, vary the leading
@@ -169,6 +173,7 @@ export class FrostCrown extends OriginalCrown {
           b.hit = true;
           if (p.invulMs <= 0 && !s.graveRush) {
             p.invulMs = window.GRIM_CONFIG.damageInvulnerabilityMs;
+            if(this.campaign.piercingBolt)b.volleyHit=true;
             s.takeDamage(1,b.kind === 'halo' ? 'crown of razors' : 'raking ice');
             if (s.state !== 'playing') return;
           }
@@ -205,9 +210,19 @@ export class FrostCrown extends OriginalCrown {
     return null;
   }
 
-  strike(aim) {
+  strike(aim, pierced=false) {
     if (this.scene.player.twins) return this.twins.strike(aim);
     const b = this.campaign.guardian, s = this.scene;
+    if (pierced && (!this.campaign.piercingBolt||!aim||aim.id!==this.target()?.id))return;
+    if (!b && pierced) {
+      const p=s.player;
+      p.wispMs=null;
+      p.pierceGold=(p.pierceGold||0)+1;
+      s.coinCount++;s.goldCollected++;
+      s.puff(aim.x,aim.y,0xffcf68,14);
+      s.trailCounter('pierce-hit','Piercing Bolt · +1 Gold');
+      return;
+    }
     if (!b?.wispDuel) return super.strike(aim);
     if (!aim || aim.id !== this.target()?.id) return;
     if (b.phase === 'gather') {
@@ -219,7 +234,12 @@ export class FrostCrown extends OriginalCrown {
       s.puff(aim.x,aim.y,0xc4f5ff,9);
       sound('turn');
     } else {
-      b.hp = Math.max(0,b.hp-2);
+      const damage=Math.min(b.hp,pierced?4:2);
+      b.hp-=damage;
+      if(pierced){
+        s.player.pierceDamage=(s.player.pierceDamage||0)+damage;
+        s.trailCounter('pierce-hit','Piercing Bolt · '+damage+' damage');
+      }
       b.phase = b.hp ? 'struck' : 'fall';
       s.puff(aim.x,aim.y,0xffc269,17);
       sound(b.hp ? 'crack' : 'break');
@@ -238,10 +258,14 @@ export class FrostCrown extends OriginalCrown {
     this.twins.hide();
     if (!this.campaign.active || !b?.wispDuel) {
       this.art.hide();
-      return super.render();
+      super.render();
+      if(this.campaign.active&&this.campaign.piercingBolt&&this.scene.player.wispMs!=null)
+        this.piercer.draw(this.ink);
+      return;
     }
     super.hide();
     this.art.draw(this,b);
+    if(this.campaign.piercingBolt&&b.phase==='open')this.piercer.draw(this.art.front);
   }
 
   hide() { super.hide(); this.art.hide(); this.twins.hide(); }

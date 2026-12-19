@@ -4305,6 +4305,10 @@ async function bossFoley(browser, chosen) {
       await require('./endless-playtest-browser.js')(browser,{url,boot,advance,finishRevival,wallet});
       return;
     }
+    if(process.argv.includes('--piercing-bolt')){
+      await require('./piercing-bolt-browser.js')(browser,{url,controlPoint,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--gravebreaker')){
       await require('./gravebreaker-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;

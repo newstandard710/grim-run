@@ -1,3 +1,28 @@
+# Grim Run — v0.49.0 · Piercing Bolt
+
+[Play Tundra](https://newstandard710.github.io/grim-run/?release=0.49.0) · Home → Campaign → **Start Tundra** after Foothills
+
+At **45 m**, let the ice diamond cross the dotted line between your Crossbow and the wisp. **Shoot** when the line turns solid gold. The bolt shatters the diamond and hits the wisp for one Gold. Shoot early to clear the wisp without the bonus.
+
+| Normal | Hard | How to line up the next shot |
+| --- | --- | --- |
+| 238 m | 246 m | Hold Jump. Shoot near the top of the jump. |
+| 334 m | 376 m | Hold Slide. Shoot from the ice. |
+| 2,875 m | 2,875 m | Wait for the later high diamond, then jump and shoot. |
+| 3,350 m | 3,350 m | Slide under the low diamond and shoot through it. |
+
+At the **Frost Crown**, dodge the whole volley to reveal a diamond in front of the exposed heart. Line up the shot for up to **four damage**. A direct heart shot still deals two. You can also reflect a wisp or steer Frostwheel during the windup.
+
+Use F to shoot, Up to jump and Down to slide on a keyboard. The move is available on both difficulties and in earned rematches. Suspended attempts keep their original shots.
+
+### Playtest
+
+[Try a separate Tundra save](https://newstandard710.github.io/grim-run/?playtest=tundra&session=pierce&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=tundra&session=before-pierce&route=wheel&seed=33). Watch the second wisp and the first exposed heart. Ask **What made you decide when to shoot?**
+
+Run `node tests/piercing-bolt.cjs` for target, reward and damage checks. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --piercing-bolt --timing` for touch clears, early shots, reloads, audio, replay and timing at 30, 60 and 120 Hz. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.48.0 · Gravebreaker
 
 [Play Foothills](https://newstandard710.github.io/grim-run/?release=0.48.0) · Home → Campaign → **Start Foothills** after Forest
