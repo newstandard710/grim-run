@@ -207,6 +207,80 @@ export class AmbushArt {
     if(p.frame==='pinned') g.fillStyle(amber).fillEllipse(x,y+h*.23,w*.42,h*.16);
   }
 
+  // The two pins use the same places as the joystick test. When the queen
+  // marks a wall, only draw the end the player can actually reach.
+  stitch(g,fight,b,pose,caption) {
+    const s=this.scene, floor=pose.floor, x=fight.world(b,b.mark), y=floor-24;
+    const coil=b.phase==='coil', dive=b.phase==='dive', k=b.stitch;
+    if (b.phase==='arrival'||b.phase==='stalk') return 'CUT THE WEB · RUN TO A PEG';
+    if (b.severed||b.hit) return caption;
+    if (b.phase==='pinned'&&k) {
+      if (b.ms<360) {
+        const t=b.ms/360;
+        for (const side of [-1,1]) {
+          const at=fight.peg(b,side);
+          if(at==null||k!==2&&side!==k)continue;
+          strand(g,at,y,mix(x,at,t),floor-68+27*t,14*t,k===2?amber:mint,1-t,3);
+        }
+      }
+      return (k===2?'CROSS STITCH':'WEB TRAP')+' −'+b.webHit+' · CUT';
+    }
+    if (b.phase==='fall' && b.webHit && !b.cuts)
+      return (k===2?'CROSS STITCH':'WEB TRAP')+' −'+b.webHit;
+    if (!coil&&!dive) return caption;
+    if (k==null) {
+      if (!fight.hooking(b)&&(!fight.canHook(b)||fight.duration(b)-b.ms<180||s.player.attackCooldownMs>0)) return caption;
+      const a=s.player.x+b.facing*58, h=floor-65;
+      strand(g,x,floor-8,a,h,9,plum,.9,5);
+      strand(g,x,floor-8,a,h,9,mint,1,2);
+      g.lineStyle(5,plum,.92).strokeEllipse(a,h,20,55);
+      g.lineStyle(2.5,mint,1).strokeEllipse(a,h,20,55);
+      for(const side of [-1,1])g.lineStyle(2,ivory,1).lineBetween(a-8,h+side*7,a+8,h-side*7);
+      return caption==='DOWN + SHOOT'?'CUT WEB  /  DOWN + SHOOT':'CUT WEB';
+    }
+    const cross=k===2, color=cross?0xffce72:0x9bffdc;
+    const left=fight.peg(b,-1), right=fight.peg(b,1);
+    const goal=k===1?left:right, {span}=fight.bounds(b);
+    const canCross=goal!=null&&b.weaveEnd-b.ms>=1000*Math.abs(goal-s.player.x)/fight.pace(span)+70;
+    if (coil&&!cross) {
+      const fraction=clamp((b.weaveEnd-b.ms)/(b.weaveEnd-b.hookAt));
+      const spool=s.player.x;
+      strand(g,x,floor-80,spool,floor-43,10,ivory,.9,1.6);
+      g.lineStyle(5,plum,1).strokeCircle(x,floor-80,13);
+      g.lineStyle(3,fraction<.25?0xff9c87:color,1).beginPath()
+        .arc(x,floor-80,13,-Math.PI/2,Math.PI*(2*fraction-.5)).strokePath();
+    }
+    for (const side of [-1,1]) {
+      const at=side<0?left:right;
+      if (at==null) continue;
+      const tied=cross||side===k;
+      if (!tied&&(!coil||k&&!canCross))continue;
+      if (tied) {
+        const end=x-side*32;
+        strand(g,at,y,end,floor-89,0,plum,.94,6);
+        strand(g,at,y,end,floor-89,0,color,1,3);
+        strand(g,at,y+5,end,floor-89,5,ivory,.8,1);
+      } else {
+        for (let n=0;n<2;n++) {
+          const tip=at-side*(19+n*11);
+          g.lineStyle(3,color,1).beginPath().moveTo(tip-side*6,y-6)
+            .lineTo(tip,y).lineTo(tip-side*6,y+6).strokePath();
+        }
+      }
+      g.lineStyle(5,plum,1).lineBetween(at,y,at,floor);
+      g.lineStyle(2,ivory,1).lineBetween(at,y,at,floor);
+      g.fillStyle(plum,1).fillCircle(at,y,12);
+      g.lineStyle(2.5,color,1).strokeCircle(at,y,10);
+      if(tied)g.fillStyle(color,1).fillCircle(at,y,6);
+      else g.fillStyle(ivory,1).fillTriangle(at-4*side,y-6,at+5*side,y,at-4*side,y+6);
+    }
+    if(cross)return 'CROSS STITCH · STAY CLEAR';
+    if(dive)return 'DODGE THE FANGS';
+    if(!k)return left==null?'RUN RIGHT':right==null?'RUN LEFT':'RUN TO EITHER PEG';
+    if(!canCross)return 'WEB SET · DODGE';
+    return k===1?'CROSS LEFT FOR TWO':'CROSS RIGHT FOR TWO';
+  }
+
   draw(fight,b) {
     const s=this.scene;
     if(!this.back) {
@@ -218,7 +292,10 @@ export class AmbushArt {
     }
     if(!this.back.visible || !this.hud.visible) document.getElementById('game').classList.add('brood-ambush');
     const g=this.back.clear().setVisible(true), fg=this.front.clear().setVisible(true);
-    const hud=this.hud.clear().setVisible(true), t=clamp(b.ms/fight.duration(b));
+    const hud=this.hud.clear().setVisible(true);
+    // Stretch the remaining windup without jumping back to an earlier pose.
+    const t=b.phase==='coil'&&b.weaveEnd ?
+      mix(b.coilProgress,1,clamp((b.ms-b.hookAt)/(b.weaveEnd-b.hookAt))) : clamp(b.ms/fight.duration(b));
     const p=ambushPose(fight,b,t),top=s.renderCameraY,left=s.cameraX;
     const phase=b.phase,coiling=phase==='coil', diving=phase==='dive';
     const pulse=s.steadyCues?0:Math.sin(s.elapsed*8), r=webRadius(s), mark=fight.world(b,b.mark);
@@ -285,8 +362,9 @@ export class AmbushArt {
           .fillTriangle(x+side*9,y-36,x,y-27,x,y-34);
       }
     }
+    if(fight.campaign.crossStitch)caption=this.stitch(fg,fight,b,p,caption);
     if(this.title.text!==caption)this.title.setText(caption);
-    const cx=s.width/2, cy=s.height>s.width?48:8;
+    const cx=s.width/2, cy=s.height>s.width?(fight.campaign.crossStitch?84:48):8;
     const barY=cy+20;
     this.title.setVisible(true).setPosition(cx,cy);
     const width=Math.min(112,s.width*.23);

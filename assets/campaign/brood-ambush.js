@@ -1,5 +1,5 @@
 import {Broodmother as OldBroodmother} from './broodmother.js?v=4e48ec7dd235';
-import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=2477718d67b0';
+import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=a3c8abab5ee5';
 import {SilkDraw} from './silk-draw.js?v=d5f0b43e02e1';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
@@ -64,6 +64,7 @@ export class Broodmother extends OldBroodmother {
       clutch: .74, crushed: false, burstMs: 0,
       hit: false, podHit: false, cuts: 0, flash: 0, lastSwing: -1
     };
+    if (this.campaign.crossStitch) s.ui.runNotice('pickup-notice', '');
     s.player.spiderX = null;
     delete s.player.silkWrap;
     s.enemies = []; s.obstacles = []; s.fireballs = []; s.bullets = []; s.coins = []; s.souls = [];
@@ -75,6 +76,8 @@ export class Broodmother extends OldBroodmother {
     sound('arrive', this.campaign.guardian.perch);
   }
 
+  pace(span) { return clamp(span * .91, 255, 440); }
+
   move(dt) {
     const b = this.campaign.guardian, s = this.scene;
     if (b.phase === 'fall' || b.phase === 'cleared') return;
@@ -82,7 +85,7 @@ export class Broodmother extends OldBroodmother {
     if (!direction) return;
     const {left, right, span} = this.bounds(b);
     b.facing = direction;
-    s.player.x = clamp(s.player.x + direction * clamp(span * .91, 255, 440) * dt, left, right);
+    s.player.x = clamp(s.player.x + direction * this.pace(span) * dt, left, right);
   }
 
   duration(b) {
@@ -90,10 +93,10 @@ export class Broodmother extends OldBroodmother {
     switch (b.phase) {
       case 'arrival': return 1350;
       case 'stalk': return b.pass === 0 ? 980 : (hard ? 590 : 750);
-      case 'coil': return b.pass === 0 ? 1460 : b.second ? (hard ? 820 : 970) : (hard ? 980 : 1180);
+      case 'coil': return b.weaveEnd ?? (b.pass === 0 ? 1460 : b.second ? (hard ? 820 : 970) : (hard ? 980 : 1180));
       case 'dive': return b.severed ? 480 : (b.slant ? 475 : 405);
       case 'vault': return 490;
-      case 'pinned': return (b.severed || b.crushed) ? 2350 : (hard ? 1440 : 1700);
+      case 'pinned': return this.longPin(b) ? 2350 : (hard ? 1440 : 1700);
       case 'climb': return 650;
       case 'molt': return 1100;
       case 'fall': return 1060;
@@ -101,8 +104,83 @@ export class Broodmother extends OldBroodmother {
     }
   }
 
+  longPin(b) { return b.severed || b.crushed || b.stitch === 2; }
+
+  // Pin locations are fractions of the walkable floor. Rotation preserves
+  // both the distance already run and which ends are tied.
+  peg(b, side) {
+    const u = b.mark + side * .26;
+    return u >= 0 && u <= 1 ? this.world(b, u) : null;
+  }
+
+  canHook(b) {
+    const s = this.scene, p = s.player;
+    return this.campaign.crossStitch && b.phase === 'coil' && b.stitch == null &&
+      p.grounded && !p.sliding && Math.abs(p.x - this.world(b, b.mark)) <= 38;
+  }
+
+  beginSwing(b) {
+    // Sample the marked floor on button-down. The loose end follows the
+    // blade during windup, even when both thumbs move on the same frame.
+    if (this.canHook(b)) b.loopSwing = this.scene.swingSequence;
+  }
+
+  hooking(b) {
+    return b.phase === 'coil' && b.stitch == null && b.loopSwing != null &&
+      b.loopSwing === this.scene.swingSequence;
+  }
+
+  hook(b, hits) {
+    const s = this.scene, x = s.player.x, floor = s.terrain.anchorAt(b.standX);
+    // The loose loop crosses the blade on the side the Reaper faces.
+    if (!hits({x:x+33, y:floor-102, width:50, height:74})) return;
+    b.stitch = 0;
+    b.hookAt = b.ms;
+    b.coilProgress = b.ms / this.duration(b);
+    // Give the first turn extra room. Repeated swings cannot delay the dive.
+    const {span} = this.bounds(b);
+    const travel = 1000 * .78 * span / this.pace(span);
+    b.weaveEnd = b.ms + travel + (!b.pass ? 1000 : this.campaign.hard ? 530 : 700);
+    s.puff(x+b.facing*58, floor-65, 0xb1f9ea, 7);
+    window.GRIM_ACTION_AUDIO?.play('stitch-hook');
+  }
+
+  weave(b) {
+    if (b.stitch == null || b.stitch === 2 || !this.scene.player.grounded) return;
+    const s = this.scene, dx = this.playerFraction(b) - b.mark;
+    if (Math.abs(dx) < .26 - 1e-8) return;
+    const side = Math.sign(dx), x = this.peg(b, side);
+    if (x == null || b.stitch === side) return;
+    // One end stores its side. Only reaching the opposite end makes an X.
+    b.stitch = b.stitch ? 2 : side;
+    s.puff(x, s.terrain.anchorAt(x)-22, b.stitch === 2 ? 0xffca67 : 0xabfbea, 8);
+    window.GRIM_ACTION_AUDIO?.play(b.stitch === 2 ? 'stitch-cross' : 'stitch-peg');
+  }
+
+  catchDive(b, pose) {
+    const s = this.scene, p = s.player, cross = b.stitch === 2;
+    const amount = Math.min(b.hp, cross ? 2 : 1);
+    b.hp -= amount;
+    b.flash = 265;
+    p.webCatches = (p.webCatches || 0) + 1;
+    p.webDamage = (p.webDamage || 0) + amount;
+    if (cross) p.crosses = (p.crosses || 0) + 1;
+    s.puff(pose.x, pose.floor-36, cross ? 0xffca67 : 0xabfbea, 14);
+    b.webHit = amount;
+    window.GRIM_ACTION_AUDIO?.play('stitch-impact');
+    if (!b.hp) {
+      sound('fall', b.landing);
+      b.phase = 'fall'; b.podMs = 0;
+    }
+  }
+
   startCoil(b) {
+    delete b.loopSwing; delete b.coilProgress;
+    delete b.stitch; delete b.weaveEnd; delete b.hookAt; delete b.webHit;
     b.mark = clamp(this.playerFraction(b), .06, .94);
+    if (this.campaign.crossStitch && !this.scene.ui.arenaDirection && !this.scene.player.attackMs) {
+      if (this.peg(b, b.facing) == null) b.facing *= -1;
+    }
     b.landing = b.mark;
     b.drawn = false;
     b.hit = false;
@@ -113,7 +191,7 @@ export class Broodmother extends OldBroodmother {
     sound('pluck', b.perch);
   }
 
-  hasPod(b) { return this.campaign.hard && b.pass > 0 && !b.second && !b.severed; }
+  hasPod(b) { return b.stitch !== 2 && this.campaign.hard && b.pass > 0 && !b.second && !b.severed; }
 
   beginClimb(b) {
     b.from = b.landing;
@@ -144,6 +222,10 @@ export class Broodmother extends OldBroodmother {
         const p = ambushPose(this, b, 1);
         this.scene.puff(p.x, p.floor - 5, b.severed ? 0xe5eaca : 0xb59aab, 11);
         sound('land', b.landing);
+        if (b.stitch) {
+          this.catchDive(b, p);
+          if (!b.hp) break;
+        }
         if (this.hasPod(b)) { b.podMs = 680; sound('pod', b.pod); }
         const eggX = this.world(b, b.clutch);
         if ((!b.severed || b.drawn) && !b.crushed && Math.abs(eggX-p.x) <= webRadius(this.scene)+9) {
@@ -157,7 +239,7 @@ export class Broodmother extends OldBroodmother {
           sound(b.hp ? 'crack' : 'fall', b.clutch);
           if (!b.hp) { b.phase = 'fall'; b.podMs = 0; break; }
         }
-        if (b.double && !b.second && !b.severed && !b.crushed) {
+        if (b.double && !b.second && !b.severed && !b.crushed && !b.stitch) {
           b.second = true; b.slant = true;
           b.from = b.landing;
           b.perch = b.landing < .5 ? .69 : .31;
@@ -183,6 +265,7 @@ export class Broodmother extends OldBroodmother {
         const goal = clamp(this.playerFraction(b) + offset, .14, .86);
         b.perch = mix(b.perch, goal, 1 - Math.exp(-amount / 270));
       }
+      if (b.phase === 'coil') this.weave(b);
       if (b.phase === 'dive' && !b.hit && !b.severed) {
         const p = ambushPose(this, b, b.ms / duration);
         if (b.ms >= duration*.38 && p.bottom > p.floor - 102) {
@@ -190,7 +273,10 @@ export class Broodmother extends OldBroodmother {
           // and the wide silhouette after landing are safe to approach.
           const half = webRadius(this.scene);
           const shape = {x:p.x-half, y:p.bottom-p.h*.47, width:2*half, height:p.h*.45};
-          if (this.damage(shape, 'Broodmother fangs')) b.hit = true;
+          if (this.damage(shape, 'Broodmother fangs')) {
+            b.hit = true;
+            delete b.stitch;
+          }
         }
       }
       if (b.podMs > 0) {
@@ -224,6 +310,8 @@ export class Broodmother extends OldBroodmother {
     if (!b?.silkArena) return super.strike(aim);
     const target = aim && this.target(aim.id);
     if (!target || target.id !== aim.id) return;
+    // A bolt reaching the ceiling takes precedence over a floor trap.
+    delete b.stitch;
     b.drawn = target.drawn;
     b.severed = true; b.landing = b.drawn ? b.clutch : b.perch;
     if (b.drawn) window.GRIM_ACTION_AUDIO?.play('silk-reel');
@@ -235,6 +323,7 @@ export class Broodmother extends OldBroodmother {
   cut(hits) {
     const b = this.campaign.guardian, s = this.scene;
     if (!b?.silkArena) return super.cut(hits);
+    if (this.hooking(b)) return this.hook(b, hits);
     if (b.phase !== 'pinned' || b.lastSwing === s.swingSequence) return;
     const p = bellyPoint(this, b);
     const k = {x:p.x-26, y:p.y-23, width:52, height:46};
@@ -244,7 +333,7 @@ export class Broodmother extends OldBroodmother {
     s.puff(p.x, p.y, 0xffbd73, 12);
     sound(b.hp ? 'crack' : 'fall', b.landing);
     if (!b.hp) { b.phase = 'fall'; b.ms = 0; b.podMs = 0; }
-    else if (b.cuts >= (b.severed || b.crushed ? 2 : 1)) this.beginClimb(b);
+    else if (b.cuts >= (this.longPin(b) ? 2 : 1)) this.beginClimb(b);
   }
 
   render() {

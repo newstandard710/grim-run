@@ -1,3 +1,21 @@
+# Grim Run — v0.41.0 · Cross Stitch
+
+[Play Caves](https://newstandard710.github.io/grim-run/?release=0.41.0) · Home → Campaign → **Start Caves** after Tundra
+
+Stand near the middle of the nest so the Broodmother marks a spot with room on both sides. When the mint loop appears, tap **Cut**. Run to either peg and stay clear of the fangs. The web catches her for one damage and stops a second dive.
+
+Want a stronger trap? Reverse direction and reach the other peg before the ring empties. A gold X deals two damage, stops the bursting cocoon on Hard and leaves time for two cuts to the belly. If her fangs catch you on the way back, the web breaks. Setting the trap over the eggs can earn an extra hit.
+
+Moving away, shooting the ceiling anchor and holding Down to use Silk Draw still work. A shot that severs the anchor cancels the trap. Try Cross Stitch on Normal or Hard, including unlocked rematches. Older attempts keep their original rules.
+
+### Playtest
+
+[Use a separate Caves save](https://newstandard710.github.io/grim-run/?playtest=caves&session=stitch&seed=33) or [compare Stone Sling rules](https://newstandard710.github.io/grim-run/?playtest=caves&session=before-stitch&route=silk&seed=33). Watch the first turn and where players stand before the next dive. Ask **What made you decide whether to cross back?**
+
+Run `node tests/cross-stitch.cjs` for traps, double dives, wall positions, misses and alternate counters. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --cross-stitch --timing` for touch controls, moving swings, reloads, both difficulties, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.40.0 · Stone Sling
 
 [Play Foothills](https://newstandard710.github.io/grim-run/?release=0.40.0) · Home → Campaign → **Start Foothills** after Forest
