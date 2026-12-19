@@ -5,7 +5,7 @@ export const returnMs=1050;
 const ink=0x221831,gold=0xffbe4c,ivory=0xfff5c4,mint=0x86ffed;
 
 export function wickDamage(b){
-  return b.twin&&!b.stolenLight?2:1;
+  return b.twin&&!b.stolenLight&&!b.glassCount?2:1;
 }
 
 function standing(s){

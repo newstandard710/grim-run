@@ -4,7 +4,7 @@ import {Gatekeeper} from './gatehouse.js?v=b6acacf894f9';
 import {markSlabs} from './slab-ride.js?v=eff3fe5588f2';
 import {BasaltColossus} from './basalt-causeway.js?v=168c96246491';
 import {CinderKeeper} from './cinder-hearth.js?v=b6515cc8d459';
-import {PrismSentinel} from './prism-duel.js?v=6080a9abfa8a';
+import {PrismSentinel} from './prism-duel.js?v=49bf44ca4aef';
 import {Broodmother} from './brood-ambush.js?v=1e1f64abcb19';
 import {FrostCrown} from './frost-duel.js?v=ce108bef70cd';
 import {StoneGuardian} from './stone-pursuit.js?v=35868c88e5ab';
@@ -400,6 +400,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Keep the original beam sequence, even on mid-pulse saves.
             const gallery=chapter==='crystals'&&!(meta().chapterPlaytest==='crystals'&&trial.get('route')==='classic');
             this.routeVersion=d?(d.routeVersion??1):chapter==='forest'&&!classic?4:chapter==='tundra'&&!rematch?5:chapter==='foothills'?6:gallery?7:3;
+            // Keep the original response to a dodge in a suspended Gallery run.
+            this.glassTwin=this.routeVersion===7&&(d?d.glassTwin===true:
+              !(meta().chapterPlaytest==='crystals'&&trial.get('route')==='light'));
             // A stone already in flight in an older attempt is still a jump or slide.
             this.stoneSling=chapter==='foothills'&&(d?d.stoneSling===true:
               !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='classic'));
@@ -519,7 +522,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         'The crust splits from the near edge. Jump the fracture and land on solid basalt.';
       const ashLesson=this.backdraft?'Shoot early to quench an ember. At a blue ring, jump and shoot down as it erupts. Ride the blast and cut the crown for Gold.':
         'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.';
-      const crystalLesson=this.routeVersion===7?'Jump low beams or slide under high ones. To steal either beam, stand and tap Cut at the gold diamond. Shoot it back or risk a second catch.':
+      const crystalLesson=this.glassTwin?'Jump low beams and slide under high ones. A glass blade stays where you dodged. Switch height and Cut to strike together, or Shoot the open facet.':
+        this.routeVersion===7?'Jump low beams or slide under high ones. To steal either beam, stand and tap Cut at the gold diamond. Shoot it back or risk a second catch.':
         'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.';
       const silkLesson=this.crossStitch?'Slide and shoot a spider into a rock. In the nest, cut the web and run to a peg. Cross back for a second hit.':
         this.silkDraw?'Slide and tap Shoot to roll a spider into a rock. In the nest, hold Down and shoot to pull the queen onto her eggs.':
@@ -614,7 +618,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(this.silkDraw)delete p.silkWrap;
         if(this.backdraft)delete p.ashVent;
         if(this.slabRide){delete p.slab;delete p.slabImpact;}
-        if(this.routeVersion===7){delete p.lightShot;delete p.lightGuard;delete p.stolenLight;}
+        if(this.routeVersion===7){delete p.lightShot;delete p.lightGuard;delete p.stolenLight;delete p.glassCount;delete p.glassStart;delete p.glassHigh;}
         if(route.twins)this.encounter.twins.reset(x);
         if(route.stones)this.encounter.pass.reset(x);
         p.gate=null;p.spiderX=null;p.wispMs=null;p.wispHit=false;p.ashPhase=null;p.prismPhase=null;
@@ -750,7 +754,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(this.routeVersion===7&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().chapterPlaytest)destination='Separate playtest save.';
-        destination+=' Light Thief · '+(p.lightGold||0)+' Gold · '+(p.lightDamage||0)+' shell damage';
+        if(p.glassGold||p.glassDamage)destination+=' Glass Twin · '+(p.glassGold||0)+' Gold · '+(p.glassDamage||0)+' shell damage';
+        if(p.lightGold||p.lightDamage||!(p.glassGold||p.glassDamage))
+          destination+=' Light Thief · '+(p.lightGold||0)+' Gold · '+(p.lightDamage||0)+' shell damage';
       }
       if(this.routeVersion===5 && !this.scene.teleportUsed && !this.scene.forestPracticeUsed){
         const p=this.scene.player;
@@ -888,6 +894,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.stoneSling?{stoneSling:true}:{}),
         ...(this.frostwheel?{frostwheel:true}:{}),
         ...(this.silkDraw?{silkDraw:true}:{}),
+        ...(this.glassTwin?{glassTwin:true}:{}),
         ...(this.crossStitch?{crossStitch:true}:{}),
         ...(this.backdraft?{backdraft:true}:{}),
         ...(this.slabRide?{slabRide:true}:{}),

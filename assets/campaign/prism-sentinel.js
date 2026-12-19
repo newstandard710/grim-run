@@ -1,5 +1,6 @@
+import {reflect, clearGlass, linkBlades, drawTwin, convergeMs} from './glass-twin.js?v=96a1b849ae0e';
 import {canCueShot, dodgeCaption, dodgeTiming, drawShotBrackets, soundDodge} from './road-cues.js?v=d4452cbbda33';
-import {catchLight, drawGuard, drawCharge, ready, returnMs} from './light-thief.js?v=122960674375';
+import {catchLight, drawGuard, drawCharge, ready, returnMs} from './light-thief.js?v=91ae74839c9e';
 
 // Timers are simulation time. Route state uses scalar player fields, so the
 // existing exact-attempt and Rewind snapshots capture each discharge and bolt.
@@ -14,6 +15,7 @@ export class PrismSentinel {
     this.campaign.guardian={phase:'arrival',hp:3,cycle:0,ms:0,musicStart:s.elapsed,
       high:false,second:false,pursuit:true,scrollRate:.54};
     s.player.prismPhase=null;
+    clearGlass(s.player);
     delete s.player.lightShot;
     delete s.player.lightGuard;
     delete s.player.stolenLight;
@@ -49,8 +51,11 @@ export class PrismSentinel {
     const s=this.scene,p=s.player,floor=s.terrain.anchorAt(p.x);
     const box=window.GRIM_CORE.collisionBox(p.x,s.feetY,s.lowProfile);
     const y=floor-(high?82:14);
-    if(road&&this.campaign.routeVersion===7&&catchLight(s,p,y))return;
+    if(road&&this.campaign.routeVersion===7&&catchLight(s,p,y)){
+      clearGlass(p);return;
+    }
     const contact=!(high&&s.clearingOverhead)&&box.y<y+4.5&&box.y+box.height>y-4.5;
+    if(road&&this.campaign.glassTwin&&!p.prismRepeat)reflect(s,p,!contact);
     if(contact){
       if(p.invulMs<=0&&!s.graveRush){
         p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
@@ -69,6 +74,7 @@ export class PrismSentinel {
     const s=this.scene,p=s.player,index=p.nextPrism??0;
     if(!p.prismPhase){
       if(!(p.x>=s.forestRoute.prisms[index]?.x))return;
+      clearGlass(p);
       p.nextPrism=index+1;p.prismMs=0;p.prismRepeat=false;
       if(this.campaign.hard||this.campaign.routeVersion===7)p.prismSecond=false;
       this.warnRoad(s.forestRoute.prisms[index].high);
@@ -78,7 +84,7 @@ export class PrismSentinel {
       const left=durations.warning-p.prismMs;
       soundDodge(s,p.prismHigh,left+dt,left);
     }
-    const span=p.prismPhase==='open'&&p.stolenLight?returnMs:durations[p.prismPhase];
+    const span=p.prismPhase==='converge'?convergeMs:p.prismPhase==='open'&&p.stolenLight?returnMs:durations[p.prismPhase];
     if(p.prismMs<span)return;
     p.prismMs-=span;
     switch(p.prismPhase){
@@ -91,10 +97,21 @@ export class PrismSentinel {
           p.prismSecond=true;this.warnRoad(!p.prismHigh);
         }else{
           p.prismPhase=p.prismRepeat?null:'open';
+          if(p.glassCount)p.glassStart=s.swingSequence;
           if(p.prismPhase)window.GRIM_ACTION_AUDIO?.play('prism-open');
         }
         break;
+      case 'converge': {
+        const n=p.glassCount,at=this.position();
+        p.glassGold=(p.glassGold||0)+n;
+        s.coinCount+=n;s.goldCollected+=n;
+        s.puff(at.x,at.y,0x97fff3,14);
+        s.trailCounter('glass-split','Glass Twin · +'+n+' Gold');
+        clearGlass(p);p.prismPhase=null;
+        break;
+      }
       case 'open':
+        clearGlass(p);
         if(p.stolenLight&&!this.canBank()){
           delete p.stolenLight;
           p.prismPhase=null;
@@ -155,7 +172,7 @@ export class PrismSentinel {
       b.phase='broken';b.ms=0;
     }else{
       const s=this.scene,p=s.player,n=p.stolenLight;
-      p.prismPhase=null;
+      p.prismPhase=null;clearGlass(p);
       if(n){
         delete p.stolenLight;
         p.lightGold=(p.lightGold||0)+n;
@@ -167,13 +184,20 @@ export class PrismSentinel {
   }
   cut(hits){
     const b=this.campaign.guardian;
-    if(b?.phase!=='broken'||b.ms<260)return;
+    if(!b){
+      const s=this.scene,p=s.player;
+      if(p.prismPhase==='open'&&linkBlades(s,p,hits)){
+        p.prismPhase='converge';p.prismMs=0;
+      }
+      return;
+    }
+    if(b.phase!=='broken'||b.ms<260)return;
     const {x,y}=this.position();
     if(!hits({x:x-17,y:y-18,width:34,height:36}))return;
     this.scene.puff(x,y,light,14);window.GRIM_ACTION_AUDIO?.play(b.hp>1 ? 'guardian-prism-crack' : 'guardian-prism-break');
     b.hp--;b.cycle++;b.phase=b.hp?'struck':'fall';b.ms=0;
   }
-  hide(){this.ink?.setVisible(false);this.label?.setVisible(false);}
+  hide(){this.ink?.setVisible(false);this.label?.setVisible(false);this.glassLabel?.setVisible(false);}
   render(){
     const s=this.scene,b=this.campaign.guardian,p=s.player,phase=b?.phase??p.prismPhase;
     if(!this.campaign.active||!phase){this.hide();return;}
@@ -266,9 +290,18 @@ export class PrismSentinel {
       }
       if(shoot)drawShotBrackets(g,x,y,18);
     }
+    this.glassLabel?.setVisible(false);
+    const twin=!b&&p.glassCount&&(open||phase==='converge');
+    if(twin){
+      const action=drawTwin(g,s,p,pos,1-ms/durations.open,open?null:ms);
+      const text=action+' · +'+p.glassCount+' GOLD';
+      if(!this.glassLabel)this.glassLabel=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontSize:'14px',fontStyle:'bold',
+        color:'#adfff4',stroke:'#19122d',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
+      this.glassLabel.setText(text).setPosition(p.x+48,Math.max(s.renderCameraY+89,y-(s.width<610?100:79))).setVisible(true);
+    }
     if(this.label.text!==cue)this.label.setText(cue);
     const margin=this.label.width/2+8;
-    const lx=Math.max(s.cameraX+margin,Math.min(x,s.cameraX+s.width-margin)),ly=Math.max(s.renderCameraY+92,y-(b?64:40));
+    const lx=Math.max(s.cameraX+margin,Math.min(x,s.cameraX+s.width-margin)),ly=Math.max(s.renderCameraY+92,y-(twin&&s.width<610?77:b?64:40));
     this.label.setPosition(lx,ly).setVisible(Boolean(cue)).setAlpha(fade);
     if(b)for(let i=0;i<3;i++)g.fillStyle(i<b.hp?teal:edge).fillRoundedRect(lx-23+i*16,ly+2,12,4,2);
   }
