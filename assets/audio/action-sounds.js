@@ -211,6 +211,9 @@
     'fire-block':     ['metal', [[0, 265, .20, .22], [.028, 660, .19, .12]]],
     'shield-ready':   ['metal', [[0, 330, .14, .15], [.085, 660, .19, .14, 64]]],
     'fire-reflect':   ['metal', [[0, 462, .14, .17], [.049, 924, .19, .16]]],
+    'flock-rise':     ['wing',  [[0,645,.12,.17,420],[.084,996,.15,.16,550]]],
+    'flock-miss':     ['wing',  [[0,387,.22,.13,-200],[.09,265,.24,.11,-135]]],
+    'flock-clear':    ['glass', [[0,493,.21,.15,40,'wing'],[.038,740,.26,.15,28],[.122,988,.32,.14,50]]],
     'silk-warn':      ['silk',  [[0, 517, .22, .16], [.070, 690, .17, .12]]],
     'silk-cut':       ['silk',  [[0, 880, .073, .26], [.021, 395, .13, .21]]],
     'silk-reel':      ['silk',  [[0, 246, .23, .19, 490], [.052, 493, .25, .14, 340], [.14, 147, .15, .16, -62,'wood']]],
@@ -294,11 +297,11 @@
     'coal-pop','coal-rise','coal-smash','draft-lift','draft-split','glass-link','glass-split','light-catch','light-pair','light-break',
     'stitch-hook','stitch-peg','stitch-cross','stitch-impact',
     'vine-1','vine-2','vine-3',
-    'silk-reel','silk-crash','thread-lift','heart-pulse','heart-break','thorn-vault','chase-step','chase-hit','root-rush','root-burst','stag-shadow','stag-go','stag-bell','stag-wind','stag-win','stag-pass',
+    'flock-clear','flock-miss','silk-reel','silk-crash','thread-lift','heart-pulse','heart-break','thorn-vault','chase-step','chase-hit','root-rush','root-burst','stag-shadow','stag-go','stag-bell','stag-wind','stag-win','stag-pass',
     'moth-free','moth-rise','moth-catch','moth-echo',
     'time-bank','time-spend','time-reclaim','gale-lift','gale-send','gale-break','canopy-rise','canopy-step','canopy-wind','gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
     'cleave-hit','cleave-reach','cleave-miss','rewind-start','rewind-pass','rewind-return','rewind-heal']);
-  const warnings = new Set(['thread-catch','stone-lift','stone-leap','twins-rise','thorn-wind','chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
+  const warnings = new Set(['flock-rise','thread-catch','stone-lift','stone-leap','twins-rise','thorn-wind','chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
     'crawler-warn','crawler-close','bramble-warn','bramble-snap','road-jump','road-slide','wisp-form',
     'wisp-low','wisp-high','prism-low','prism-high','gate-low','gate-high','damage','lava-guard','fallen']);
   function lowerCombatForWarning(seconds) {

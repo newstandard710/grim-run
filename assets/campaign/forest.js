@@ -5,7 +5,7 @@ import {markSlabs} from './slab-ride.js?v=eff3fe5588f2';
 import {BasaltColossus} from './basalt-causeway.js?v=8ad79637a3ff';
 import {CinderKeeper} from './cinder-hearth.js?v=0ad6787edb19';
 import {PrismSentinel} from './prism-duel.js?v=49bf44ca4aef';
-import {Broodmother} from './brood-ambush.js?v=1e1f64abcb19';
+import {Broodmother} from './brood-ambush.js?v=c10ca636bc29';
 import {FrostCrown} from './frost-duel.js?v=ce108bef70cd';
 import {StoneGuardian} from './stone-pursuit.js?v=35868c88e5ab';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
@@ -415,6 +415,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Older fights can resume underneath a committed dive.
             this.crossStitch=this.silkDraw&&(d?d.crossStitch===true:
               !(meta().chapterPlaytest==='caves'&&trial.get('route')==='silk'));
+            // A suspended spider keeps its original follow-up, even on a new URL.
+            this.echoFlock=this.crossStitch&&!rematch&&(d?d.echoFlock===true:
+              !(meta().chapterPlaytest==='caves'&&trial.get('route')==='stitch'));
             // A pre-Backdraft jump or furnace fight keeps its original shots.
             this.backdraft=chapter==='ashlands'&&(d?d.backdraft===true:
               !(meta().chapterPlaytest==='ashlands'&&trial.get('route')==='classic'));
@@ -541,7 +544,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       const crystalLesson=this.glassTwin?'Jump low beams and slide under high ones. A glass blade stays where you dodged. Switch height and Cut to strike together, or Shoot the open facet.':
         this.routeVersion===7?'Jump low beams or slide under high ones. To steal either beam, stand and tap Cut at the gold diamond. Shoot it back or risk a second catch.':
         'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.';
-      const silkLesson=this.crossStitch?'Slide and shoot a spider into a rock. In the nest, cut the web and run to a peg. Cross back for a second hit.':
+      const silkLesson=this.echoFlock?'Cut a spider under bats. Shoot fleeing bats and cut diving ones. Slide and shoot to roll the spider instead. In the nest, cut the web and run to a peg.':
+        this.crossStitch?'Slide and shoot a spider into a rock. In the nest, cut the web and run to a peg. Cross back for a second hit.':
         this.silkDraw?'Slide and tap Shoot to roll a spider into a rock. In the nest, hold Down and shoot to pull the queen onto her eggs.':
         'A thread trembles in the still air. Something above you lets go.';
       this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':this.frostwheel?'FROSTWHEEL':'THE BONE CROSSBOW',this.chapter==='finalRealm'?gateLesson:lava?lavaLesson:ash?ashLesson:crystals?crystalLesson:caves?silkLesson:this.frostwheel?'Cut low, then Jump to bend the blade up. Cut in the air, then Slide to bend down. Hit the crowned twin first for double Gold. Shoot still works.':'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
@@ -612,6 +616,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     }
     prepareRoute(seed,origin,unit){
       const route=this.routeVersion>=2?forestRoute(seed,origin,unit,this.chapter,this.routeVersion,this.hard,this.canopy,this.gale):null;
+      if(this.echoFlock&&route)this.encounter.markRoosts(route,origin,unit);
       if(this.slabRide&&route)route.slabs=markSlabs(route,origin,unit);
       return route;
     }
@@ -632,6 +637,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         }
         if(route.snares){this.encounter.trail.reset(p);delete p.chaseHits;delete p.heartBreaks;}
         if(this.silkDraw)delete p.silkWrap;
+        if(this.echoFlock)delete p.flock;
         if(this.backdraft)delete p.ashVent;
         if(this.slabRide){delete p.slab;delete p.slabImpact;}
         if(this.routeVersion===7){delete p.lightShot;delete p.lightGuard;delete p.stolenLight;delete p.glassCount;delete p.glassStart;delete p.glassHigh;}
@@ -754,6 +760,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(meta().chapterPlaytest)destination='Separate playtest save.';
         destination+=' Silk Draws '+(p.silkDraws||0)+' · Rocks smashed '+(p.silkSmashes||0)+
           ' · Egg hits '+(p.silkCrushes||0);
+        if(p.echoHits)destination+=' · Bats '+p.echoHits+' · Flocks '+(p.echoClears||0)+' · '+(p.echoGold||0)+' Gold';
         if(p.webCatches)destination+=' · Web traps '+p.webCatches+' · Cross Stitches '+(p.crosses||0)+
           ' · Trap damage '+p.webDamage;
       }
@@ -917,6 +924,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.stoneSling?{stoneSling:true}:{}),
         ...(this.frostwheel?{frostwheel:true}:{}),
         ...(this.silkDraw?{silkDraw:true}:{}),
+        ...(this.echoFlock?{echoFlock:true}:{}),
         ...(this.glassTwin?{glassTwin:true}:{}),
         ...(this.crossStitch?{crossStitch:true}:{}),
         ...(this.coalJuggle?{coalJuggle:true}:{}),
