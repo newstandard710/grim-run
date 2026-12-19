@@ -1,3 +1,29 @@
+# Grim Run — v0.54.0 · Reaping Wave
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.54.0) · Home → Campaign → **Start Forest**
+
+At the first low branch, hold **Slide** and tap **Cut** when the bud turns gold. A crescent skims along the ground ahead of you. Once it appears, you can lift both thumbs and finish the slide safely.
+
+| Branch | How to steer the wave | Gold available |
+| --- | --- | --- |
+| 143 m | Tap Cut during the slide. | 1 |
+| 916 m | Hold Cut to lift the wave through the second bud. | 2 |
+| 1,576 m | Release Cut as the high bud bursts. The wave drops through the last bud. | 3 |
+
+Each bud drops one Gold on the trail. Miss a bud and you keep the earlier drops. You can also slide under any of the three branches without attacking.
+
+At the **Forest Guardian**, push the stick down and hold Cut when the stag paws the ground or the thorn rolls toward you. The wave cuts the thorn for one damage. Keep holding to strike the antlers, then release to hit the heart for three damage in all. Jumping and Gale Cut still work. Use Down and A on a keyboard.
+
+Fresh solo runs, races and earned Guardian rematches include Reaping Wave. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Try a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=wave&seed=33) or [compare the previous trail](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-wave&route=vine&seed=33). Watch the third branch and the Guardian's first stomp. Ask **What made you let go of Cut?**
+
+Run `node tests/reaping-wave.cjs` for wave control, exclusions, rotation and finishing hits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --reaping-wave --timing` for touch clears, timing, muted play, saved waves, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.53.0 · Time Fracture
 
 [Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.53.0) · Home → Campaign → **Start The Last Gate** after Lava

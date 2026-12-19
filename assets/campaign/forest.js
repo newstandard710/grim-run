@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=c10ca636bc29';
 import {FrostCrown} from './frost-duel.js?v=448a55e6294a';
 import {StoneGuardian} from './stone-pursuit.js?v=6ffef017e268';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=6bd9b43f72b7';
+import {ForestGuardian} from './forest-hunt.js?v=65d216d563f8';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
@@ -490,6 +490,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Freeze the optional arches with the attempt, including older races.
             this.vineSwing=this.lastThread&&(d?d.vineSwing===true:
               !(meta().forestPlaytest&&trial.get('route')==='thread'));
+            // Suspended Forest attempts keep the original slide and rolling thorn.
+            this.reapingWave=(this.vineSwing||rematch&&this.heartwoodBreak)&&(d?d.reapingWave===true:
+              !(meta().forestPlaytest&&trial.get('route')==='vine'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -503,6 +506,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.stag)this.study.trail+=this.shadow?' · Race Your Shadow':' · Ghost Stag';
             if(this.study&&!d&&this.rootRush)this.study.trail+=' · Root Rush';
             if(this.study&&!d&&this.vineSwing)this.study.trail+=' · Vine Swing';
+            if(this.study&&!d&&this.reapingWave)this.study.trail+=' · Reaping Wave';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -777,6 +781,10 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(this.shadow)destination=this.encounter.trail.stag.result();
         if(saved)destination+=' · '+(this.shadow?'New best':'Shadow saved')+' · '+meters(race.banked)+' boost';
       }
+      if(this.reapingWave&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
+        const {buds=0,waveDamage=0}=this.scene.player;
+        if(buds||waveDamage)destination+=' · Reaping Wave · '+buds+'/6 buds · '+waveDamage+' damage';
+      }
       if(this.lastThread&&this.scene.player.threadSaves&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed)
         destination+=' · Last Thread saves '+this.scene.player.threadSaves;
       if(this.chaseCut&&this.scene.player.chaseHits&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed)
@@ -976,6 +984,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.shieldTurn?{shieldTurn:true}:{}),
         ...(this.timeFracture?{timeFracture:true}:{}),
         ...(this.vineSwing?{vineSwing:true}:{}),
+        ...(this.reapingWave?{reapingWave:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),

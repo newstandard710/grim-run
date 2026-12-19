@@ -1,6 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {ReapingWave} from './reaping-wave.js?v=47a1d497501c';
 import {VineSwing,drawVines} from './vine-swing.js?v=bc64c3e32740';
 import {offerThread,tickThread,threadInput,cutThread,rideThread,threadCue,drawThread} from './last-thread.js?v=316580f9b6dc';
 import {vaultReady,vaultJump,vaultContact,vaultFlight,vaultPace,drawVault} from './thorn-vault.js?v=1583db90dc56';
@@ -33,7 +34,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){vaultJump(this);}
   get vaulting(){return vaultFlight(this.s.player);}
@@ -129,6 +130,7 @@ export class ThornTrail {
   reset(p) {
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
     delete p.thread;delete p.threadTried;delete p.threadSaves;
+    delete p.reap;delete p.buds;delete p.waveDamage;
     delete p.vine;delete p.vineCatches;delete p.vineBest;
     delete p.vaults;delete p.rootSwing;delete p.rootDashes;delete p.rootChains;delete p.rootCounters;delete p.rootFinishes;
     delete p.race;delete p.moth;delete p.rescues;delete p.echoHits;
@@ -167,6 +169,7 @@ export class ThornTrail {
   // Its mutable state is copied separately from the immutable route on Rewind.
   advance(previousX,ordinary) {
     const s=this.s,p=s.player;
+    if(p.reap)this.wave.step();
     this.gale.advance();
     if(s.campaign.stag)this.stag.advance(previousX,ordinary);
     if(s.campaign.mothlight)this.moths.advance();
@@ -300,6 +303,10 @@ export class ThornTrail {
   cue() {
     const s=this.s,p=s.player,a=p.thorn;
     if(p.thread)return threadCue(p.thread);
+    if(s.campaign.reapingWave){
+      const cue=this.wave.cue();
+      if(cue)return cue;
+    }
     if(p.threadTried!=null&&p.threadTried===p.crossingGapEnd&&p.y>s.terrain.anchorAt(p.x))return;
     if(s.campaign.rootRush&&a&&!s.graveRush){
       const cue=this.roots.cue(a);
@@ -378,6 +385,7 @@ export class ThornTrail {
     if(!redraw)this.stag.hide();
     this.canopy.hide();
     this.mothInk?.clear();
+    this.waveInk?.clear();
     if(!this.ink)return;
     this.ink.clear();
     for(const sprite of this.sprites.values())sprite.setVisible(false);
@@ -402,6 +410,10 @@ export class ThornTrail {
       // Keep the mark on the front of the tree, above the obstacle painting.
       this.mothInk??=s.add.graphics().setDepth(16.3);
       this.moths.draw(this.mothInk);
+    }
+    if(s.campaign.reapingWave&&(p.reap||this.wave.branch())){
+      this.waveInk??=s.add.graphics().setDepth(16.35);
+      this.wave.draw(this.waveInk);
     }
     if(p.thread)drawThread(s,g);
     else {

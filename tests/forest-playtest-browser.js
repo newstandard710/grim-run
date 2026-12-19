@@ -71,7 +71,8 @@ module.exports = async function forestPlaytest(browser, game) {
     await page.locator('#revive-no-btn').tap();
     const practicedLoss = (await rows()).at(-1);
     assert.ok(practicedLoss.pickups > 0);
-    assert.equal(practicedLoss.trail,'Stored slowdown · Mothlight · Root Rush · Vine Swing');
+    const vineTrail='Stored slowdown · Mothlight · Root Rush · Vine Swing';
+    assert.equal(practicedLoss.trail,vineTrail+' · Reaping Wave');
     assert(practicedLoss.choices.some(e=>e.at===260&&e.action==='Slow Time'));
     await retry();
     assert(await page.locator('#crossbow-btn').isHidden());
@@ -166,6 +167,13 @@ module.exports = async function forestPlaytest(browser, game) {
     console.log('No input and skilled clear:',JSON.stringify([loss,practicedLoss,clear]));
 
     const nextSession=new URL(await page.locator('#study-new').getAttribute('href')).searchParams.get('session');
+    url.searchParams.set('session','before-wave');
+    url.searchParams.set('route','vine');
+    await boot(page);await start(page);
+    const beforeWave=await active();
+    assert.equal(beforeWave.study.trail,vineTrail);
+    assert.equal(beforeWave.vineSwing,true);
+    assert.equal(beforeWave.reapingWave,undefined);
     // Check the original route label on a separate comparison profile too.
     url.searchParams.set('session','before-root');
     url.searchParams.set('route','stag');

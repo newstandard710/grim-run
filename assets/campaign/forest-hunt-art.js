@@ -32,6 +32,7 @@ export function hartPose(fight, b) {
     case 'burr':
       frame = t < .14 ? anim(1, t/.14) : anim(2, (t-.28)/.56);
       stretch = 1 - .04*Math.sin(Math.PI*limit(t/.24)); break;
+    case 'reap':
     case 'return':
       frame=anim(0,Math.sin(t*Math.PI));
       angle=-dir*5*ease(t);
@@ -618,12 +619,22 @@ export class GroveArt {
       rope(fx,diamond,4,0x30251d);
       rope(fx,diamond,2,ivory);
     }
-    const text=chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
+    // An urgent dodge or a Gale Cut retains priority. Sliding commits the
+    // player to the low approach and lights Cut instead of the joystick.
+    const wave=fight.campaign.reapingWave&&fight.trail.wave;
+    const hint=wave&&wave.cue(fight,b);
+    const show=hint&&(hint.control||b.phase==='reap'||!dodgePrompts[warning]&&!gale);
+    if(b.phase==='reap'){
+      const a=s.player.reap;
+      if(!a.hits)this.burr({...wave.point(a,0,0,fight,b),radius:b.second?18:22},0);
+      wave.draw(fx,fight,b);
+    }
+    const text=show?hint.text:chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
       follow?'Root Rush · −1':b.rooted&&b.phase==='snag'?'Double hit · −2':counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
       : b.echoMs>0?'Mothlight · Echo':!guide?.control&&b.echoAt!=null&&s.elapsed-b.echoAt<.32?'Echo hit · −1'
       : warning || guide?.text || '');
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
-    if (s.state==='playing') this.setPrompt(text,low||again||counter||gale||fight.chaseReady(b)?'cut':(heart||guide)?.control);
+    if (s.state==='playing') this.setPrompt(text,show?(hint.control?'cut':''):low||again||counter||gale||fight.chaseReady(b)?'cut':(heart||guide)?.control);
     else this.setPrompt('');
   }
 }
