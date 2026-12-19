@@ -1,6 +1,6 @@
 import {haulMs,cutLink} from './bell-drop.js?v=4dd3460d03b7';
 import {Gatekeeper as RoadGate} from './gatekeeper.js?v=7ce72e7bc3bc';
-import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=e655ce03c3c2';
+import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=44910e8206ba';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -33,7 +33,7 @@ export class Gatekeeper extends RoadGate {
     b.standX=b.anchor-113;
     b.arena=false; b.facing=1; b.dir=-1;
     b.high=(b.court===3)!==this.campaign.hard;
-    b.bellHit=false; b.unlocked=false; b.hit=false; b.lockWaitMs=0;
+    b.turned=false; b.bellHit=false; b.unlocked=false; b.hit=false; b.lockWaitMs=0;
     this.phase(b,b.pass===1?'arrival':'approach');
     s.ui.setArena(false);
     sound('bell');
@@ -77,6 +77,8 @@ export class Gatekeeper extends RoadGate {
   move(dt,worldFactor=1) {
     const s=this.scene,b=this.campaign.guardian,p=s.player;
     if (b.arena) {
+      // While the blades are locked the stick moves both fighters together.
+      if (b.phase==='bind'||b.phase==='lever'||b.phase==='turn') return;
       const direction=s.ui.arenaDirection;
       if (!direction||b.phase==='fall'||b.phase==='cleared') return;
       const {left,right,span}=this.bounds(b);
@@ -98,6 +100,10 @@ export class Gatekeeper extends RoadGate {
       case 'doors': return 1050;
       case 'measure': return b.returning?420:hard?720:900;
       case 'brace': return b.returning?870:hard?940:1160;
+      case 'bind': return hard?1570:2000;
+      case 'lever': return hard?640:890;
+      case 'turn': return 540;
+      case 'slip': return 530;
       case 'haul': return haulMs;
       case 'rush': return hard?490:590;
       case 'jam': return b.post?2760:hard?1670:2000;
@@ -146,6 +152,70 @@ export class Gatekeeper extends RoadGate {
     const floor=this.scene.terrain.anchorAt(x);
     const width=arena?34:28, height=b.high?13:22;
     return {x:x-width/2,y:floor-(b.high?90:height),width,height};
+  }
+
+  // A telescoping handle puts the ring in reach from the entry mark even
+  // on a wide court. Both the painted dial and the blade use this point.
+  ring(b) {
+    const arm=clamp(this.bounds(b).span*.5-83,40,172);
+    const body=this.world(b,b.keeper),p=this.scene.player;
+    const x=body+b.dir*arm;
+    const y=this.scene.terrain.anchorAt(x)-(b.high?50:83);
+    const gap=(x-p.x)*-b.dir;
+    // The handle folds against the shield as the fighters close.
+    if (b.phase!=='brace') return {x:p.x-b.dir*Math.max(40,gap),y};
+    const box={x:p.x+gap-17,y:y-22,width:34,height:44};
+    const aligned=p.grounded&&!p.sliding&&!this.scene.graveRush&&b.facing===-b.dir&&gap>=12;
+    return {x,y,box,aligned};
+  }
+
+  canBind(b,ring) {
+    const s=this.scene;
+    if (!ring.aligned||s.player.attackCooldownMs>0) return false;
+    // Only offer Cut if the standing blade can reach the ring before launch.
+    const left=this.duration(b)-b.ms;
+    for (let age=60;age<=210&&age+20<left;age+=15) {
+      if (s.motionArt?.standingCutContactAt(age,ring.box)) return true;
+    }
+    return false;
+  }
+
+  bind(b,hits) {
+    const s=this.scene,p=s.player,ring=this.ring(b);
+    if (!ring.aligned||!hits(ring.box)) return;
+    b.grip=this.fraction(b,p.x);
+    b.force=0;
+    this.phase(b,'bind');
+    s.puff(ring.x,ring.y,0xb5fff2,8);
+    window.GRIM_ACTION_AUDIO?.play('turn-lock');
+  }
+
+  wrestle(b,dt) {
+    const s=this.scene,p=s.player,axis=s.ui.arenaDirection*-b.dir;
+    if (!p.grounded||p.sliding||b.ms>=this.duration(b)) {
+      this.phase(b,'slip');
+      sound('plant',b.keeper);
+      return;
+    }
+    if (b.phase==='lever') {
+      if (axis<0) {
+        b.from=b.keeper;
+        b.stop=b.dir<0?.11:.89;
+        b.facing=b.dir;
+        this.phase(b,'turn');
+        window.GRIM_ACTION_AUDIO?.play('turn-fling');
+      }
+      return;
+    }
+    // Pushing winds up the shield. Letting go bleeds tension, pulling
+    // early unwinds it faster. Store fractions so a rotation keeps the lock.
+    b.force=clamp(b.force+dt*(axis>0?1:axis<0?-1.5:-.42)/(b.high?520:390),0,1);
+    b.keeper=clamp(b.from-b.dir*.065*b.force,.05,.95);
+    p.x=this.world(b,clamp(b.grip-b.dir*.15*b.force,0,1));
+    if (b.force===1) {
+      this.phase(b,'lever');
+      window.GRIM_ACTION_AUDIO?.play('turn-gold');
+    }
   }
 
   damage(b) {
@@ -202,6 +272,24 @@ export class Gatekeeper extends RoadGate {
       case 'brace':
         if (b.ms>=this.duration(b)) { this.phase(b,'rush'); sound('charge', b.keeper); }
         break;
+      case 'bind': case 'lever':
+        this.wrestle(b,dt);
+        break;
+      case 'slip':
+        if (b.ms>=this.duration(b)) this.startMeasure(b);
+        break;
+      case 'turn': {
+        const t=Math.min(1,b.ms/this.duration(b));
+        b.keeper=lerp(b.from,b.stop,t*t);
+        if (t===1) {
+          b.turned=true;
+          p.shieldTurns=(p.shieldTurns||0)+1;
+          const x=this.world(b,b.stop);
+          window.GRIM_ACTION_AUDIO?.play('turn-impact',2*b.stop-1);
+          this.hitKeeper(b,x,s.terrain.anchorAt(x)-74);
+        }
+        break;
+      }
       case 'haul': {
         // The cut chain pulls the shield into the post before the charge can start.
         const t=Math.min(1,b.ms/haulMs);
@@ -270,6 +358,8 @@ export class Gatekeeper extends RoadGate {
 
   cut(hits) {
     const b=this.campaign.guardian,s=this.scene,p=s.player;
+    if(this.campaign.shieldTurn&&b?.gatehouse&&b.phase==='brace'&&!b.rung)
+      return this.bind(b,hits);
     if(this.campaign.bellDrop&&(!b||b.phase==='brace'))return cutLink(this,b||p.gate,hits);
     if (!b?.gatehouse) return super.cut(hits);
     const passing=b.court===1&&b.phase==='passing'&&p.x>b.anchor+7;

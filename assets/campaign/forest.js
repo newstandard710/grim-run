@@ -1,6 +1,6 @@
 import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3bd';
-import {Gatekeeper} from './gatehouse.js?v=b6acacf894f9';
+import {Gatekeeper} from './gatehouse.js?v=a849ee4b5bbc';
 import {markSlabs} from './slab-ride.js?v=eff3fe5588f2';
 import {BasaltColossus} from './basalt-causeway.js?v=8ad79637a3ff';
 import {CinderKeeper} from './cinder-hearth.js?v=0ad6787edb19';
@@ -430,6 +430,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A saved gate keeps its original sequence, including a mid-sweep restart.
             this.bellDrop=chapter==='finalRealm'&&(d?d.bellDrop===true:
               !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='classic'));
+            // A suspended duel keeps the guard it started with.
+            this.shieldTurn=this.bellDrop&&(d?d.shieldTurn===true:
+              !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='bells'));
             this.focusEnabled=this.routeVersion===4 && (d?d.focusEnabled!==false:trial.get('tempo')!=='normal');
             // Pre-0.23 attempts have no manualFocus flag. Keep their original clock,
             // even if a different comparison link reopened the save.
@@ -522,7 +525,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       };
       this.finishStory=finish;
       el('campaign-screen').dataset[sceneArt]='1';
-      const gateLesson=this.bellDrop?'Jump low sweeps and slide under high ones. Cut a link on each dodge to drop the bell for Gold, or shoot the seal afterward.':
+      const gateLesson=this.shieldTurn?'Jump low blades and slide under high ones. Cut each link for Gold or shoot the seal. In the duel, Cut the shield ring. Push toward it, then pull back on gold.':
+        this.bellDrop?'Jump low sweeps and slide under high ones. Cut a link on each dodge to drop the bell for Gold, or shoot the seal afterward.':
         'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.';
       const lavaLesson=this.faultLine?'Jump or hold Slide at the stripes. Release on gold to ram the fist. At the giant, Cut the brace to raise a ramp. Slide under the fist and Cut the heart.':
         this.slabRide?'Jump the fracture or hold Slide at a striped edge. Release Slide in the gold band to earn Gold. Ram the giant’s fist the same way.':
@@ -699,7 +703,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             const final=record[chapter],s=this.scene;
             final.endingPending=hard?'hard':true;
             if(this.bellDrop&&!s.teleportUsed&&!s.forestPracticeUsed)
-              final.lastBells={attempt:this.id,gold:s.player.bellGold||0,hits:s.player.bellHits||0};
+              final.lastBells={attempt:this.id,gold:s.player.bellGold||0,hits:s.player.bellHits||0,turns:s.player.shieldTurns||0};
             else delete final.lastBells;
           }
           if(this.study)scope.GRIM_FOREST_STUDY.finish(record,this,'Cleared',bonus);
@@ -853,8 +857,12 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.chapters();
         if(matchingClear&&!clear.endingPending){
           const bells=clear.lastBells;
-          el('campaign-detail').textContent='Campaign Complete · The Souls have crossed.'+
-            (bells?.attempt===attempt?' Bell Drop · '+bells.gold+' Gold · '+bells.hits+' Keeper hits':'');
+          let result='Campaign Complete · The Souls have crossed.';
+          if(bells?.attempt===attempt){
+            if(bells.gold||bells.hits||!bells.turns)result+=' Bell Drop · '+bells.gold+' Gold · '+bells.hits+' Keeper hits';
+            if(bells.turns)result+=' · Shield Turns '+bells.turns;
+          }
+          el('campaign-detail').textContent=result;
           this.showSoulResult(clear,hard,confirmed);
         }
       };
@@ -912,6 +920,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.slabRide?{slabRide:true}:{}),
         ...(this.faultLine?{faultLine:true}:{}),
         ...(this.bellDrop?{bellDrop:true}:{}),
+        ...(this.shieldTurn?{shieldTurn:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),

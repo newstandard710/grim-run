@@ -19,6 +19,8 @@ export function keeperPose(fight,b) {
   const s=fight.scene,phase=b.phase,dir=b.arena?b.dir:-1;
   let frame='guard';
   if (phase==='windGate'||phase==='measure'||phase==='brace') frame=b.high?'lift':'brace';
+  if (phase==='bind'||phase==='lever') frame=b.high?'lift':'brace';
+  if (phase==='turn'||phase==='slip') frame='hurt';
   if (phase==='rush'||phase==='bar') frame=b.high?'highCharge':'charge';
   if (phase==='jam'||phase==='passing') frame='stuck';
   if (phase==='struck'||phase==='haul') frame='hurt';
@@ -34,6 +36,8 @@ export function keeperPose(fight,b) {
   if (phase==='brace'||phase==='windGate') x-=dir*6*Math.sin(Math.PI*t);
   if (phase==='bar') x+=dir*16*Math.sin(Math.PI*t);
   if (phase==='struck') x-=dir*13*Math.sin(Math.PI*t);
+  if (phase==='turn'&&!s.reducedMotion) y-=Math.sin(t*Math.PI)*26;
+  if (phase==='slip') x-=dir*9*Math.sin(t*Math.PI);
   if (phase==='fall') y+=5*ease(t);
   if (phase==='approach'||phase==='measure') y-=1.3*(1-Math.cos(s.elapsed*3.6));
   return {x,y,dir,frame};
@@ -112,6 +116,72 @@ function brassStop(g,x,floor,dir,lit) {
   g.fillStyle(shade).fillRoundedRect(x-13,floor-7,26,8,1);
   g.fillStyle(lit?gold:brass).fillTriangle(x-dir*9,floor-2,x+dir*7,floor-13,x+dir*8,floor-2);
   g.lineStyle(2,lit?ivory:edge).lineBetween(x-dir*8,floor-2,x+dir*7,floor-13);
+}
+
+
+// The shield carries its own instruction. Fill the brass teeth by pushing,
+// then follow the reversed arrow before the gold ring runs down.
+function shieldCue(fight,b,g,floor,t,pulse) {
+  const s=fight.scene,p=s.player,dir=b.dir;
+  const body=fight.world(b,b.keeper);
+  if(b.phase==='turn'){
+    if(!s.reducedMotion){
+      for(let i=0;i<5;i++){
+        const y=floor-47-i*19;
+        const trail=body-dir*(45+i%3*19);
+        g.lineStyle(3,i%2?mint:gold,.8*t).lineBetween(trail,y,trail-dir*98*t,y+9);
+      }
+    }
+    return 'SHIELD TURN';
+  }
+  if(b.phase==='slip')return 'GRIP LOST';
+  if(b.turned&&(b.phase==='struck'||b.phase==='fall')){
+    const u=Math.min(1,b.ms/440);
+    if(u<1){
+      const y=floor-74,r=s.reducedMotion?34:18+u*55;
+      g.lineStyle(4,gold,1-u).strokeCircle(body,y,r);
+      if(!s.reducedMotion)for(let i=0;i<12;i++){
+        const a=i*Math.PI/6,dx=Math.cos(a),dy=Math.sin(a);
+        g.lineStyle(3,i%2?ivory:mint,1-u).lineBetween(body+r*dx,y+r*dy,body+(r+13)*dx,y+(r+13)*dy);
+      }
+    }
+    if(b.phase==='struck')return 'SHIELD TURN · SEAL BROKEN';
+  }
+  const ready=b.phase==='brace',golden=b.phase==='lever';
+  if(!ready&&!golden&&b.phase!=='bind')return;
+  const ring=fight.ring(b),x=ring.x,y=ring.y;
+  const push=golden?dir:-dir,lit=golden?gold:mint;
+  const range=ready&&fight.canBind(b,ring);
+  const shadeRing=ready&&!range?brass:lit;
+  // A hinged bar joins the shield to the ring. It stays above the low
+  // blade and below the high one, even in the narrowest arena.
+  const axle=body+dir*41;
+  if(b.high)chain(g,body+dir*28,floor-160,axle,y-9);
+  g.lineStyle(10,shade).lineBetween(axle,y-9,x,y);
+  g.lineStyle(5,brass).lineBetween(axle,y-9,x,y);
+  g.fillStyle(shade).fillCircle(axle,y-9,6);
+  g.fillStyle(gold).fillCircle(axle,y-9,3);
+  if(!ready){
+    const hand=p.x-dir*17;
+    g.lineStyle(6,shade).lineBetween(hand,floor-54,x,y);
+    g.lineStyle(3,lit).lineBetween(hand,floor-54,x,y);
+  }
+  g.fillStyle(shade,.97).fillCircle(x,y,21);
+  g.lineStyle(2,brass).strokeCircle(x,y,19);
+  if(ready){
+    g.lineStyle(3,shadeRing).strokeCircle(x,y,12+2*pulse);
+    g.lineStyle(3,shadeRing).lineBetween(x-8,y+6,x+8,y-6);
+    if(range)return b.high?'CUT RING OR SLIDE':'CUT RING OR JUMP';
+    return;
+  }
+  const fill=golden?1-t:b.force;
+  for(let i=0;i<16;i++){
+    const a=i*Math.PI/8,dx=Math.sin(a),dy=-Math.cos(a);
+    g.lineStyle(4,i<fill*16?lit:edge).lineBetween(x+dx*15,y+dy*15,x+dx*20,y+dy*20);
+  }
+  g.lineStyle(3,ivory).lineBetween(x-push*9,y,x+push*8,y);
+  g.lineStyle(3,lit).beginPath().moveTo(x+push,y-8).lineTo(x+push*9,y).lineTo(x+push,y+8).strokePath();
+  return (golden?'PULL ':'PUSH ')+(push>0?'RIGHT':'LEFT')+(golden?' NOW':' UNTIL GOLD');
 }
 
 export class GatehouseArt {
@@ -253,7 +323,12 @@ export class GatehouseArt {
     g.fillStyle(shade,.48).fillEllipse(p.x,floor-1,91,8);
     if (s.textures.exists(bodyKey)) {
       if (!this.body)this.body=s.add.image(0,0,bodyKey).setOrigin(.5,386/400).setDepth(7.82);
-      this.body.setFrame(p.frame).setPosition(p.x,p.y).setScale(scale).setFlipX(p.dir>0)
+      let tilt=0;
+      if(!s.reducedMotion){
+        if(b.phase==='bind'||b.phase==='lever')tilt=-b.dir*.095*b.force;
+        if(b.phase==='turn')tilt=b.dir*.38*Math.sin(Math.PI*t);
+      }
+      this.body.setRotation(tilt).setFrame(p.frame).setPosition(p.x,p.y).setScale(scale).setFlipX(p.dir>0)
         .setAlpha(b.phase==='fall'?1-.72*ease(t):1).setVisible(true);
     } else {
       g.fillStyle(iron).fillTriangle(p.x-30,p.y-12,p.x,p.y-206,p.x+47,p.y-5);
@@ -301,7 +376,13 @@ export class GatehouseArt {
       if(b.rung)caption=drawDrop(fight,b,fx)||caption;
       if(b.bellHit&&b.phase==='struck')caption='BELL DROP · SEAL BROKEN';
     }
+    if(fight.campaign.shieldTurn&&b.arena&&!b.rung)
+      caption=shieldCue(fight,b,fx,floor,t,pulse)||caption;
     const hud=this.hud.setVisible(true).clear();
+    if(fight.campaign.shieldTurn&&b.arena&&!b.rung&&caption){
+      const w=Math.min(s.width-8,caption.length*9.8+18);
+      hud.fillStyle(shade,.86).fillRoundedRect(cx-w/2,cy-1,w,20,6);
+    }
     this.label.setText(caption).setPosition(cx,cy).setVisible(Boolean(caption));
     for(let i=0;i<3;i++) {
       const x=cx+(i-1)*16,y=cy-9,alive=i<b.hp;
