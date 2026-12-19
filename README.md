@@ -1,3 +1,28 @@
+# Grim Run — v0.53.0 · Time Fracture
+
+[Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.53.0) · Home → Campaign → **Start The Last Gate** after Lava
+
+**Shoot** the hourglass at **155 m**. The gate freezes, but you can still move. Stay on your feet and tap **Cut** to slash the middle mark. The cuts turn gold and strike together when you finish the set.
+
+| Gate | Marks to cut in any order | Gold |
+| --- | --- | --- |
+| 155 m | Stand and Cut | 1 |
+| 868 m | Stand and Cut, slide and Cut | 1 |
+| 2,390 m | Jump and Cut, slide and Cut | 1 |
+| 6,230 m | All three | 2 |
+
+The ring around the hourglass shows time left. Release Slide before jumping for the upper mark. If time runs out, dodge the sweep and shoot the seal as usual. On a keyboard use F to shoot, A to cut and the up and down arrows to jump and slide.
+
+At the **Gatekeeper**, wait for the shield to brace and shoot the hourglass. Cut both marks to break a seal. Break the last seal with all three cuts. Bell Drop and Shield Turn still work. Fresh runs and earned rematches include Time Fracture. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Try a separate Last Gate save](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=fracture&seed=33) or [compare the prior rules](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=before-fracture&route=turn&seed=33). Watch the order at the last gate and the last shield. Ask **Which mark did you go for first, and why?**
+
+Run `node tests/time-fracture.cjs` for the road gates, both shield directions, missed sets and suspended rules. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --time-fracture --timing` for full touch clears, cut order, reloads, audio, rewards, replay and recovery. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.52.0 · Death Knell
 
 [Play Lava](https://newstandard710.github.io/grim-run/?release=0.52.0) · Home → Campaign → **Start Lava** after Ashlands

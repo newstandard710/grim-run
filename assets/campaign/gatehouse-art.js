@@ -1,3 +1,4 @@
+import {drawClock} from './time-fracture.js?v=c5c4607dba74';
 import {drawDrop} from './bell-drop.js?v=4dd3460d03b7';
 const bodyKey='gatehouse-keeper',hallKey='gatehouse-hall',archKey='gatehouse-arch';
 const frames=['guard','brace','charge','stuck','hurt','kneel','lift','highCharge'];
@@ -18,7 +19,7 @@ const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
 export function keeperPose(fight,b) {
   const s=fight.scene,phase=b.phase,dir=b.arena?b.dir:-1;
   let frame='guard';
-  if (phase==='windGate'||phase==='measure'||phase==='brace') frame=b.high?'lift':'brace';
+  if (phase==='windGate'||phase==='measure'||phase==='brace'||phase==='fracture'||phase==='shatter') frame=b.high?'lift':'brace';
   if (phase==='bind'||phase==='lever') frame=b.high?'lift':'brace';
   if (phase==='turn'||phase==='slip') frame='hurt';
   if (phase==='rush'||phase==='bar') frame=b.high?'highCharge':'charge';
@@ -378,6 +379,13 @@ export class GatehouseArt {
     }
     if(fight.campaign.shieldTurn&&b.arena&&!b.rung)
       caption=shieldCue(fight,b,fx,floor,t,pulse)||caption;
+    if(fight.campaign.timeFracture&&b.arena){
+      fx.setDepth(b.phase==='fracture'||b.phase==='shatter'?12.2:11.7);
+      const clock=drawClock(fight,b,fx);
+      if(clock)caption=clock;
+      else if(b.phase==='brace'&&!b.rung&&!b.returning&&!b.triedClock&&s.gunCooldownMs<=0&&b.ms<430)
+        caption=caption.startsWith('CUT RING')?'CUT RING OR SHOOT HOURGLASS':'SHOOT THE HOURGLASS';
+    }
     const hud=this.hud.setVisible(true).clear();
     if(fight.campaign.shieldTurn&&b.arena&&!b.rung&&caption){
       const w=Math.min(s.width-8,caption.length*9.8+18);
