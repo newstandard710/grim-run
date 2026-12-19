@@ -1,6 +1,7 @@
 import {Broodmother as OldBroodmother} from './broodmother.js?v=4e48ec7dd235';
-import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=a3c8abab5ee5';
+import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=1f75074c0f1d';
 import {EchoFlock,markRoosts} from './echo-flock.js?v=49114a54dd0d';
+import {BroodRider} from './brood-rider.js?v=521acd2eb754';
 import {SilkDraw} from './silk-draw.js?v=d5f0b43e02e1';
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
@@ -13,6 +14,7 @@ export class Broodmother extends OldBroodmother {
     this.art = new AmbushArt(this.scene);
     this.silk = new SilkDraw(this);
     this.flock = new EchoFlock(this.scene);
+    this.rider = new BroodRider(this);
   }
 
   prepare() { this.art.prepare(); }
@@ -53,6 +55,7 @@ export class Broodmother extends OldBroodmother {
 
   resizeArena(b, player, previousWidth, width) {
     if (!b?.silkArena || previousWidth === width) return;
+    if (b.phase === 'broodRide') return this.rider.seat(b, player, width);
     const before = this.bounds(b, previousWidth), after = this.bounds(b, width);
     player.x = after.left + clamp((player.x - before.left) / before.span, 0, 1) * after.span;
     // The queen, both target marks and the silk anchor are already stored as fractions.
@@ -86,7 +89,7 @@ export class Broodmother extends OldBroodmother {
 
   move(dt) {
     const b = this.campaign.guardian, s = this.scene;
-    if (b.phase === 'fall' || b.phase === 'cleared') return;
+    if (b.phase === 'fall' || b.phase === 'cleared' || b.phase === 'broodRide') return;
     const direction = s.ui.arenaDirection;
     if (!direction) return;
     const {left, right, span} = this.bounds(b);
@@ -102,6 +105,8 @@ export class Broodmother extends OldBroodmother {
       case 'coil': return b.weaveEnd ?? (b.pass === 0 ? 1460 : b.second ? (hard ? 820 : 970) : (hard ? 980 : 1180));
       case 'dive': return b.severed ? 480 : (b.slant ? 475 : 405);
       case 'vault': return 490;
+      case 'broodRide': return b.strikeAt == null ? this.rider.duration : b.strikeAt + 300;
+      case 'buck': return 410;
       case 'pinned': return this.longPin(b) ? 2350 : (hard ? 1440 : 1700);
       case 'climb': return 650;
       case 'molt': return 1100;
@@ -126,6 +131,7 @@ export class Broodmother extends OldBroodmother {
   }
 
   beginSwing(b) {
+    if (b.phase === 'broodRide') return this.rider.arm(b);
     // Sample the marked floor on button-down. The loose end follows the
     // blade during windup, even when both thumbs move on the same frame.
     if (this.canHook(b)) b.loopSwing = this.scene.swingSequence;
@@ -200,6 +206,7 @@ export class Broodmother extends OldBroodmother {
   hasPod(b) { return b.stitch !== 2 && this.campaign.hard && b.pass > 0 && !b.second && !b.severed; }
 
   beginClimb(b) {
+    delete b.mountAt; delete b.rideHit;
     b.from = b.landing;
     b.perch = b.landing < .5 ? .76 : .24;
     b.phase = !b.molted && b.hp <= b.maxHp / 2 ? 'molt' : 'climb';
@@ -253,6 +260,8 @@ export class Broodmother extends OldBroodmother {
         } else { b.cuts = 0; b.phase = 'pinned'; }
         break;
       }
+      case 'broodRide': this.rider.drop(b, 0); break;
+      case 'buck':
       case 'pinned': this.beginClimb(b); break;
       case 'fall': b.phase = 'cleared'; break;
     }
@@ -272,6 +281,8 @@ export class Broodmother extends OldBroodmother {
         b.perch = mix(b.perch, goal, 1 - Math.exp(-amount / 270));
       }
       if (b.phase === 'coil') this.weave(b);
+      if (b.mountAt != null && s.player.grounded) delete b.mountAt;
+      if (b.phase === 'broodRide') this.rider.step(b, b.ms - amount);
       if (b.phase === 'dive' && !b.hit && !b.severed) {
         const p = ambushPose(this, b, b.ms / duration);
         if (b.ms >= duration*.38 && p.bottom > p.floor - 102) {
@@ -339,6 +350,7 @@ export class Broodmother extends OldBroodmother {
       return;
     }
     if (!b?.silkArena) return super.cut(hits);
+    if (b.phase === 'broodRide') return this.rider.cut(b, hits);
     if (this.hooking(b)) return this.hook(b, hits);
     if (b.phase !== 'pinned' || b.lastSwing === s.swingSequence) return;
     const p = bellyPoint(this, b);

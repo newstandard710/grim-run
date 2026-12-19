@@ -6,7 +6,7 @@ import {markSlabs} from './slab-ride.js?v=eff3fe5588f2';
 import {BasaltColossus} from './basalt-causeway.js?v=3d07e7494eb4';
 import {CinderKeeper} from './cinder-hearth.js?v=340d31218490';
 import {PrismSentinel} from './prism-duel.js?v=fe9857829555';
-import {Broodmother} from './brood-ambush.js?v=c10ca636bc29';
+import {Broodmother} from './brood-ambush.js?v=164a7c4556fd';
 import {FrostCrown} from './frost-duel.js?v=448a55e6294a';
 import {StoneGuardian} from './stone-pursuit.js?v=6ffef017e268';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
@@ -428,6 +428,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A suspended spider keeps its original follow-up, even on a new URL.
             this.echoFlock=this.crossStitch&&!rematch&&(d?d.echoFlock===true:
               !(meta().chapterPlaytest==='caves'&&trial.get('route')==='stitch'));
+            // An airborne save must not acquire a new landing surface on resume.
+            this.broodRider=this.crossStitch&&(this.echoFlock||rematch)&&(d?d.broodRider===true:
+              !(meta().chapterPlaytest==='caves'&&trial.get('route')==='echo'));
             // A pre-Backdraft jump or furnace fight keeps its original shots.
             this.backdraft=chapter==='ashlands'&&(d?d.backdraft===true:
               !(meta().chapterPlaytest==='ashlands'&&trial.get('route')==='classic'));
@@ -571,7 +574,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.glassTwin?'Jump low beams and slide under high ones. A glass blade stays where you dodged. Switch height and Cut to strike together, or Shoot the open facet.':
         this.routeVersion===7?'Jump low beams or slide under high ones. To steal either beam, stand and tap Cut at the gold diamond. Shoot it back or risk a second catch.':
         'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.';
-      const silkLesson=this.echoFlock?'Cut a spider under bats. Shoot fleeing bats and cut diving ones. Slide and shoot to roll the spider instead. In the nest, cut the web and run to a peg.':
+      const silkLesson=this.broodRider?'Cut the spider. Shoot fleeing bats and cut divers. In the nest, jump onto the pinned queen. Lean with her, then Cut before she throws you.':
+        this.echoFlock?'Cut a spider under bats. Shoot fleeing bats and cut diving ones. Slide and shoot to roll the spider instead. In the nest, cut the web and run to a peg.':
         this.crossStitch?'Slide and shoot a spider into a rock. In the nest, cut the web and run to a peg. Cross back for a second hit.':
         this.silkDraw?'Slide and tap Shoot to roll a spider into a rock. In the nest, hold Down and shoot to pull the queen onto her eggs.':
         'A thread trembles in the still air. Something above you lets go.';
@@ -796,6 +800,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(meta().chapterPlaytest)destination='Separate playtest save.';
         destination+=' Silk Draws '+(p.silkDraws||0)+' · Rocks smashed '+(p.silkSmashes||0)+
           ' · Egg hits '+(p.silkCrushes||0);
+        if(p.rides)destination+=' · Rides '+p.rides+' · Ride damage '+(p.rideDamage||0);
         if(p.echoHits)destination+=' · Bats '+p.echoHits+' · Flocks '+(p.echoClears||0)+' · '+(p.echoGold||0)+' Gold';
         if(p.webCatches)destination+=' · Web traps '+p.webCatches+' · Cross Stitches '+(p.crosses||0)+
           ' · Trap damage '+p.webDamage;
@@ -971,6 +976,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.piercingBolt?{piercingBolt:true}:{}),
         ...(this.silkDraw?{silkDraw:true}:{}),
         ...(this.echoFlock?{echoFlock:true}:{}),
+        ...(this.broodRider?{broodRider:true}:{}),
         ...(this.glassTwin?{glassTwin:true}:{}),
         ...(this.soulHook?{soulHook:true}:{}),
         ...(this.crossStitch?{crossStitch:true}:{}),

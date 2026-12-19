@@ -51,7 +51,17 @@ export function ambushPose(fight, b, t) {
     case 'pinned':
       frame = b.flash > 0 ? 'flinch' : 'pinned';
       x = land; bottom = floor-1; height *= .78 + .035*Math.sin(Math.PI*t*2);
+      if (b.mountAt != null) height = mix(height,96,smooth((b.ms-b.mountAt)/220));
       if (b.flash > 0) { height *= 1.14; angle = -b.facing*8*b.flash/265; }
+      break;
+    case 'broodRide':
+      frame='pinned'; x=land; bottom=floor; height=96;
+      if(!s.reducedMotion)angle=2*b.facing*Math.sin(b.ms*.019);
+      break;
+    case 'buck':
+      frame=b.rideHit?'flinch':'watch'; x=land; bottom=floor;
+      height=mix(96,h*.81,smooth(t));
+      if(!s.reducedMotion)angle=-b.facing*10*Math.sin(Math.PI*t);
       break;
     case 'vault':
     case 'climb':
@@ -323,7 +333,7 @@ export class AmbushArt {
     } else if(b.severed && diving) {
       const at=fight.world(b,b.perch), recoil=(1-t)*14;
       for(const side of [-1,1]) strand(g,at+side*31,top-3,at+side*(22+recoil),socketY-19,12+recoil,ivory,1-t,1.8);
-    } else if(!['pinned','fall','cleared'].includes(phase)) {
+    } else if(!['pinned','broodRide','buck','fall','cleared'].includes(phase)) {
       const root=fight.world(b,b.perch);
       strand(g,root-16,top-6,socketX,socketY,11,ivory,.8,2.1);
       strand(g,root+19,top-6,socketX+5,socketY,5,mint,.48);
@@ -363,6 +373,7 @@ export class AmbushArt {
       }
     }
     if(fight.campaign.crossStitch)caption=this.stitch(fg,fight,b,p,caption);
+    if(fight.campaign.broodRider)caption=fight.rider.draw(fg,b,p,caption);
     if(this.title.text!==caption)this.title.setText(caption);
     const cx=s.width/2, cy=s.height>s.width?(fight.campaign.crossStitch?84:48):8;
     const barY=cy+20;

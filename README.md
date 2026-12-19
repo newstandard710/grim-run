@@ -1,3 +1,27 @@
+# Grim Run — v0.55.0 · Brood Rider
+
+[Play Caves](https://newstandard710.github.io/grim-run/?release=0.55.0) · Home → Campaign → **Start Caves** after Tundra
+
+When the Broodmother gathers her silk, **Shoot** the ceiling knot. Run to the pinned queen and hold the stick **up** to jump onto her back. The white dot shows your balance. Follow the mint arrows to keep it between the red tips. Each gold pip adds one damage to your next **Cut**.
+
+| When you cut | Damage |
+| --- | --- |
+| As soon as you land | 1 |
+| After leaning with the first dash | 2 |
+| After reversing with her and filling all three pips | 3 |
+
+Cut before the gold ring empties. If she shakes you off, you lose this opening and keep your hearts. You can still cut her belly from the ground, shoot her down onto the eggs or weave a trap. On a keyboard, use F to shoot, the arrow keys to jump and balance, and A to cut.
+
+Fresh Normal and Hard Caves fights and earned rematches include Brood Rider. Suspended runs keep their original landing rules.
+
+### Playtest
+
+[Use a separate save](https://newstandard710.github.io/grim-run/?playtest=caves&session=rider&seed=33) or [compare the previous fight](https://newstandard710.github.io/grim-run/?playtest=caves&session=before-rider&route=echo&seed=33). Watch the first pin and the first change of direction. Ask **What made you decide when to swing?**
+
+Run `node tests/brood-rider.cjs` for landing, steering, misses, rotation and damage limits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --brood-rider --timing` for touch play, audio, interrupted rides, clears and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.54.0 · Reaping Wave
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.54.0) · Home → Campaign → **Start Forest**
