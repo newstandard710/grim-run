@@ -1,8 +1,10 @@
 import {FrostCrown as OriginalCrown} from './frost-crown.js?v=6c2146a4f193';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=cf8ed31fdd9f';
+import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=3eeeb8d2475a';
 
-import {RimeTwins} from './rime-twins.js?v=02cf8ef234a4';
+import {RimeTwins} from './rime-twins.js?v=bce85729e6ba';
+
+import {launchWheel, steerWheel, stepWheel, wheelMs, impact} from './frostwheel.js?v=da12a0775a21';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-frost-' + name);
 
@@ -52,6 +54,7 @@ export class FrostCrown extends OriginalCrown {
         if (b.cycle === 0) return 1580;
         if (b.follow) return hard ? 900 : 1240;
         return hard ? 1140 : 1360;
+      case 'wheel': return wheelMs;
       case 'flight': return hard ? 630 : 720;
       case 'return': return 510;
       case 'open': return hard ? 1370 : 1650;
@@ -61,6 +64,20 @@ export class FrostCrown extends OriginalCrown {
       case 'fall': return 1060;
       default: return 1;
     }
+  }
+
+  cast() {
+    const s=this.scene,b=this.campaign.guardian;
+    if(s.graveRush)return;
+    if(s.player.twins)return this.twins.cast();
+    if(!b?.wispDuel||!this.bound(b)||s.player.grounded===(b.kind==='halo'))return;
+    const id=this.target().id;
+    if(s.bullets.some(bolt=>!bolt.dead&&bolt.campaignTarget===id))return;
+    launchWheel(s,b,b.kind==='halo');
+  }
+
+  steer(down) {
+    steerWheel(this.scene.player.twins||this.campaign.guardian,down);
   }
 
   beginVolley(b) {
@@ -106,6 +123,21 @@ export class FrostCrown extends OriginalCrown {
       case 'fracture': this.beginVolley(b); break;
       case 'gather': b.phase = 'flight'; sound('cast'); break;
       case 'flight': this.finishCast(b, false); break;
+      case 'wheel': {
+        const s=this.scene,p=s.player;
+        if(b.bent){
+          const damage=Math.min(3,b.hp);
+          b.hp-=damage;
+          p.wheelDamage=(p.wheelDamage||0)+damage;
+          const at=heartPoint(crownPose(this,b,1));
+          s.puff(at.x,at.y,0xffcf68,17);
+          s.trailCounter('wheel-hit','Frostwheel · '+damage+' damage');
+          if(b.hp)sound('crack');
+        }else s.trailCounter('wisp-pass','Frostwheel · missed heart');
+        this.finishCast(b,true);
+        if(b.phase==='recover'&&b.bent)b.phase='struck';
+        break;
+      }
       case 'return': {
         const at = heartPoint(crownPose(this,b,1));
         this.scene.puff(at.x,at.y,0xabf3ff,12);
@@ -126,7 +158,8 @@ export class FrostCrown extends OriginalCrown {
     if (!b.wispDuel) return super.step(dt);
     while (dt > 0 && b.phase !== 'cleared') {
       const duration = this.duration(b), part = Math.min(dt, duration - b.ms);
-      b.ms += part;
+      if(b.phase==='wheel')stepWheel(s,b,part,this.wheelWisp(b));
+      else b.ms += part;
       dt -= part;
       if (b.phase === 'flight' && !b.hit) {
         const p = s.player;
@@ -145,6 +178,15 @@ export class FrostCrown extends OriginalCrown {
       b.ms = 0;
       this.transition(b);
     }
+  }
+
+  wheelWisp(b) {
+    const windup={...b,phase:'gather'};
+    // Pull a late halo clear of the heart so the downward return stays visible.
+    const w=wispPoint(this,windup,b.wheelAt/this.duration(windup));
+    const y=this.scene.terrain.anchorAt(this.scene.player.x)-(b.wheelHigh?167:42);
+    w.y+=(y-w.y)*Math.min(1,b.ms/impact);
+    return w;
   }
 
   bound(b) { return b.phase === 'gather' && b.ms >= this.duration(b)*.32; }

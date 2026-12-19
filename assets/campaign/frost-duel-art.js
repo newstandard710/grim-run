@@ -1,3 +1,5 @@
+import {drawWheel, castHit, wheelCue} from './frostwheel.js?v=da12a0775a21';
+
 const atlas = 'frost-duel';
 const frames = ['guard','rake','halo','open','hurt','fall'];
 const clamp = t => Math.max(0,Math.min(1,t));
@@ -37,6 +39,9 @@ export function crownPose(fight,b,t) {
       x -= 26*throwAt; bottom += (b.kind==='rake' ? 16 : -10)*(1-t);
       angle -= throwAt*(b.kind==='rake' ? 9 : 13); break;
     }
+    case 'wheel':
+      frame='open'; angle=(b.wheelHigh?1:-1)*6*ease(t);
+      bottom+=(b.wheelHigh?19:-14)*ease(t/.6); break;
     case 'return':
       frame = t < .7 ? b.kind : 'hurt';
       x += ease(t)*7; angle += ease(t)*10; break;
@@ -250,6 +255,22 @@ export class CrownArt {
         caption=b.kind==='halo'?'HIGH SWEEP FORMING':'LOW WAVE FORMING';
       }
     }
+    if(b.phase==='gather'&&fight.campaign.frostwheel&&fight.bound(b)&&!s.player.attackCooldownMs){
+      const high=b.kind==='halo',left=fight.duration(b)-b.ms;
+      const ready=fight.canCueShot(left);
+      const match=high!==s.player.grounded;
+      const move=match?(high?'CUT HIGH':'CUT LOW'):(high?'JUMP + CUT':'LAND + CUT');
+      if(left>=(match?130:330))caption=(ready?'SHOOT OR ':'')+move;
+    }
+    if(b.phase==='wheel'){
+      const first=fight.wheelWisp(b);
+      if(!castHit(b))wisp(g,first.x,first.y,b.kind,16,time);
+      g.fillStyle(ink,.9).fillCircle(heart.x,heart.y,13);
+      diamond(g,heart.x,heart.y,7,11,gold);
+      diamond(g,heart.x,heart.y,3,6,pale);
+      drawWheel(s,g,b,first,heart);
+      caption=wheelCue(b).text.toUpperCase();
+    }
     if(b.phase==='flight'){
       const wave=waveShape(fight,b,t);
       paintWave(g,wave,b.kind,t);
@@ -268,7 +289,7 @@ export class CrownArt {
       wisp(g,x,y,b.kind,14-5*t,-time);
       if(t>.76)diamond(g,heart.x,heart.y,5+8*(t-.76),10,gold,t);
     }
-    if(fight.campaign.hard && b.paired && !b.follow && (b.phase==='flight'||b.phase==='return') && t>.24){
+    if(fight.campaign.hard && b.paired && !b.follow && (b.phase==='flight'||b.phase==='return'||b.phase==='wheel') && t>.24){
       const kind=b.kind==='rake'?'halo':'rake', next=nextWisp(p,kind,ease((t-.24)/.76));
       wisp(g,next.x,next.y,kind,5+5*t,time,false);
     }

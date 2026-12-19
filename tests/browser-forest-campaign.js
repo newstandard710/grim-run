@@ -4334,6 +4334,10 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,controlPoint,moveInArena,wallet});
       return;
     }
+    if(process.argv.includes('--frostwheel')){
+      await require('./frostwheel-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--rime-twins')){
       await require('./rime-twins-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl});
       return;
