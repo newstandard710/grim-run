@@ -45,6 +45,7 @@ export function pursuitPose(s,b,t) {
   const exposed=stance(arm(wrist.x-20,wrist.y-11,span-width*.34,h*.39,18),-width*.10,h*.10,-17,.88,1);
   const braced=()=>stance(arm(span,72,span+width*.34,h*.46,18),width*.12,h*.025,0,1);
   const recoil=stance(arm(span-width*.57,h*.67,span+width*.02,h*.70,-33),width*.13,h*.06,19,.72);
+  const guard=()=>stance(arm(span+width*.25,69,span+width*.33,h*.44,14),-width*.16,h*.08,-14,1);
   let pose=idle, entrance=0,collapse=0;
   switch(b.phase){
     case 'arrival': {
@@ -83,6 +84,11 @@ export function pursuitPose(s,b,t) {
       }
       break;
     }
+    case 'summit': {
+      // Pull the guarding arm clear of both seals as the climber rises.
+      pose=blend(exposed,guard(),b.tier===1?ease(b.ms/210):1);
+      break;
+    }
     case 'sling': {
       // Plant the casting hand below the breastplate, in the two sight lines.
       const a=s.player.stone;
@@ -106,6 +112,11 @@ export function pursuitPose(s,b,t) {
       pose=blend(exposed,stance(arm(28,15,83,40,36),-width*.42,h*.34,-63,1),collapse);
       break;
     }
+  }
+
+  if(b.leavingSummit){
+    if(b.phase==='recover'&&b.leavingSummit==='hit')pose=track(t,[[0,guard()],[.25,recoil],[1,b.linked?stance(rest):idle]]);
+    else pose=blend(guard(),pose,ease(b.ms/210));
   }
 
   // On a chained blow the far hand visibly stages, takes the weight through the
@@ -300,6 +311,7 @@ export class PursuitArt {
     if(b.split) this.fracture(ink,p,b,t);
     if(p.collapse>0) this.debris(g,hip.x+30,floor,t,1-p.collapse*.4,102);
     this.health(b,t);
+    return p;
   }
 
   bearing(ink,p,b) {

@@ -4305,6 +4305,10 @@ async function bossFoley(browser, chosen) {
       await require('./endless-playtest-browser.js')(browser,{url,boot,advance,finishRevival,wallet});
       return;
     }
+    if(process.argv.includes('--summit-strike')){
+      await require('./summit-strike-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--crown-saw')){
       await require('./crown-saw-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;

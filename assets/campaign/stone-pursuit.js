@@ -1,8 +1,9 @@
 import {StoneGuardian as OriginalPursuit} from './stone-guardian.js?v=c24c25040ac2';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=8818cb8a8dd9';
+import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=b79221224798';
 
-import {Gravebreaker} from './gravebreaker.js?v=7d6c69fe4f6b';
+import {Gravebreaker} from './gravebreaker.js?v=c574b00ff94d';
+import {SummitStrike} from './summit-strike.js?v=eba8280e18b6';
 import {StoneSling} from './stone-sling.js?v=7f3ced27c9fb';
 import {SkystonePass} from './skystone.js?v=b43e9c802d26';
 
@@ -18,6 +19,7 @@ export class StoneGuardian {
     this.pass = new SkystonePass(this);
     this.sling = new StoneSling(this.pass);
     this.breaker = new Gravebreaker(this);
+    this.summit = new SummitStrike(this);
   }
 
   prepare() { this.art.prepare(); }
@@ -43,6 +45,7 @@ export class StoneGuardian {
     const hard = this.campaign.hard, ridge = b.attack === 'ridge';
     switch (b.phase) {
       case 'arrival': return 1320;
+      case 'summit': return 1700;
       case 'stagger': return 910;
       case 'wind': return b.cast ? (hard ? 1260 : 1570) : hard ? (ridge ? 840 : 760) : (ridge ? 1080 : 980);
       case 'strike': return ridge ? 640 : 570;
@@ -56,6 +59,7 @@ export class StoneGuardian {
   }
 
   nextPhase(b) {
+    delete b.leavingSummit;
     switch (b.phase) {
       case 'stagger':
         b.cast = false;
@@ -114,6 +118,7 @@ export class StoneGuardian {
     if (!b.ridgeVersion) return this.original.step(dt);
     if (b.phase === 'cleared') return;
     b.flash = Math.max(0, b.flash - dt);
+    if (this.campaign.summitStrike && this.summit.step(b)) return;
     if (this.scene.player.stone) {
       this.pass.step();
       if (this.scene.state !== 'playing') return;
@@ -168,6 +173,7 @@ export class StoneGuardian {
     if (this.campaign.stoneSling && this.sling.hook(hits)) return;
     if (!b) return;
     if (!b.ridgeVersion) return this.original.cut(hits);
+    if (b.phase === 'summit') return this.summit.cut(b,hits);
     const s = this.scene;
     if (b.phase !== 'open' || b.lastSwing === s.swingSequence) return;
     const {wrist} = pursuitPose(s,b,b.ms / this.duration(b));
@@ -193,6 +199,7 @@ export class StoneGuardian {
     if (this.campaign.gravebreaker) this.breaker.draw();
     else this.breaker.hide();
     if (!b?.ridgeVersion) {
+      this.summit.hide();
       this.art.hide();
       if (b) this.original.prepare();
       this.pass.draw();
@@ -200,9 +207,11 @@ export class StoneGuardian {
       return;
     }
     this.original.hide();
-    this.art.draw(b, b.ms / this.duration(b));
+    const pose = this.art.draw(b, b.ms / this.duration(b));
+    if (this.campaign.summitStrike) this.summit.draw(b,pose);
+    else this.summit.hide();
     this.pass.draw();
   }
 
-  hide() { this.original.hide(); this.art.hide(); this.pass.hide(); this.breaker.hide(); }
+  hide() { this.original.hide(); this.art.hide(); this.pass.hide(); this.breaker.hide(); this.summit.hide(); }
 }
