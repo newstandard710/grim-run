@@ -15,7 +15,7 @@ export function keeperPose(fight,b,force) {
   const s=fight.scene, t=clamp(b.ms/fight.duration(b));
   const source=fight.hearth(b,b.source), land=fight.world(b,b.landing);
   const first=fight.hearth(b,b.via>=0?b.via:b.destination);
-  let x=source,dir=Math.sign(first-source),frame='idle',show=1,angle=0,squash=1;
+  let x=source,dir=Math.sign(first-source)||(b.source===2?-1:1),frame='idle',show=1,angle=0,squash=1;
   if (force==='throw') frame='throw';
   else switch (b.phase) {
     case 'arrival': show=ease(t/.62); break;
@@ -23,6 +23,8 @@ export function keeperPose(fight,b,force) {
       show=b.cycle?ease(t/.30):1; frame=t<.22?'idle':'stoke'; angle=-dir*6*ease(t/.74); break;
     case 'carry':
       frame='throw';angle=dir*7*(1-ease(t/.34));show=1-ease((t-.18)/.31);break;
+    case 'juggle': case 'spike':
+      x=land;frame='blast';show=b.phase==='spike'?ease(t):.36*ease((t-.68)/.32);break;
     case 'latch':
       x=land;frame='blast';show=.43*ease(t/.85);break;
     case 'blast':
@@ -140,6 +142,41 @@ function sparks(g,x,y,t,color,count,spread) {
   }
 }
 
+// The ring follows the hittable coal. Chevrons mark where to stand, and
+// the shortening trail shows the approach even with particle motion off.
+function volley(g,fight,b,t,time,floor) {
+  const s=fight.scene, spike=b.phase==='spike', a=fight.flight(b), hot=b.bats>1;
+  const dest=fight.hearth(b,b.destination),dir=b.destination===2?1:-1;
+  const close=fight.nearGrate(b),lit=fight.canBat(b),color=hot?0xffdc72:ice;
+  if(!spike){
+    const at=fight.stance(b);
+    for(let i=0;i<2;i++){
+      const x=at+dir*(i*9-6),y=floor+12;
+      g.lineStyle(3,close?color:pale).beginPath().moveTo(x-dir*5,y-5).lineTo(x,y).lineTo(x-dir*5,y+5).strokePath();
+    }
+    for(let i=1;i<=9;i++){
+      const dot=fight.flight(b,t+(1-t)*i/9);
+      g.fillStyle(soot,.8).fillCircle(dot.x,dot.y,2.8);
+      g.fillStyle(color,.95).fillCircle(dot.x,dot.y,1.5);
+    }
+    if(!hot&&t>.69)g.lineStyle(2,fire).strokeEllipse(dest,floor-5,34,9);
+  }
+  if(!s.reducedMotion)for(let i=5;i>0;i--){
+    const tail=fight.flight(b,Math.max(0,t-i*(spike ? .055 : .013)));
+    g.fillStyle(color,.6-i*.09).fillCircle(tail.x,tail.y,14-i*2);
+  }
+  coal(g,a.x,a.y,hot?13:11,time,!hot);
+  if(hot)g.lineStyle(2,pale).beginPath().moveTo(a.x+3,a.y-11).lineTo(a.x-3,a.y)
+    .lineTo(a.x+4,a.y+2).lineTo(a.x-2,a.y+11).strokePath();
+  if(spike)return 'COAL JUGGLE';
+  if(t>.90)return hot?'CRACKED  ·  −1 HP':'JUMP THE BLAST';
+  if(!close)return dir>0?'RUN RIGHT  →':'←  RUN LEFT';
+  if((dest-s.player.x)*dir<54)return dir>0?'←  STEP BACK':'STEP BACK  →';
+  if(!lit||s.player.attackCooldownMs>0)return 'WAIT FOR THE DROP';
+  g.lineStyle(2.6,color).strokeCircle(a.x,a.y,19);
+  return hot?'CUT  ·  SMASH':t>.76?'CUT OR JUMP':'CUT  ·  KEEP IT UP';
+}
+
 export class FurnaceArt {
   constructor(scene) { this.scene=scene; this.pending=new Set(); }
 
@@ -197,7 +234,7 @@ export class FurnaceArt {
       g.fillStyle(0x946e52).fillCircle(x+6,floor+10,1.6);
       g.lineStyle(1,0x2c2b32).lineBetween(x+12,floor+21,x+32,floor+47);
     }
-    const lit=['stoke','carry','latch'].includes(b.phase),dest=fight.hearth(b,b.destination);
+    const lit=['stoke','carry','latch','juggle','spike'].includes(b.phase),dest=fight.hearth(b,b.destination);
     for(let i=0;i<3;i++){
       const x=fight.hearth(b,i),y=s.terrain.anchorAt(x);
       hearth(g,x,y,i,Number(i===b.destination && lit),i===b.hot,pulse);
@@ -242,6 +279,8 @@ export class FurnaceArt {
       g.fillStyle(brass).fillTriangle(p.x-17,p.floor-h+24,p.x+4,p.floor-h-5,p.x+13,p.floor-h+24);
       coal(g,p.x,p.floor-h*.25,10,time);
     }
+    let volleyCue='';
+    if(b.phase==='juggle'||b.phase==='spike')volleyCue=volley(fg,fight,b,t,time,floor);
     if(b.phase==='carry'){
       const a=fight.coal(b);
       const prior=fight.coal({...b,ms:Math.max(0,b.ms-48)});
@@ -250,6 +289,11 @@ export class FurnaceArt {
         fg.fillStyle(fire,(1-u*.68)*.76).fillCircle(mix(a.x,prior.x,u),mix(a.y,prior.y,u),7-i);
       }
       coal(fg,a.x,a.y,10,time);
+      if(fight.canBat(b)){
+        const dx=Math.abs(a.x-s.player.x),ready=dx>=40&&dx<=106&&s.player.attackCooldownMs<=0;
+        fg.lineStyle(ready?2.6:1.5,ready?ice:pale).strokeCircle(a.x,a.y,ready?16:21);
+        volleyCue=ready?'CUT  ·  JUGGLE':'CHASE OR SHOOT';
+      }
       if(!s.reducedMotion&&b.via>=0&&t>.50&&t<.71)sparks(fg,fight.hearth(b,b.via),floor-20,(t-.50)/.21,pale,8,32);
     }
     if(b.phase==='latch'){
@@ -295,6 +339,23 @@ export class FurnaceArt {
       if(b.phase==='lift')cue=s.player.grounded?'':'CUT THE CROWN';
       if(b.crestDamage>1&&(b.phase==='struck'||b.phase==='fall'))
         cue='BACKDRAFT  ·  −'+b.crestDamage+' HP';
+    }
+    if(fight.campaign.coalJuggle){
+      if(!overHotGrate&&b.phase==='stoke')cue='CUT OR SHOOT';
+      if(!overHotGrate&&volleyCue)cue=volleyCue;
+      if(b.bats&&(b.phase==='struck'||b.phase==='fall')){
+        cue='COAL JUGGLE  ·  −'+b.hitValue+' HP';
+        if(t<.75){
+          const u=t/.75;
+          fg.lineStyle(3,amber,1-u).strokeEllipse(dest,floor-9,48+(s.reducedMotion?0:115*u),16+10*u);
+          if(!s.reducedMotion)sparks(fg,dest,floor-18,u,pale,20,76);
+        }
+      }
+      if(b.bats)for(let i=0;i<3;i++){
+        const x=cx+16*(i-1),y=hy+42;
+        hud.fillStyle(soot,.9).fillCircle(x,y,6);
+        hud.fillStyle(i<b.bats?(b.bats>1?amber:ice):brass).fillCircle(x,y,i<b.bats?4:2);
+      }
     }
     this.caption.setPosition(cx,hy+10).setVisible(!!cue).setText(cue);
   }

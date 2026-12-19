@@ -1,3 +1,23 @@
+# Grim Run — v0.43.0 · Coal Juggle
+
+[Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.43.0) · Home → Campaign → **Start Ashlands** after Crystals
+
+At the Cinder Keeper, run into reach of the flying coal. Tap **Cut** when the ring turns mint. The Scythe sends the coal up and across the room to the farther grate.
+
+Follow the dotted arc to the double arrows. Leave a little room for your blade. **Cut** as the coal drops to crack it and send it back across the furnace. If you miss, jump the eruption.
+
+A cracked coal deals one damage when it lands. Chase it to the other side and **Cut** the gold ring for a three-damage smash. Release the stick before a swing to turn toward the coal automatically.
+
+You can still shoot the original throw, cut the coal at the grate or jump and shoot into the eruption for Backdraft. Coal Juggle works on fresh Normal and Hard runs and unlocked rematches. Older saves keep their original rules.
+
+### Playtest
+
+[Try a separate Ashlands save](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=juggle&seed=33) or [compare the Glass Twin build’s furnace](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=before-juggle&route=draft&seed=33). Watch where the player runs after the first strike. Ask **What made you decide whether to chase the cracked coal?**
+
+Run `node tests/coal-juggle.cjs` for volleys, drops, other counters and finishing blows. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --coal-juggle --timing` for touch controls, reloads, both difficulties, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.42.0 · Glass Twin
 
 [Play Crystals](https://newstandard710.github.io/grim-run/?release=0.42.0) · Home → Campaign → **Start Crystals** after Caves
