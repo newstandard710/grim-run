@@ -1,3 +1,4 @@
+import {marked,snowflake,drawIce} from './frost-bolt.js?v=15a99760760d';
 import {drawCrest,vent} from './backdraft.js?v=1a33a83f27fe';
 
 const iron=0x20272b, soot=0x151318, brass=0xad764d, pale=0xffefd1;
@@ -23,6 +24,8 @@ export function keeperPose(fight,b,force) {
       show=b.cycle?ease(t/.30):1; frame=t<.22?'idle':'stoke'; angle=-dir*6*ease(t/.74); break;
     case 'carry':
       frame='throw';angle=dir*7*(1-ease(t/.34));show=1-ease((t-.18)/.31);break;
+    case 'skate': case 'ricochet':
+      x=land;frame='open';show=b.phase==='skate'?ease(b.ms/320):1;break;
     case 'juggle': case 'spike':
       x=land;frame='blast';show=b.phase==='spike'?ease(t):.36*ease((t-.68)/.32);break;
     case 'latch':
@@ -356,6 +359,19 @@ export class FurnaceArt {
         hud.fillStyle(soot,.9).fillCircle(x,y,6);
         hud.fillStyle(i<b.bats?(b.bats>1?amber:ice):brass).fillCircle(x,y,i<b.bats?4:2);
       }
+    }
+    if(marked(fight,b)){
+      const a=fight.coal(b);
+      snowflake(fg,a.x,a.y-31);
+      if(!overHotGrate&&s.player.grounded&&s.gunCooldownMs<=0&&!s.graveRush){
+        if(s.player.sliding)cue='SHOOT  ·  FREEZE';
+        else if(t<.16)cue='SLIDE + SHOOT';
+      }
+    }
+    if(b.phase==='skate'||b.phase==='ricochet')cue=drawIce(fg,fight,b);
+    if(b.icePass&&(b.phase==='struck'||b.phase==='fall')){
+      cue='FROST BOLT  ·  −'+b.hitValue+' HP';
+      if(!s.reducedMotion&&b.ms<300)sparks(fg,p.x,floor-65,b.ms/300,ice,15,52);
     }
     this.caption.setPosition(cx,hy+10).setVisible(!!cue).setText(cue);
   }
