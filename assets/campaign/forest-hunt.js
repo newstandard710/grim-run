@@ -3,7 +3,7 @@ import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
 import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=ba68f4d8f51f';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=722d62d08012';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=ecacf0273065';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

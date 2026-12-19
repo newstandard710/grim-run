@@ -4373,6 +4373,7 @@ async function bossFoley(browser, chosen) {
     }
     const forestTools={url,boot,openChapters,checkArenaLayout,
       restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult};
+    if(process.argv.includes('--vine-swing')){await require('./vine-swing-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--last-thread')){await require('./last-thread-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--heartwood-break')){await require('./heartwood-break-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--thorn-vault')){await require('./thorn-vault-browser.js')(browser,forestTools);return;}

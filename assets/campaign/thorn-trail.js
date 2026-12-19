@@ -1,6 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {VineSwing,drawVines} from './vine-swing.js?v=bc64c3e32740';
 import {offerThread,tickThread,threadInput,cutThread,rideThread,threadCue,drawThread} from './last-thread.js?v=316580f9b6dc';
 import {vaultReady,vaultJump,vaultContact,vaultFlight,vaultPace,drawVault} from './thorn-vault.js?v=1583db90dc56';
 import {RootRush} from './root-rush.js?v=efec311fd15c';
@@ -32,7 +33,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){vaultJump(this);}
   get vaulting(){return vaultFlight(this.s.player);}
@@ -111,6 +112,7 @@ export class ThornTrail {
     const counts=[];
     if(p.race)counts.push(this.stag.result());
     if(p.snareCuts||p.snareDodges)counts.push('Snares cut '+(p.snareCuts||0),'Dodged '+(p.snareDodges||0));
+    if(p.vineCatches)counts.push('Vine Swings '+p.vineCatches+' · Best chain '+p.vineBest);
     if(p.vaults)counts.push('Thorn Vaults '+p.vaults);
     if(p.rootDashes)counts.push('Root Rush '+p.rootDashes+' · Double cuts '+(p.rootChains||0));
     if(p.rootCounters)counts.push('Roots severed '+p.rootCounters+' · Follow-ups '+(p.rootFinishes||0));
@@ -127,6 +129,7 @@ export class ThornTrail {
   reset(p) {
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
     delete p.thread;delete p.threadTried;delete p.threadSaves;
+    delete p.vine;delete p.vineCatches;delete p.vineBest;
     delete p.vaults;delete p.rootSwing;delete p.rootDashes;delete p.rootChains;delete p.rootCounters;delete p.rootFinishes;
     delete p.race;delete p.moth;delete p.rescues;delete p.echoHits;
     delete p.thorn; delete p.gale; delete p.focusMs; delete p.bufferCutMs; delete p.bufferJumpMs;
@@ -136,6 +139,7 @@ export class ThornTrail {
   // Do not replace wing presses or intentionally airborne swings.
   tick(ms) {
     const s=this.s,p=s.player;
+    if(p.vine&&(p.grounded||s.graveRush))delete p.vine;
     if(s.campaign.lastThread){
       offerThread(this);
       tickThread(this);
@@ -213,8 +217,9 @@ export class ThornTrail {
   cut(hits) {
     const s=this.s,p=s.player,a=p.thorn;
     if(p.thread){cutThread(this,hits);return;}
+    if(s.campaign.vineSwing)this.vines.cut(hits);
     if(p.race)this.stag.cut(hits);
-    if(p.gale)this.gale.cut(hits);
+    if(p.gale&&!p.vine)this.gale.cut(hits);
     if(a&&s.campaign.rootRush&&(a.action==='rush'||!a.action&&p.sliding)){
       this.roots.cut(a,hits);return;
     }
@@ -298,6 +303,10 @@ export class ThornTrail {
     if(p.threadTried!=null&&p.threadTried===p.crossingGapEnd&&p.y>s.terrain.anchorAt(p.x))return;
     if(s.campaign.rootRush&&a&&!s.graveRush){
       const cue=this.roots.cue(a);
+      if(cue)return cue;
+    }
+    if(s.campaign.vineSwing){
+      const cue=this.vines.cue();
       if(cue)return cue;
     }
     if(p.race){
@@ -395,7 +404,10 @@ export class ThornTrail {
       this.moths.draw(this.mothInk);
     }
     if(p.thread)drawThread(s,g);
-    else if(p.gale)this.gale.draw(p.gale);
+    else {
+      if(s.campaign.vineSwing)drawVines(this.vines,g);
+      if(p.gale&&!p.vine)this.gale.draw(p.gale);
+    }
     for(const k of s.forestRoute.snares) {
       const dx=k.x-p.x;
       if(dx < -s.width*.32-260 || dx > s.width*.68+140)continue;
