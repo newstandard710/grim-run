@@ -3,7 +3,7 @@ import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3bd';
 import {Gatekeeper} from './gatehouse.js?v=a849ee4b5bbc';
 import {markSlabs} from './slab-ride.js?v=eff3fe5588f2';
-import {BasaltColossus} from './basalt-causeway.js?v=8ad79637a3ff';
+import {BasaltColossus} from './basalt-causeway.js?v=3d07e7494eb4';
 import {CinderKeeper} from './cinder-hearth.js?v=340d31218490';
 import {PrismSentinel} from './prism-duel.js?v=fe9857829555';
 import {Broodmother} from './brood-ambush.js?v=c10ca636bc29';
@@ -443,6 +443,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // The route is locked for the entire attempt, even mid-swing.
             this.faultLine=this.slabRide&&(d?d.faultLine===true:
               !(meta().chapterPlaytest==='lava'&&trial.get('route')==='slab'));
+            // A suspended causeway keeps the landing rules it started with.
+            this.deathKnell=this.faultLine&&(d?d.deathKnell===true:
+              !(meta().chapterPlaytest==='lava'&&trial.get('route')==='fault'));
             // A saved gate keeps its original sequence, including a mid-sweep restart.
             this.bellDrop=chapter==='finalRealm'&&(d?d.bellDrop===true:
               !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='classic'));
@@ -548,7 +551,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       const gateLesson=this.shieldTurn?'Jump low blades and slide under high ones. Cut each link for Gold or shoot the seal. In the duel, Cut the shield ring. Push toward it, then pull back on gold.':
         this.bellDrop?'Jump low sweeps and slide under high ones. Cut a link on each dodge to drop the bell for Gold, or shoot the seal afterward.':
         'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.';
-      const lavaLesson=this.faultLine?'Jump or hold Slide at the stripes. Release on gold to ram the fist. At the giant, Cut the brace to raise a ramp. Slide under the fist and Cut the heart.':
+      const lavaLesson=this.deathKnell?'Jump the split. Tap Cut as your boots land to burst the cinders. Hit gold for a double ring. Do it at the giant, then jump onto its hand.':
+        this.faultLine?'Jump or hold Slide at the stripes. Release on gold to ram the fist. At the giant, Cut the brace to raise a ramp. Slide under the fist and Cut the heart.':
         this.slabRide?'Jump the fracture or hold Slide at a striped edge. Release Slide in the gold band to earn Gold. Ram the giant’s fist the same way.':
         'The crust splits from the near edge. Jump the fracture and land on solid basalt.';
       const ashLesson=this.frostBolt?'Slide and Shoot at a snowflake to freeze the ember. Jump over the ice for Gold. Jump again on its return. Try it on the Keeper’s throw.':
@@ -657,6 +661,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(this.backdraft)delete p.ashVent;
         if(this.frostBolt)clearIce(p);
         if(this.slabRide){delete p.slab;delete p.slabImpact;}
+        if(this.deathKnell){delete p.knell;delete p.knellWave;}
         if(this.routeVersion===7){delete p.lightShot;delete p.lightGuard;delete p.stolenLight;delete p.glassCount;delete p.glassStart;delete p.glassHigh;}
         if(route.twins)this.encounter.twins.reset(x);
         if(route.stones)this.encounter.pass.reset(x);
@@ -785,7 +790,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(this.slabRide&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().chapterPlaytest)destination='Separate playtest save.';
-        if(p.slabGold||p.slabDamage||!p.faultDamage)
+        if(p.knellGold||p.knellDamage)destination+=' Death Knell · '+(p.knellGold||0)+' Gold · '+(p.knellDamage||0)+' damage';
+        if(p.slabGold||p.slabDamage||!(p.faultDamage||p.knellGold||p.knellDamage))
           destination+=' Slab Ride · '+(p.slabGold||0)+' Gold · '+(p.slabDamage||0)+' fist damage';
         if(this.faultLine&&p.faultDamage)destination+=' Fault Line · '+p.faultDamage+' damage';
       }
@@ -958,6 +964,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.backdraft?{backdraft:true}:{}),
         ...(this.slabRide?{slabRide:true}:{}),
         ...(this.faultLine?{faultLine:true}:{}),
+        ...(this.deathKnell?{deathKnell:true}:{}),
         ...(this.bellDrop?{bellDrop:true}:{}),
         ...(this.shieldTurn?{shieldTurn:true}:{}),
         ...(this.vineSwing?{vineSwing:true}:{}),
