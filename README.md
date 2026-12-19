@@ -1,3 +1,21 @@
+# Grim Run — v0.48.0 · Gravebreaker
+
+[Play Foothills](https://newstandard710.github.io/grim-run/?release=0.48.0) · Home → Campaign → **Start Foothills** after Forest
+
+Look for a bright crack between two brackets at **58 m**. Stay on your feet and **hold Cut**. When the brackets close and the crack turns gold, **release Cut** to smash the rock for one Gold. On a keyboard, hold and release A. If you let go early, hold Jump to clear the rock.
+
+Five rocks carry the mark on each difficulty. At 482 m on Hard, jump the gap after the smash. At 1,138 m, cut the tree before winding up. The last two rocks are at 1,910 and 3,110 m. Jump unmarked rocks as usual.
+
+When the Stone Guardian plants a fist to lift a ridge, use the same hold and release. A hit stops the ridge and any linked blow, deals up to two damage and staggers the Guardian. Watch for the exposed wrist. Flying stones still offer Stone Sling, a rebound or a slide. Gravebreaker works in fresh runs and earned rematches. Suspended climbs keep their original rules.
+
+### Playtest
+
+[Try a separate Foothills save](https://newstandard710.github.io/grim-run/?playtest=foothills&session=breaker&seed=33) or [compare the earlier climb](https://newstandard710.github.io/grim-run/?playtest=foothills&session=before-breaker&route=sling&seed=33). Watch the second rock and the first ridge. Ask **What told you when to let go?**
+
+Run `node tests/gravebreaker.cjs` for charge, target and damage checks. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --gravebreaker --timing` for touch clears, missed releases, reloads, audio, rewards and blade contact at three frame rates. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.47.0 · Echo Flock
 
 [Play Caves](https://newstandard710.github.io/grim-run/?release=0.47.0) · Home → Campaign → **Start Caves** after Tundra
