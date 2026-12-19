@@ -10,9 +10,14 @@ function target(fight,g){
   if(boss){
     if(g.phase!=='brace'||!g.rung)return null;
   }else if((g.phase!=='warning'&&(g.phase!=='sweep'||g.missed))||(g.links||0)!==g.sweepIndex)return null;
-  // At a narrow arena's near post the blade passes over the bell at the
-  // top of a jump. Hang the release just outside the post on that arc.
-  const x=boss?fight.world(g,g.bell)+(g.high?0:g.bell<.5?-22:22):g.standX+(g.high?49:82);
+  // From the entry stance (32%), the nearest bell (11%) is 46–107 px
+  // away. Keep its upper link inside the actual rising blade's arc as the
+  // court widens. The link stays fixed to the post when the player moves.
+  let x=g.standX+(g.high?49:82);
+  if(boss){
+    const offset=g.high?0:Math.max(-18,Math.min(22,85-.21*fight.bounds(g).span));
+    x=fight.world(g,g.bell)+(g.bell<.5?-offset:offset);
+  }
   return {x,y:fight.scene.terrain.anchorAt(x)-(g.high?32:boss?209:193)};
 }
 
@@ -89,6 +94,8 @@ export function drawDrop(fight,g,fx){
       impact(fx,x,end,g.ms/405,s.reducedMotion);
     return;
   }
+  const reach=link&&boss?(link.x-p.x)*g.facing:82;
+  const limit=g.high?138:115;
   const t=fall?Math.min(1,g.ms/(boss?haulMs:dropMs)):0;
   // The ratchet lets the bell down one notch after each successful cut.
   const freed=boss?0:g.sweepIndex+(unhook?Math.min(1,g.ms/unhookMs)**2:0);
@@ -100,8 +107,7 @@ export function drawDrop(fight,g,fx){
     cable(fx,pulley,start-21,link.x,link.y);
     fx.fillStyle(ink).fillCircle(pulley,start-21,6);
     fx.lineStyle(2,gold).strokeCircle(pulley,start-21,4);
-    const reach=boss?(link.x-p.x)*g.facing:82;
-    const ready=stance(p,g.high)&&reach>=15&&reach<=141;
+    const ready=stance(p,g.high)&&reach>=15&&reach<=limit;
     fx.fillStyle(ink,.96).fillRoundedRect(link.x-11,link.y-20,22,40,10);
     fx.lineStyle(3,ready?ivory:mint).strokeRoundedRect(link.x-8,link.y-17,16,34,8);
     fx.lineStyle(3,mint).lineBetween(link.x-13,link.y+6,link.x+13,link.y-6);
@@ -119,8 +125,7 @@ export function drawDrop(fight,g,fx){
   if(unhook)return 'LINK CUT';
   if(fall)return 'BELL DROP';
   if(boss){
-    const reach=(link.x-p.x)*g.facing;
-    if(Math.abs(reach)>141)return 'MOVE TO THE LINK';
+    if(Math.abs(reach)>limit)return 'MOVE TO THE LINK';
     if(reach<15)return link.x<p.x?'FACE LEFT':'FACE RIGHT';
     return g.high?'SLIDE + CUT THE LINK':'JUMP + CUT THE LINK';
   }

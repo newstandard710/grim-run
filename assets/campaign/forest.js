@@ -1,6 +1,6 @@
 import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3bd';
-import {Gatekeeper} from './gatehouse.js?v=59d176296efe';
+import {Gatekeeper} from './gatehouse.js?v=b6acacf894f9';
 import {markSlabs} from './slab-ride.js?v=eff3fe5588f2';
 import {BasaltColossus} from './basalt-causeway.js?v=168c96246491';
 import {CinderKeeper} from './cinder-hearth.js?v=b6515cc8d459';

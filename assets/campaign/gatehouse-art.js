@@ -1,4 +1,4 @@
-import {drawDrop} from './bell-drop.js?v=25dc6f6cddb5';
+import {drawDrop} from './bell-drop.js?v=4dd3460d03b7';
 const bodyKey='gatehouse-keeper',hallKey='gatehouse-hall',archKey='gatehouse-arch';
 const frames=['guard','brace','charge','stuck','hurt','kneel','lift','highCharge'];
 const sockets={

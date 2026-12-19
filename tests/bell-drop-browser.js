@@ -84,7 +84,17 @@ module.exports=async(browser,h)=>{
       await tap('crossbow-btn');
       const b=await h.untilBossPhase(page,'brace',160);
       assert(b.rung&&b.post);
-      if(process.argv.includes('--timing'))await timing(page);
+      if(process.argv.includes('--timing')){
+        await timing(page);
+        if(!hard&&court===2){
+          // A wide arena used to put the upper link beyond the painted edge.
+          await page.setViewportSize({width:1280,height:720});
+          await page.waitForFunction(()=>grimRun.scene.scenes[0].width===1280);
+          await timing(page);
+          await page.setViewportSize(viewport);
+          await page.waitForFunction(w=>grimRun.scene.scenes[0].width===w,viewport.width);
+        }
+      }
       await shot('bell-'+court);
       await combo(b.high,'boss-'+court);
       assert.equal((await read()).phase,'haul');
@@ -155,7 +165,9 @@ async function timing(page){
         levels.soulCleave=cleave;c.bellDrop=tap!=='old';
         if(slow)p.slowMs=1200;
         if(tap!=='stand'){if(high)s.startSlide();else s.jump();}
-        wait(typeof tap==='number'?tap:70);s.attack();wait(245);
+        wait(typeof tap==='number'?tap:70);
+        // Paint takeoff so the registered aerial edge owns the swing.
+        draw.call(s);s.attack();wait(245);
         const scored=base.guardian?c.guardian.phase==='haul':p.gate?.phase==='drop',expected=typeof tap==='number';
         if(scored!==expected)failures.push({high,hz,rank,cleave,slow,tap,phase:(c.guardian||p.gate)?.phase});
         if(scored)hits++;else skips++;

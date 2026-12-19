@@ -1,4 +1,4 @@
-import {dropMs,unhookMs,breakSeal,drawDrop} from './bell-drop.js?v=25dc6f6cddb5';
+import {dropMs,unhookMs,breakSeal,drawDrop} from './bell-drop.js?v=4dd3460d03b7';
 import {canCueShot, dodgeCaption, dodgeTiming, drawShotBrackets, soundDodge} from './road-cues.js?v=d4452cbbda33';
 
 // The portcullis, its seal and the Keeper occupy fixed world positions. Opening
