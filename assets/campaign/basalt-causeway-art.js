@@ -108,7 +108,7 @@ export class CausewayArt {
     const s=this.s,g=this.details, left=s.cameraX-3, right=left+s.width+6;
     const gaps=[];
     if (b.oldLeft!=null) gaps.push([b.oldLeft,b.oldRight]);
-    if (b.left!=null && b.phase!=='mark') gaps.push([b.left,b.right]);
+    if (b.left!=null && b.phase!=='mark'&&!b.ramp) gaps.push([b.left,b.right]);
     this.used=0; let edge=left;
     for (const [a,z] of gaps) {
       if (z<=left || a>=right) continue;
@@ -120,6 +120,29 @@ export class CausewayArt {
     for (let i=this.used;i<this.road.length;i++) this.road[i].setVisible(false);
     if (b.left==null) return;
     const a=b.left,z=b.right;
+    if(b.ramp){
+      // Basalt teeth detach from the road as the shock runs up the plate.
+      const f=this.fight, y=x=>f.deck(b,x);
+      if(!b.lift)return;
+      for(let x=a,i=0;x<right;x+=22,i++){
+        const low=y(x),high=y(x+22);
+        if(x+22<left)continue;
+        g.fillStyle(i%2?0x392d38:0x453846).fillPoints([
+          {x,y:low},{x:x+22,y:high},{x:x+22,y:floor+3},{x,y:floor+3}],true);
+        const h=floor-low,bevel=4+i*7%11,tip=x+bevel,vein=low+h*(.38+i*13%5*.10);
+        g.fillStyle(i%3?0x65555a:0x806864,.8).fillTriangle(x,low,tip,vein,x+21,high);
+        g.fillStyle(0x231e2a,.85).fillTriangle(x+21,high,tip,vein,x+19,floor);
+        g.lineStyle(2,0x241c2a).lineBetween(x+21,high,x+20,floor);
+        if(h>8){
+          g.lineStyle(2,0xff7a30,b.lift).lineBetween(x+21,high+3,tip,vein)
+            .lineBetween(tip,vein,x+6+i%4,Math.min(floor,vein+9));
+          if(i%3===0)g.lineStyle(1.4,amber).lineBetween(tip,vein,x,vein-4);
+        }
+        g.lineStyle(4,0x947e76).lineBetween(x,low+3,x+20,high+3);
+        g.lineStyle(1.8,gold).lineBetween(x,low,x+20,high);
+      }
+      return;
+    }
     if (b.phase==='mark') {
       const t=clamp((s.player.x-b.markX)/(a-64-b.markX));
       g.fillStyle(0xff823b,.30+.27*t).fillRect(a,floor-3,z-a,18);
@@ -184,6 +207,28 @@ export class CausewayArt {
         elbow.y+=u*95;hand.y+=u*53;
       }
     }
+    if(b.ramp){
+      const entering=b.phase==='ramp',fall=b.phase==='fall';
+      const t=entering?ease(b.ms/170):1,leave=b.phase==='recover'?ease(b.ms/640):0;
+      const core=f.heart(b),stop=core.x-14;
+      const guard=f.guard(b),swing=entering?ease((x-b.left+28)/100):1;
+      frame=fall?5:b.phase==='struck'?4:leave>.65?0:2;
+      socketX=mix(x+lead,Math.min(stop,x+lead+10),swing*(1-leave));
+      sole=mix(sole,floor-16,swing*(1-leave));
+      const withdraw=ease((x-b.sweepX-18)/86);
+      const open=between(guard,{x:socketX+44,y:floor-144},withdraw);
+      const palm=entering?open:b.hitPart==='guard'?{x:b.impactX,y:b.impactY}:open;
+      hand=between({x:(b.left+b.right)/2-6,y:floor-179},palm,t);
+      elbow=between({x:socketX+31,y:floor-190},{x:hand.x+56,y:hand.y-45},t);
+      if(b.slipped)elbow=between(elbow,{x:socketX+79,y:floor-115},withdraw);
+      if(!entering){
+        const hit=b.phase==='struck'||fall,u=ease(b.ms/(fall?1150:490));
+        hand=between(hand,{x:socketX-57,y:floor-34},u);
+        elbow=between(elbow,{x:socketX-30,y:floor-101},u);
+        if(hit&&!s.reducedMotion)lean=11*Math.sin(Math.PI*u);
+        if(fall)sole+=u*53;
+      }
+    }
     // Brace the fist against the exit lip, then pull the arm back on impact.
     const hit=s.player.slabImpact;
     const recoil=hit?.boss?clamp(1-(s.elapsed-hit.at)/.42):0;
@@ -225,7 +270,7 @@ export class CausewayArt {
       this.back.fillStyle(0x55505a).fillEllipse(p.shoulder.x+15,p.sole-83,111,147);
       this.back.fillStyle(0x8a7372).fillRoundedRect(p.shoulder.x-23,p.sole-171,40,39,5);
     }
-    const planted=b.phase==='bridge'||b.phase==='struck'&&b.ms<260;
+    const planted=b.phase==='bridge'||!b.ramp&&b.phase==='struck'&&b.ms<260;
     const top=planted?p.bridge.shoulder:p.shoulder;
     if (planted && b.hinge) {
       this.bone('upper',p.elbow,between(p.elbow,top,8/97),15,'beam',0xa99b96);
@@ -255,8 +300,37 @@ export class CausewayArt {
         g.lineStyle(2.5,pale).lineBetween(land.x,land.y-2,land.x+9,land.y-3);
       }
     }
+    if(b.phase==='mark'&&b.brace){
+      const t=f.latch(b),x=t.x,y=t.y,dx=b.left-s.player.x,lit=dx<=161&&dx>86;
+      for(const side of [-1,1]){
+        const dx=x+side*15;
+        g.lineStyle(6,coal).lineBetween(dx,f.floor(),x+side*4,y+5);
+        g.lineStyle(2.5,b.brace==='cut'?amber:pale).lineBetween(dx,f.floor(),x+side*4,y+5);
+      }
+      if(b.brace==='intact'){
+        this.gem(t,lit?0x89ffde:amber,10);
+      }else{
+        g.lineStyle(2,gold).lineBetween(x-8,y-8,x-16,y-16).lineBetween(x+8,y-8,x+16,y-16);
+      }
+    }
+    if(b.phase==='ramp'){
+      const dx=b.sweepX-s.player.x;
+      if(!b.slipped&&dx<=102){
+        const palm=f.guard(b);
+        if(dx>50)this.gem(palm,0x89ffde,8);
+        // Two downward chevrons mark the moving clearance under the fist.
+        for(const h of [24,31]){
+          const y=palm.y+h;
+          g.lineStyle(3,pale).lineBetween(palm.x-9,y,palm.x,y+5).lineBetween(palm.x,y+5,palm.x+9,y);
+        }
+      }
+      if(b.slipped){
+        const t=f.heart(b);
+        this.gem(t,t.x-s.player.x<=132?gold:amber,13);
+      }
+    }
     if (!s.reducedMotion&&b.hitPart!=='fist'&&(b.phase==='struck'||b.phase==='fall')) {
-      const t=clamp(b.ms/440),point=f.targetPart(b,b.hitPart);
+      const t=clamp(b.ms/440),point=b.ramp?{x:b.impactX,y:b.impactY}:f.targetPart(b,b.hitPart);
       for (let i=0;i<8;i++) {
         const a=i*Math.PI/4,x=point.x+Math.cos(a)*(12+t*27),y=point.y+Math.sin(a)*(12+t*27)+20*t*t;
         g.lineStyle(2,gold,1-t).lineBetween(x,y,x+Math.cos(a)*5,y+Math.sin(a)*5);
@@ -264,7 +338,31 @@ export class CausewayArt {
     }
   }
 
+  gem({x,y},color,r){
+    const g=this.details;
+    g.fillStyle(coal,.94).fillCircle(x,y,r+4);
+    g.fillStyle(color).fillTriangle(x,y-r,x-r*.82,y,x,y+r).fillTriangle(x,y-r,x+r*.82,y,x,y+r);
+    g.fillStyle(pale).fillTriangle(x,y-r,x-r*.82,y,x,y);
+    indicator(g,x,y,r+4,this.s.steadyCues?0:this.s.elapsed*7,color);
+  }
+
   caption(b) {
+    if(b.phase==='mark'&&b.brace){
+      if(b.brace==='cut')return 'BRACE CUT · RAMP';
+      if(b.left-this.s.player.x<=86)return 'JUMP OR HOLD SLIDE';
+      return b.left-this.s.player.x>161?'WATCH THE BRACE':'CUT BRACE FOR RAMP';
+    }
+    if(b.ramp){
+      const dx=b.sweepX-this.s.player.x;
+      if(b.phase==='ramp'){
+        if(b.slipped)return dx+190>132?'HEART EXPOSED':'CUT THE HEART';
+        if(dx>98)return 'WATCH THE FIST';
+        if(dx>50)return 'CUT FIST OR HOLD SLIDE';
+        return 'HOLD SLIDE';
+      }
+      if(b.phase==='recover')return b.missed?(b.slipped?'HEART CLOSED':'SLIDE UNDER THE FIST'):'';
+      return (b.hitPart==='heart'?'HEART SPLIT':'FIST CRACKED')+' · '+b.lastHit+' DAMAGE';
+    }
     if(this.fight.campaign.slabRide){
       const cue=this.fight.ride.cue();
       if(cue)return cue;

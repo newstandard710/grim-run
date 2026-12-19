@@ -1,3 +1,21 @@
+# Grim Run — v0.44.0 · Fault Line
+
+[Play Lava](https://newstandard710.github.io/grim-run/?release=0.44.0) · Home → Campaign → **Start Lava** after Ashlands
+
+When the Basalt Colossus raises its fist, look for a diamond at the near edge of the break. Stand and tap **Cut** as it turns mint. With the brace gone, the giant’s own blow lifts the road into a ramp.
+
+Cut the returning fist for one damage, or **hold Slide** beneath it. Once the fist passes, release Slide and **Cut** the gold heart for up to three damage. If the fist blocks you, the ramp settles and you keep your hearts.
+
+On Hard, watch for a later sweep. When the road breaks twice, jump or ride the first split and look for the brace on the second. Leave the brace alone to use Slab Ride or climb the arm as before. New attempts and earned rematches include Fault Line. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Try a separate Lava save](https://newstandard710.github.io/grim-run/?playtest=lava&session=fault&seed=33) or [compare the earlier fight](https://newstandard710.github.io/grim-run/?playtest=lava&session=before-fault&route=slab&seed=33). Watch what the player does on the ramp the second time. Ask **What made you choose where to strike?**
+
+Run `node tests/fault-line.cjs` for ramp contact, blocked swings, damage limits and older rules. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --fault-line --timing` for touch controls, time powers, reloads, both difficulties, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.43.0 · Coal Juggle
 
 [Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.43.0) · Home → Campaign → **Start Ashlands** after Crystals
