@@ -2,6 +2,7 @@ import {StoneGuardian as OriginalPursuit} from './stone-guardian.js?v=c24c25040a
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
 import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=8818cb8a8dd9';
 
+import {Gravebreaker} from './gravebreaker.js?v=7d6c69fe4f6b';
 import {StoneSling} from './stone-sling.js?v=7f3ced27c9fb';
 import {SkystonePass} from './skystone.js?v=b43e9c802d26';
 
@@ -16,6 +17,7 @@ export class StoneGuardian {
     this.art = new PursuitArt(this.scene);
     this.pass = new SkystonePass(this);
     this.sling = new StoneSling(this.pass);
+    this.breaker = new Gravebreaker(this);
   }
 
   prepare() { this.art.prepare(); }
@@ -162,6 +164,7 @@ export class StoneGuardian {
 
   cut(hits) {
     const b = this.campaign.guardian;
+    if (this.campaign.gravebreaker && this.breaker.hit(hits)) return;
     if (this.campaign.stoneSling && this.sling.hook(hits)) return;
     if (!b) return;
     if (!b.ridgeVersion) return this.original.cut(hits);
@@ -187,6 +190,8 @@ export class StoneGuardian {
   render() {
     const b = this.campaign.guardian;
     if (!this.campaign.active) return this.hide();
+    if (this.campaign.gravebreaker) this.breaker.draw();
+    else this.breaker.hide();
     if (!b?.ridgeVersion) {
       this.art.hide();
       if (b) this.original.prepare();
@@ -199,5 +204,5 @@ export class StoneGuardian {
     this.pass.draw();
   }
 
-  hide() { this.original.hide(); this.art.hide(); this.pass.hide(); }
+  hide() { this.original.hide(); this.art.hide(); this.pass.hide(); this.breaker.hide(); }
 }

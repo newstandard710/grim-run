@@ -7,7 +7,7 @@ import {CinderKeeper} from './cinder-hearth.js?v=0ad6787edb19';
 import {PrismSentinel} from './prism-duel.js?v=49bf44ca4aef';
 import {Broodmother} from './brood-ambush.js?v=c10ca636bc29';
 import {FrostCrown} from './frost-duel.js?v=ce108bef70cd';
-import {StoneGuardian} from './stone-pursuit.js?v=35868c88e5ab';
+import {StoneGuardian} from './stone-pursuit.js?v=6ffef017e268';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=6bd9b43f72b7';
 
@@ -406,6 +406,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A stone already in flight in an older attempt is still a jump or slide.
             this.stoneSling=chapter==='foothills'&&(d?d.stoneSling===true:
               !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='classic'));
+            // Don't change the meaning of a Cut already pressed in a suspended climb.
+            this.gravebreaker=this.stoneSling&&(d?d.gravebreaker===true:
+              !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='sling'));
             // Keep a suspended Tundra duel on its original controls.
             this.frostwheel=chapter==='tundra'&&(d?d.frostwheel===true:
               !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='classic'));
@@ -616,6 +619,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     }
     prepareRoute(seed,origin,unit){
       const route=this.routeVersion>=2?forestRoute(seed,origin,unit,this.chapter,this.routeVersion,this.hard,this.canopy,this.gale):null;
+      if(this.gravebreaker&&route)this.encounter.breaker.mark(route,origin,unit);
       if(this.echoFlock&&route)this.encounter.markRoosts(route,origin,unit);
       if(this.slabRide&&route)route.slabs=markSlabs(route,origin,unit);
       return route;
@@ -643,6 +647,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(this.routeVersion===7){delete p.lightShot;delete p.lightGuard;delete p.stolenLight;delete p.glassCount;delete p.glassStart;delete p.glassHigh;}
         if(route.twins)this.encounter.twins.reset(x);
         if(route.stones)this.encounter.pass.reset(x);
+        if(this.gravebreaker)this.encounter.breaker.reset();
         p.gate=null;p.spiderX=null;p.wispMs=null;p.wispHit=false;p.ashPhase=null;p.prismPhase=null;
       }
       if(x>=this.entranceX)this.encounter.enter();
@@ -799,6 +804,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           if(p.skips||p.stoneHits)destination+=' · Rebounds '+(p.skips||0)+' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
         }else destination+=' Stones '+(p.skips||0)+' / '+this.scene.forestRoute.stones.length+
           ' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
+        if(this.gravebreaker&&(p.rocksSplit||p.breakerDamage))
+          destination+=' · Gravebreaker · '+(p.rocksSplit||0)+' rocks · '+(p.breakerDamage||0)+' damage';
       }
       const victory=()=>{
         const chapters=['CHAPTERS',()=>this.chapters()];
@@ -921,6 +928,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
+        ...(this.gravebreaker?{gravebreaker:true}:{}),
         ...(this.stoneSling?{stoneSling:true}:{}),
         ...(this.frostwheel?{frostwheel:true}:{}),
         ...(this.silkDraw?{silkDraw:true}:{}),

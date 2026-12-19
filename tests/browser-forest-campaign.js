@@ -4305,6 +4305,10 @@ async function bossFoley(browser, chosen) {
       await require('./endless-playtest-browser.js')(browser,{url,boot,advance,finishRevival,wallet});
       return;
     }
+    if(process.argv.includes('--gravebreaker')){
+      await require('./gravebreaker-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--stone-sling')){
       await require('./stone-sling-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;
