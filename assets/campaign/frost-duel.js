@@ -1,11 +1,12 @@
 import {FrostCrown as OriginalCrown} from './frost-crown.js?v=6c2146a4f193';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=1a3324e6b441';
+import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=a93d7ea8cf8a';
 
-import {RimeTwins} from './rime-twins.js?v=d4c5ef03d9a3';
+import {RimeTwins} from './rime-twins.js?v=fe76ce5c4ef5';
 
 import {launchWheel, steerWheel, stepWheel, wheelMs, impact} from './frostwheel.js?v=da12a0775a21';
 
+import {CrownSaw} from './crown-saw.js?v=a68805c615e4';
 import {PiercingBolt} from './piercing-bolt.js?v=c4848b689022';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-frost-' + name);
@@ -18,6 +19,7 @@ export class FrostCrown extends OriginalCrown {
     this.art = new CrownArt(this.scene);
     this.twins = new RimeTwins(this.scene);
     this.piercer = new PiercingBolt(this);
+    this.saw = new CrownSaw(this);
   }
 
   prepare() {
@@ -57,6 +59,7 @@ export class FrostCrown extends OriginalCrown {
         if (b.cycle === 0) return 1580;
         if (b.follow) return hard ? 900 : 1240;
         return hard ? 1140 : 1360;
+      case 'saw': return this.saw.duration;
       case 'wheel': return wheelMs;
       case 'flight': return hard ? 630 : 720;
       case 'return': return 510;
@@ -73,6 +76,7 @@ export class FrostCrown extends OriginalCrown {
     const s=this.scene,b=this.campaign.guardian;
     if(s.graveRush)return;
     if(s.player.twins)return this.twins.cast();
+    if(b?.phase==='open')return this.saw.begin(b);
     if(!b?.wispDuel||!this.bound(b)||s.player.grounded===(b.kind==='halo'))return;
     const id=this.target().id;
     if(s.bullets.some(bolt=>!bolt.dead&&bolt.campaignTarget===id))return;
@@ -127,6 +131,7 @@ export class FrostCrown extends OriginalCrown {
       case 'fracture': this.beginVolley(b); break;
       case 'gather': b.phase = 'flight'; sound('cast'); break;
       case 'flight': this.finishCast(b, false); break;
+      case 'saw': this.saw.finish(b); break;
       case 'wheel': {
         const s=this.scene,p=s.player;
         if(b.bent){
@@ -162,7 +167,8 @@ export class FrostCrown extends OriginalCrown {
     if (!b.wispDuel) return super.step(dt);
     while (dt > 0 && b.phase !== 'cleared') {
       const duration = this.duration(b), part = Math.min(dt, duration - b.ms);
-      if(b.phase==='wheel')stepWheel(s,b,part,this.wheelWisp(b));
+      if(b.phase==='saw')this.saw.step(b,part);
+      else if(b.phase==='wheel')stepWheel(s,b,part,this.wheelWisp(b));
       else b.ms += part;
       dt -= part;
       if (b.phase === 'flight' && !b.hit) {
@@ -183,6 +189,10 @@ export class FrostCrown extends OriginalCrown {
       b.ms = 0;
       this.transition(b);
     }
+  }
+
+  sawHeart(b) {
+    return heartPoint(crownPose(this,b,b.ms/this.duration(b)));
   }
 
   wheelWisp(b) {

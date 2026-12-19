@@ -1,3 +1,27 @@
+# Grim Run — v0.56.0 · Crown Saw
+
+[Play Tundra](https://newstandard710.github.io/grim-run/?release=0.56.0) · Home → Campaign → **Start Tundra** after Foothills
+
+At the **Frost Crown**, jump the low wave or slide under the high sweep. Dodge both when the Crown attacks twice. When the heart opens, hold **Cut** to throw the blade. The first hit deals one damage.
+
+Watch the needle below the heart. Hold **Cut** to speed up, release to coast, then press again as the needle drifts left. On a keyboard, use **A**. Keep the needle in the thick gold band to carve up to **five damage** before the white ring runs out.
+
+| How you use Cut | Damage against a full heart |
+| --- | --- |
+| Tap once and let the blade stop | 1 |
+| Hold all the way to the red end of the dial | 2 |
+| Ease off and press again to keep cutting in gold | Up to 5 |
+
+You keep every hit if the blade overheats. A shot already on its way to the heart gets there first. Piercing Bolt, wisp reflections and Frostwheel still work. Fresh Normal and Hard runs and earned rematches include Crown Saw. Suspended fights keep their original rules.
+
+### Playtest
+
+[Use a separate Tundra save](https://newstandard710.github.io/grim-run/?playtest=tundra&session=saw&seed=33) or [compare the previous fight](https://newstandard710.github.io/grim-run/?playtest=tundra&session=before-saw&route=pierce&seed=33). Watch what the player does the second time the heart opens. Ask **What made you press or release Cut?**
+
+Run `node tests/crown-saw.cjs` for speed control, damage limits, old rules and bolt priority. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --crown-saw --timing` for touch controls, audio, mid-attack reloads, both clears and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.55.0 · Brood Rider
 
 [Play Caves](https://newstandard710.github.io/grim-run/?release=0.55.0) · Home → Campaign → **Start Caves** after Tundra

@@ -45,6 +45,11 @@ export function crownPose(fight,b,t) {
     case 'return':
       frame = t < .7 ? b.kind : 'hurt';
       x += ease(t)*7; angle += ease(t)*10; break;
+    case 'saw': {
+      const recoil=1-clamp((b.ms-(b.biteAt??-200))/180);
+      frame='open'; x-=18-10*recoil; angle=-3+7*recoil;
+      break;
+    }
     case 'open':
       frame='open'; x -= 18+12*Math.sin(Math.PI*t);
       bottom += 12*Math.sin(Math.PI*t); angle = -3+beat*2; break;
@@ -299,6 +304,7 @@ export class CrownArt {
       const kind=b.kind==='rake'?'halo':'rake', next=nextWisp(p,kind,ease((t-.24)/.76));
       wisp(g,next.x,next.y,kind,5+5*t,time,false);
     }
+    if(b.phase==='saw')caption=fight.saw.draw(g,b,heart,p);
     if(b.phase==='open'){
       const pulse=.5+.5*Math.sin(time*9);
       g.fillStyle(gold,.18+.12*pulse).fillCircle(heart.x,heart.y,14+pulse*4);
@@ -310,6 +316,10 @@ export class CrownArt {
       const ready=fight.canCueShot(fight.duration(b)-b.ms);
       caption=ready?'SHOOT THE HEART':'EXPOSED HEART';
       if(ready)fight.drawShotBrackets(g,heart.x,heart.y,21);
+      if(!s.player.attackCooldownMs&&fight.saw.available(b)){
+        if(ready)alternative='OR HOLD CUT';
+        else caption='HOLD CUT TO SAW';
+      }
     }
     if(!s.reducedMotion&&['fracture','fall','struck'].includes(b.phase))splinters(g,p,t,b.phase==='struck'?gold:ice);
     // Keep the caption with the fight on tall screens and below the HUD
@@ -320,13 +330,17 @@ export class CrownArt {
     g.fillStyle(ink,.92*p.alpha).fillRoundedRect(barX-barW/2-4,barY-4,barW+8,9,4);
     for(let i=0;i<b.maxHp;i++)g.fillStyle(i<b.hp?(b.fractured?violet:ice):0x495270,p.alpha)
       .fillRoundedRect(barX-barW/2+i*9,barY-1,7,3,1.5);
+    // Keep the choice and throttle prompts together, clear of pickup
+    // notices and the moving Piercing Bolt diamond on short screens.
+    const sawPrompt=fight.campaign.crownSaw&&(b.phase==='open'||b.phase==='saw');
+    const cueY=sawPrompt&&s.width>s.height?Math.min(floor+35,s.renderCameraY+s.height-6):barY-7;
     if(this.title.text!==caption)this.title.setText(caption);
     if(alternative){
       this.alternative??=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontStyle:'bold',fontSize:'14px',
         color:'#95edff',backgroundColor:'#172136',padding:{x:5,y:2}}).setOrigin(0,1).setDepth(12);
       if(this.alternative.text!==alternative)this.alternative.setText(alternative);
-      this.alternative.setPosition(barX+(this.title.width-this.alternative.width)/2,barY-7).setVisible(true);
+      this.alternative.setPosition(barX+(this.title.width-this.alternative.width)/2,cueY).setVisible(true);
     }else this.alternative?.setVisible(false);
-    this.title.setPosition(barX-(alternative?this.alternative.width/2:0),barY-7).setVisible(Boolean(caption));
+    this.title.setPosition(barX-(alternative?this.alternative.width/2:0),cueY).setVisible(Boolean(caption));
   }
 }
