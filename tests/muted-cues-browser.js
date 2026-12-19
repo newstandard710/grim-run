@@ -86,9 +86,24 @@ async function checkForest(page, h) {
     assert.equal(await page.locator('#trail-warning').textContent(),now);
     await h.holdControl(page,action,action==='attack'?1:52);
   }
-  await h.advance(page,'frames',85);
-  assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].player.hp),3);
+  // The bramble must release Cut before the optional vine asks for Jump.
+  await h.advance(page,'frames',45);
   assert.equal(await page.locator('.lesson-ready').count(),0);
+  await h.advance(page,'frames',40);
+  assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].player.hp),3);
+  const ready=()=>page.locator('.lesson-ready').evaluateAll(nodes=>nodes.map(el=>el.id));
+  assert.equal(await page.locator('#trail-warning').textContent(),'Hold Jump for the vine');
+  assert.deepEqual(await ready(),['jump-btn']);
+  await h.holdControl(page,'jump',14);
+  await waitText('Cut the loop');
+  assert.deepEqual(await ready(),['attack-btn']);
+  await h.holdControl(page,'attack',1);
+  await waitText('Vine Swing');
+  assert.equal(await page.locator('.lesson-ready').count(),0);
+  assert.deepEqual(await page.evaluate(()=>{
+    const p=grimRun.scene.scenes[0].player;
+    return [p.vineCatches,p.hp];
+  }),[1,3]);
 }
 
 async function checkHeldSlide(page,h) {

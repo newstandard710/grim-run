@@ -1,3 +1,25 @@
+# Grim Run — v0.46.0 · Vine Swing
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.46.0) · Home → Campaign → **Start Forest**
+
+After the first cuttable tree, look up for a green loop. **Hold Jump**, then tap **Cut** when the ring turns gold. The Scythe hooks the vine and carries you through an arc. Let the vine fling you forward. Cut the next loop before landing to keep flying. On keyboard, use Up and A.
+
+| First loop | Where the swing takes you | Gold on the last swing |
+| --- | --- | --- |
+| 257 m | Try one loop over grass. | 1 |
+| 789 m | Link two loops to cross the ravine at 823 m. | 2 |
+| 2,251 m | Link three loops to clear the rock at 2,318 m. Land ready to slide under the branch. | 3 |
+
+The gold dots count the loops left. Miss a link and you can still land and jump the hazard. The clear screen shows your catch count and longest chain. Try it in fresh solo runs or races on either difficulty. A saved attempt keeps the route it started on.
+
+### Playtest
+
+[Try a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=vine&seed=33) or [compare the previous trail](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-vine&route=thread&seed=33). Watch the approach to the first ravine. Ask **How did you decide where to jump?**
+
+Run `node tests/vine-swing.cjs` for targeting, release, rewards and snapshot isolation. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --vine-swing --timing` for touch runs, missed links, reloads, audio, both difficulties and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.45.0 · Shield Turn
 
 [Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.45.0) · Home → Campaign → **Start The Last Gate** after Lava
