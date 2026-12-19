@@ -101,6 +101,12 @@ module.exports=async(browser,h)=>{
       for(let i=0;i<3;i++){
         const b=await h.untilBossPhase(page,'gather',550);
         assert.equal(b.hp,startHp-3*i);
+        const cue=await page.evaluate(()=>{
+          const s=grimRun.scene.scenes[0],{title,alternative}=s.campaign.encounter.art;
+          return [title.visible&&title.text,alternative?.visible&&alternative.text,
+            title.getBounds().left>=s.cameraX&&alternative.getBounds().right<=s.cameraX+s.width];
+        });
+        assert.deepEqual(cue,['SHOOT THE WISP',b.kind==='halo'?'OR JUMP + CUT':'OR CUT LOW',true]);
         await throwBlade(b.kind==='halo',i<2?b.kind:null);
         const after=await read();
         assert.deepEqual([after.hp,after.a.hp,after.damage],[3,Math.max(0,b.hp-3),Math.min(startHp,3*(i+1))]);

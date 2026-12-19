@@ -1,8 +1,8 @@
 import {FrostCrown as OriginalCrown} from './frost-crown.js?v=6c2146a4f193';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=3eeeb8d2475a';
+import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=1a3324e6b441';
 
-import {RimeTwins} from './rime-twins.js?v=bce85729e6ba';
+import {RimeTwins} from './rime-twins.js?v=d4c5ef03d9a3';
 
 import {launchWheel, steerWheel, stepWheel, wheelMs, impact} from './frostwheel.js?v=da12a0775a21';
 

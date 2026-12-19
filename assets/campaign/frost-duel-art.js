@@ -191,7 +191,7 @@ export class CrownArt {
     sheet.src=new URL('./frost-duel.webp?v=6202449a0ede',import.meta.url).href;
   }
 
-  hide() { for(const view of [this.back,this.front,this.body,this.title])view?.setVisible(false); }
+  hide() { for(const view of [this.back,this.front,this.body,this.title,this.alternative])view?.setVisible(false); }
 
   draw(fight,b) {
     const s=this.scene, t=clamp(b.ms/fight.duration(b)), p=crownPose(fight,b,t);
@@ -203,6 +203,7 @@ export class CrownArt {
     }
     const back=this.back.setVisible(true).clear(), g=this.front.setVisible(true).clear();
     const time=s.steadyCues?0:s.elapsed-b.musicStart, heart=heartPoint(p), alive=b.phase!=='fall' && b.phase!=='cleared';
+    let alternative='';
     let caption=b.phase==='arrival'?'THE FROST CROWN':'';
     if(alive){
       back.fillStyle(0x26314d,.38).fillEllipse(p.x,p.floor-2,p.size*.54,7);
@@ -260,7 +261,12 @@ export class CrownArt {
       const ready=fight.canCueShot(left);
       const match=high!==s.player.grounded;
       const move=match?(high?'CUT HIGH':'CUT LOW'):(high?'JUMP + CUT':'LAND + CUT');
-      if(left>=(match?130:330))caption=(ready?'SHOOT OR ':'')+move;
+      if(left>=(match?130:330)){
+        // Keep the ranged target named for the entire firing window. The
+        // second choice can change as the player jumps or lands.
+        if(ready)alternative='OR '+move;
+        else caption=move;
+      }
     }
     if(b.phase==='wheel'){
       const first=fight.wheelWisp(b);
@@ -315,6 +321,12 @@ export class CrownArt {
     for(let i=0;i<b.maxHp;i++)g.fillStyle(i<b.hp?(b.fractured?violet:ice):0x495270,p.alpha)
       .fillRoundedRect(barX-barW/2+i*9,barY-1,7,3,1.5);
     if(this.title.text!==caption)this.title.setText(caption);
-    this.title.setPosition(barX,barY-7).setVisible(Boolean(caption));
+    if(alternative){
+      this.alternative??=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontStyle:'bold',fontSize:'14px',
+        color:'#95edff',backgroundColor:'#172136',padding:{x:5,y:2}}).setOrigin(0,1).setDepth(12);
+      if(this.alternative.text!==alternative)this.alternative.setText(alternative);
+      this.alternative.setPosition(barX+(this.title.width-this.alternative.width)/2,barY-7).setVisible(true);
+    }else this.alternative?.setVisible(false);
+    this.title.setPosition(barX-(alternative?this.alternative.width/2:0),barY-7).setVisible(Boolean(caption));
   }
 }
