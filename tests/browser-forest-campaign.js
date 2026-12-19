@@ -4328,6 +4328,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,untilRoadEmber,holdControl,moveInArena,wallet});
       return;
     }
+    if(process.argv.includes('--glass-twin')){
+      await require('./glass-twin-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,holdControl,controlPoint,wallet});
+      return;
+    }
     if(process.argv.includes('--light-thief')){
       await require('./light-thief-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,holdControl,wallet});

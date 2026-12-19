@@ -1,3 +1,21 @@
+# Grim Run — v0.42.0 · Glass Twin
+
+[Play Crystals](https://newstandard710.github.io/grim-run/?release=0.42.0) · Home → Campaign → **Start Crystals** after Caves
+
+At 52 m on Normal, hold **Jump** to clear the low beam. A glass Scythe stays in the air. Land, hold **Slide** and tap **Cut** before the ring closes. The two blades meet at the lantern for one Gold.
+
+At 208 m, slide under the high beam. This time the glass blade stays low. Jump and cut in the air. On Hard, dodge both beams for two Gold. Match your cut to the empty ring after the last beam. A miss still leaves time to **Shoot** if the facet is open.
+
+At the Prism Sentinel, strike with your twin for one damage or dodge a second beam first for two. Cut the exposed wick for one more. Shooting the mirror and catching a beam with a standing Cut still work. Fresh runs and earned rematches get the new move. Older saves keep their original rules.
+
+### Playtest
+
+[Try a separate Crystals save](https://newstandard710.github.io/grim-run/?playtest=crystals&session=twin&seed=33) or [compare Cross Stitch rules](https://newstandard710.github.io/grim-run/?playtest=crystals&session=before-twin&route=light&seed=33). Watch the first change of height and the choice to wait for a second beam. Ask **What made you choose where to swing?**
+
+Run `node tests/glass-twin.cjs` for blade contact, misses, damage and shot priority. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --glass-twin --timing` for touch controls, reloads, Normal and Hard clears, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.41.0 · Cross Stitch
 
 [Play Caves](https://newstandard710.github.io/grim-run/?release=0.41.0) · Home → Campaign → **Start Caves** after Tundra

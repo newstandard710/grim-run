@@ -1,4 +1,5 @@
-import {drawCharge,drawGuard,wickDamage} from './light-thief.js?v=122960674375';
+import {drawTwin} from './glass-twin.js?v=96a1b849ae0e';
+import {drawCharge,drawGuard,wickDamage} from './light-thief.js?v=91ae74839c9e';
 import {canCueShot,drawShotBrackets} from './road-cues.js?v=d4452cbbda33';
 
 const atlas = 'prism-duel';
@@ -37,6 +38,8 @@ function pose(fight,b) {
     }
     case 'facet':
       frame=b.high?'lift':'lower'; angle+=(b.high?9:-12)*(1-ease(t/.6)); break;
+    case 'converge':
+      frame=t>.75?'hurt':'guard';angle-=t*t*9;break;
     case 'turn':
       frame=t<.45?(b.high?'lift':'lower'):'guard'; break;
     case 'return':
@@ -272,7 +275,7 @@ export class PrismArt {
       }
       if(r.bank&&(guiding||firing))
         plate(g,r.relay,plateAngle(r.mirror,r.relay,r.outgoing[3]),9,false,false,time);
-      if(b.twin&&(offering||turning||returning))
+      if(b.twin&&((offering&&!b.glassCount)||turning||returning))
         plate(g,r.returning[2],plateAngle(r.mirror,r.returning[2],r.shell),11,false,true,time);
       plate(g,r.mirror,angle,offering?17:14,offering,b.twin,time);
       if(fight.campaign.routeVersion===7){
@@ -290,13 +293,19 @@ export class PrismArt {
         }
       }
     }
+    if(b.glassCount&&(offering||b.phase==='converge')){
+      const cue=drawTwin(g,s,b,r.shell,1-t,offering?null:b.ms);
+      lesson=offering&&canCueShot(s,fight.duration(b)-b.ms)?cue+' OR SHOOT':cue;
+      if(!offering)lesson+=' · −'+Math.min(b.hp,b.glassCount)+' HP';
+    }
     const ready=wickReady(b);
     if(b.phase==='expose'){
       const h=looseHeart(fight,b,p);
-      if(b.stolenLight&&b.ms<360){
+      if((b.stolenLight||b.glassCount)&&b.ms<360){
+        const n=b.stolenLight||b.glassCount;
         const progress=b.ms/360;
-        if(!s.reducedMotion)fragments(g,r.shell.x,r.shell.y,42+13*b.stolenLight,progress,1);
-        if(!s.reducedFlashes)glint(g,r.shell,(20+7*b.stolenLight)*(1-progress),gold);
+        if(!s.reducedMotion)fragments(g,r.shell.x,r.shell.y,42+13*n,progress,1);
+        if(!s.reducedFlashes)glint(g,r.shell,(20+7*n)*(1-progress),gold);
       }
       g.lineStyle(1.3,brass,.79).beginPath().moveTo(r.shell.x,r.shell.y)
         .lineTo(mix(r.shell.x,h.x,.53),mix(r.shell.y,h.y,.53)+9).lineTo(h.x,h.y).strokePath();
@@ -316,13 +325,13 @@ export class PrismArt {
     const hudY=Math.max(s.renderCameraY+(s.height<=450?69:95),p.y-p.size*.49-8);
     const width=b.maxHp*11;
     g.fillStyle(ink,.90*p.alpha).fillRoundedRect(hudX-width/2-5,hudY-5,width+10,11,4);
-    const atRisk=ready ? wickDamage(b) : (turning||returning?b.stolenLight||0:0);
+    const atRisk=b.glassCount&&(offering||b.phase==='converge')?b.glassCount:ready ? wickDamage(b) : (turning||returning?b.stolenLight||0:0);
     for(let i=0;i<b.maxHp;i++){
       const x=hudX-width/2+i*11+5;
       diamond(g,x,hudY,4,3.7,i<b.hp?gold:0x574858,p.alpha);
       if(i<b.hp&&i>=b.hp-atRisk)diamond(g,x,hudY,2.5,2.2,pearl,.65+.35*Math.sin(time*9));
     }
-    const cue=lesson||(ready&&b.stolenLight?'EXPOSED WICK · CUT':
+    const cue=lesson||(ready&&(b.stolenLight||b.glassCount)?'EXPOSED WICK · CUT':
       b.phase==='arrival'?'PRISM SENTINEL':b.cycle<2&&offering?(b.twin?'TWIN FACET · SHOOT':'SHOOT OR DODGE AGAIN'):
       b.cycle<2&&ready?'EXPOSED WICK · CUT':'');
     this.caption.setVisible(Boolean(cue)).setText(cue);

@@ -1,6 +1,7 @@
-import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=5e928eb9ca64';
-import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=ff213dd2f127';
-import {catchLight,wickDamage} from './light-thief.js?v=122960674375';
+import {reflect, clearGlass, linkBlades, convergeMs} from './glass-twin.js?v=96a1b849ae0e';
+import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=eb507136fc60';
+import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=f52d97752a29';
+import {catchLight,wickDamage} from './light-thief.js?v=91ae74839c9e';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-prism-' + name);
 
@@ -34,6 +35,7 @@ export class PrismSentinel extends GalleryPrism {
         return b.twin ? (hard ? 1110 : 1280) : (hard ? 1260 : 1390);
       case 'pulse': return 155;
       case 'facet': return b.twin ? (hard ? 1100 : 1370) : (hard ? 1170 : 1450);
+      case 'converge': return convergeMs;
       case 'turn': return 360;
       case 'return': return b.twin ? 590 : 460;
       case 'expose': return hard ? 1580 : 1850;
@@ -48,7 +50,7 @@ export class PrismSentinel extends GalleryPrism {
     const hard = this.campaign.hard;
     const order = hard && b.hp <= 3 ? [true,false,false,true] : [false,true];
     const firstHigh = order[b.cycle % order.length];
-    if(!twin)delete b.stolenLight;
+    if(!twin){delete b.stolenLight;clearGlass(b);}
     b.twin = twin;
     b.high = twin && !(hard && b.cycle % 3 === 1) ? !firstHigh : firstHigh;
     b.inverted = hard && (b.cycle + Number(twin)) % 2 === 1;
@@ -65,9 +67,11 @@ export class PrismSentinel extends GalleryPrism {
         b.phase = 'pulse';
         if(this.campaign.routeVersion===7&&catchLight(this.scene,b,beamLane(this.scene,b.high).y))b.hit=true;
         else sound('beam');
+        if(this.campaign.glassTwin)reflect(this.scene,b,!b.hit);
         break;
       case 'pulse':
         b.phase = 'facet';
+        if(b.glassCount)b.glassStart=this.scene.swingSequence;
         if(b.stolenLight)this.releaseReturn(b);
         else sound('chime');
         break;
@@ -75,6 +79,15 @@ export class PrismSentinel extends GalleryPrism {
         if (b.twin) { delete b.stolenLight; b.phase = 'recover'; }
         else this.align(b,true);
         break;
+      case 'converge': {
+        const s=this.scene,p=s.player,at=mirrorRig(this,b).shell,n=Math.min(b.hp,b.glassCount);
+        b.hp-=n;p.glassDamage=(p.glassDamage||0)+n;
+        s.puff(at.x,at.y,0x97fff3,16);
+        s.trailCounter('glass-split','Glass Twin · −'+n+' HP');
+        b.phase=b.hp?'expose':'fall';b.descended=true;
+        sound(b.hp?'release':'break');
+        break;
+      }
       case 'turn': b.phase = 'return'; sound('bank'); break;
       case 'return': {
         // The caught beam hits only after the bolt turns the mirror and the
@@ -99,11 +112,13 @@ export class PrismSentinel extends GalleryPrism {
 
   contact(b) {
     const s = this.scene, p = s.player;
+    if(s.graveRush)clearGlass(b);
     if (b.hit || (b.high && s.clearingOverhead)) return;
     const box = window.GRIM_CORE.collisionBox(p.x,s.feetY,s.lowProfile);
     const lane = beamLane(s,b.high);
     if (box.y >= lane.y + lane.half || box.y + box.height <= lane.y - lane.half) return;
     b.hit = true;
+    clearGlass(b);
     if (p.invulMs > 0 || s.graveRush) return;
     p.invulMs = window.GRIM_CONFIG.damageInvulnerabilityMs;
     s.takeDamage(1,b.twin ? 'split prism beam' : 'prism beam',undefined,b.high);
@@ -137,6 +152,7 @@ export class PrismSentinel extends GalleryPrism {
     const b = this.campaign.guardian;
     if (!b?.mirrorDuel) return super.strike(aim);
     if (!aim || aim.id !== this.target()?.id) return;
+    clearGlass(b);
     b.turnHeight = this.scene.terrain.anchorAt(this.scene.player.x)-aim.y;
     b.phase = 'turn';
     b.ms = 0;
@@ -147,6 +163,9 @@ export class PrismSentinel extends GalleryPrism {
   cut(hits) {
     const b = this.campaign.guardian;
     if (!b?.mirrorDuel) return super.cut(hits);
+    if(b.phase==='facet'&&linkBlades(this.scene,b,hits)){
+      b.phase='converge';b.ms=0;return;
+    }
     if (!wickReady(b)) return;
     const h = looseHeart(this,b);
     if (!hits({x:h.x-h.rx,y:h.y-h.ry,width:h.rx*2,height:h.ry*2})) return;
