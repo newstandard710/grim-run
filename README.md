@@ -1,3 +1,23 @@
+# Grim Run — v0.52.0 · Death Knell
+
+[Play Lava](https://newstandard710.github.io/grim-run/?release=0.52.0) · Home → Campaign → **Start Lava** after Ashlands
+
+**Jump** the split at **58 m**. As your boots touch the far bank, tap **Cut**. The cinders burst in a shockwave for one Gold. You can swing just before touchdown or a little after it.
+
+At **164 m on Normal** or **174 m on Hard**, watch for two cinders on the far side. Cut when both pairs turn gold for two Gold. A wider timing window still pays one. Try again at **4,482 m on Normal** or **4,558 m on Hard**.
+
+At the **Basalt Colossus**, jump the break and land the same strike for up to two damage. Jump onto the hand to keep attacking. On Hard, if the road breaks twice, the cinders appear at the second landing.
+
+Use Up and A on a keyboard. Missing the beat costs no hearts. Slab Ride, Fault Line and the arm climb still work. Fresh runs and earned rematches include Death Knell. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Use a separate Lava save](https://newstandard710.github.io/grim-run/?playtest=lava&session=knell&seed=33) or [compare the previous controls](https://newstandard710.github.io/grim-run/?playtest=lava&session=before-knell&route=fault&seed=33). Watch the first two jumps and the first split at the giant. Ask **What helped you time the second landing?**
+
+Run `node tests/death-knell.cjs` for crossings, exclusions, timing and boss damage. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --death-knell --timing` for full touch clears, interrupted landings, receipts, replay and timing across jump and Soul Cleave ranks. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.51.0 · Frost Bolt
 
 [Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.51.0) · Home → Campaign → **Start Ashlands** after Crystals

@@ -230,14 +230,14 @@ export class CausewayArt {
       }
     }
     // Brace the fist against the exit lip, then pull the arm back on impact.
-    const hit=s.player.slabImpact;
+    const hit=s.player.knellWave?.boss?s.player.knellWave:s.player.slabImpact;
     const recoil=hit?.boss?clamp(1-(s.elapsed-hit.at)/.42):0;
     if(s.player.slab?.boss){
       const brace=ease((x-b.left)/((b.right-b.left)*.28));
       hand=between(hand,{x:b.right+11,y:floor-6},brace);
       elbow=between(elbow,{x:b.right+58,y:floor-75},brace);
     }
-    if(b.hitPart==='fist'&&b.phase==='fall'){
+    if((b.hitPart==='fist'||b.hitPart==='knell')&&b.phase==='fall'){
       const u=ease(b.ms/1150);
       frame=5;sole+=u*51;lean=7*u;
       hand={x:x+48,y:floor-35+53*u};elbow={x:x+92,y:floor-92+95*u};
@@ -329,7 +329,7 @@ export class CausewayArt {
         this.gem(t,t.x-s.player.x<=132?gold:amber,13);
       }
     }
-    if (!s.reducedMotion&&b.hitPart!=='fist'&&(b.phase==='struck'||b.phase==='fall')) {
+    if (!s.reducedMotion&&b.hitPart!=='fist'&&b.hitPart!=='knell'&&(b.phase==='struck'||b.phase==='fall')) {
       const t=clamp(b.ms/440),point=b.ramp?{x:b.impactX,y:b.impactY}:f.targetPart(b,b.hitPart);
       for (let i=0;i<8;i++) {
         const a=i*Math.PI/4,x=point.x+Math.cos(a)*(12+t*27),y=point.y+Math.sin(a)*(12+t*27)+20*t*t;
@@ -347,6 +347,11 @@ export class CausewayArt {
   }
 
   caption(b) {
+    if(this.fight.campaign.deathKnell){
+      if(b.hitPart==='knell'&&b.phase==='fall')return 'DEATH KNELL';
+      const cue=this.fight.knell.cue();
+      if(cue)return cue.text.toUpperCase();
+    }
     if(b.phase==='mark'&&b.brace){
       if(b.brace==='cut')return 'BRACE CUT · RAMP';
       if(b.left-this.s.player.x<=86)return 'JUMP OR HOLD SLIDE';
@@ -401,6 +406,7 @@ export class CausewayArt {
     this.back.clear().setVisible(true); this.details.clear().setVisible(true); this.hud.clear().setVisible(true);
     this.backdrop(b,this.fight.floor()); this.roadAndSlab(b,this.fight.floor()); this.giant(b);
     if(this.fight.campaign.slabRide)this.fight.ride.draw(this.details,b);
+    if(this.fight.campaign.deathKnell)this.fight.knell.draw(this.details,b);
     const x=s.width*.50, floorY=this.fight.floor()-s.renderCameraY;
     // Keep release instructions and health below the pickup and hit notices.
     const y=s.height>s.width?Math.max(this.fight.campaign.slabRide?145:102,floorY-246):this.fight.campaign.slabRide?112:
