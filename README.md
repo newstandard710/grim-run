@@ -1,3 +1,21 @@
+# Grim Run — v0.40.0 · Stone Sling
+
+[Play Foothills](https://newstandard710.github.io/grim-run/?release=0.40.0) · Home → Campaign → **Start Foothills** after Forest
+
+At the first flying stone near 112 m, stand and tap **Cut** when the brass loop turns mint. The Scythe catches the stone. Watch the dotted path rise and tap **Cut** again when the ring lights up. A hit earns one Gold. The first stone on Normal is safe to miss.
+
+At 315 m, aim higher for two Gold. From 615 m on Normal, or from the start on Hard, choose between the wide lower ring and the smaller upper ring. On higher stones the sight sweeps down. The first one comes at 852 m. You can still slide under a stone or land on its rim and dive.
+
+At the Stone Guardian, hook a cast the same way. Hit the fist for one damage or the heart for up to three. Either hit interrupts a linked attack. If you miss, watch for the next blow. Saved runs keep the rules they started with.
+
+### Playtest
+
+[Try a separate Foothills save](https://newstandard710.github.io/grim-run/?playtest=foothills&session=sling&seed=33) or [compare the Frostwheel rules](https://newstandard710.github.io/grim-run/?playtest=foothills&session=before-sling&route=classic&seed=33). Watch the first two-ring choice and the Guardian's first cast. Ask **How did you decide when to throw?**
+
+Run `node tests/stone-sling.cjs` for shot timing, rewards, misses and linked attacks. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --stone-sling` for touch, reloads, both difficulties, the Guardian and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.39.0 · Frostwheel
 
 [Play Tundra](https://newstandard710.github.io/grim-run/?release=0.39.0) · Home → Campaign → **Start Tundra** after Foothills

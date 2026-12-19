@@ -1,8 +1,9 @@
 import {StoneGuardian as OriginalPursuit} from './stone-guardian.js?v=c24c25040ac2';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=04a0440e8b55';
+import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=8818cb8a8dd9';
 
-import {SkystonePass} from './skystone.js?v=6a92e9fb2354';
+import {StoneSling} from './stone-sling.js?v=7f3ced27c9fb';
+import {SkystonePass} from './skystone.js?v=b43e9c802d26';
 
 const opposite = action => action === 'ridge' ? 'sweep' : 'ridge';
 const sound = cue => window.GRIM_ACTION_AUDIO?.play('guardian-stone-' + cue);
@@ -14,6 +15,7 @@ export class StoneGuardian {
     this.original = new OriginalPursuit(campaign);
     this.art = new PursuitArt(this.scene);
     this.pass = new SkystonePass(this);
+    this.sling = new StoneSling(this.pass);
   }
 
   prepare() { this.art.prepare(); }
@@ -114,6 +116,9 @@ export class StoneGuardian {
       this.pass.step();
       if (this.scene.state !== 'playing') return;
     }
+    // While aiming, the cast is caught. The sling owns the transition
+    // to stagger on impact, or back to the pending stroke on a miss.
+    if (b.phase === 'sling') return;
     // Preserve the remainder on frame boundaries, including after a slow frame.
     while (dt > 0 && b.phase !== 'cleared') {
       const duration = this.duration(b);
@@ -157,6 +162,7 @@ export class StoneGuardian {
 
   cut(hits) {
     const b = this.campaign.guardian;
+    if (this.campaign.stoneSling && this.sling.hook(hits)) return;
     if (!b) return;
     if (!b.ridgeVersion) return this.original.cut(hits);
     const s = this.scene;

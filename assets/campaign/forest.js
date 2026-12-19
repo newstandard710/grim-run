@@ -7,7 +7,7 @@ import {CinderKeeper} from './cinder-hearth.js?v=b6515cc8d459';
 import {PrismSentinel} from './prism-duel.js?v=6080a9abfa8a';
 import {Broodmother} from './brood-ambush.js?v=8e07b3e8d166';
 import {FrostCrown} from './frost-duel.js?v=ce108bef70cd';
-import {StoneGuardian} from './stone-pursuit.js?v=bbdf27f23bc2';
+import {StoneGuardian} from './stone-pursuit.js?v=35868c88e5ab';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=e0d5cc13f0da';
 
@@ -400,6 +400,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Keep the original beam sequence, even on mid-pulse saves.
             const gallery=chapter==='crystals'&&!(meta().chapterPlaytest==='crystals'&&trial.get('route')==='classic');
             this.routeVersion=d?(d.routeVersion??1):chapter==='forest'&&!classic?4:chapter==='tundra'&&!rematch?5:chapter==='foothills'?6:gallery?7:3;
+            // A stone already in flight in an older attempt is still a jump or slide.
+            this.stoneSling=chapter==='foothills'&&(d?d.stoneSling===true:
+              !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='classic'));
             // Keep a suspended Tundra duel on its original controls.
             this.frostwheel=chapter==='tundra'&&(d?d.frostwheel===true:
               !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='classic'));
@@ -752,7 +755,11 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(this.routeVersion===6 && !this.scene.teleportUsed && !this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().chapterPlaytest)destination='Separate playtest save.';
-        destination+=' Stones '+(p.skips||0)+' / '+this.scene.forestRoute.stones.length+
+        if(this.stoneSling&&p.slingCatches){
+          destination+=' Sling '+(p.slingHits||0)+' / '+p.slingCatches+
+            ' · '+(p.slingGold||0)+' Gold · '+(p.slingDamage||0)+' damage';
+          if(p.skips||p.stoneHits)destination+=' · Rebounds '+(p.skips||0)+' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
+        }else destination+=' Stones '+(p.skips||0)+' / '+this.scene.forestRoute.stones.length+
           ' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
       }
       const victory=()=>{
@@ -872,6 +879,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
+        ...(this.stoneSling?{stoneSling:true}:{}),
         ...(this.frostwheel?{frostwheel:true}:{}),
         ...(this.silkDraw?{silkDraw:true}:{}),
         ...(this.backdraft?{backdraft:true}:{}),

@@ -43,6 +43,7 @@ export function pursuitPose(s,b,t) {
     : stance(raised,width*.05,-h*.015,15,1);
   const wrist=point(ridge?73:66,ridge?83:53);
   const exposed=stance(arm(wrist.x-20,wrist.y-11,span-width*.34,h*.39,18),-width*.10,h*.10,-17,.88,1);
+  const braced=()=>stance(arm(span,72,span+width*.34,h*.46,18),width*.12,h*.025,0,1);
   const recoil=stance(arm(span-width*.57,h*.67,span+width*.02,h*.70,-33),width*.13,h*.06,19,.72);
   let pose=idle, entrance=0,collapse=0;
   switch(b.phase){
@@ -82,8 +83,15 @@ export function pursuitPose(s,b,t) {
       }
       break;
     }
+    case 'sling': {
+      // Plant the casting hand below the breastplate, in the two sight lines.
+      const a=s.player.stone;
+      const cast=stance(arm(133,115,span-width*.10,h*.50,-12),-width*.06,h*.04,-12,1);
+      pose=blend(cast,braced(),a.phase==='aim'?ease(a.age/210):1);
+      break;
+    }
     case 'stagger': {
-      const knocked=stance(arm(142,113,span-width*.12,h*.54,-12),-width*.045,h*.045,-9,1);
+      const knocked=s.player.stone?.sling?braced():stance(arm(142,113,span-width*.12,h*.54,-12),-width*.045,h*.045,-9,1);
       pose=track(t,[[0,knocked],[.28,recoil],[.58,recoil],[1,exposed]]);
       break;
     }
