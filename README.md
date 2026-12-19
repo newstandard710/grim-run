@@ -1,3 +1,21 @@
+# Grim Run — v0.45.0 · Shield Turn
+
+[Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.45.0) · Home → Campaign → **Start The Last Gate** after Lava
+
+Shoot the lock, dodge the blade and cut the passing lantern. When the doors shut, leave the bell alone and face the Gatekeeper. Stand your ground and tap **Cut** when the shield ring turns mint.
+
+Push the stick **toward** the Keeper to force the shield back. When the rim turns gold and the arrow flips, **pull the other way**. The Keeper goes flying past you into the post, breaking one seal. On a keyboard, use A to cut and the left and right arrow keys to push and pull.
+
+A raised shield takes longer to turn. On Hard the Keeper recovers sooner. If your grip slips, try again on the next guard. You can still spring the bell trap or dodge and cut the lantern from behind. Both arena seals can fall to Shield Turn in fresh Campaign runs and earned rematches. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Try a separate save](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=turn&seed=33) or [compare the previous duel](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=before-turn&route=bells&seed=33). Watch the second guard. Ask **What made you decide which way to move?**
+
+Run `node tests/shield-turn.cjs` for catches, releases, misses and older rules. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --shield-turn --timing` for both difficulties, stick reversals, audio, reloads, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.44.0 · Fault Line
 
 [Play Lava](https://newstandard710.github.io/grim-run/?release=0.44.0) · Home → Campaign → **Start Lava** after Ashlands
