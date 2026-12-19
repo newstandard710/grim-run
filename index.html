@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.48.0</title>
+  <title>GRIM RUN — v0.49.0</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -414,7 +414,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.48.0</div>
+    <div class="home-edition">GRIM RUN · v0.49.0</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -486,7 +486,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Forest playtest</a> · <a href="?playtest=endless" target="_blank" rel="noopener">Endless playtest</a></div>
-      <div class="mini" id="menu-edition">v0.48.0</div>
+      <div class="mini" id="menu-edition">v0.49.0</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -846,7 +846,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <script src="assets/audio/sound-settings.js?v=48ba5abf5bc3"></script>
   <script type="module" src="assets/audio/forest-score.js?v=2f5a61014c31"></script>
   <script src="assets/audio/terrain-foley.js?v=8da90d05eb09"></script>
-  <script src="assets/audio/action-sounds.js?v=3aa5a66aa59b"></script>
+  <script src="assets/audio/action-sounds.js?v=3db1135986b2"></script>
   <script src="assets/ui/v0160/startup.js?v=1"></script>
   <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title" aria-describedby="vendor-intro-caption">
     <div class="vendor-film-credit">
@@ -857,7 +857,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.48.0',
+  version: '0.49.0',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -3460,7 +3460,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=8cea418e3c25');
+        await import('./assets/campaign/forest.js?v=21ee91387991');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -5754,6 +5754,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(aim&&p.twins)this.campaign.encounter.twins.onShot(aim);
       scope.GRIM_ACTION_AUDIO?.play(this.hasFlameBolts()?'flame-shot':'bow-shot');
       if(aim)this.bullets.at(-1).campaignTarget=aim.id;
+      if(aim&&this.campaign.piercingBolt)this.campaign.encounter.piercer.lock(this.bullets.at(-1));
       this.gunCooldownMs=Combat.SHOT_MS[this.powerManager.level('rapidFire')];
       p.visualFireMs=p.attackMs>0?0:(scope.GRIM_COMBAT_ART?.FIRE_MS||180);
       p.visualShotMotion=this.combatArt?.shotReady===true;
@@ -5761,7 +5762,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(this.powerManager.level('rapidFire'))this.powerArt?.trigger('rapidFire',p.x+52*this.playerFacing,p.y-(this.lowProfile?36:65));
       if(this.powerManager.level('powerShot'))this.powerArt?.trigger('powerShot',p.x+52*this.playerFacing,p.y-(this.lowProfile?36:65));
       this.ui.showGunCooldown(this.gunCooldownMs);
-      if(aim&&this.campaign.silkDraw)this.refreshTrailFeedback();
+      if(aim&&(this.campaign.silkDraw||this.campaign.piercingBolt))this.refreshTrailFeedback();
       return true;
     }
     fireSoulcaster(target){
@@ -5942,6 +5943,7 @@ window.GRIM_CONFIG = Object.freeze({
         if(b.kind==='seal'||b.kind==='ember'||b.kind==='frost'||b.kind==='brood'||b.kind==='prism'){
           const encounter=this.campaign?.encounter,aim=encounter?.target?.(b.campaignTarget);
           if(!aim||aim.id!==(b.campaignTarget??b.frostId)){b.kind='free';continue;}
+          if(b.pierceHeight!=null){encounter.piercer.fly(b,aim);continue;}
           const dx=aim.x-b.x,dy=aim.y-b.y,dist=Math.hypot(dx,dy),step=C.boltSpeed*dt;
           if(dist<=Math.max(21,step)){b.dead=true;encounter.strike(aim);}
           else {b.x+=step*dx/dist;b.y+=step*dy/dist;}
@@ -6108,6 +6110,7 @@ window.GRIM_CONFIG = Object.freeze({
       const lesson=!p.trailWarning&&((this.campaign?.active&&this.campaign.gravebreaker&&this.campaign.encounter.breaker.cue())||
         (this.campaign?.active&&this.campaign.silkDraw&&!this.campaign.guardian&&
         ((this.campaign.echoFlock&&this.campaign.encounter.flock.cue())||this.campaign.encounter.silk.cue()))||
+        (this.campaign?.active&&this.campaign.piercingBolt&&this.campaign.encounter.piercer.cue())||
         (p.stone&&this.campaign.encounter.pass.cue())||(p.twins&&this.campaign.encounter.twins.cue())||(this.forestRoute?.snares&&!this.campaign.guardian&&
         this.campaign.encounter.trail.cue())||this.forestOpeningCue());
       this.ui?.showTrailFeedback?.(p.trailWarning||lesson?.text,result,lesson?.control);
