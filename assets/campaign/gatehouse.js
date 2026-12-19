@@ -1,6 +1,7 @@
+import {advanceClock,clockTarget,markCut,stopClock} from './time-fracture.js?v=c5c4607dba74';
 import {haulMs,cutLink} from './bell-drop.js?v=4dd3460d03b7';
-import {Gatekeeper as RoadGate} from './gatekeeper.js?v=7ce72e7bc3bc';
-import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=44910e8206ba';
+import {Gatekeeper as RoadGate} from './gatekeeper.js?v=c4a4d20baddf';
+import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=18a6d39bc347';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -132,6 +133,7 @@ export class Gatekeeper extends RoadGate {
 
   startMeasure(b,returning=false) {
     b.exchange++;
+    if(this.campaign.timeFracture){delete b.triedClock;delete b.lastSlash;delete b.cuts;delete b.required;}
     b.returning=returning; b.from=b.keeper; b.hit=false;
     b.high=((b.court===3)!==this.campaign.hard)!==(b.exchange%2===0);
     const player=this.fraction(b,this.scene.player.x);
@@ -233,6 +235,9 @@ export class Gatekeeper extends RoadGate {
     if (b.phase==='cleared') return;
     b.ms+=dt;
     switch (b.phase) {
+      case 'fracture': case 'shatter':
+        advanceClock(this,b);
+        break;
       case 'arrival':
         if (b.ms>=720) this.phase(b,'approach');
         break;
@@ -329,8 +334,10 @@ export class Gatekeeper extends RoadGate {
     }
   }
 
-  target() {
+  target(inFlight) {
     const b=this.campaign.guardian;
+    const clock=clockTarget(this,b||this.scene.player.gate,inFlight);
+    if(clock)return clock;
     if (!b?.gatehouse) return super.target();
     if (b.phase==='measure'&&!b.returning&&!b.rung) {
       const x=this.world(b,b.bell);
@@ -342,6 +349,7 @@ export class Gatekeeper extends RoadGate {
 
   strike(aim) {
     const b=this.campaign.guardian;
+    if (stopClock(this,b||this.scene.player.gate,aim)) return;
     if (!b?.gatehouse) return super.strike(aim);
     if (!aim||this.target()?.id!==aim.id) return;
     if (b.phase==='measure') {
@@ -358,6 +366,11 @@ export class Gatekeeper extends RoadGate {
 
   cut(hits) {
     const b=this.campaign.guardian,s=this.scene,p=s.player;
+    const g=b||p.gate;
+    if(this.campaign.timeFracture&&g){
+      if(g.phase==='fracture')return markCut(this,g,hits);
+      if(g.phase==='shatter'||g.triedClock&&g.lastSlash===s.swingSequence)return;
+    }
     if(this.campaign.shieldTurn&&b?.gatehouse&&b.phase==='brace'&&!b.rung)
       return this.bind(b,hits);
     if(this.campaign.bellDrop&&(!b||b.phase==='brace'))return cutLink(this,b||p.gate,hits);

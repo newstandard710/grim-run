@@ -1,3 +1,4 @@
+import {advanceClock,drawClock} from './time-fracture.js?v=c5c4607dba74';
 import {dropMs,unhookMs,breakSeal,drawDrop} from './bell-drop.js?v=4dd3460d03b7';
 import {canCueShot, dodgeCaption, dodgeTiming, drawShotBrackets, soundDodge} from './road-cues.js?v=d4452cbbda33';
 
@@ -51,6 +52,7 @@ export class Gatekeeper {
     const s=this.scene,p=s.player;
     if(g.phase==='cleared')return;
     g.ms+=dt;
+    if(!boss&&(g.phase==='fracture'||g.phase==='shatter'))return advanceClock(this,g);
     if(!boss&&g.phase==='warning'){
       const left=times.warning-g.ms;
       soundDodge(s,g.high,left+dt,left);
@@ -130,7 +132,7 @@ export class Gatekeeper {
     b.hp--;b.phase=b.hp?'struck':'fall';b.ms=0;
     this.scene.puff(x,y,gold,12);window.GRIM_ACTION_AUDIO?.play(b.hp ? 'guardian-gate-shatter' : 'guardian-gate-release');
   }
-  hide(){this.body?.setVisible(false);this.shield?.setVisible(false);this.ink?.setVisible(false);this.label?.setVisible(false);}
+  hide(){this.body?.setVisible(false);this.shield?.setVisible(false);this.ink?.setVisible(false);this.clockFx?.setVisible(false);this.label?.setVisible(false);}
   render(){
     const s=this.scene,b=this.campaign.guardian;
     if(!this.campaign.active){this.hide();return;}
@@ -207,10 +209,15 @@ export class Gatekeeper {
       const prompt=drawDrop(this,state,g);
       if(prompt)cue=prompt;
     }
+    this.clockFx?.setVisible(false);
+    if(!b&&this.campaign.timeFracture&&phase!=='approach'){
+      this.clockFx??=s.add.graphics().setDepth(12.2);
+      cue=drawClock(this,state,this.clockFx.setVisible(true).clear())||cue;
+    }
     if(this.label.text!==cue)this.label.setText(cue);
     const margin=this.label.width/2+8;
     // Keep the instruction above both the pulley and the jumping blade.
-    const raised=!b&&this.campaign.bellDrop&&['warning','sweep','unhook','drop'].includes(phase);
+    const raised=!b&&this.campaign.bellDrop&&['warning','sweep','unhook','drop','fracture','shatter'].includes(phase);
     const side=raised&&floor-s.renderCameraY<328&&s.width>565;
     const lx=Math.max(s.cameraX+margin,Math.min(x+(side?margin+27:0),s.cameraX+s.width-margin));
     const ly=Math.max(s.renderCameraY+77,floor-(raised&&!side?226:152));
