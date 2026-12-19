@@ -1,3 +1,25 @@
+# Grim Run — v0.57.0 · Summit Strike
+
+[Play Foothills](https://newstandard710.github.io/grim-run/?release=0.57.0) · Home → Campaign → **Start Foothills** after Forest
+
+When the **Stone Guardian** sends a ridge along the ground, hold **Jump** to clear it. Release near the top and tap **Jump** again when the mint stone appears under your boots. The stone kicks you up to the Guardian’s chest.
+
+| Your next move | Result |
+| --- | --- |
+| Tap **Cut** at the mint heart | Break the chest seal for two damage. |
+| Tap **Jump** over the gold stone, then **Cut** at the crown | Break the crown seal for four damage. |
+| Miss the seal | Land safely and wait for the next attack. |
+
+The two seals share one opening. If you stay with the original jump, you can land and cut the wrist as before. On a double attack, look for the stone on the last ridge. Fresh Normal and Hard runs and earned rematches include the climb. Saved runs retain their original controls.
+
+### Playtest
+
+[Use a separate Foothills save](https://newstandard710.github.io/grim-run/?playtest=foothills&session=summit&seed=33) or [compare the previous fight](https://newstandard710.github.io/grim-run/?playtest=foothills&session=before-summit&route=breaker&seed=33). Watch the second ridge. Ask **What made you choose when to swing?**
+
+Run `node tests/summit-strike.cjs` for step timing, damage limits and interruptions. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --summit-strike --timing` for both touch routes, missed strikes, reloads, sound, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.56.0 · Crown Saw
 
 [Play Tundra](https://newstandard710.github.io/grim-run/?release=0.56.0) · Home → Campaign → **Start Tundra** after Foothills
