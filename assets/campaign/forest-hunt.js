@@ -2,7 +2,7 @@ import {stringBow,drawString,fireBow,spring,stepBow} from './briar-bow.js?v=03e6
 import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=869251ac87d7';
-import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=5e5a382d3366';
+import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=811282ca8fc8';
 
 import {ThornTrail, earnFocus} from './thorn-trail.js?v=0bc83dc73832';
 const chaseDuration = .115;
@@ -95,6 +95,13 @@ export class ForestGuardian extends EarlierGuardian {
     const s = this.scene, p = s.player, direction = s.ui.arenaDirection;
     if (b.bow?.shot!=null && spring(this,b)) return;
     if (b.crossTravel!=null && this.skid(b,dt,direction)) return;
+    if (b.brake && this.plant(b,direction)) return;
+    if(b.planted){
+      // Keep a held approach out of the charge lane through follow-through.
+      // A change of direction or stance always takes priority.
+      if(direction===b.planted&&p.attackMs>45&&p.grounded&&!p.holdSlide&&!s.lowProfile)return;
+      delete b.planted;
+    }
     if (this.chasing(b)) {
       // The feet and the swing run on player time, even during Death's Delay.
       // Hold the approach through blade contact, then immediately yield the stick.
@@ -105,6 +112,17 @@ export class ForestGuardian extends EarlierGuardian {
       b.facing = b.dir;
       p.x = clamp(start+(end-start)*t*t*(3-2*t),left,right);
       return;
+    }
+    if(this.campaign.brakeCut){
+      // Remember an approach across a thumb lift and the moving heart's
+      // last few frames. A deliberate reversal or dodge cancels it.
+      const a=b.runIn;
+      if(a&&(direction===-a.dir||s.elapsed-a.at>.18||!p.grounded||s.lowProfile||p.holdSlide))
+        delete b.runIn;
+      if(direction&&!p.attackCooldownMs&&(b.phase==='wind'||b.phase==='open')){
+        const aim=this.brakeTarget(b);
+        if(aim)b.runIn={dir:direction,slot:aim.slot??null,at:s.elapsed};
+      }
     }
     if (direction) {
       const {left, right} = this.bounds(b);
@@ -467,6 +485,45 @@ export class ForestGuardian extends EarlierGuardian {
     if (age<=pulseWindow) return age/(age<0 ? pulseDelay : pulseWindow);
   }
 
+  // A running Cut brakes for the near post or the first exposed heart.
+  // A retreat, a dodge and the existing follow-ups keep their own movement.
+  brakeTarget(b,aim=this.target(),onPress=false) {
+    const s=this.scene,p=s.player,a=b.runIn;
+    const recent=onPress&&a&&a.slot===(aim?.slot??null)&&s.elapsed-a.at<=.18&&
+      s.ui.arenaDirection!==-a.dir;
+    const dir=s.ui.arenaDirection||(recent&&a.dir);
+    if(!this.campaign.brakeCut||!dir||!aim||p.attackCooldownMs>0||s.graveRush||
+       !p.grounded||s.lowProfile||p.holdSlide||b.brake||this.duration(b)-b.ms<230)return;
+    if(b.phase==='open'){
+      if(b.cuts||this.chaseReady(b)||b.chaseSwing===s.swingSequence||b.crossTravel!=null)return;
+    }else if(b.phase!=='wind'||b.armed>=0)return;
+    const gap=(aim.x-p.x)*dir;
+    if(gap>148||gap<(recent?-86:0))return;
+    if(!s.ui.arenaDirection&&gap>0&&s.elapsed-a.at>.035)return;
+    const {left,right}=this.bounds(b);
+    if((dir>0?aim.x-left:right-aim.x)<48)return;
+    return aim;
+  }
+
+  // Save the takeoff in arena coordinates. A released stick or a resume
+  // finishes the plant. Reversing, jumping or sliding gives control back.
+  plant(b,direction) {
+    const s=this.scene,p=s.player,a=b.brake;
+    if(a.swing!==s.swingSequence||p.attackMs<=0||!p.grounded||s.graveRush||
+       p.holdSlide||s.lowProfile||direction===-a.dir||b.lastSwing===a.swing||
+       (a.slot==null?b.phase!=='open'||b.cuts:b.phase!=='wind'||b.armed>=0)){
+      delete b.brake;
+      return false;
+    }
+    const start=this.world(b,a.from),{left,right}=this.bounds(b);
+    const target=a.slot==null?this.heart(b):this.vinePoint(b,a.slot);
+    const stop=target.x-a.dir*68;
+    const t=clamp((s.elapsed-a.at)/.1,0,1);
+    p.x=clamp(start+(stop-start)*t*(2-t),left,right);
+    b.facing=a.dir;
+    return true;
+  }
+
   beginSwing(b) {
     if(b.bow)fireBow(this,b);
     // Judge timing on the tap. The matching swing must still reach the heart.
@@ -476,6 +533,17 @@ export class ForestGuardian extends EarlierGuardian {
     }else if (this.campaign.heartwoodBreak && this.pulse(b)>=0)
       b.breakSwing=this.scene.swingSequence;
     this.beginChase(b);
+    if(this.campaign.brakeCut){
+      const aim=this.brakeTarget(b,this.target(),true);
+      if(aim){
+        const s=this.scene;
+        b.facing=s.ui.arenaDirection||b.runIn.dir;
+        b.brake={at:s.elapsed,swing:s.swingSequence,dir:b.facing,slot:aim.slot??null,
+          from:(s.player.x-this.world(b,0))/this.span()};
+        window.GRIM_ACTION_AUDIO?.play('brake-step');
+      }
+      delete b.runIn;
+    }
   }
 
   wound(b,blade=false) {
@@ -657,7 +725,16 @@ export class ForestGuardian extends EarlierGuardian {
       return;
     }
     for (const aim of this.targets(b)) {
+      // Planting never bypasses the registered Scythe sweep or hands a
+      // missed strike to the other post on narrow screens.
+      if(b.brake&&((aim.slot??null)!==b.brake.slot||s.elapsed-b.brake.at<.085))continue;
       if (!hits(this.cutBox(aim, b.facing))) continue;
+      if(b.brake){
+        b.planted=b.brake.dir;
+        delete b.brake;
+        s.player.brakeCuts=(s.player.brakeCuts||0)+1;
+        this.trail.observe(aim.slot==null?'Brake Cut · heartwood':'Brake Cut · vine','Guardian');
+      }
       b.lastSwing = s.swingSequence;
       if (aim.slot === undefined) this.wound(b,true);
       else {

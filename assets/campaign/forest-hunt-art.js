@@ -234,10 +234,13 @@ function scytheGuide(fight, b) {
   if (fight.duration(b) - b.ms < window.GRIM_CONFIG.attackDurationMs + 50)
     return {text:heart ? 'Heartwood closing' : 'Stag about to charge'};
 
+  if(b.runIn&&fight.brakeTarget(b,target))return {target,control:'cut',brake:true,
+    text:heart?'Tap Cut · Brake at heart':'Tap Cut · Brake at vine'};
   const offset = target.x - player.x, distance = Math.abs(offset);
   const toward = distance > 4 ? Math.sign(offset) : b.facing;
   if (!player.grounded || scene.graveRush) return {target, text:heart ? 'Heartwood exposed' : 'Golden vine'};
   if (scene.lowProfile || player.holdSlide) return {target, text:'Stand to cut the '+name};
+  if (b.brake) return {text:'Brake Cut'};
   if (player.attackCooldownMs > 0) return {target, text:heart && b.cuts ? 'Heartwood struck' : 'Scythe recovering'};
   if (distance < 12 || !fight.canReachWithScythe(b,target,toward)) {
     const back = distance < 50, direction = back ? -toward : toward;
@@ -677,6 +680,23 @@ export class GroveArt {
     const bow=b.bow&&paintBow(fight,b,fx,cx-w/2,barY,w);
     const guide=!chase && !warning && (b.phase==='wind' || b.phase==='open') ? scytheGuide(fight,b) : null;
     const heart=fight.campaign.heartwoodBreak&&this.heartwood(fight,b,guide,cx-w/2,barY,w);
+    if(guide?.brake||b.brake){
+      // The gold heel marks the plant. A pair of short skid trails follows
+      // the boots during windup, even if the player has let go of the stick.
+      const a=b.brake,d=a?.dir??s.ui.arenaDirection;
+      const target=a?(a.slot==null?fight.heart(b):fight.vinePoint(b,a.slot)):guide.target;
+      const {left,right}=fight.bounds(b);
+      const x=Math.max(left,Math.min(right,target.x-d*68)),y=s.terrain.anchorAt(x)-3;
+      const mark=[x-d*10,y-12,x-d*10,y,x+d*12,y];
+      rope(fx,mark,7,0x271d18);
+      rope(fx,mark,3,amber);
+      if(a&&!s.reducedMotion){
+        const from=fight.world(b,a.from),to=s.player.x;
+        for(const dy of [4,12]){
+          fx.fillStyle(dy===4?ivory:amber,.83).fillTriangle(from,y-dy,to,y-dy-3,to,y-dy+2);
+        }
+      }
+    }
     if (guide?.target&&!heart) {
       const {x,y}=guide.target, radius=guide.control==='cut'?17:14;
       const diamond=[x,y-radius,x+radius,y,x,y+radius,x-radius,y,x,y-radius];
