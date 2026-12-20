@@ -160,7 +160,8 @@ export class TimberKick {
     }
     const q=this.point(a),active=a.aim||aim;
     g.fillStyle(ink,.32).fillEllipse(q.x,s.terrain.anchorAt(q.x),36,7);
-    if(t>=-11){
+    // While sailing over the log, keep the beetles off the landing marker.
+    if(t>=-11&&!(s.campaign.sailFlare&&s.player.sail&&a.kick==null)){
       const alpha=a.kick!=null?1:clamp((t+11)/4)*clamp(((a.pair?bounce:0)+windowM+6-t)/6);
       for(let i=1;i<=(a.pair?2:1);i++){
         const b=this.target(i===2);

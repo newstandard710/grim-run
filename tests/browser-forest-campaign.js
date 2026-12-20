@@ -4449,7 +4449,9 @@ async function bossFoley(browser, chosen) {
     if(process.argv.includes('--heart-reap')){await require('./heart-reap-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--hare-step')){await require('./hare-step-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--scythe-bite')){await require('./scythe-bite-browser.js')(browser,forestTools);return;}
-    if(process.argv.includes('--leaf-sail')){await require('./leaf-sail-browser.js')(browser,forestTools);return;}
+    if(process.argv.includes('--leaf-sail')||process.argv.includes('--sail-flare')){
+      await require('./leaf-sail-browser.js')(browser,forestTools,process.argv.includes('--sail-flare'));return;
+    }
     if(process.argv.includes('--crosscut')){await require('./crosscut-browser.js')(browser,{...forestTools,stickPoint,wallet});return;}
     if(process.argv.includes('--reaping-wave')){await require('./reaping-wave-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--vine-swing')){await require('./vine-swing-browser.js')(browser,forestTools);return;}

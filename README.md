@@ -1,3 +1,23 @@
+# Grim Run — v0.74.0 · Sail Flare
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.74.0) · Home → Campaign → **Start Forest**
+
+Hold Jump over the first rock at **70 m**. Hold Cut in the leaves, then release early. When the landing arrow falls short of the gold patch, **tap Cut again before your boots touch down**. The sail snaps open and carries you up and onto the patch for one Gold. On a keyboard, use ↑ and A.
+
+At **683 m**, jump into the leaves to try it again. The rolling log leaves the flight prompts visible. Stay on the ground to kick the log instead.
+
+At **1,523 m**, line up the first patch and release Cut. Let the Reaper land for one Gold, or tap Cut on the way down to fly past it and take two Gold on the far patch. You get one flare per flight. Only the patch you land on pays.
+
+Fresh Normal and Hard runs, including stag races, have Sail Flare. Suspended runs keep their original flight rules.
+
+### Playtest
+
+[Use a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=sail-flare&seed=33) or [compare Moss Run on the same seed](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-flare&route=moss&seed=33). Watch what happens after an early release and which patch the player aims for on the last draft.
+
+Run `node tests/sail-flare.cjs` for the flight paths. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --sail-flare` for the three landings, touch and keyboard input, saves, rewards and replay. Use `--leaf-sail --timing` for the original landings and `--timber-kick --timing` for the ground route.
+
+---
+
 # Grim Run — v0.73.0 · Moss Run
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.73.0) · Home → Campaign → **Start Forest**
