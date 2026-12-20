@@ -4,7 +4,7 @@ import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
 import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=5e5a382d3366';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=470b245e93cb';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=81630020f3dd';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const crossWindow = 700;
@@ -729,6 +729,7 @@ export class ForestGuardian extends EarlierGuardian {
     super.hide();
     this.trail.hide();
     this.grove.draw(this, b);
+    if(this.campaign.burrGuard)this.trail.guard.draw();
     if(this.scene.player.bite)this.trail.bite.draw();
   }
 
