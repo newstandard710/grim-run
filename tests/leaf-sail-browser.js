@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {observe}=require('./fixtures/run-feedback.js');
 
-module.exports=async(browser,h)=>{
+module.exports=async(browser,h,flare=false)=>{
   for(const hard of [false,true]){
     const viewport=hard?{width:344,height:882}:{width:844,height:390};
     const ctx=await browser.newContext({viewport,hasTouch:true,ignoreHTTPSErrors:!!process.env.GRIM_BASE_URL,
@@ -17,7 +17,8 @@ module.exports=async(browser,h)=>{
     const read=()=>page.evaluate(()=>{
       const s=grimRun.scene.scenes[0],p=s.player;
       return {version:GRIM_CONFIG.version,enabled:s.campaign.leafSail,hp:p.hp,gold:s.goldCollected,souls:s.soulCount,
-        x:p.x,y:p.y,m:s.distance,bonus:p.sailGold||0,sail:p.sail,ground:p.grounded,cue:s.ui.trailWarning};
+        x:p.x,y:p.y,m:s.distance,bonus:p.sailGold||0,sail:p.sail,ground:p.grounded,cue:s.ui.trailWarning,
+        flares:p.sailFlares||0,log:p.timber?.m};
     });
     const reload=async()=>{
       const before=await read();
@@ -28,7 +29,7 @@ module.exports=async(browser,h)=>{
       await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='paused');
       await h.resume(page);await frames(0);
       const after=await read();
-      for(const k of ['x','y','enabled','gold','souls','sail','bonus'])assert.deepEqual(after[k],before[k],k);
+      for(const k of ['x','y','enabled','gold','souls','sail','bonus','flares'])assert.deepEqual(after[k],before[k],k);
     };
     const wait=text=>page.evaluate(text=>{
       const s=grimRun.scene.scenes[0],draw=s.drawScene;
@@ -69,22 +70,41 @@ module.exports=async(browser,h)=>{
         await frames(7);await shot(m+'-jump');
         await h.holdControl(page,'jump',15);await wait('Hold Cut to sail');
         await shot(m+'-cut');await frames(4);
-        const goal=i===2?(hard?'Release · 2 Gold':'Release or hold for 2'):'Release Cut now';
+        const goal=i===2?(hard&&!flare?'Release · 2 Gold':'Release or hold for 2'):'Release Cut now';
         await h.holdControl(page,'attack',async()=>{
+          if(flare&&i<2){await wait('Hold to glide');return;}
           await wait(goal);await frames(6);await shot(m+'-release');
           assert.equal((await read()).cue,goal);
         });
         const folded=await read();
         assert(folded.sail?.to>folded.x&&!folded.ground);
         await frames(6);await shot(m+'-fold');
-        const audio=await sounds();
-        if(i===0){await reload();await observe(page);}
-        await frames(14);await shot(m+'-land');
-        const after=await read(),prize=i===2&&hard?2:1;
+        let audio=[];
+        if(i===0&&(!flare||!hard)){audio=await sounds();await reload();await observe(page);}
+        if(flare){
+          const short=await read();
+          assert.equal(short.cue,i===2?'Tap Cut for 2 Gold':'Tap Cut to flare');
+          if(i===1)assert.equal(short.log,635);
+          assert(await page.locator('#attack-btn.lesson-ready').isVisible());
+          if(i===1&&!hard)await page.keyboard.press('a');
+          else await tap('attack-btn');
+          await frames(4);await shot(m+'-flare');
+          const up=await read();
+          assert(up.sail?.lift&&up.y<short.y&&up.sail.to>short.sail.to,JSON.stringify(up));
+          assert.equal(up.gold,before.gold);
+          if(i===0&&hard){audio=await sounds();await reload();await observe(page);}
+          await tap('attack-btn');
+          assert.deepEqual((await read()).sail,up.sail);
+          await wait('Sail Flare · +'+(i===2?2:1)+' Gold');
+          assert.equal((await read()).flares,i+1);
+        }else await frames(14);
+        await shot(m+'-land');
+        const after=await read(),prize=i===2&&(hard||flare)?2:1;
         bonus+=prize;
         assert.deepEqual([after.ground,after.hp,after.bonus],[true,3,bonus]);
         assert.equal(after.gold,before.gold+prize);
-        assert.deepEqual(i===0?audio.concat(await sounds()):await sounds(),hard?[]:['sail-open','sail-fold','sail-land']);
+        assert.deepEqual(audio.concat(await sounds()),hard?[]:
+          ['sail-open','sail-fold',...(flare?['sail-flare']:[]),'sail-land']);
         console.log('Landing',hard,m,after);
         if(!i){
           await h.advance(page,'meters',96);
@@ -98,6 +118,7 @@ module.exports=async(browser,h)=>{
       await h.defeatGuardian(page);await frames(90);
       if(await page.locator('#forest-story-skip').isVisible())await tap('forest-story-skip');
       assert((await page.locator('#campaign-detail').innerText()).includes('Leaf Sail · '+bonus+' Gold'));
+      if(flare)assert((await page.locator('#campaign-detail').innerText()).includes('Sail Flares 3'));
       assert(await page.evaluate(()=>JSON.parse(localStorage.getItem(GRIM_META.CAMPAIGN_PROGRESS)).foothillsUnlocked));
       const receipt=await h.soulResult(page);
       assert.equal(receipt['Souls this run'],hard?'+3':'+5');
@@ -105,6 +126,7 @@ module.exports=async(browser,h)=>{
       await page.getByRole('button',{name:hard?'REPLAY FOREST HARD':'REPLAY FOREST',exact:true}).tap();
       await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
       assert.equal((await read()).bonus,0);
+      assert.equal((await read()).flares,0);
       assert.deepEqual(errors,[]);
       console.log('Clear and replay',finish,receipt);
     }catch(e){console.error('Last frame',await read().catch(()=>null),errors);await shot('error').catch(()=>{});throw e;}

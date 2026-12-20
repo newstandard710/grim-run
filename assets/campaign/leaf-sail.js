@@ -22,6 +22,12 @@ function aim(s,row){
   return Math.max(s.player.x+84,at(s,row.m)+134);
 }
 
+// The new arc starts at the boots, even at the bottom of a dive. Its
+// height is relative to the trail so a resize or a hill cannot move the bed.
+function flareHeight(a,t){
+  return a.height*(1-t*t)+4*a.lift*t*(1-t);
+}
+
 export class LeafSail {
   constructor(trail){this.trail=trail;this.s=trail.s;}
 
@@ -62,11 +68,39 @@ export class LeafSail {
     play('fold');
   }
 
+  // Only a bed entirely beyond the old landing is reachable. On the last
+  // draft this lets the player leave a safe single for the double.
+  nextBed(){
+    const s=this.s,p=s.player,a=p.sail;
+    if(!s.campaign.sailFlare||a?.to==null||a.lift||p.grounded||p.hovering||
+       p.airJumpUsed||p.x>=a.to||s.graveRush||s.campaign.guardian)return;
+    return drafts.find(row=>row.m===a.m)?.beds.find(([m,r])=>a.to<at(s,m-r));
+  }
+
+  flare(){
+    const s=this.s,p=s.player,bed=this.nextBed();
+    if(!bed)return false;
+    const height=s.terrain.anchorAt(p.x)-p.y;
+    // Replace the folded flight. Earlier rewind frames still own that descent.
+    const lift=clamp(1-height/170)*60+42;
+    p.sail={m:p.sail.m,from:p.x,to:at(s,bed[0]),height,lift};
+    p.velocityY=-4*lift*s.speed/(p.sail.to-p.x);
+    p.bufferJumpMs=0;
+    play('flare');
+    this.trail.observe('Sail Flare',p.sail.m);
+    return true;
+  }
+
   ride(){
     const s=this.s,p=s.player,a=p.sail;
     const floor=s.terrain.anchorAt(p.x);
     if(a.to!=null){
       const length=a.to-a.from,t=clamp((p.x-a.from)/length);
+      if(a.lift){
+        p.y=floor-flareHeight(a,t);
+        p.velocityY=(2*t*a.height+4*a.lift*(2*t-1))*s.speed/length;
+        return;
+      }
       p.y=floor-a.height*(1-t*t);
       p.velocityY=2*t*a.height*s.speed/length;
       return;
@@ -88,22 +122,28 @@ export class LeafSail {
     const prize=bedAt(s,row,a.to)?.[2]||0;
     this.trail.observe(prize?'Leaf Sail · '+prize+' Gold':'Missed the leaves',a.m);
     if(!prize)return;
+    if(a.lift)p.sailFlares=(p.sailFlares||0)+1;
     p.sailGold=(p.sailGold||0)+prize;
     for(let i=0;i<prize;i++)s.coins.push({x:p.x,baseY:p.y,offset:-38,kind:'sail',taken:false});
-    p.sailHit={x:p.x,at:s.elapsed,prize};
+    p.sailHit={x:p.x,at:s.elapsed,prize,...(a.lift?{flare:true}:{})};
     s.puff(p.x,p.y-8,gold,12);
     play('land');
   }
 
   cue(){
     const s=this.s,p=s.player,a=p.sail;
-    if(p.sailHit&&s.elapsed-p.sailHit.at<.45)return {text:'Leaf Sail · +'+p.sailHit.prize+' Gold'};
+    if(p.sailHit&&s.elapsed-p.sailHit.at<.45)
+      return {text:(p.sailHit.flare?'Sail Flare':'Leaf Sail')+' · +'+p.sailHit.prize+' Gold'};
     if(a){
+      if(a.lift)return {text:'Sail Flare'};
+      const next=this.nextBed();
+      if(next)return {text:next[2]===2?'Tap Cut for 2 Gold':'Tap Cut to flare',control:'attack'};
       if(a.to!=null)return {text:'Leaf Sail'};
       const row=drafts.find(r=>r.m===a.m),bed=bedAt(s,row,aim(s,row));
       if(!s.ui.cutting)return {text:bed?'Tap Cut · '+bed[2]+' Gold':'Tap Cut to land',control:'attack'};
       if(bed)return {text:bed[2]===2?'Release · 2 Gold':row.beds.length===2?'Release or hold for 2':'Release Cut now'};
-      return {text:'Hold to glide',control:'attack'};
+      return {text:'Hold to glide',control:'attack',
+        ...(s.campaign.sailFlare?{option:'Short? Tap Cut again'}:{})};
     }
     const row=this.nearby();
     if(!row||p.lastDraft===row.m)return;
@@ -143,17 +183,36 @@ export class LeafSail {
       return;
     }
     const q=a.to??aim(s,row),ready=bedAt(s,row,q);
-    for(const bed of row.beds)drawBed(s,g,bed,bed===ready);
+    const next=this.nextBed();
+    for(const bed of row.beds)drawBed(s,g,bed,bed===(next||ready));
+    if(next){
+      // A gold upstroke stays beside the runner on narrow screens.
+      const x=p.x+44,y=p.y-49;
+      for(const [w,color] of [[7,ink],[3,gold]])for(const dy of [0,11])
+        g.lineStyle(w,color,1).beginPath().moveTo(x-9,y+dy).lineTo(x,y+dy-8).lineTo(x+9,y+dy).strokePath();
+      leaf(g,x,y-22,9,-1.2,mint,1);
+    }
     const y=s.terrain.anchorAt(q),c=ready?cream:mint;
     const from=a.to!=null?a.from:descent(s,row);
     for(let i=1;i<6;i++){
       const dx=p.x+(q-p.x)*i/6,t=clamp((dx-from)/(q-from));
-      const dy=p.y-4+(y-p.y)*t*t;
+      const dy=a.lift?s.terrain.anchorAt(dx)-flareHeight(a,t):p.y-4+(y-p.y)*t*t;
       g.fillStyle(ink,.86).fillCircle(dx,dy,4).fillStyle(c,1).fillCircle(dx,dy,2);
     }
     for(const [w,color] of [[7,ink],[3,c]])g.lineStyle(w,color,1).beginPath()
       .moveTo(q-10,y-28).lineTo(q,y-17).lineTo(q+10,y-28).strokePath();
     if(a.to==null)drawSail(s,g,s.reducedMotion?1:clamp((p.x-a.from)/44));
+    if(a.lift){
+      const t=clamp((p.x-a.from)/(q-a.from));
+      drawSail(s,g,s.reducedMotion?1:Math.min(1,7*t,5*(1-t)));
+      if(!s.reducedMotion)for(let i=1;i<=7;i++){
+        const u=t-i*.052;
+        if(u<0)break;
+        const x=a.from+(q-a.from)*u;
+        leaf(g,x,s.terrain.anchorAt(x)-flareHeight(a,u)-15+5*Math.sin(i*2),9,
+          u*6+i,i%2?mint:gold,1-i*.11);
+      }
+    }
   }
 }
 

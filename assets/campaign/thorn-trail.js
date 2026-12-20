@@ -2,14 +2,14 @@
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
 import {MossRun} from './moss-run.js?v=13e641882181';
-import {TimberKick} from './timber-kick.js?v=b7e0e2890edc';
+import {TimberKick} from './timber-kick.js?v=01b0508ea7ce';
 import {Backcut} from './backcut.js?v=3efd10b3607e';
 import {BurrGuard} from './burr-guard.js?v=074feb2239b4';
 import {CloseShave} from './close-shave.js?v=e28b84b4fe82';
 import {HeartReap} from './heart-reap.js?v=dcc47738f949';
 import {HareStep} from './hare-step.js?v=19adf709078c';
 import {ScytheBite} from './scythe-bite.js?v=d88f1fc419cd';
-import {LeafSail} from './leaf-sail.js?v=244ea1faa530';
+import {LeafSail} from './leaf-sail.js?v=94eb6b87e678';
 import {ReapingWave} from './reaping-wave.js?v=47a1d497501c';
 import {VineSwing,drawVines} from './vine-swing.js?v=bc64c3e32740';
 import {offerThread,tickThread,threadInput,cutThread,rideThread,threadCue,drawThread} from './last-thread.js?v=316580f9b6dc';
@@ -135,6 +135,7 @@ export class ThornTrail {
     if(p.heartReaped)counts.push('Heart Reap · +1 HP');
     if(p.mossRuns)counts.push('Moss Runs '+p.mossRuns);
     if(p.hareBest)counts.push('Best Hare Step ×'+p.hareBest);
+    if(p.sailFlares)counts.push('Sail Flares '+p.sailFlares);
     if(p.sailGold)counts.push('Leaf Sail · '+p.sailGold+' Gold');
     if(p.snareCuts||p.snareDodges)counts.push('Snares cut '+(p.snareCuts||0),'Dodged '+(p.snareDodges||0));
     if(p.vineCatches)counts.push('Vine Swings '+p.vineCatches+' · Best chain '+p.vineBest);
@@ -162,7 +163,7 @@ export class ThornTrail {
     delete p.hare;delete p.hareLand;delete p.hareTap;delete p.hareBest;
     delete p.mossAim;delete p.mossArc;delete p.mossRuns;delete p.mossHit;
     delete p.bite;
-    delete p.sail;delete p.sailGold;delete p.lastDraft;delete p.sailHit;
+    delete p.sail;delete p.sailFlares;delete p.sailGold;delete p.lastDraft;delete p.sailHit;
     delete p.reap;delete p.buds;delete p.waveDamage;
     delete p.vine;delete p.vineCatches;delete p.vineBest;
     delete p.vaults;delete p.rootSwing;delete p.rootDashes;delete p.rootChains;delete p.rootCounters;delete p.rootFinishes;
@@ -357,6 +358,12 @@ export class ThornTrail {
       if(cue||s.backSwing)return cue;
     }
     if(p.timber){
+      // The second log rolls beneath the 683 m draft. Even a slowed
+      // takeoff must show Jump before the log reaches kicking distance.
+      if(s.campaign.sailFlare&&p.timber.pair){
+        const flight=this.sail.cue();
+        if(flight&&(flight.control||p.sail||p.sailHit))return flight;
+      }
       const cue=this.timber.cue();
       if(cue)return cue;
     }
