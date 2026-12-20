@@ -128,14 +128,14 @@ function leaves(g,x,y,t,count,color,spread) {
 
 const dodgePrompts = {
   'Wait for pulse or slide down-left':'slide-left', 'Wait for pulse or slide down-right':'slide-right',
-  'Hold Jump now':'jump', 'Hold Slide now':'slide',
+  'Tap Slide now':'slide', 'Hold Jump now':'jump', 'Hold Slide now':'slide',
   'Jump up-left now':'jump-left', 'Jump up-right now':'jump-right',
   'Slide down-left now':'slide-left', 'Slide down-right now':'slide-right'
 };
 
 // Measure the seed along its path, relative to the standing Reaper. Before
 // release and after a catch the seed cannot touch either edge of the body.
-function crossing(fight, boss, jump) {
+export function crossing(fight, boss, jump) {
   const scene = fight.scene, player = scene.player, dir = boss.dir;
   const phase = jump ? 'burr' : 'bound', live = boss.phase === phase;
   const duration = fight.duration({...boss, phase});
@@ -669,8 +669,10 @@ export class GroveArt {
     }
     const gale=fight.campaign.gale&&this.gale(fight,b,t);
     const chase=fight.campaign.chaseCut&&this.chase(fight,b,cx-w/2,barY,w);
-    const warning=gale?(s.player.jumpAgeMs<window.GRIM_CONFIG.jumpCutWindowMs?
-      'Keep Jump held · Cut':'Cut to return the thorn'):cue(fight,b);
+    const shave=fight.campaign.closeShave?fight.trail.shave:null;
+    shave?.draw(fx);
+    const warning=shave?.cue()?.text || (gale?(s.player.jumpAgeMs<window.GRIM_CONFIG.jumpCutWindowMs?
+      'Keep Jump held · Cut':'Cut to return the thorn'):cue(fight,b));
     const guide=!chase && !warning && (b.phase==='wind' || b.phase==='open') ? scytheGuide(fight,b) : null;
     const heart=fight.campaign.heartwoodBreak&&this.heartwood(fight,b,guide,cx-w/2,barY,w);
     if (guide?.target&&!heart) {

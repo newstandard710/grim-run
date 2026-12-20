@@ -1,9 +1,9 @@
 import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
-import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=374a35b59ef1';
+import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=8bf85bfb7b43';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=3191c75f60e3';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=470b245e93cb';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const crossWindow = 700;
@@ -505,6 +505,11 @@ export class ForestGuardian extends EarlierGuardian {
     if(blade&&b.hp>0&&this.campaign.mothlight)this.trail.moths.echo(b);
     if (!b.hp) { b.phase = 'fall'; b.ms = 0; }
     else if (b.cuts === (b.caught ? 2 : 1)) { b.phase = 'rise'; b.ms = 0; }
+  }
+
+  chargePath(b) {
+    if(b.overhaul===2&&b.armed<0&&(b.phase==='wind'||b.phase==='bound'))
+      return crossing(this,b,false);
   }
 
   // Only the thorn leading an untrapped charge can be turned against the stag.
