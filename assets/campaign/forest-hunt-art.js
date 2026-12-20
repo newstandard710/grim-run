@@ -234,7 +234,7 @@ function scytheGuide(fight, b) {
   if (fight.duration(b) - b.ms < window.GRIM_CONFIG.attackDurationMs + 50)
     return {text:heart ? 'Heartwood closing' : 'Stag about to charge'};
 
-  if(fight.brakeTarget(b,target))return {target,control:'cut',brake:true,
+  if(b.runIn&&fight.brakeTarget(b,target))return {target,control:'cut',brake:true,
     text:heart?'Tap Cut · Brake at heart':'Tap Cut · Brake at vine'};
   const offset = target.x - player.x, distance = Math.abs(offset);
   const toward = distance > 4 ? Math.sign(offset) : b.facing;
