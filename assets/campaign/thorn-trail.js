@@ -1,12 +1,13 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {ScytheBite} from './scythe-bite.js?v=90acc6a4df7f';
 import {LeafSail} from './leaf-sail.js?v=244ea1faa530';
 import {ReapingWave} from './reaping-wave.js?v=47a1d497501c';
 import {VineSwing,drawVines} from './vine-swing.js?v=bc64c3e32740';
 import {offerThread,tickThread,threadInput,cutThread,rideThread,threadCue,drawThread} from './last-thread.js?v=316580f9b6dc';
 import {vaultReady,vaultJump,vaultContact,vaultFlight,vaultPace,drawVault} from './thorn-vault.js?v=1583db90dc56';
-import {RootRush} from './root-rush.js?v=efec311fd15c';
+import {RootRush} from './root-rush.js?v=b08f04284e29';
 import {GhostStag} from './ghost-stag.js?v=c95a994b5e51';
 import {Mothlight} from './mothlight.js?v=1a7e0538e18e';
 import {Gale} from './gale.js?v=d584f2851629';
@@ -35,7 +36,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){vaultJump(this);}
   get vaulting(){return vaultFlight(this.s.player);}
@@ -133,6 +134,7 @@ export class ThornTrail {
   reset(p) {
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
     delete p.thread;delete p.threadTried;delete p.threadSaves;
+    delete p.bite;
     delete p.sail;delete p.sailGold;delete p.lastDraft;delete p.sailHit;
     delete p.reap;delete p.buds;delete p.waveDamage;
     delete p.vine;delete p.vineCatches;delete p.vineBest;
@@ -241,6 +243,7 @@ export class ThornTrail {
     this.observe(a.paired?'Cut against rolling seed':'Cut');
     s.puff(x,y,gold,12);
     earnFocus(s);
+    this.bite.hit({x,y});
     if(a.fork)this.canopy.open(a);
     // Both paths fit a base jump. The first pickup commits the choice.
     else for(const [distance,offset,lane] of [[148,-138,'high'],[191,-140,'high'],[170,-36,'low']]) {
@@ -393,6 +396,7 @@ export class ThornTrail {
 
   hide(redraw=false) {
     if(!redraw)this.stag.hide();
+    this.bite.hide();
     this.canopy.hide();
     this.mothInk?.clear();
     this.waveInk?.clear();
@@ -426,6 +430,7 @@ export class ThornTrail {
       this.waveInk??=s.add.graphics().setDepth(16.35);
       this.wave.draw(this.waveInk);
     }
+    if(p.bite)this.bite.draw();
     if(p.thread)drawThread(s,g);
     else {
       if(s.campaign.vineSwing)drawVines(this.vines,g);

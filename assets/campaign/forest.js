@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=164a7c4556fd';
 import {FrostCrown} from './frost-duel.js?v=55a3b21a02cb';
 import {StoneGuardian} from './stone-pursuit.js?v=49f135bf82b7';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=b43dd3c10404';
+import {ForestGuardian} from './forest-hunt.js?v=1bdddaccebfc';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
@@ -520,6 +520,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Older jumps, including interrupted races, stay on their original arc.
             this.leafSail=this.crosscut&&!rematch&&(d?d.leafSail===true:
               !(meta().forestPlaytest&&trial.get('route')==='crosscut'));
+            // Keep the contact timing of an interrupted run or comparison.
+            this.scytheBite=(this.leafSail||rematch&&this.crosscut)&&(d?d.scytheBite===true:
+              !(meta().forestPlaytest&&trial.get('route')==='sail'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -536,6 +539,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.reapingWave)this.study.trail+=' · Reaping Wave';
             if(this.study&&!d&&this.crosscut)this.study.trail+=' · Crosscut';
             if(this.study&&!d&&this.leafSail)this.study.trail+=' · Leaf Sail';
+            if(this.study&&!d&&this.scytheBite)this.study.trail+=' · Scythe Bite';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -1038,6 +1042,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.reapingWave?{reapingWave:true}:{}),
         ...(this.crosscut?{crosscut:true}:{}),
         ...(this.leafSail?{leafSail:true}:{}),
+        ...(this.scytheBite?{scytheBite:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),

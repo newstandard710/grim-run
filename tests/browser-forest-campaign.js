@@ -4439,6 +4439,7 @@ async function bossFoley(browser, chosen) {
     }
     const forestTools={url,boot,openChapters,checkArenaLayout,
       restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult};
+    if(process.argv.includes('--scythe-bite')){await require('./scythe-bite-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--leaf-sail')){await require('./leaf-sail-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--crosscut')){await require('./crosscut-browser.js')(browser,{...forestTools,stickPoint,wallet});return;}
     if(process.argv.includes('--reaping-wave')){await require('./reaping-wave-browser.js')(browser,forestTools);return;}
