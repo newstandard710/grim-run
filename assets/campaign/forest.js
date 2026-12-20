@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=164a7c4556fd';
 import {FrostCrown} from './frost-duel.js?v=55a3b21a02cb';
 import {StoneGuardian} from './stone-pursuit.js?v=49f135bf82b7';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=65d216d563f8';
+import {ForestGuardian} from './forest-hunt.js?v=d8d417d19dbc';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
@@ -514,6 +514,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Suspended Forest attempts keep the original slide and rolling thorn.
             this.reapingWave=(this.vineSwing||rematch&&this.heartwoodBreak)&&(d?d.reapingWave===true:
               !(meta().forestPlaytest&&trial.get('route')==='vine'));
+            // Crosscut changes the second strike of a pin. Keep suspended fights intact.
+            this.crosscut=this.reapingWave&&(d?d.crosscut===true:
+              !(meta().forestPlaytest&&trial.get('route')==='wave'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -528,6 +531,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.rootRush)this.study.trail+=' · Root Rush';
             if(this.study&&!d&&this.vineSwing)this.study.trail+=' · Vine Swing';
             if(this.study&&!d&&this.reapingWave)this.study.trail+=' · Reaping Wave';
+            if(this.study&&!d&&this.crosscut)this.study.trail+=' · Crosscut';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -689,7 +693,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           const next=markers.findIndex(marker=>(marker.x??marker)>x);
           p[field]=next<0?markers.length:next;
         }
-        if(route.snares){this.encounter.trail.reset(p);delete p.chaseHits;delete p.heartBreaks;}
+        if(route.snares){this.encounter.trail.reset(p);delete p.chaseHits;delete p.heartBreaks;delete p.crosscuts;}
         if(this.silkDraw)delete p.silkWrap;
         if(this.echoFlock)delete p.flock;
         if(this.backdraft)delete p.ashVent;
@@ -818,6 +822,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         destination+=' · Chase Cuts '+this.scene.player.chaseHits;
       if(this.heartwoodBreak&&this.scene.player.heartBreaks&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed)
         destination+=' · Heartwood Breaks '+this.scene.player.heartBreaks;
+      if(this.crosscut&&this.scene.player.crosscuts&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed)
+        destination+=' · Crosscuts '+this.scene.player.crosscuts;
       if(this.silkDraw&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().chapterPlaytest)destination='Separate playtest save.';
@@ -1026,6 +1032,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.tripwire?{tripwire:true}:{}),
         ...(this.vineSwing?{vineSwing:true}:{}),
         ...(this.reapingWave?{reapingWave:true}:{}),
+        ...(this.crosscut?{crosscut:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),

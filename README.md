@@ -1,3 +1,26 @@
+# Grim Run — v0.62.0 · Crosscut
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.62.0) · Home → Campaign → **Start Forest**
+
+Cut a golden vine to catch the Forest Guardian. When the stag drops, **Cut** the heart once. You can wait for the pulse or slide through the wound for a stronger return swing.
+
+| After the first hit | Follow-up damage |
+| --- | --- |
+| Stay put and cut on the red pulse | 2 |
+| Slide under the heart along the mint arrows, then cut back on gold | 3 |
+
+For **Crosscut**, push the stick diagonally down toward the arrows. Once your boots cross the stripe, the Reaper skids to a stop and turns back. Tap **Cut** before the gold ring empties. You can let go of the stick or hold the diagonal through the swing. The two slash marks meet in an X when the blade lands.
+
+On a keyboard, use A, then ↓ with ← or →, then A. Fresh solo runs, races and earned Guardian rematches include Crosscut on Normal and Hard. Suspended fights keep their original rules.
+
+### Playtest
+
+[Try a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=crosscut&seed=33) or [compare the previous fight](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-crosscut&route=wave&seed=33). Watch what the player does after the first hit. Ask **What made you choose your next move?**
+
+Run `node tests/crosscut.cjs` for crossings, misses and lethal hits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --crosscut --timing` for touch controls, timing, audio, reloads, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.61.0 · Tripwire
 
 [Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.61.0) · Home → Campaign → **Start The Last Gate** after Lava

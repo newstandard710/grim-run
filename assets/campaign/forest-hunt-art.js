@@ -81,6 +81,11 @@ export function hartPose(fight, b) {
     angle-=dir*8*kick*kick;
     lift+=7*kick*kick;
   }
+  if(b.crossHit!=null && !fight.scene.reducedMotion){
+    const kick=1-limit((fight.scene.elapsed-b.crossHit)/.31);
+    angle-=dir*12*kick*kick;
+    lift+=12*Math.sin(Math.PI*kick)*kick;
+  }
   return {u,x:x-dir*recoil*4,y:floor+2-lift,floor,scale,stretch,
     dir,frame,alpha,angle:angle-dir*recoil*3};
 }
@@ -122,6 +127,7 @@ function leaves(g,x,y,t,count,color,spread) {
 }
 
 const dodgePrompts = {
+  'Wait for pulse or slide down-left':'slide-left', 'Wait for pulse or slide down-right':'slide-right',
   'Hold Jump now':'jump', 'Hold Slide now':'slide',
   'Jump up-left now':'jump-left', 'Jump up-right now':'jump-right',
   'Slide down-left now':'slide-left', 'Slide down-right now':'slide-right'
@@ -453,7 +459,60 @@ export class GroveArt {
     if(b.slipped&&b.phase==='land')return 'Clean slide · Watch the heart';
   }
 
+  crosscut(fight,b,barX,barY,w) {
+    const s=this.scene,g=this.glow,mint=0x8dffdc,ink=0x142322,gold=0xffc750;
+    const {x,y}=fight.heart(b);
+    if(b.crossHit!=null){
+      const t=limit((s.elapsed-b.crossHit)/.56);
+      if(t===1)return;
+      const fade=s.reducedFlashes ? .72 : 1-t;
+      const length=s.reducedMotion?24:15+28*(1-(1-t)**3);
+      this.hud.fillStyle(gold,fade).fillRect(barX+w*b.hp/b.maxHp,barY,w*b.crossDamage/b.maxHp,5);
+      for(const side of [-1,1]){
+        const dx=side*length;
+        rope(g,[x-dx,y-length,x+dx,y+length],8,ink,fade);
+        g.fillStyle(side>0?mint:gold,fade).fillTriangle(x-dx,y-length,x+dx,y+length,x+side*6,y-3);
+        g.lineStyle(2,ivory,fade).lineBetween(x-dx,y-length,x+dx,y+length);
+      }
+      if(!s.reducedMotion)leaves(g,x,y,t,18,mint,92);
+      return {text:'Crosscut · −'+b.crossDamage};
+    }
+    if(b.phase!=='open'||!b.crossDir)return;
+    const d=b.crossDir,line=fight.crossLine(b),end=line+d*fight.crossReach(b);
+    const floor=s.terrain.anchorAt(line)-4;
+    if(b.crossTravel==null){
+      if(fight.pulse(b)==null||!s.player.grounded)return;
+      // The first notch is the line the boots must cross. The chevrons
+      // show which way to slide, even with motion and flashes reduced.
+      for(const [width,color] of [[6,ink],[2.5,mint]]){
+        rope(g,[line,floor-16,line,floor,end,floor,end,floor-6],width,color);
+        for(const offset of [14,27,40]){
+          const a=line+d*offset;
+          rope(g,[a,floor-19,a+d*7,floor-13,a,floor-7],width,color);
+        }
+      }
+      if(fight.pulse(b)<0 || s.player.sliding)
+        return {text:d>0?'Wait for pulse or slide down-right':'Wait for pulse or slide down-left'};
+      return;
+    }
+    if(b.crossTravel<1){
+      rope(g,[line-d*28,floor,s.player.x,floor],5,ink);
+      rope(g,[line-d*28,floor,s.player.x,floor],2,mint);
+      return {text:'Crosscut · Turning'};
+    }
+    const time=fight.crossTime(b);
+    if(!time && b.crossSwing==null)return;
+    const ready=s.player.attackCooldownMs<=0;
+    const points=[x-d*16,y-16,x+d*16,y+16];
+    rope(g,points,6,ink);rope(g,points,3,mint);
+    g.lineStyle(6,ink).strokeCircle(x,y,24);
+    if(time)g.lineStyle(3,gold).beginPath().arc(x,y,24,-Math.PI/2,Math.PI*(2*time-.5)).strokePath();
+    return ready?{text:'Tap Cut · Crosscut',control:'cut'}:{text:'Crosscut'};
+  }
+
   heartwood(fight,b,guide,barX,barY,w) {
+    const cross=fight.campaign.crosscut && (b.crossDir||b.crossHit!=null) && this.crosscut(fight,b,barX,barY,w);
+    if(cross && (b.crossTravel!=null||b.crossHit!=null))return cross;
     const s=this.scene,g=this.glow,red=0xff7958,ink=0x311919;
     const beat=fight.pulse(b);
     if(beat!=null){
@@ -472,6 +531,7 @@ export class GroveArt {
         g.lineStyle(5,ink,.95).strokeCircle(x,y,24);
         g.lineStyle(3,red,1).beginPath().arc(x,y,24,-Math.PI/2,Math.PI*(1.5-2*beat)).strokePath();
       }
+      if(cross)return cross;
       if(guide?.control==='cut'){
         if(ready)return {text:'Tap Cut · Break heartwood',control:'cut'};
         return {text:'Wait for the pulse'};
