@@ -1,3 +1,21 @@
+# Grim Run — v0.66.0 · Heart Reap
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.66.0) · Home → Campaign → **Start Forest**
+
+Take a hit at the first rock, overhang or bramble and a crow flies off with the lost heart. **Hold Jump**, then **tap Cut** when the ring turns gold. Land the blade before the ring empties and the heart flies back to you.
+
+You can win back **one heart per run**. If the crow escapes, the next nonlethal hit in those first three obstacles gives you another chance. You still have to clear the rock and cut the bramble cleanly to earn their Souls. A last-heart hit still ends the attempt or brings up your usual revival.
+
+Fresh Forest runs and races on Normal and Hard include Heart Reap. An interrupted run keeps the rules it started with.
+
+### Playtest
+
+[Use a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=heart-reap&seed=33) or [compare the same opening in Hare Step](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-reap&route=hare&seed=33). After a hit, watch whether the player follows the crow. Ask **What did you try when you saw the heart?**
+
+Run `node tests/heart-reap.cjs` for contact and recovery limits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --heart-reap --timing` for touch timing, interrupted flights, rewards, the Guardian and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.65.0 · Hare Step
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.65.0) · Home → Campaign → **Start Forest**
