@@ -1,3 +1,5 @@
+import {scatter,drawShards} from './shard-chase.js?v=77e6b295404c';
+
 // Let the hanging knot go by and take the armor off its rolling seed.
 // Only the three marked seeds carry a shell. A runner can wear one at a time.
 const marks=[294,1302,2400];
@@ -68,6 +70,7 @@ export class BurrGuard {
     // Each hazard has already registered this contact. Do not let the normal
     // damage grace period absorb a second hit from the paired seed.
     p.invulMs=0;
+    scatter(this.trail,kind);
     delete p.guardShell;
     p.guardBreak=s.elapsed;
     p.guardsBroken=(p.guardsBroken||0)+1;
@@ -91,8 +94,10 @@ export class BurrGuard {
 
   draw(){
     const s=this.s,p=s.player,a=p.guardShell,t=(s.elapsed-p.guardBreak)/.36;
-    if(!a&&!(t>=0&&t<1))return;
+    if(!a&&!p.shards&&!(t>=0&&t<1))return;
     const g=this.ink??=s.add.graphics().setDepth(16.42);
+    if(p.shards)drawShards(s,g);
+    if(!a&&!(t>=0&&t<1))return;
     // Keep the vine and heartwood diamonds clear in the arena.
     const shoulder=a&&s.campaign.guardian,dir=s.playerFacing;
     const x=p.x+dir*(shoulder?-37:39),y=p.y-(s.lowProfile?27:54)-(shoulder?30:0);
@@ -104,6 +109,9 @@ export class BurrGuard {
       g.lineStyle(4,ink,.7).beginPath().arc(cx,cy,23,angle-1,angle+1).strokePath();
       g.lineStyle(2,jade,.96).beginPath().arc(cx,cy,23,angle-1,angle+1).strokePath();
       crest(g,cx,cy,s.lowProfile||shoulder?11:14,jade);
+      if(a.restored)for(const [w,color] of [[5,ink],[2.5,gold]])
+        g.lineStyle(w,color,1).beginPath().moveTo(cx-11,cy-2).lineTo(cx-4,cy+2)
+          .lineTo(cx+1,cy-3).lineTo(cx+11,cy+1).strokePath();
     }else{
       for(let i=0;i<9;i++){
         const theta=i*2.4,r=s.reducedMotion?29:14+(32+i%3*13)*t;

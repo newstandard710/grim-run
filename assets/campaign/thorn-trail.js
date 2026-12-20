@@ -1,12 +1,13 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {chase,shardCue} from './shard-chase.js?v=77e6b295404c';
 import {TrunkSplit} from './trunk-split.js?v=6f5090711867';
 import {BranchSpring} from './branch-spring.js?v=0347a8de99bf';
 import {MossRun} from './moss-run.js?v=13e641882181';
 import {TimberKick} from './timber-kick.js?v=01b0508ea7ce';
 import {Backcut} from './backcut.js?v=3efd10b3607e';
-import {BurrGuard} from './burr-guard.js?v=074feb2239b4';
+import {BurrGuard} from './burr-guard.js?v=75cf76587ca6';
 import {CloseShave} from './close-shave.js?v=e28b84b4fe82';
 import {HeartReap} from './heart-reap.js?v=dcc47738f949';
 import {HareStep} from './hare-step.js?v=19adf709078c';
@@ -133,6 +134,7 @@ export class ThornTrail {
     if(p.race)counts.push(this.stag.result());
     if(p.timberGold)counts.push('Timber Kick · '+p.timberGold+' Gold');
     if(p.backcuts)counts.push('Backcut · '+(p.backcuts+(p.maskSplit?1:0))+' Gold');
+    if(p.shardChases)counts.push('Shields rebuilt '+p.shardChases);
     if(p.guardsCaught)counts.push('Burr Guard · '+(p.guardsBroken||0)+' blocked'+(p.guardShell?' · Shield intact':''));
     if(p.trunkSplits)counts.push('Trunk Splits '+p.trunkSplits);
     if(p.springs)counts.push('Branch Springs '+p.springs);
@@ -164,6 +166,7 @@ export class ThornTrail {
     delete p.thread;delete p.threadTried;delete p.threadSaves;
     delete p.timber;delete p.timberGold;delete p.kickSlide;
     delete p.wraith;delete p.backSwing;delete p.backcuts;delete p.maskSplit;
+    delete p.shards;delete p.shardChases;
     delete p.guardShell;delete p.guardBreak;delete p.guardsCaught;delete p.guardsBroken;
     delete p.shave;delete p.shaveExit;delete p.closeShaves;
     delete p.heartCrow;delete p.heartReaped;
@@ -192,6 +195,7 @@ export class ThornTrail {
     }
     // Avoid an extra slowed frame from fractional millisecond residue.
     if(p.focusMs>0)p.focusMs=p.focusMs-ms>1e-7?p.focusMs-ms:0;
+    if(p.shards)chase(this);
     if(p.heartCrow)this.heartReap.tick();
     if(s.campaign.mossRun)this.moss.tick();
     if(s.campaign.hareStep)this.hare.tick();
@@ -358,6 +362,7 @@ export class ThornTrail {
     const s=this.s,p=s.player,a=p.thorn;
     if(p.split)return {text:'Tap Slide to split the trunk',control:'slide'};
     if(p.thread)return threadCue(p.thread);
+    if(p.shards)return shardCue(s);
     if(p.heartCrow){
       const cue=this.heartReap.cue();
       if(cue)return cue;

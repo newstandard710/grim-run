@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=164a7c4556fd';
 import {FrostCrown} from './frost-duel.js?v=55a3b21a02cb';
 import {StoneGuardian} from './stone-pursuit.js?v=49f135bf82b7';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=ff2b70f848ba';
+import {ForestGuardian} from './forest-hunt.js?v=1ae191ebf7ed';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
@@ -562,6 +562,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Never intercept a collision in a suspended pre-split swing.
             this.trunkSplit=this.branchSpring&&(d?d.trunkSplit===true:
               !(meta().forestPlaytest&&trial.get('route')==='spring'));
+            // A shield already earned in an older run keeps its single block.
+            this.shardChase=this.trunkSplit&&(d?d.shardChase===true:
+              !(meta().forestPlaytest&&trial.get('route')==='split'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -592,6 +595,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.snareSlam)this.study.trail+=' · Snare Slam';
             if(this.study&&!d&&this.branchSpring)this.study.trail+=' · Branch Spring';
             if(this.study&&!d&&this.trunkSplit)this.study.trail+=' · Trunk Split';
+            if(this.study&&!d&&this.shardChase)this.study.trail+=' · Shard Chase';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -1114,6 +1118,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.snareSlam?{snareSlam:true}:{}),
         ...(this.branchSpring?{branchSpring:true}:{}),
         ...(this.trunkSplit?{trunkSplit:true}:{}),
+        ...(this.shardChase?{shardChase:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),
