@@ -4359,6 +4359,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,basaltPosition,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--furnace-pin')){
+      await require('./furnace-pin-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,stickPoint,moveInArena,wallet});
+      return;
+    }
     if(process.argv.includes('--frost-bolt')){
       await require('./frost-bolt-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,untilRoadEmber,holdControl,controlPoint,moveInArena,wallet});

@@ -1,3 +1,4 @@
+import {drawPin} from './furnace-pin.js?v=95d746f8f62e';
 import {marked,snowflake,drawIce} from './frost-bolt.js?v=15a99760760d';
 import {drawCrest,vent} from './backdraft.js?v=1a33a83f27fe';
 
@@ -34,6 +35,13 @@ export function keeperPose(fight,b,force) {
       x=land;frame='blast';show=mix(.43,1,ease(t/.32));squash=1+.025*Math.sin(t*Math.PI*2);break;
     case 'lift':
       x=land;frame='blast';angle=-dir*9*Math.sin(t*Math.PI);break;
+    case 'skid':
+      dir=b.destination===2?1:-1;frame='open';
+      x=mix(fight.world(b,b.pinStart),fight.hearth(b,b.destination),t*(1.5-.5*t));
+      if(!s.reducedMotion)angle=-dir*13*Math.sin(Math.PI*t);
+      break;
+    case 'pin': case 'pinFlight':
+      x=land;frame='open';dir=b.destination===2?1:-1;break;
     case 'surface':
       x=land;frame='open';show=ease(t);break;
     case 'open':
@@ -50,7 +58,7 @@ export function keeperPose(fight,b,force) {
   // The outer grate opens toward the room. Plant the leading boot on its
   // inner lip so the shoulder and thrown coal stay clear of the touch columns.
   const u=fight.fraction(b,x);
-  x+=Math.max(-1,Math.min(1,(.5-u)*3))*19;
+  if(!b.pinPower)x+=Math.max(-1,Math.min(1,(.5-u)*3))*19;
   const floor=s.terrain.anchorAt(x), size=bodySize;
   const bottom=floor+2+(1-show)*size*.87;
   // The bottom of the sprite passes behind the grate as the Keeper travels.
@@ -373,6 +381,9 @@ export class FurnaceArt {
       cue='FROST BOLT  ·  −'+b.hitValue+' HP';
       if(!s.reducedMotion&&b.ms<300)sparks(fg,p.x,floor-65,b.ms/300,ice,15,52);
     }
-    this.caption.setPosition(cx,hy+10).setVisible(!!cue).setText(cue);
+    if(b.pinReady)cue=drawPin(fg,fight,b,p,t)||cue;
+    // Keep the instruction close to the fight and clear of Pause on tall phones.
+    const cueY=b.pinReady&&s.height>520?Math.max(hy+28,floor-top-p.size-22):hy+10;
+    this.caption.setPosition(cx,cueY).setVisible(!!cue).setText(cue);
   }
 }
