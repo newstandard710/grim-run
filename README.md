@@ -1,3 +1,26 @@
+# Grim Run — v0.58.0 · Prism Rally
+
+[Play Crystals](https://newstandard710.github.io/grim-run/?release=0.58.0) · Home → Campaign → **Start Crystals** after Caves
+
+Dodge the **Prism Sentinel’s** beam, **Shoot** the open mirror and **Cut** the exposed wick. Watch the shard that comes back. You can squeeze two more hits out of the same opening.
+
+| Return | How to play it |
+| --- | --- |
+| Mint bounce | Stay on your feet. Tap **Cut** as the shard rises into the ring. |
+| Gold lob | Hold **Jump** when the arrow lights up. Tap **Cut** on the way up. |
+
+Each return deals one damage when it reaches the Sentinel. Miss either swing and you keep your hearts and every hit you landed. Dodge both beams before shooting the second mirror to deal four damage in one rally, including the two from the wick. On a keyboard, use F to shoot, A to cut and ↑ to jump.
+
+Fresh Normal and Hard attempts and earned rematches include the rally. Soul Hook, Glass Twin and Light Thief keep their own finishes. A saved fight keeps its original rules.
+
+### Playtest
+
+[Try a separate Crystals save](https://newstandard710.github.io/grim-run/?playtest=crystals&session=rally&seed=33) or [compare the previous fight](https://newstandard710.github.io/grim-run/?playtest=crystals&session=before-rally&route=hook&seed=33). Watch what happens after the wick breaks. Ask **What helped you time the second return?**
+
+Run `node tests/prism-rally.cjs` for damage limits, misses and save checks. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --prism-rally --timing` for touch controls, swing timing, a mid-flight reload, audio, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.57.0 · Summit Strike
 
 [Play Foothills](https://newstandard710.github.io/grim-run/?release=0.57.0) · Home → Campaign → **Start Foothills** after Forest

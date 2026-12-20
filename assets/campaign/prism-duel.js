@@ -1,7 +1,8 @@
+import {serve, incomingMs, flightMs, rallyCue, bat, resolveRally} from './prism-rally.js?v=0faf9ea312d3';
 import {hookId, latch, sever, reelMs} from './soul-hook.js?v=ff90c21c4aca';
 import {reflect, clearGlass, linkBlades, convergeMs} from './glass-twin.js?v=96a1b849ae0e';
 import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=da2195f735f5';
-import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=419d9977c0f2';
+import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=6ae2523816d1';
 import {catchLight,wickDamage} from './light-thief.js?v=91ae74839c9e';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-prism-' + name);
@@ -42,6 +43,8 @@ export class PrismSentinel extends GalleryPrism {
       case 'return': return b.twin ? 590 : 460;
       case 'expose': return hard ? 1580 : 1850;
       case 'recover': return b.descended ? 520 : 350;
+      case 'rally': return incomingMs(b);
+      case 'smash': return flightMs;
       case 'struck': return 560;
       case 'fall': return 1260;
       default: return 1;
@@ -52,7 +55,7 @@ export class PrismSentinel extends GalleryPrism {
     const hard = this.campaign.hard;
     const order = hard && b.hp <= 3 ? [true,false,false,true] : [false,true];
     const firstHigh = order[b.cycle % order.length];
-    if(!twin){delete b.hookSpent;delete b.hookBreak;delete b.stolenLight;clearGlass(b);}
+    if(!twin){delete b.rallyImpact;delete b.hookSpent;delete b.hookBreak;delete b.stolenLight;clearGlass(b);}
     b.twin = twin;
     b.high = twin && !(hard && b.cycle % 3 === 1) ? !firstHigh : firstHigh;
     b.inverted = hard && (b.cycle + Number(twin)) % 2 === 1;
@@ -110,8 +113,18 @@ export class PrismSentinel extends GalleryPrism {
         b.phase = 'expose'; b.descended = true; sound('release'); break;
       }
       case 'expose': b.phase = 'recover'; break;
-      case 'recover':
-      case 'struck': b.cycle++; this.align(b,false); break;
+      case 'rally':
+      case 'smash':
+        resolveRally(this.scene,b,mirrorRig(this,b).shell);
+        break;
+      case 'struck':
+        if(b.serveShard){
+          delete b.serveShard;
+          serve(this.scene,b,false);
+          break;
+        }
+        // Other hits end the cycle immediately after recoil.
+      case 'recover': b.cycle++; this.align(b,false); break;
       case 'fall': b.phase = 'cleared'; break;
     }
   }
@@ -135,6 +148,10 @@ export class PrismSentinel extends GalleryPrism {
     if (!b.mirrorDuel) return super.step(dt);
     while (dt > 0 && b.phase !== 'cleared') {
       const span = this.duration(b), step = Math.min(dt,span-b.ms);
+      if(b.phase==='rally'&&!b.lob){
+        const bounce=span*.42;
+        if(b.ms<bounce&&b.ms+step>=bounce)window.GRIM_ACTION_AUDIO?.play('rally-bounce');
+      }
       b.ms += step;
       dt -= step;
       if (b.phase === 'pulse') {
@@ -169,9 +186,12 @@ export class PrismSentinel extends GalleryPrism {
     sound('turn');
   }
 
+  rallyCue() { return rallyCue(this.scene,this.campaign.guardian); }
+
   cut(hits) {
     const b = this.campaign.guardian;
     if (!b?.mirrorDuel) return super.cut(hits);
+    if(b.phase==='rally')return bat(this.scene,b,mirrorRig(this,b).shell,hits);
     if(b.phase==='reel')return sever(this,hits);
     if(b.phase==='facet'&&linkBlades(this.scene,b,hits)){
       b.phase='converge';b.ms=0;return;
@@ -181,6 +201,10 @@ export class PrismSentinel extends GalleryPrism {
     if (!hits({x:h.x-h.rx,y:h.y-h.ry,width:h.rx*2,height:h.ry*2})) return;
     this.scene.puff(h.x,h.y,0xffc978,b.twin ? 20 : 13);
     b.hp = Math.max(0,b.hp-wickDamage(b));
+    // Only the plain mirror path earns a rally. A captured beam, twin
+    // strike or hooked wick already has its own payoff.
+    if(this.campaign.prismRally&&b.hp&&!b.hit&&!b.stolenLight&&!b.glassCount&&!this.scene.graveRush)
+      b.serveShard=true;
     b.phase = b.hp ? 'struck' : 'fall';
     b.ms = 0;
     sound(b.hp ? 'crack' : 'break');
