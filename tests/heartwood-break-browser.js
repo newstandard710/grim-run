@@ -87,7 +87,7 @@ module.exports=async(browser,h)=>{
       const audio=()=>page.evaluate(()=>cueAudit.starts.filter(a=>a.name.startsWith('heart-')&&a.peak>0).map(a=>a.name));
       await tap('attack-btn');await frames(15);await shot('wait');
       const first=await read();
-      assert.deepEqual([first.boss,first.text,first.control],[max-2,'Wait for the pulse',undefined]);
+      assert.deepEqual([first.boss,first.text,first.control],[max-2,'Wait for pulse or slide down-right',undefined]);
       const reload=async()=>{
         const before=await read();
         await tap('pause-btn');await h.boot(page);

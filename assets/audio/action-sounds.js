@@ -210,6 +210,9 @@
     'chase-hit':      ['wood', [[0,147,.22,.23,-86],[.018,784,.23,.14,-98,'metal'],[.077,1175,.38,.10,42,'glass']]],
     'thread-catch':   ['glass', [[0, 880, .16, .13, -310],[.11, 440, .34, .14, -110],[.23, 330, .43, .10]]],
     'thread-lift':    ['silk', [[0, 160, .28, .20, 330],[.035, 660, .24, .13, 120,'glass'],[.11, 990, .36, .10, 70,'glass']]],
+    'cross-skid':     ['silk', [[0,476,.14,.14,-359],[.05,158,.12,.11,-72,'wood']]],
+    'cross-turn':     ['metal', [[0,587,.12,.15,125],[.048,1175,.24,.12,67,'glass']]],
+    'cross-hit':      ['wood', [[0,196,.31,.24,-136],[.013,1175,.23,.14,-740,'metal'],[.062,98,.34,.23,-56],[.096,587,.35,.11,293,'glass']]],
     'heart-pulse':    ['wood', [[0,110,.17,.22,-40],[.012,660,.24,.13,26,'glass'],[.079,990,.21,.08,22,'glass']]],
     'heart-break':    ['wood', [[0,164,.29,.25,-109],[.024,369,.18,.18,-220,'metal'],[.055,82,.37,.19,-24],[.085,1320,.44,.09,-87,'glass']]],
     'root-rush':      ['silk', [[0,156,.35,.19,460],[.04,110,.22,.17,-66,'wood'],[.12,466,.31,.1,230,'glass']]],
@@ -369,7 +372,7 @@
     'stitch-hook','stitch-peg','stitch-cross','stitch-impact',
     'reap-cast','reap-1','reap-2','reap-3','reap-fade',
     'vine-1','vine-2','vine-3',
-    'flock-clear','flock-miss','silk-reel','silk-crash','thread-lift','heart-pulse','heart-break','thorn-vault','chase-step','chase-hit','root-rush','root-burst','stag-shadow','stag-go','stag-bell','stag-wind','stag-win','stag-pass',
+    'flock-clear','flock-miss','silk-reel','silk-crash','thread-lift','cross-skid','cross-turn','cross-hit','heart-pulse','heart-break','thorn-vault','chase-step','chase-hit','root-rush','root-burst','stag-shadow','stag-go','stag-bell','stag-wind','stag-win','stag-pass',
     'moth-free','moth-rise','moth-catch','moth-echo',
     'time-bank','time-spend','time-reclaim','gale-lift','gale-send','gale-break','canopy-rise','canopy-step','canopy-wind','gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
     'cleave-hit','cleave-reach','cleave-miss','rewind-start','rewind-pass','rewind-return','rewind-heal']);

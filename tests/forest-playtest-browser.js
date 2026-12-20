@@ -72,7 +72,8 @@ module.exports = async function forestPlaytest(browser, game) {
     const practicedLoss = (await rows()).at(-1);
     assert.ok(practicedLoss.pickups > 0);
     const vineTrail='Stored slowdown · Mothlight · Root Rush · Vine Swing';
-    assert.equal(practicedLoss.trail,vineTrail+' · Reaping Wave');
+    const waveTrail=vineTrail+' · Reaping Wave';
+    assert.equal(practicedLoss.trail,waveTrail+' · Crosscut');
     assert(practicedLoss.choices.some(e=>e.at===260&&e.action==='Slow Time'));
     await retry();
     assert(await page.locator('#crossbow-btn').isHidden());
@@ -167,6 +168,13 @@ module.exports = async function forestPlaytest(browser, game) {
     console.log('No input and skilled clear:',JSON.stringify([loss,practicedLoss,clear]));
 
     const nextSession=new URL(await page.locator('#study-new').getAttribute('href')).searchParams.get('session');
+    url.searchParams.set('session','before-crosscut');
+    url.searchParams.set('route','wave');
+    await boot(page);await start(page);
+    const beforeCrosscut=await active();
+    assert.equal(beforeCrosscut.study.trail,waveTrail);
+    assert.equal(beforeCrosscut.reapingWave,true);
+    assert.equal(beforeCrosscut.crosscut,undefined);
     url.searchParams.set('session','before-wave');
     url.searchParams.set('route','vine');
     await boot(page);await start(page);

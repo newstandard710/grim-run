@@ -1,11 +1,12 @@
 import {recoil,rootBox} from './root-rush.js?v=efec311fd15c';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
-import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=70d5eb2408c1';
+import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=f6c0a28b5f84';
 
 import {ThornTrail, earnFocus} from './thorn-trail.js?v=10379948526c';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
+const crossWindow = 700;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-hart-' + cue, 2*u - 1);
 
@@ -74,6 +75,10 @@ export class ForestGuardian extends EarlierGuardian {
     }
     if(b.phase==='burr'&&this.campaign.gale)
       b.ms*=this.burrDuration(width)/this.burrDuration(previousWidth);
+    if(b.crossTravel!=null){
+      this.placeCrosscut(b,p);
+      return;
+    }
     const center = (before.left + before.right) / 2;
     // Preserve the player's relation to the animal and both gates mid-leap.
     const u = (p.x - center) / this.span(previousWidth);
@@ -87,6 +92,7 @@ export class ForestGuardian extends EarlierGuardian {
     if (b.overhaul !== 2) return super.move(dt);
     if (b.phase === 'fall' || b.phase === 'cleared') return;
     const s = this.scene, p = s.player, direction = s.ui.arenaDirection;
+    if (b.crossTravel!=null && this.skid(b,dt,direction)) return;
     if (this.chasing(b)) {
       // The feet and the swing run on player time, even during Death's Delay.
       // Hold the approach through blade contact, then immediately yield the stick.
@@ -101,7 +107,18 @@ export class ForestGuardian extends EarlierGuardian {
     if (direction) {
       const {left, right} = this.bounds(b);
       b.facing = direction;
+      const before=p.x;
       p.x = clamp(p.x + direction * this.moveSpeed() * dt, left, right);
+      if(b.crossDir===direction && b.phase==='open' && this.pulse(b)!=null){
+        const line=this.crossLine(b);
+        if((before-line)*direction<=0 && (p.x-line)*direction>=0){
+          // Running or jumping past the wound spends the crossing, never the pulse.
+          if(p.grounded && p.sliding && !s.graveRush && b.lastSwing===s.swingSequence){
+            b.crossTravel=0;
+            window.GRIM_ACTION_AUDIO?.play('cross-skid');
+          }else delete b.crossDir;
+        }
+      }
     } else if (p.attackMs <= 0 && !s.motionArt?.rising?.upright()) {
       const incoming=this.campaign.reapingWave&&p.sliding&&this.trail.wave.incoming(this,b);
       const aim = incoming || (b.phase==='snag'&&b.rooted&&!b.followed&&this.rootSeed(b)) ||
@@ -137,8 +154,9 @@ export class ForestGuardian extends EarlierGuardian {
       case 'open':
         if (!b.caught) return hard ? 1090 : 1450;
         // Even a last-instant first hit leaves the full beat and time for
-        // the blade to arrive. Only a first hit can extend the pin.
-        return Math.max(hard ? 1980 : 2380, (b.pulseAt ?? 0)+pulseDelay+pulseWindow+350);
+        // the blade to arrive, including a slide on the last pulse frame.
+        return Math.max(hard ? 1980 : 2380, (b.pulseAt ?? 0)+pulseDelay+pulseWindow+350,
+          (b.crossUntil??0)+350);
       case 'rise': return 760;
       case 'fall': return 1100;
       default: return 1;
@@ -187,10 +205,11 @@ export class ForestGuardian extends EarlierGuardian {
         // fall through
       case 'land': b.phase = 'open'; b.cuts = 0; sound('open', b.anchor); break;
       case 'open':
+        this.clearCrosscut(b);delete b.crossUntil;
         delete b.pulseAt; delete b.breakSwing;
         b.phase = 'rise'; break;
       case 'rise': {
-        delete b.breakAt; delete b.breakDamage;
+        delete b.breakAt; delete b.breakDamage;delete b.crossHit;delete b.crossDamage;
         const again = !b.caught && !b.returning && b.hp <= b.maxHp / 2;
         b.dir *= -1; b.anchor = b.dir > 0 ? 0 : 1;
         b.returning = again; b.second = false; b.caught = false; b.countered = false;
@@ -263,7 +282,7 @@ export class ForestGuardian extends EarlierGuardian {
     const previousMs=b.ms;
     b.ms += dt;
     if(b.echoMs>0)this.trail.moths.stepEcho(this,b,dt);
-    if(b.phase==='open' && b.pulseAt!=null &&
+    if(b.phase==='open' && b.pulseAt!=null && b.crossTravel==null && b.crossUntil==null &&
        previousMs < b.pulseAt+pulseDelay && b.ms >= b.pulseAt+pulseDelay)
       window.GRIM_ACTION_AUDIO?.play('heart-pulse');
     if(b.phase==='reap'){
@@ -375,17 +394,71 @@ export class ForestGuardian extends EarlierGuardian {
       !b.chaseDamage&&p.grounded&&!p.sliding&&!s.graveRush&&(b.phase==='land'||b.phase==='open');
   }
 
+  // The stripe stays under the settled heart while the shoulders recoil.
+  crossLine(b) { return this.world(b,b.anchor)+b.dir*31*this.scale(); }
+
+  crossReach(b) {
+    const {left,right}=this.bounds(b),x=this.crossLine(b);
+    return Math.min(72,b.crossDir>0?right-x:x-left);
+  }
+
+  crossTime(b) { return clamp((b.crossUntil-b.ms)/crossWindow,0,1); }
+
+  placeCrosscut(b,p) {
+    p.x=this.crossLine(b)+b.crossDir*this.crossReach(b)*(1-(1-b.crossTravel)**2);
+  }
+
+  clearCrosscut(b) {
+    delete b.crossDir;delete b.crossTravel;
+    delete b.crossQueued;delete b.crossSwing;
+  }
+
+  skid(b,dt,direction) {
+    const s=this.scene,p=s.player;
+    const striking=b.crossSwing===s.swingSequence && p.attackMs>0;
+    // Follow through on player time, then give the turn a full window on
+    // the boss clock. Let go or hold the diagonal through blade contact.
+    if(b.phase!=='open'||!p.grounded||s.graveRush||this.crossReach(b)<50||
+       (b.crossTravel===1 && !striking && (b.ms>b.crossUntil ||
+         direction && !(direction===b.crossDir && p.holdSlide)))){
+      // After the turn, keep the pin deadline but never reopen the old pulse.
+      this.clearCrosscut(b);
+      return false;
+    }
+    b.crossTravel=Math.min(1,b.crossTravel+dt/.16);
+    this.placeCrosscut(b,p);
+    if(b.crossTravel<1){
+      p.sliding=true;p.slideMs=0;
+      return true;
+    }
+    b.facing=-b.crossDir;
+    p.sliding=false;p.slideRiseMs=0;
+    if(b.crossUntil==null){
+      b.crossUntil=b.ms+crossWindow;
+      s.puff(p.x,p.y-5,0xffce70,7);
+      window.GRIM_ACTION_AUDIO?.play('cross-turn');
+    }
+    if(b.crossQueued && p.attackCooldownMs<=0){
+      delete b.crossQueued;
+      s.attack();
+    }
+    return true;
+  }
+
   // The two halves of the mark close from -1 to 0, then drain to 1.
   // The Guardian's clock lets a slowdown stretch the cue and input together.
   pulse(b) {
-    if (b.phase!=='open' || b.pulseAt==null) return;
+    if (b.phase!=='open' || b.pulseAt==null || b.crossUntil!=null) return;
     const age=b.ms-b.pulseAt-pulseDelay;
     if (age<=pulseWindow) return age/(age<0 ? pulseDelay : pulseWindow);
   }
 
   beginSwing(b) {
     // Judge timing on the tap. The matching swing must still reach the heart.
-    if (this.campaign.heartwoodBreak && this.pulse(b)>=0)
+    if(b.crossTravel===1 && b.ms<=b.crossUntil && this.scene.player.grounded){
+      delete b.crossQueued;
+      b.crossSwing=this.scene.swingSequence;
+    }else if (this.campaign.heartwoodBreak && this.pulse(b)>=0)
       b.breakSwing=this.scene.swingSequence;
     this.beginChase(b);
   }
@@ -396,11 +469,25 @@ export class ForestGuardian extends EarlierGuardian {
     const s=this.scene,p=s.player;
     const pinned=blade&&this.campaign.heartwoodBreak&&b.caught;
     const split=pinned&&b.cuts===1&&b.pulseAt!=null&&b.breakSwing===s.swingSequence;
-    const damage=chase||split?Math.min(2,b.hp):1;
+    const cross=pinned && b.cuts===1 && b.crossSwing===s.swingSequence &&
+      p.grounded && b.facing===-b.crossDir;
+    const damage=Math.min(b.hp,cross?3:chase||split?2:1);
     b.hp-=damage; b.cuts++; b.flash = 190;
     delete b.pulseAt; delete b.breakSwing;
-    if(pinned&&b.cuts===1&&b.hp>0)b.pulseAt=b.ms;
-    if(split){
+    this.clearCrosscut(b);delete b.crossUntil;
+    if(pinned&&b.cuts===1&&b.hp>0){
+      b.pulseAt=b.ms;
+      if(this.campaign.crosscut&&p.grounded&&!s.graveRush&&(this.crossLine(b)-p.x)*b.facing>0){
+        b.crossDir=b.facing;
+        if(this.crossReach(b)<50)delete b.crossDir;
+      }
+    }
+    if(cross){
+      b.crossHit=s.elapsed;b.crossDamage=damage;
+      p.crosscuts=(p.crosscuts||0)+1;
+      this.trail.observe('Crosscut','Guardian');
+      window.GRIM_ACTION_AUDIO?.play('cross-hit',2*b.anchor-1);
+    }else if(split){
       b.breakDamage=damage;b.breakAt=s.elapsed;
       p.heartBreaks=(p.heartBreaks||0)+1;
       this.trail.observe('Heartwood Break','Guardian');
