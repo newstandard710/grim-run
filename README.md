@@ -1,3 +1,23 @@
+# Grim Run — v0.78.0 · Shard Chase
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.78.0) · Home → Campaign → **Start Forest**
+
+Slide under the knot at **294 m**. Tap **Cut** when the rolling seed’s shield turns gold. Let the shield take the hit at the **368 m rock** on Normal or the **394 m branch** on Hard.
+
+When the shield splits, **hold Jump** to catch the upper half. Then **hold Slide** as you land to scoop up the lower half. A gold seam shows that your shield can block one more hit. Try it against the branch at **445 m**.
+
+At **1,302 m**, take another shell. The rock at **1,375 m** sends the low half first. Slide for it, then jump for the high half. Carry the rebuilt shield to the Guardian to block a charge.
+
+Each fresh shell can be rebuilt once. Miss either half and the original block still counts. The pieces only fly out where there’s room for both moves. Falls ignore the shield. Fresh Forest runs and races on both difficulties include Shard Chase. Saved attempts keep their original rules.
+
+### Playtest
+
+[Try Shard Chase](https://newstandard710.github.io/grim-run/?playtest=forest&session=shard-chase&seed=33) or [compare Trunk Split](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-shards&route=split&seed=33). Watch which half the player follows after the second shield breaks. Ask **What helped you decide when to move?**
+
+Run `node tests/shard-chase.cjs` for both orders, misses and interruption checks. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --shard-chase --timing` for touch, keyboard, saves, Rewind, the Guardian, rewards and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.77.0 · Trunk Split
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.77.0) · Home → Campaign → **Start Forest**
