@@ -1,6 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {MossRun} from './moss-run.js?v=13e641882181';
 import {TimberKick} from './timber-kick.js?v=b7e0e2890edc';
 import {Backcut} from './backcut.js?v=3efd10b3607e';
 import {BurrGuard} from './burr-guard.js?v=074feb2239b4';
@@ -42,16 +43,18 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
     if(this.s.campaign.hareStep)this.hare.jump();
     vaultJump(this);
+    if(this.s.campaign.mossRun)this.moss.takeoff();
   }
   get vaulting(){return vaultFlight(this.s.player);}
 
   speed(dt=1/60){
     const p=this.s.player;
+    if(p.onSoulPlatform==='moss'&&!p.sliding)return 1.65;
     if(p.hare)return this.hare.speed(dt);
     if(p.sail&&p.sail.to==null)return 1.22;
     // The previous knot can still be on screen when the bell rings.
@@ -130,6 +133,7 @@ export class ThornTrail {
     if(p.guardsCaught)counts.push('Burr Guard · '+(p.guardsBroken||0)+' blocked'+(p.guardShell?' · Shield intact':''));
     if(p.closeShaves)counts.push('Close Shaves '+p.closeShaves);
     if(p.heartReaped)counts.push('Heart Reap · +1 HP');
+    if(p.mossRuns)counts.push('Moss Runs '+p.mossRuns);
     if(p.hareBest)counts.push('Best Hare Step ×'+p.hareBest);
     if(p.sailGold)counts.push('Leaf Sail · '+p.sailGold+' Gold');
     if(p.snareCuts||p.snareDodges)counts.push('Snares cut '+(p.snareCuts||0),'Dodged '+(p.snareDodges||0));
@@ -156,6 +160,7 @@ export class ThornTrail {
     delete p.shave;delete p.shaveExit;delete p.closeShaves;
     delete p.heartCrow;delete p.heartReaped;
     delete p.hare;delete p.hareLand;delete p.hareTap;delete p.hareBest;
+    delete p.mossAim;delete p.mossArc;delete p.mossRuns;delete p.mossHit;
     delete p.bite;
     delete p.sail;delete p.sailGold;delete p.lastDraft;delete p.sailHit;
     delete p.reap;delete p.buds;delete p.waveDamage;
@@ -179,6 +184,7 @@ export class ThornTrail {
     // Avoid an extra slowed frame from fractional millisecond residue.
     if(p.focusMs>0)p.focusMs=p.focusMs-ms>1e-7?p.focusMs-ms:0;
     if(p.heartCrow)this.heartReap.tick();
+    if(s.campaign.mossRun)this.moss.tick();
     if(s.campaign.hareStep)this.hare.tick();
     if(p.bufferJumpMs>0) {
       p.bufferJumpMs=Math.max(0,p.bufferJumpMs-ms);
@@ -354,6 +360,10 @@ export class ThornTrail {
       const cue=this.timber.cue();
       if(cue)return cue;
     }
+    if(s.campaign.mossRun){
+      const cue=this.moss.cue();
+      if(cue)return cue;
+    }
     if(s.campaign.leafSail){
       const cue=this.sail.cue();
       if(cue)return cue;
@@ -493,6 +503,7 @@ export class ThornTrail {
       this.backcut.draw(this.wraithInk);
     }
     if(s.campaign.burrGuard)this.guard.draw();
+    if(s.campaign.mossRun)this.moss.draw(g);
     if(s.campaign.hareStep)this.hare.draw(g);
     if(s.campaign.leafSail)this.sail.draw(g);
     if(s.campaign.stag)this.stag.draw();

@@ -1,3 +1,21 @@
+# Grim Run — v0.73.0 · Moss Run
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.73.0) · Home → Campaign → **Start Forest**
+
+Watch the moss on the first rock at **70 m**. When the arrows turn gold, **tap Jump**. The Reaper lands on the moss and sprints across the top. Let the Reaper run off the far edge to pick up the opening Soul, or jump again from the rock.
+
+Hold Jump for the high route. You can still catch the leaves with Cut. Running straight into the rock costs a heart.
+
+Try the low route again at 1,375 m and 2,318 m on either difficulty. Normal has three more rocks at 368 m, 977 m and 1,830 m. Hard keeps its gaps there. Fresh Forest runs and races include Moss Run. Suspended attempts keep their original jumps.
+
+### Playtest
+
+[Start a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=moss-run&seed=33) or [compare Brake Cut on the same seed](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-moss&route=brake&seed=33). Watch how long players press Jump and which route they try on the next rock.
+
+Run `node tests/moss-run.cjs` for flight paths, exclusions and rotation. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --moss-run --timing` for both routes, touch controls, interrupted jumps, the Guardian, rewards and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.72.0 · Brake Cut
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.72.0) · Home → Campaign → **Start Forest**

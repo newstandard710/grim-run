@@ -4,7 +4,7 @@ import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=869251ac87d7';
 import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=811282ca8fc8';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=0bc83dc73832';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=4f49639efcb0';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const crossWindow = 700;
