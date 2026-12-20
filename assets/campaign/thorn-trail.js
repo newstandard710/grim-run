@@ -1,6 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {BranchSpring} from './branch-spring.js?v=0347a8de99bf';
 import {MossRun} from './moss-run.js?v=13e641882181';
 import {TimberKick} from './timber-kick.js?v=01b0508ea7ce';
 import {Backcut} from './backcut.js?v=3efd10b3607e';
@@ -43,7 +44,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
     if(this.s.campaign.hareStep)this.hare.jump();
@@ -54,6 +55,7 @@ export class ThornTrail {
 
   speed(dt=1/60){
     const p=this.s.player;
+    if(p.spring?.at!=null)return this.spring.speed(dt);
     if(p.onSoulPlatform==='moss'&&!p.sliding)return 1.65;
     if(p.hare)return this.hare.speed(dt);
     if(p.sail&&p.sail.to==null)return 1.22;
@@ -131,6 +133,7 @@ export class ThornTrail {
     if(p.timberGold)counts.push('Timber Kick · '+p.timberGold+' Gold');
     if(p.backcuts)counts.push('Backcut · '+(p.backcuts+(p.maskSplit?1:0))+' Gold');
     if(p.guardsCaught)counts.push('Burr Guard · '+(p.guardsBroken||0)+' blocked'+(p.guardShell?' · Shield intact':''));
+    if(p.springs)counts.push('Branch Springs '+p.springs);
     if(p.closeShaves)counts.push('Close Shaves '+p.closeShaves);
     if(p.heartReaped)counts.push('Heart Reap · +1 HP');
     if(p.mossRuns)counts.push('Moss Runs '+p.mossRuns);
@@ -153,6 +156,7 @@ export class ThornTrail {
   }
 
   reset(p) {
+    delete p.spring;delete p.springs;
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
     delete p.thread;delete p.threadTried;delete p.threadSaves;
     delete p.timber;delete p.timberGold;delete p.kickSlide;
@@ -353,6 +357,10 @@ export class ThornTrail {
       const cue=this.heartReap.cue();
       if(cue)return cue;
     }
+    if(s.campaign.branchSpring&&!p.reap){
+      const cue=this.spring.cue();
+      if(cue)return cue;
+    }
     if(p.wraith){
       const cue=this.backcut.cue();
       if(cue||s.backSwing)return cue;
@@ -510,6 +518,7 @@ export class ThornTrail {
       this.backcut.draw(this.wraithInk);
     }
     if(s.campaign.burrGuard)this.guard.draw();
+    if(s.campaign.branchSpring)this.spring.draw(g);
     if(s.campaign.mossRun)this.moss.draw(g);
     if(s.campaign.hareStep)this.hare.draw(g);
     if(s.campaign.leafSail)this.sail.draw(g);
