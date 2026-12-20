@@ -1,3 +1,28 @@
+# Grim Run — v0.61.0 · Tripwire
+
+[Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.61.0) · Home → Campaign → **Start The Last Gate** after Lava
+
+Shoot the lock, dodge the blade and cut the passing lantern. When the Gatekeeper plants its shield in the arena, face it and hold **Down** on the stick. Tap **Cut** at the mint pin to anchor a wire.
+
+Run past the Keeper. When your boots reach the far strip, the wire tightens and turns gold. Push **Up** to pull the Keeper off its feet and break a seal.
+
+| Arena | How to lift the wire |
+| --- | --- |
+| First shield | A quick hop clears the short arrow. |
+| Final shield | Hold Up until your boots reach the tall arrow. If you jump too low, land and try again before the bar empties. |
+
+If the wire goes slack, you get the full warning before the charge. Dodge or try another counter. Bell Drop, Shield Turn, Time Fracture and the lantern behind the shield still work.
+
+On a keyboard, hold ↓ and press A, run past with ← or →, then jump with ↑. Fresh Normal and Hard runs and earned rematches include Tripwire. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Try a separate save](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=wire&seed=33) or [compare the previous duel](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=before-wire&route=fracture&seed=33). Watch where the player jumps. Ask **What made you change your jump at the final shield?**
+
+Run `node tests/tripwire.cjs` for both directions, misses, rotation and older rules. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --tripwire --timing` for touch playthroughs, jump timing, sound, reloads, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.60.0 · Anvil Run
 
 [Play Lava](https://newstandard710.github.io/grim-run/?release=0.60.0) · Home → Campaign → **Start Lava** after Ashlands

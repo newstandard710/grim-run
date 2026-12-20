@@ -1,7 +1,8 @@
+import {plantWire,pullWire,topple} from './tripwire.js?v=d57d60849117';
 import {advanceClock,clockTarget,markCut,stopClock} from './time-fracture.js?v=c5c4607dba74';
 import {haulMs,cutLink} from './bell-drop.js?v=4dd3460d03b7';
 import {Gatekeeper as RoadGate} from './gatekeeper.js?v=c4a4d20baddf';
-import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=18a6d39bc347';
+import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=fd7477b32105';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -30,6 +31,7 @@ export class Gatekeeper extends RoadGate {
   startBreach(b) {
     const s=this.scene;
     b.pass++;
+    if(this.campaign.tripwire)delete b.toppled;
     b.anchor=s.player.x+clamp(s.width*.56,180,280);
     b.standX=b.anchor-113;
     b.arena=false; b.facing=1; b.dir=-1;
@@ -101,6 +103,8 @@ export class Gatekeeper extends RoadGate {
       case 'doors': return 1050;
       case 'measure': return b.returning?420:hard?720:900;
       case 'brace': return b.returning?870:hard?940:1160;
+      case 'wire': return hard?1750:2150;
+      case 'topple': return 480;
       case 'bind': return hard?1570:2000;
       case 'lever': return hard?640:890;
       case 'turn': return 540;
@@ -133,6 +137,7 @@ export class Gatekeeper extends RoadGate {
 
   startMeasure(b,returning=false) {
     b.exchange++;
+    if(this.campaign.tripwire){delete b.triedWire;delete b.stake;delete b.taut;}
     if(this.campaign.timeFracture){delete b.triedClock;delete b.lastSlash;delete b.cuts;delete b.required;}
     b.returning=returning; b.from=b.keeper; b.hit=false;
     b.high=((b.court===3)!==this.campaign.hard)!==(b.exchange%2===0);
@@ -235,6 +240,8 @@ export class Gatekeeper extends RoadGate {
     if (b.phase==='cleared') return;
     b.ms+=dt;
     switch (b.phase) {
+      case 'wire': pullWire(this,b); break;
+      case 'topple': topple(this,b); break;
       case 'fracture': case 'shatter':
         advanceClock(this,b);
         break;
@@ -371,8 +378,10 @@ export class Gatekeeper extends RoadGate {
       if(g.phase==='fracture')return markCut(this,g,hits);
       if(g.phase==='shatter'||g.triedClock&&g.lastSlash===s.swingSequence)return;
     }
-    if(this.campaign.shieldTurn&&b?.gatehouse&&b.phase==='brace'&&!b.rung)
+    if(this.campaign.shieldTurn&&b?.gatehouse&&b.phase==='brace'&&!b.rung){
+      if(plantWire(this,b,hits))return;
       return this.bind(b,hits);
+    }
     if(this.campaign.bellDrop&&(!b||b.phase==='brace'))return cutLink(this,b||p.gate,hits);
     if (!b?.gatehouse) return super.cut(hits);
     const passing=b.court===1&&b.phase==='passing'&&p.x>b.anchor+7;

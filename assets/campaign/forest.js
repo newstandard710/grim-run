@@ -1,7 +1,7 @@
 import {clearIce} from './frost-bolt.js?v=15a99760760d';
 import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3bd';
-import {Gatekeeper} from './gatehouse.js?v=f9a7d020a33a';
+import {Gatekeeper} from './gatehouse.js?v=cece348b2c75';
 import {markSlabs} from './slab-ride.js?v=eff3fe5588f2';
 import {BasaltColossus} from './basalt-causeway.js?v=ce8fd14dca88';
 import {CinderKeeper} from './cinder-hearth.js?v=81a9666b8ed7';
@@ -473,6 +473,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A bolt already in flight in a suspended duel keeps its old target.
             this.timeFracture=this.shieldTurn&&(d?d.timeFracture===true:
               !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='turn'));
+            // Earlier duels keep the original sliding Cut, even mid-brace.
+            this.tripwire=this.timeFracture&&(d?d.tripwire===true:
+              !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='fracture'));
             this.focusEnabled=this.routeVersion===4 && (d?d.focusEnabled!==false:trial.get('tempo')!=='normal');
             // Pre-0.23 attempts have no manualFocus flag. Keep their original clock,
             // even if a different comparison link reopened the save.
@@ -573,7 +576,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       };
       this.finishStory=finish;
       el('campaign-screen').dataset[sceneArt]='1';
-      const gateLesson=this.timeFracture?'Shoot the hourglass to freeze a sweep or a raised shield. Cut every mark in any order. Stand for the line, slide for down and jump for up. Or dodge and shoot the seal.':
+      const gateLesson=this.tripwire?'Dodge each sweep and shoot the seal, or shoot the hourglass and Cut the marks. When the Keeper braces, hold Down and Cut. Run behind it and jump. Hold Up for the last seal.':
+        this.timeFracture?'Shoot the hourglass to freeze a sweep or a raised shield. Cut every mark in any order. Stand for the line, slide for down and jump for up. Or dodge and shoot the seal.':
         this.shieldTurn?'Jump low blades and slide under high ones. Cut each link for Gold or shoot the seal. In the duel, Cut the shield ring. Push toward it, then pull back on gold.':
         this.bellDrop?'Jump low sweeps and slide under high ones. Cut a link on each dodge to drop the bell for Gold, or shoot the seal afterward.':
         'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.';
@@ -767,6 +771,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             final.endingPending=hard?'hard':true;
             if(this.bellDrop&&!s.teleportUsed&&!s.forestPracticeUsed)
               final.lastBells={attempt:this.id,gold:s.player.bellGold||0,hits:s.player.bellHits||0,turns:s.player.shieldTurns||0,
+                ...(s.player.wireHits?{wireHits:s.player.wireHits}:{}),
                 ...(this.timeFracture?{fractureGold:s.player.fractureGold||0,fractureHits:s.player.fractureHits||0}:{})};
             else delete final.lastBells;
           }
@@ -942,7 +947,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           if(bells?.attempt===attempt){
             const fractured=bells.fractureGold||bells.fractureHits;
             if(fractured)result+=' Time Fracture · '+bells.fractureGold+' Gold · '+bells.fractureHits+' Keeper hits';
-            if(bells.gold||bells.hits||(!bells.turns&&!fractured))result+=' Bell Drop · '+bells.gold+' Gold · '+bells.hits+' Keeper hits';
+            if(bells.wireHits)result+=' Tripwire · '+bells.wireHits+(bells.wireHits===1?' seal':' seals');
+            if(bells.gold||bells.hits||(!bells.turns&&!fractured&&!bells.wireHits))result+=' Bell Drop · '+bells.gold+' Gold · '+bells.hits+' Keeper hits';
             if(bells.turns)result+=' · Shield Turns '+bells.turns;
           }
           el('campaign-detail').textContent=result;
@@ -1017,6 +1023,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.bellDrop?{bellDrop:true}:{}),
         ...(this.shieldTurn?{shieldTurn:true}:{}),
         ...(this.timeFracture?{timeFracture:true}:{}),
+        ...(this.tripwire?{tripwire:true}:{}),
         ...(this.vineSwing?{vineSwing:true}:{}),
         ...(this.reapingWave?{reapingWave:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
