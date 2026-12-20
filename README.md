@@ -1,3 +1,21 @@
+# Grim Run — v0.67.0 · Close Shave
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.67.0) · Home → Campaign → **Start Forest**
+
+Look for two down arrows at the first low branch, **143 m** into Forest. Hold Slide early for a safe crossing, or wait for the ring to turn gold and **tap Slide**. Lift your thumb right away. The Reaper stays low until the branch clears, and a clean exit fills an empty Slow Time charge.
+
+Try it again when the Forest Guardian charges without a vine trap. **Flick the stick down** as the ring turns gold above your hood. You can still tap Cut when the Guardian lands to chase it for two damage.
+
+The last 180 ms before contact open the tap window. Release within 150 ms. A longer press is a regular slide, so keep holding until you’re clear. You can save one charge at a time. New Forest runs, races and earned Guardian rematches include Close Shave on Normal and Hard. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Try a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=close-shave&seed=33) or [compare the Heart Reap opening](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-shave&route=reap&seed=33). Watch the player’s thumb as the ring fills. Ask **How did you decide when to let go?**
+
+Run `node tests/close-shave.cjs` for release timing, misses and the charge limit. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --close-shave --timing` for touch controls, saves, both charge directions, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.66.0 · Heart Reap
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.66.0) · Home → Campaign → **Start Forest**
