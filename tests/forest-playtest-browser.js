@@ -76,7 +76,8 @@ module.exports = async function forestPlaytest(browser, game) {
     const shaveTrail=waveTrail+' · Crosscut · Leaf Sail · Scythe Bite · Hare Step · Heart Reap · Close Shave';
     const bowTrail=shaveTrail+' · Briar Bow';
     const guardTrail=bowTrail+' · Burr Guard';
-    assert.equal(practicedLoss.trail,guardTrail+' · Backcut');
+    const backcutTrail=guardTrail+' · Backcut';
+    assert.equal(practicedLoss.trail,backcutTrail+' · Timber Kick');
     assert(practicedLoss.choices.some(e=>e.at===260&&e.action==='Slow Time'));
     await retry();
     assert(await page.locator('#crossbow-btn').isHidden());
@@ -171,6 +172,13 @@ module.exports = async function forestPlaytest(browser, game) {
     console.log('No input and skilled clear:',JSON.stringify([loss,practicedLoss,clear]));
 
     const nextSession=new URL(await page.locator('#study-new').getAttribute('href')).searchParams.get('session');
+    url.searchParams.set('session','before-timber');
+    url.searchParams.set('route','backcut');
+    await boot(page);await start(page);
+    const beforeTimber=await active();
+    assert.equal(beforeTimber.study.trail,backcutTrail);
+    assert.equal(beforeTimber.backcut,true);
+    assert.equal(beforeTimber.timberKick,undefined);
     url.searchParams.set('session','before-backcut');
     url.searchParams.set('route','guard');
     await boot(page);await start(page);
