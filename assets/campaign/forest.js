@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=164a7c4556fd';
 import {FrostCrown} from './frost-duel.js?v=55a3b21a02cb';
 import {StoneGuardian} from './stone-pursuit.js?v=49f135bf82b7';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=fe89c2e5789d';
+import {ForestGuardian} from './forest-hunt.js?v=673e1f3dd80b';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
@@ -547,6 +547,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // An interrupted swing keeps the footwork it started with.
             this.brakeCut=(this.timberKick||rematch&&this.briarBow)&&(d?d.brakeCut===true:
               !(meta().forestPlaytest&&trial.get('route')==='timber'));
+            // Rock landings must keep the physics of the original attempt.
+            this.mossRun=this.brakeCut&&!rematch&&(d?d.mossRun===true:
+              !(meta().forestPlaytest&&trial.get('route')==='brake'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -572,6 +575,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.backcut)this.study.trail+=' · Backcut';
             if(this.study&&!d&&this.timberKick)this.study.trail+=' · Timber Kick';
             if(this.study&&!d&&this.brakeCut)this.study.trail+=' · Brake Cut';
+            if(this.study&&!d&&this.mossRun)this.study.trail+=' · Moss Run';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -1087,6 +1091,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.backcut?{backcut:true}:{}),
         ...(this.timberKick?{timberKick:true}:{}),
         ...(this.brakeCut?{brakeCut:true}:{}),
+        ...(this.mossRun?{mossRun:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),
