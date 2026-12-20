@@ -1,3 +1,4 @@
+import {drawWire,fallPose} from './tripwire.js?v=d57d60849117';
 import {drawClock} from './time-fracture.js?v=c5c4607dba74';
 import {drawDrop} from './bell-drop.js?v=4dd3460d03b7';
 const bodyKey='gatehouse-keeper',hallKey='gatehouse-hall',archKey='gatehouse-arch';
@@ -19,9 +20,9 @@ const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
 export function keeperPose(fight,b) {
   const s=fight.scene,phase=b.phase,dir=b.arena?b.dir:-1;
   let frame='guard';
-  if (phase==='windGate'||phase==='measure'||phase==='brace'||phase==='fracture'||phase==='shatter') frame=b.high?'lift':'brace';
+  if (phase==='windGate'||phase==='measure'||phase==='brace'||phase==='wire'||phase==='fracture'||phase==='shatter') frame=b.high?'lift':'brace';
   if (phase==='bind'||phase==='lever') frame=b.high?'lift':'brace';
-  if (phase==='turn'||phase==='slip') frame='hurt';
+  if (phase==='turn'||phase==='topple'||phase==='slip') frame='hurt';
   if (phase==='rush'||phase==='bar') frame=b.high?'highCharge':'charge';
   if (phase==='jam'||phase==='passing') frame='stuck';
   if (phase==='struck'||phase==='haul') frame='hurt';
@@ -38,6 +39,10 @@ export function keeperPose(fight,b) {
   if (phase==='bar') x+=dir*16*Math.sin(Math.PI*t);
   if (phase==='struck') x-=dir*13*Math.sin(Math.PI*t);
   if (phase==='turn'&&!s.reducedMotion) y-=Math.sin(t*Math.PI)*26;
+  if(!s.reducedMotion&&(phase==='topple'||b.toppled)){
+    const pose=fallPose(b,t);
+    return {x:fight.world(b,b.keeper)+pose.offset,y:y-pose.rise,tilt:pose.tilt,dir,frame:'charge'};
+  }
   if (phase==='slip') x-=dir*9*Math.sin(t*Math.PI);
   if (phase==='fall') y+=5*ease(t);
   if (phase==='approach'||phase==='measure') y-=1.3*(1-Math.cos(s.elapsed*3.6));
@@ -327,6 +332,7 @@ export class GatehouseArt {
       let tilt=0;
       if(!s.reducedMotion){
         if(b.phase==='bind'||b.phase==='lever')tilt=-b.dir*.095*b.force;
+        if(p.tilt)tilt=p.tilt;
         if(b.phase==='turn')tilt=b.dir*.38*Math.sin(Math.PI*t);
       }
       this.body.setRotation(tilt).setFrame(p.frame).setPosition(p.x,p.y).setScale(scale).setFlipX(p.dir>0)
@@ -385,6 +391,11 @@ export class GatehouseArt {
       if(clock)caption=clock;
       else if(b.phase==='brace'&&!b.rung&&!b.returning&&!b.triedClock&&s.gunCooldownMs<=0&&b.ms<430)
         caption=caption.startsWith('CUT RING')?'CUT RING OR SHOOT HOURGLASS':'SHOOT THE HOURGLASS';
+    }
+    if(fight.campaign.tripwire&&b.arena){
+      if(b.phase==='doors')caption='WHEN IT BRACES · DOWN + CUT';
+      if(b.phase==='wire'||b.phase==='topple')fx.setDepth(12.2);
+      caption=drawWire(fight,b,fx,floor,t)||caption;
     }
     const hud=this.hud.setVisible(true).clear();
     if(fight.campaign.shieldTurn&&b.arena&&!b.rung&&caption){
