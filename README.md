@@ -1,3 +1,21 @@
+# Grim Run — v0.68.0 · Briar Bow
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.68.0) · Home → Campaign → **Start Forest**
+
+In the clearing, cut the first golden vine while the Forest Guardian paws the ground. **Move left** along the mint arrows. When the string turns gold, **tap Cut** to shoot a thorn. The vine pulls you back toward the post as the thorn flies. The shot takes one heart from the Guardian, and the loop above it still catches the antlers.
+
+When the Guardian starts on the left, draw to the **right**. You can stop at the mark or keep moving as you fire. A ring on the chest shows how long you have. If you let the shot go by, the snare works as usual. You can still cut the exposed heartwood and follow up with Heartwood Break or Crosscut.
+
+On a keyboard, use A to cut, the indicated arrow key to draw, then A to fire. Fresh Forest runs, races and earned Guardian rematches include Briar Bow on Normal and Hard. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Start a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=briar-bow&seed=33) or [try the Close Shave fight](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-bow&route=shave&seed=33). Watch what the player does between cutting the vine and the first charge. Ask **What did you expect the vine to do?**
+
+Run `node tests/briar-bow.cjs` for both directions, both posts, rotation, missed shots and finishing hits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --briar-bow` for touch controls, audio, interrupted shots, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.67.0 · Close Shave
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.67.0) · Home → Campaign → **Start Forest**

@@ -73,7 +73,8 @@ module.exports = async function forestPlaytest(browser, game) {
     assert.ok(practicedLoss.pickups > 0);
     const vineTrail='Stored slowdown · Mothlight · Root Rush · Vine Swing';
     const waveTrail=vineTrail+' · Reaping Wave';
-    assert.equal(practicedLoss.trail,waveTrail+' · Crosscut · Leaf Sail · Scythe Bite · Hare Step · Heart Reap · Close Shave');
+    const shaveTrail=waveTrail+' · Crosscut · Leaf Sail · Scythe Bite · Hare Step · Heart Reap · Close Shave';
+    assert.equal(practicedLoss.trail,shaveTrail+' · Briar Bow');
     assert(practicedLoss.choices.some(e=>e.at===260&&e.action==='Slow Time'));
     await retry();
     assert(await page.locator('#crossbow-btn').isHidden());
@@ -168,6 +169,13 @@ module.exports = async function forestPlaytest(browser, game) {
     console.log('No input and skilled clear:',JSON.stringify([loss,practicedLoss,clear]));
 
     const nextSession=new URL(await page.locator('#study-new').getAttribute('href')).searchParams.get('session');
+    url.searchParams.set('session','before-bow');
+    url.searchParams.set('route','shave');
+    await boot(page);await start(page);
+    const beforeBow=await active();
+    assert.equal(beforeBow.study.trail,shaveTrail);
+    assert.equal(beforeBow.closeShave,true);
+    assert.equal(beforeBow.briarBow,undefined);
     url.searchParams.set('session','before-shave');
     url.searchParams.set('route','reap');
     await boot(page);await start(page);
