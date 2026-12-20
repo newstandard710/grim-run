@@ -39,8 +39,15 @@ const assert=require('node:assert/strict');
         p.x=k.x-300;
         while(p.x<k.x&&g.cue(k)?.control!=='slide')p.x++;
         const lead=k.x-p.x;
-        assert(lead>37,'prompt precedes contact');
-        assert((lead+44)/(s.speed*rate)<.85,'hold clears the knot before expiry');
+        assert(lead-37>s.speed*.28,'time to respond before the knot touches the hood');
+        p.slowMs=rate<1?700:0;
+        p.x+=s.speed*rate*.85;
+        while(p.x<k.x+44){
+          assert(g.crossing(k),'a held slide can finish the slowed crossing');
+          p.x+=s.speed*rate/60;
+        }
+        p.slowMs=0;
+        assert(!g.crossing(k));
       }
       const a={...k,action:'evade'};
       p.x=k.x+124;

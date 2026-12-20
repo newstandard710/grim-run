@@ -3471,7 +3471,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=b34d3d2aa725');
+        await import('./assets/campaign/forest.js?v=d266c87e7dc3');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -6246,6 +6246,7 @@ window.GRIM_CONFIG = Object.freeze({
       const b=this.campaign?.guardian;
       if(this.campaign?.anvilRun&&b&&!b.boarded&&(b.phase==='plant'||b.phase==='bridge')&&p.x<=b.handX+8)return true;
       if(b?.ramp&&b.phase==='ramp'&&!b.slipped&&b.sweepX-p.x<=100)return true;
+      if(!b&&this.campaign?.burrGuard&&this.campaign.encounter.trail.guard.crossing(p.thorn))return true;
       // Death's Delay can carry the stone past the usual slide limit.
       if(p.stone?.phase==='glide'&&Math.abs(this.campaign.encounter.pass.dx())<=68)return true;
       const body=Core.collisionBox(p.x,p.y,true);

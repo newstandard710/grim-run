@@ -30,16 +30,22 @@ export class BurrGuard {
       const dx=a.x-p.x;
       if(dx<s.speed*1.22&&p.grounded&&!p.attackMs&&!(p.focusMs>0)){
         if(p.sliding)return {text:'Stay low · Cut the seed next'};
-        // Slide cancels manual focus and can start Death's Delay. At the
-        // slowest speed, leave 44 px for the trailing edge of the hood.
-        const rate=p.slowMs>0||p.slowCooldownMs<=460?s.powerManager.slowEffect().multiplier:1;
-        if(dx<=s.speed*.46*rate)return {text:'Slide under for a shield',control:'slide'};
+        // The player approaches at full speed until Slide starts Death's Delay.
+        if(dx<=s.speed*.46)return {text:'Slide under for a shield',control:'slide'};
       }
     }else if(p.grounded){
       if(this.ready(a))return {text:'Cut now for a shield',control:'attack'};
       if(!p.attackCooldownMs&&this.trail.roller(a).lead>s.speed*this.trail.worldMs(480)/1000)
         return {text:'Cut the seed on gold'};
     }
+  }
+
+  crossing(a){
+    // At maximum delay the slide can expire just before the knot reaches
+    // the hood. Finish this crossing only while the player keeps holding.
+    if(!this.marked(a)||a.action||!(this.s.player.slowMs>0))return false;
+    const dx=a.x-this.s.player.x;
+    return dx>=-44&&dx<=64;
   }
 
   cut(a,hits){
