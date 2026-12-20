@@ -1,3 +1,21 @@
+# Grim Run — v0.69.0 · Burr Guard
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.69.0) · Home → Campaign → **Start Forest**
+
+At **294 m**, look for a little shield above a rolling seed. **Slide under the gold knot**. Once the knot passes, **tap Cut when the shield turns gold**. The Scythe peels the shell off the seed and the Reaper wears it until the next hit.
+
+The shell blocks one collision, including a charge or thorn from the Forest Guardian. You can carry one at a time. Falls still cost a heart. If the shell breaks, look for another at **1,302 m** or **2,400 m**. You can also jump over the seed or cut the knot itself for Gold and Slow Time.
+
+Fresh Forest runs and races on Normal and Hard have the marked seeds. Suspended attempts keep their original rules. On a keyboard, hold Down under the knot, then press A on gold.
+
+### Playtest
+
+[Start a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=burr-guard&seed=33) or [try the same seed in Briar Bow](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-guard&route=bow&seed=33). Watch which target the player chooses the second time. Ask **What did you expect the shield to stop?**
+
+Run `node tests/burr-guard.cjs` for blocking, missed cuts and the carry limit. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --burr-guard --timing` for touch input, saves, the Guardian, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.68.0 · Briar Bow
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.68.0) · Home → Campaign → **Start Forest**
