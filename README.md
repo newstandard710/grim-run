@@ -1,3 +1,25 @@
+# Grim Run — v0.70.0 · Backcut
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.70.0) · Home → Campaign → **Start Forest**
+
+Clear the first low branch and look over your shoulder. A wraith in an owl mask flies up behind you. **Tap Cut when its ring turns gold**. The Reaper turns for one swing and keeps running. You get one Gold if the blade connects. A miss costs no hearts.
+
+| First sighting | How to catch it |
+| --- | --- |
+| 154 m | Stay on your feet. Tap Cut when the ring turns gold at 165 m. If a crow took your heart at the branch, you have time to chase it instead. |
+| 456 m | Hold Slide as the wraith skims the ground. Tap Cut on gold. |
+| 1,395 m | Cut behind you. The mask flies over your hood. Tap Cut again when the ring turns gold in front of you for a second Gold. |
+
+On a keyboard, use A to cut and ↓ to slide. The clear screen counts up to four Gold. Backcut is available in fresh Normal and Hard Forest runs and races. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Start a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=backcut&seed=33) or [try Burr Guard on the same seed](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-backcut&route=guard&seed=33). Watch where the player looks after the first branch. Ask **How did you decide when to swing?**
+
+Run `node tests/backcut.cjs` for timing boundaries, direction and single rewards. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --backcut --timing` for touch input, blade contact, reloads, rewards and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.69.0 · Burr Guard
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.69.0) · Home → Campaign → **Start Forest**

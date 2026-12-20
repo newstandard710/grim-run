@@ -14,7 +14,7 @@ export class ScytheBite {
     // Save the actual point of impact. The target can be gone by the next
     // drawing, and a resized arena uses a different origin and span.
     const where=b?{u:(x-c.encounter.world(b,0))/c.encounter.span()}:{x};
-    p.bite={...where,height:s.terrain.anchorAt(x)-y,dir:b?.facing??1,
+    p.bite={...where,height:s.terrain.anchorAt(x)-y,dir:b?.facing??s.playerFacing??1,
       low:s.lowProfile,at:s.elapsed,swing:s.swingSequence,damage,finish,
       remaining:hold[finish?4:damage]};
     // The finishing pose is the first part of the fall. Keep its duration

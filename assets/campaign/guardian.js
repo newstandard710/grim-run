@@ -28,7 +28,7 @@ class LegacyForestGuardian {
     // snapshots continue to use the same registered right-facing geometry.
     const reflected=[];
     scene.events.on('prerender',()=>{
-      if(!campaign.active||campaign.guardian?.arena!==true||campaign.guardian.facing!==-1)return;
+      if(!campaign.active||scene.playerFacing!==-1)return;
       const m=scene.motionArt,p=scene.powerArt,r=scene.reactionArt;
       const views=[scene.actor,...Object.values(scene.visuals?.reaperPoseSprites||{}),
         ...(m?.body||[]),m?.weapon,m?.trail,m?.rising?.sprite,m?.rising?.ink,scene.slideArt?.sprite,
