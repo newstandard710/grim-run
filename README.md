@@ -1,3 +1,28 @@
+# Grim Run — v0.65.0 · Hare Step
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.65.0) · Home → Campaign → **Start Forest**
+
+Follow the little white hare. **Tap Jump**, then **tap again as your boots land** on the paw prints. A ring brightens under your feet and the hare turns mint on the first burst. Keep the rhythm to turn it gold. Short taps fit more steps into a clearing. Hold Jump for height, or run straight through.
+
+Each clean landing adds speed for a third of a second. At normal speed the first burst carries you up to 4 extra metres, the next 7, then 10 each. A missed beat ends the chain. A quick tap up to 120 ms before or after landing counts. If you have wings, wait until your boots touch down to save the air move.
+
+| Paw prints | What to try |
+| --- | --- |
+| Start to 30 m | Link two hops, then get ready for the rock. |
+| 1,222–1,258 m | Come out of the slide and gain ground on the stag. |
+| 1,676–1,720 m | Try three quick steps before the last moth. |
+| 2,133–2,170 m | Beat the last flag. Only the part of a burst before the line counts. |
+
+The clear screen shows your best chain. Fresh Normal and Hard Forest runs, stag races and shadow races include Hare Step. Suspended runs keep their original landing rules.
+
+### Playtest
+
+[Start a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=hare-step&seed=33) or [compare Scythe Bite timing](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-hare&route=bite&seed=33). Watch whether the player follows the hare and tries to repeat the move after the first shop. Ask **What helped you time the next jump?**
+
+Run `node tests/hare-step.cjs` for burst distances, timing limits and interruptions. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --hare-step --timing` for touch input, saves, race splits, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.64.0 · Scythe Bite
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.64.0) · Home → Campaign → **Start Forest**

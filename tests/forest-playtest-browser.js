@@ -73,7 +73,7 @@ module.exports = async function forestPlaytest(browser, game) {
     assert.ok(practicedLoss.pickups > 0);
     const vineTrail='Stored slowdown · Mothlight · Root Rush · Vine Swing';
     const waveTrail=vineTrail+' · Reaping Wave';
-    assert.equal(practicedLoss.trail,waveTrail+' · Crosscut · Leaf Sail · Scythe Bite');
+    assert.equal(practicedLoss.trail,waveTrail+' · Crosscut · Leaf Sail · Scythe Bite · Hare Step');
     assert(practicedLoss.choices.some(e=>e.at===260&&e.action==='Slow Time'));
     await retry();
     assert(await page.locator('#crossbow-btn').isHidden());

@@ -1,6 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {HareStep} from './hare-step.js?v=19adf709078c';
 import {ScytheBite} from './scythe-bite.js?v=90acc6a4df7f';
 import {LeafSail} from './leaf-sail.js?v=244ea1faa530';
 import {ReapingWave} from './reaping-wave.js?v=47a1d497501c';
@@ -36,13 +37,17 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
-  jump(){vaultJump(this);}
+  jump(){
+    if(this.s.campaign.hareStep)this.hare.jump();
+    vaultJump(this);
+  }
   get vaulting(){return vaultFlight(this.s.player);}
 
-  speed(){
+  speed(dt=1/60){
     const p=this.s.player;
+    if(p.hare)return this.hare.speed(dt);
     if(p.sail&&p.sail.to==null)return 1.22;
     // The previous knot can still be on screen when the bell rings.
     if(this.vaulting)return vaultPace(this.s,p.thorn);
@@ -115,6 +120,7 @@ export class ThornTrail {
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.race)counts.push(this.stag.result());
+    if(p.hareBest)counts.push('Best Hare Step ×'+p.hareBest);
     if(p.sailGold)counts.push('Leaf Sail · '+p.sailGold+' Gold');
     if(p.snareCuts||p.snareDodges)counts.push('Snares cut '+(p.snareCuts||0),'Dodged '+(p.snareDodges||0));
     if(p.vineCatches)counts.push('Vine Swings '+p.vineCatches+' · Best chain '+p.vineBest);
@@ -134,6 +140,7 @@ export class ThornTrail {
   reset(p) {
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
     delete p.thread;delete p.threadTried;delete p.threadSaves;
+    delete p.hare;delete p.hareLand;delete p.hareTap;delete p.hareBest;
     delete p.bite;
     delete p.sail;delete p.sailGold;delete p.lastDraft;delete p.sailHit;
     delete p.reap;delete p.buds;delete p.waveDamage;
@@ -155,6 +162,7 @@ export class ThornTrail {
     }
     // Avoid an extra slowed frame from fractional millisecond residue.
     if(p.focusMs>0)p.focusMs=p.focusMs-ms>1e-7?p.focusMs-ms:0;
+    if(s.campaign.hareStep)this.hare.tick();
     if(p.bufferJumpMs>0) {
       p.bufferJumpMs=Math.max(0,p.bufferJumpMs-ms);
       if(p.grounded) {p.bufferJumpMs=0;s.jump();}
@@ -334,8 +342,15 @@ export class ThornTrail {
       // Let the rolling seed and the diving moth finish before calling for a swing.
       if(cue&&!(a?.paired&&!a.burr)&&(!p.moth||p.moth.done||p.moth.launch==null))return cue;
     }
-    if(p.moth&&!s.graveRush)return this.moths.cue(p.moth);
+    if(p.moth&&!s.graveRush){
+      const cue=this.moths.cue(p.moth);
+      if(cue||!s.campaign.hareStep)return cue;
+    }
     if(p.gale&&!s.graveRush&&!a)return this.gale.cue(p.gale);
+    if(s.campaign.hareStep){
+      const cue=this.hare.cue();
+      if(cue)return cue;
+    }
     if(!a||s.graveRush)return;
     const dx=a.x-p.x;
     if(!a.action&&dx<s.speed*1.22) {
@@ -419,6 +434,7 @@ export class ThornTrail {
     // Keep the tree rooted as the cut vine recoils, including at wide aspect ratios.
     const g=this.ink;
     this.drawClock(g);
+    if(s.campaign.hareStep)this.hare.draw(g);
     if(s.campaign.leafSail)this.sail.draw(g);
     if(s.campaign.stag)this.stag.draw();
     if(s.campaign.mothlight&&(p.moth||p.rescues)){
