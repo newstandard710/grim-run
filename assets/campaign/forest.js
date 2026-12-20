@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=164a7c4556fd';
 import {FrostCrown} from './frost-duel.js?v=55a3b21a02cb';
 import {StoneGuardian} from './stone-pursuit.js?v=49f135bf82b7';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=c524a0d83874';
+import {ForestGuardian} from './forest-hunt.js?v=e74dbbf220ea';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
@@ -532,6 +532,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Never change the release timing of a slide saved under earlier rules.
             this.closeShave=this.manualFocus&&(this.heartReap||rematch&&this.scytheBite)&&(d?d.closeShave===true:
               !(meta().forestPlaytest&&trial.get('route')==='reap'));
+            // Keep the controls of a previously armed vine on suspended runs.
+            this.briarBow=this.closeShave&&(d?d.briarBow===true:
+              !(meta().forestPlaytest&&trial.get('route')==='shave'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -552,6 +555,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.hareStep)this.study.trail+=' · Hare Step';
             if(this.study&&!d&&this.heartReap)this.study.trail+=' · Heart Reap';
             if(this.study&&!d&&this.closeShave)this.study.trail+=' · Close Shave';
+            if(this.study&&!d&&this.briarBow)this.study.trail+=' · Briar Bow';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -713,7 +717,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           const next=markers.findIndex(marker=>(marker.x??marker)>x);
           p[field]=next<0?markers.length:next;
         }
-        if(route.snares){this.encounter.trail.reset(p);delete p.chaseHits;delete p.heartBreaks;delete p.crosscuts;}
+        if(route.snares){this.encounter.trail.reset(p);delete p.chaseHits;delete p.heartBreaks;delete p.crosscuts;delete p.briarHits;}
         if(this.silkDraw)delete p.silkWrap;
         if(this.echoFlock)delete p.flock;
         if(this.backdraft)delete p.ashVent;
@@ -844,6 +848,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         destination+=' · Heartwood Breaks '+this.scene.player.heartBreaks;
       if(this.crosscut&&this.scene.player.crosscuts&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed)
         destination+=' · Crosscuts '+this.scene.player.crosscuts;
+      if(this.briarBow&&this.scene.player.briarHits&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed)
+        destination+=' · Briar Bow hits '+this.scene.player.briarHits;
       if(this.silkDraw&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().chapterPlaytest)destination='Separate playtest save.';
@@ -1058,6 +1064,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.hareStep?{hareStep:true}:{}),
         ...(this.heartReap?{heartReap:true}:{}),
         ...(this.closeShave?{closeShave:true}:{}),
+        ...(this.briarBow?{briarBow:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),

@@ -4439,6 +4439,7 @@ async function bossFoley(browser, chosen) {
     }
     const forestTools={url,boot,openChapters,checkArenaLayout,
       restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult};
+    if(process.argv.includes('--briar-bow')){await require('./briar-bow-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--close-shave')){await require('./close-shave-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--heart-reap')){await require('./heart-reap-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--hare-step')){await require('./hare-step-browser.js')(browser,forestTools);return;}

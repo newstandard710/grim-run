@@ -1,7 +1,8 @@
+import {stringBow,drawString,fireBow,spring,stepBow} from './briar-bow.js?v=03e66ced5bb7';
 import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
-import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=8bf85bfb7b43';
+import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=5e5a382d3366';
 
 import {ThornTrail, earnFocus} from './thorn-trail.js?v=470b245e93cb';
 const chaseDuration = .115;
@@ -92,6 +93,7 @@ export class ForestGuardian extends EarlierGuardian {
     if (b.overhaul !== 2) return super.move(dt);
     if (b.phase === 'fall' || b.phase === 'cleared') return;
     const s = this.scene, p = s.player, direction = s.ui.arenaDirection;
+    if (b.bow?.shot!=null && spring(this,b)) return;
     if (b.crossTravel!=null && this.skid(b,dt,direction)) return;
     if (this.chasing(b)) {
       // The feet and the swing run on player time, even during Death's Delay.
@@ -109,6 +111,7 @@ export class ForestGuardian extends EarlierGuardian {
       b.facing = direction;
       const before=p.x;
       p.x = clamp(p.x + direction * this.moveSpeed() * dt, left, right);
+      if(b.bow)drawString(this,b,p.x-before);
       if(b.crossDir===direction && b.phase==='open' && this.pulse(b)!=null){
         const line=this.crossLine(b);
         if((before-line)*direction<=0 && (p.x-line)*direction>=0){
@@ -119,6 +122,8 @@ export class ForestGuardian extends EarlierGuardian {
           }else delete b.crossDir;
         }
       }
+    } else if (b.bow?.ready && p.attackMs<=0) {
+      b.facing=-b.dir;
     } else if (p.attackMs <= 0 && !s.motionArt?.rising?.upright()) {
       const incoming=this.campaign.reapingWave&&p.sliding&&this.trail.wave.incoming(this,b);
       const aim = incoming || (b.phase==='snag'&&b.rooted&&!b.followed&&this.rootSeed(b)) ||
@@ -164,6 +169,7 @@ export class ForestGuardian extends EarlierGuardian {
   }
 
   startBound(b) {
+    delete b.bow;
     delete b.burrU;delete b.seedU;
     delete b.slipped;delete b.chaseSwing;delete b.chaseFrom;delete b.chaseAt;
     delete b.chaseDamage;delete b.chaseHitAt;
@@ -220,6 +226,10 @@ export class ForestGuardian extends EarlierGuardian {
       case 'fall': b.phase = 'cleared'; break;
     }
     b.ms = 0;
+    if(b.phase==='wind'&&b.bowPending){
+      delete b.bowPending;
+      stringBow(this,b);
+    }
   }
 
   // The painted antlers reach a gate before the torso passes its post.
@@ -281,6 +291,10 @@ export class ForestGuardian extends EarlierGuardian {
     b.flash = Math.max(0, b.flash - dt);
     const previousMs=b.ms;
     b.ms += dt;
+    if(b.bow){
+      stepBow(this,b);
+      if(b.phase==='fall'&&b.ms===0)return;
+    }
     if(b.echoMs>0)this.trail.moths.stepEcho(this,b,dt);
     if(b.phase==='open' && b.pulseAt!=null && b.crossTravel==null && b.crossUntil==null &&
        previousMs < b.pulseAt+pulseDelay && b.ms >= b.pulseAt+pulseDelay)
@@ -454,6 +468,7 @@ export class ForestGuardian extends EarlierGuardian {
   }
 
   beginSwing(b) {
+    if(b.bow)fireBow(this,b);
     // Judge timing on the tap. The matching swing must still reach the heart.
     if(b.crossTravel===1 && b.ms<=b.crossUntil && this.scene.player.grounded){
       delete b.crossQueued;
@@ -647,6 +662,10 @@ export class ForestGuardian extends EarlierGuardian {
       if (aim.slot === undefined) this.wound(b,true);
       else {
         this.arm(b,aim.slot);
+        if(this.campaign.briarBow){
+          if(b.phase==='hoof'||b.phase==='burr')b.bowPending=true;
+          else stringBow(this,b);
+        }
         if(this.campaign.scytheBite)this.trail.bite.hit(aim);
       }
       return;

@@ -67,16 +67,21 @@ module.exports = async function playGuardianCues(page, stickPoint, responseFrame
         assert.equal(cue.control, 'cut');
         await move('');
         await page.locator('#attack-btn').tap();
-        const result = await page.evaluate(() => {
+        const thorn=cue.text==='Tap Cut · Fire thorn';
+        const result = await page.evaluate(thorn => {
           const s = grimRun.scene.scenes[0];
-          for (let i=0; i<16; i++) s.update(0,1000/60);
+          // The thorn is still in flight when a regular blade has landed.
+          for (let i=0; i<(thorn?22:16); i++) s.update(0,1000/60);
           const b = s.campaign.guardian;
-          return {armed:b.armed, hp:b.hp, control:document.querySelector('#controls').dataset.forestAim};
-        });
+          return {armed:b.armed, hp:b.hp, thorn:b.bow?.hit, control:document.querySelector('#controls').dataset.forestAim};
+        },thorn);
         assert.notEqual(result.control, 'cut', 'A swing on cooldown must not invite another tap');
         if (cue.text.includes('vine')) {
           assert.equal(result.armed, cue.slot, 'The swing should arm the marked vine');
           knots++;
+        } else if(thorn){
+          assert(result.thorn&&result.armed>=0,'The marked shot should land and keep the snare '+JSON.stringify({cue,result}));
+          assert.equal(result.hp,cue.bossHp-1);
         } else {
           assert(result.hp < cue.bossHp, 'The marked swing missed the heart');
           wounds++;

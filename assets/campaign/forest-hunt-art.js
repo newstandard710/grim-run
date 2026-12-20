@@ -1,3 +1,4 @@
+import {paintBow} from './briar-bow.js?v=03e66ced5bb7';
 import {drawRoot,flare} from './root-rush.js?v=b08f04284e29';
 import {drawSeed,drawGust,drawBurst} from './gale.js?v=d584f2851629';
 const limit = t => Math.max(0, Math.min(1, t));
@@ -673,6 +674,7 @@ export class GroveArt {
     shave?.draw(fx);
     const warning=shave?.cue()?.text || (gale?(s.player.jumpAgeMs<window.GRIM_CONFIG.jumpCutWindowMs?
       'Keep Jump held · Cut':'Cut to return the thorn'):cue(fight,b));
+    const bow=b.bow&&paintBow(fight,b,fx,cx-w/2,barY,w);
     const guide=!chase && !warning && (b.phase==='wind' || b.phase==='open') ? scytheGuide(fight,b) : null;
     const heart=fight.campaign.heartwoodBreak&&this.heartwood(fight,b,guide,cx-w/2,barY,w);
     if (guide?.target&&!heart) {
@@ -691,12 +693,12 @@ export class GroveArt {
       if(!a.hits)this.burr({...wave.point(a,0,0,fight,b),radius:b.second?18:22},0);
       wave.draw(fx,fight,b);
     }
-    const text=show?hint.text:chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
+    const text=show?hint.text:bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
       follow?'Root Rush · −1':b.rooted&&b.phase==='snag'?'Double hit · −2':counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
       : b.echoMs>0?'Mothlight · Echo':!guide?.control&&b.echoAt!=null&&s.elapsed-b.echoAt<.32?'Echo hit · −1'
       : warning || guide?.text || '');
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
-    if (s.state==='playing') this.setPrompt(text,show?(hint.control?'cut':''):low||again||counter||gale||fight.chaseReady(b)?'cut':(heart||guide)?.control);
+    if (s.state==='playing') this.setPrompt(text,show?(hint.control?'cut':''):low||again||counter||gale||fight.chaseReady(b)?'cut':(bow||heart||guide)?.control);
     else this.setPrompt('');
   }
 }
