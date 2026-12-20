@@ -558,7 +558,8 @@
     return playingPose()&&resolve()?.mode==='rise'&&time>=0&&time<=END;
   }
   function renderUpright(){
-    const time=riseAge();
+    // Lock the edge in the bark without advancing the real swing or its cooldown.
+    const time=s.player.split?128:riseAge();
     if(time<=0||time>=END)return;
     const f=at(time);
     sprite.setDepth(12.09);

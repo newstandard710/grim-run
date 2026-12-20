@@ -82,7 +82,8 @@ module.exports = async function forestPlaytest(browser, game) {
     const mossTrail=brakeTrail+' · Moss Run';
     const flareTrail=mossTrail+' · Sail Flare';
     const slamTrail=flareTrail+' · Snare Slam';
-    assert.equal(practicedLoss.trail,slamTrail+' · Branch Spring');
+    const springTrail=slamTrail+' · Branch Spring';
+    assert.equal(practicedLoss.trail,springTrail+' · Trunk Split');
     assert(practicedLoss.choices.some(e=>e.at===260&&e.action==='Slow Time'));
     await retry();
     assert(await page.locator('#crossbow-btn').isHidden());
@@ -177,6 +178,13 @@ module.exports = async function forestPlaytest(browser, game) {
     console.log('No input and skilled clear:',JSON.stringify([loss,practicedLoss,clear]));
 
     const nextSession=new URL(await page.locator('#study-new').getAttribute('href')).searchParams.get('session');
+    url.searchParams.set('session','before-split');
+    url.searchParams.set('route','spring');
+    await boot(page);await start(page);
+    const beforeSplit=await active();
+    assert.equal(beforeSplit.study.trail,springTrail);
+    assert.equal(beforeSplit.branchSpring,true);
+    assert.equal(beforeSplit.trunkSplit,undefined);
     url.searchParams.set('session','before-spring');
     url.searchParams.set('route','slam');
     await boot(page);await start(page);
