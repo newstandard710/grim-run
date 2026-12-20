@@ -4537,6 +4537,8 @@ window.GRIM_CONFIG = Object.freeze({
       const p=this.player;
       if(this.state!=='playing' || this.practiceScale()===0 || p.holdSlide) return;
       if(this.campaign?.active&&this.campaign.closeShave)this.campaign.encounter.trail.shave.press();
+      // A hold carried out of the preceding branch is still an ordinary slide.
+      if(p.wraith?.low&&this.onGround&&!p.slideConsumed)p.wraith={...p.wraith,duck:true};
       // Let the usual slide length and Death's Delay take over on input.
       if(this.forestRoute?.snares&&this.campaign.manualFocus)p.focusMs=0;
       p.holdSlide=true;
@@ -5482,11 +5484,15 @@ window.GRIM_CONFIG = Object.freeze({
         if (p.sliding) {
           p.slideMs += frameMs;
           const expired=p.slideMs>=Meta.slideDuration(C.slideMaxMs,this.runLoadout);
-          const lowSwing=(p.rootSwing===this.swingSequence||this.backSwing)&&p.attackMs>C.attackDurationMs*(1-C.attackActiveEnd);
+          const lowSwing=p.rootSwing===this.swingSequence&&p.attackMs>C.attackDurationMs*(1-C.attackActiveEnd);
           // A launched wave carries this slide through its own branch.
           // Both thumbs can come up as soon as the crescent appears.
           const waveSlide=p.reap&&!p.reap.boss&&p.x<p.reap.exit;
-          if (!waveSlide&&!p.shave?.tapped&&((!p.holdSlide && !lowSwing && p.slideMs>=C.slideMinMs) || (expired && !this.backSwing && !p.slab && !this.holdingUnderOverhang()))) {
+          // Only a new hold in the chase can extend the slide under Death’s
+          // Delay. Finish the low swing on release without changing clearance.
+          const backcutSlide=p.wraith?.low&&(this.backSwing||
+            p.wraith.duck&&p.holdSlide&&p.wraith.done==null&&this.distance<p.wraith.m+20);
+          if (!waveSlide&&!backcutSlide&&!p.shave?.tapped&&((!p.holdSlide && !lowSwing && p.slideMs>=C.slideMinMs) || (expired && !p.slab && !this.holdingUnderOverhang()))) {
             p.sliding=false;
             // The first recovery drawing is still low for 22ms. Overhead attacks
             // make contact when the hood starts to rise on the following pose.
@@ -6263,8 +6269,6 @@ window.GRIM_CONFIG = Object.freeze({
       const b=this.campaign?.guardian;
       if(this.campaign?.anvilRun&&b&&!b.boarded&&(b.phase==='plant'||b.phase==='bridge')&&p.x<=b.handX+8)return true;
       if(b?.ramp&&b.phase==='ramp'&&!b.slipped&&b.sweepX-p.x<=100)return true;
-      // Death’s Delay can stretch the low chase beyond one ordinary slide.
-      if(!b&&p.wraith?.low&&p.wraith.done==null&&this.distance<p.wraith.m+20)return true;
       if(!b&&this.campaign?.burrGuard&&this.campaign.encounter.trail.guard.crossing(p.thorn))return true;
       // Death's Delay can carry the stone past the usual slide limit.
       if(p.stone?.phase==='glide'&&Math.abs(this.campaign.encounter.pass.dx())<=68)return true;

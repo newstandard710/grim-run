@@ -76,6 +76,8 @@ module.exports=async(browser,h)=>{
         const slide=await h.controlPoint(page,'slide'),cut=await h.controlPoint(page,'attack',2);
         await send('touchStart',slide);
         await meters(470);await ready();await shot('low');
+        assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].holdingUnderOverhang()),false,
+          'a wraith cannot extend the clearance of the previous branch');
         await send('touchStart',slide,cut);await send('touchEnd');
         await frames(6);await shot('low-hit');
         assert.doesNotMatch((await read()).cue,/vault/i);
