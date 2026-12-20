@@ -86,13 +86,21 @@ async function checkForest(page, h) {
     assert.equal(await page.locator('#trail-warning').textContent(),now);
     await h.holdControl(page,action,action==='attack'?1:52);
   }
-  // The bramble must release Cut before the optional vine asks for Jump.
-  await h.advance(page,'frames',45);
-  assert.equal(await page.locator('.lesson-ready').count(),0);
-  await h.advance(page,'frames',40);
-  assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].player.hp),3);
+  // Cut releases before the log arrives. Only Slide lights during the
+  // kick, then the runner gets a clean handoff to the vine jump.
   const ready=()=>page.locator('.lesson-ready').evaluateAll(nodes=>nodes.map(el=>el.id));
-  assert.equal(await page.locator('#trail-warning').textContent(),'Hold Jump for the vine');
+  await waitText('Log rolling · Slide on gold');
+  assert.deepEqual(await ready(),[]);
+  await waitText('Tap Slide to kick the log');
+  assert.deepEqual(await ready(),['slide-btn']);
+  await h.holdControl(page,'slide',1);
+  await h.advance(page,'frames',16);
+  assert.deepEqual(await ready(),[]);
+  assert.deepEqual(await page.evaluate(()=>{
+    const p=grimRun.scene.scenes[0].player;
+    return [p.timberGold,p.hp,p.slideReleaseBufferMs];
+  }),[1,3,0]);
+  await waitText('Hold Jump for the vine');
   assert.deepEqual(await ready(),['jump-btn']);
   await h.holdControl(page,'jump',14);
   await waitText('Cut the loop');
