@@ -1,3 +1,4 @@
+import {atLoop,paintSlam} from './snare-slam.js?v=92254ac18e11';
 import {paintBow} from './briar-bow.js?v=03e66ced5bb7';
 import {drawRoot,flare} from './root-rush.js?v=b08f04284e29';
 import {drawSeed,drawGust,drawBurst} from './gale.js?v=d584f2851629';
@@ -55,7 +56,14 @@ export function hartPose(fight, b) {
       const fall=b.rooted?limit(b.ms/860):t;
       u = b.anchor + dir*.035*Math.sin(Math.PI*fall);
       frame = anim(6, ease(fall/.78)); lift = 83*(1-ease(fall/.79));
-      angle = dir*7*Math.sin(Math.PI*fall); break;
+      angle = dir*7*Math.sin(Math.PI*fall);
+      if(b.liftAt!=null){
+        const s=fight.scene,p=s.player;
+        const tension=limit((s.terrain.anchorAt(p.x)-p.y)/123);
+        lift=Math.max(lift,58*tension);
+        if(!s.reducedMotion)angle-=dir*12*tension;
+      }
+      break;
     }
     case 'land':
       u = b.anchor; lift = 78*(1-ease(t));
@@ -128,6 +136,7 @@ function leaves(g,x,y,t,count,color,spread) {
 }
 
 const dodgePrompts = {
+  'Hold Up · Lift the vine':'jump', 'Flick Down · Snare Slam':'slide',
   'Wait for pulse or slide down-left':'slide-left', 'Wait for pulse or slide down-right':'slide-right',
   'Tap Slide now':'slide', 'Hold Jump now':'jump', 'Hold Slide now':'slide',
   'Jump up-left now':'jump-left', 'Jump up-right now':'jump-right',
@@ -261,7 +270,7 @@ function cue(fight,b) {
       return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Snare set' : b.returning && b.ms<220 ? 'It turns back' : '');
     case 'hoof': return dodgeCue(fight,b,true) || (b.second ? 'Another stomp' : 'Watch the forehoof');
     case 'burr': return dodgeCue(fight,b,true) || 'Thorn burr rolling';
-    case 'bound': return dodgeCue(fight,b,false) || (b.armed>=0 ? 'Antlers to the snare' :
+    case 'bound': return dodgeCue(fight,b,false) || (atLoop(fight,b) ? 'Jump when the antlers catch' : b.armed>=0 ? 'Antlers to the snare' :
       fight.focusGuide(b) ? 'Slow Time to line up a cut' : 'Incoming charge');
     case 'snag': return b.countered ? (fight.scene.player.focusReady&&fight.scene.player.focusMs>0?
       'Charge broken · Time reclaimed':'Charge broken · Strike the heart') : 'Antlers caught';
@@ -639,10 +648,14 @@ export class GroveArt {
     const compact=s.width>s.height&&s.height<480;
     const y=compact?34:71, cx=s.width/2, w=Math.min(223,s.width*.53);
     const title='FOREST GUARDIAN'+(fight.campaign.hard?' · HARD':'');
-    this.caption.setVisible(true).setPosition(cx,y).setText(title);
+    const slam=fight.campaign.snareSlam&&paintSlam(fight,b,p,fx);
+    const impact=b.slamHit!=null&&s.elapsed-b.slamHit<.43;
+    this.caption.setVisible(true).setPosition(cx,y).setText(impact?'SNARE SLAM · −1':title);
     const barY=y+19;
     this.hud.fillStyle(0x302d29,.95).fillRoundedRect(cx-w/2-2,barY-2,w+4,9,3);
     this.hud.fillStyle(0xdfb477,.98).fillRoundedRect(cx-w/2,barY,w*limit(b.hp/b.maxHp),5,2);
+    if(impact)this.hud.fillStyle(amber,1-(s.elapsed-b.slamHit)/.43)
+      .fillRect(cx-w/2+w*(b.slamHp/b.maxHp),barY,w/b.maxHp,5);
     for(let i=1;i<b.maxHp;i++) this.hud.lineStyle(1,0x473d32,.75)
       .lineBetween(cx-w/2+w*i/b.maxHp,barY,cx-w/2+w*i/b.maxHp,barY+5);
     fight.trail.drawClock(fx);
@@ -713,7 +726,7 @@ export class GroveArt {
       if(!a.hits)this.burr({...wave.point(a,0,0,fight,b),radius:b.second?18:22},0);
       wave.draw(fx,fight,b);
     }
-    const text=show?hint.text:bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
+    const text=show?hint.text:slam || bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
       follow?'Root Rush · −1':b.rooted&&b.phase==='snag'?'Double hit · −2':counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
       : b.echoMs>0?'Mothlight · Echo':!guide?.control&&b.echoAt!=null&&s.elapsed-b.echoAt<.32?'Echo hit · −1'
       : warning || guide?.text || '');
