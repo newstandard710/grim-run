@@ -1,3 +1,25 @@
+# Grim Run — v0.63.0 · Leaf Sail
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.63.0) · Home → Campaign → **Start Forest**
+
+At the first rock, **jump** and **hold Cut** in the stream of green leaves. A fan of leaves opens above the Reaper and carries you forward faster. The dotted line shows where your boots will land. **Release Cut** when the arrow reaches the gold leaves. You can still clear the rock with a normal jump.
+
+| Draft | Where to land | Bonus |
+| --- | --- | --- |
+| 70 m | Beside the opening Soul | 1 Gold |
+| 683 m | Farther into the clearing before the first Angel | 1 Gold |
+| 1,523 m | Choose the wide patch or sail past it for the narrow one | 1 or 2 Gold |
+
+On a keyboard, jump with ↑ and hold A in the leaves. Let go of A to land. If you resume with the sail open, tap Cut to fold it. Missing the leaves costs no health. Fresh solo runs and races include Leaf Sail on Normal and Hard. Suspended attempts keep their original jumps.
+
+### Playtest
+
+[Start a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=leaf-sail&seed=33) or [compare the previous opening](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-sail&route=crosscut&seed=33). Watch the first jump without prompting. Ask **What made you decide where to land?**
+
+Run `node tests/leaf-sail.cjs` for landing boundaries, exclusions and saved flight state. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --leaf-sail --timing` for touch controls, release timing, rewards, reloads and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.62.0 · Crosscut
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.62.0) · Home → Campaign → **Start Forest**

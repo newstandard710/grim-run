@@ -1,6 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {LeafSail} from './leaf-sail.js?v=244ea1faa530';
 import {ReapingWave} from './reaping-wave.js?v=47a1d497501c';
 import {VineSwing,drawVines} from './vine-swing.js?v=bc64c3e32740';
 import {offerThread,tickThread,threadInput,cutThread,rideThread,threadCue,drawThread} from './last-thread.js?v=316580f9b6dc';
@@ -34,13 +35,14 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){vaultJump(this);}
   get vaulting(){return vaultFlight(this.s.player);}
 
   speed(){
     const p=this.s.player;
+    if(p.sail&&p.sail.to==null)return 1.22;
     // The previous knot can still be on screen when the bell rings.
     if(this.vaulting)return vaultPace(this.s,p.thorn);
     const route=p.thorn?.action==='rush'?this.roots.speed(p.thorn):this.canopy.speed();
@@ -112,6 +114,7 @@ export class ThornTrail {
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.race)counts.push(this.stag.result());
+    if(p.sailGold)counts.push('Leaf Sail · '+p.sailGold+' Gold');
     if(p.snareCuts||p.snareDodges)counts.push('Snares cut '+(p.snareCuts||0),'Dodged '+(p.snareDodges||0));
     if(p.vineCatches)counts.push('Vine Swings '+p.vineCatches+' · Best chain '+p.vineBest);
     if(p.vaults)counts.push('Thorn Vaults '+p.vaults);
@@ -130,6 +133,7 @@ export class ThornTrail {
   reset(p) {
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
     delete p.thread;delete p.threadTried;delete p.threadSaves;
+    delete p.sail;delete p.sailGold;delete p.lastDraft;delete p.sailHit;
     delete p.reap;delete p.buds;delete p.waveDamage;
     delete p.vine;delete p.vineCatches;delete p.vineBest;
     delete p.vaults;delete p.rootSwing;delete p.rootDashes;delete p.rootChains;delete p.rootCounters;delete p.rootFinishes;
@@ -141,6 +145,7 @@ export class ThornTrail {
   // Do not replace wing presses or intentionally airborne swings.
   tick(ms) {
     const s=this.s,p=s.player;
+    if(p.sailHit&&s.elapsed-p.sailHit.at>=.45)delete p.sailHit;
     if(p.vine&&(p.grounded||s.graveRush))delete p.vine;
     if(s.campaign.lastThread){
       offerThread(this);
@@ -220,6 +225,7 @@ export class ThornTrail {
   cut(hits) {
     const s=this.s,p=s.player,a=p.thorn;
     if(p.thread){cutThread(this,hits);return;}
+    if(s.campaign.leafSail)this.sail.cut(hits);
     if(s.campaign.vineSwing)this.vines.cut(hits);
     if(p.race)this.stag.cut(hits);
     if(p.gale&&!p.vine)this.gale.cut(hits);
@@ -303,6 +309,10 @@ export class ThornTrail {
   cue() {
     const s=this.s,p=s.player,a=p.thorn;
     if(p.thread)return threadCue(p.thread);
+    if(s.campaign.leafSail){
+      const cue=this.sail.cue();
+      if(cue)return cue;
+    }
     if(s.campaign.reapingWave){
       const cue=this.wave.cue();
       if(cue)return cue;
@@ -405,6 +415,7 @@ export class ThornTrail {
     // Keep the tree rooted as the cut vine recoils, including at wide aspect ratios.
     const g=this.ink;
     this.drawClock(g);
+    if(s.campaign.leafSail)this.sail.draw(g);
     if(s.campaign.stag)this.stag.draw();
     if(s.campaign.mothlight&&(p.moth||p.rescues)){
       // Keep the mark on the front of the tree, above the obstacle painting.
