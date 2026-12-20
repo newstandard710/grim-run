@@ -1,3 +1,21 @@
+# Grim Run — v0.72.0 · Brake Cut
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.72.0) · Home → Campaign → **Start Forest**
+
+At the Forest Guardian, **keep the stick pointed toward the golden vine and tap Cut** when the gold mark appears at your feet. The Reaper plants a boot, swings and keeps moving. You can cut the vine without lifting your thumb to stop.
+
+When the heartwood opens, run toward it and do the same for the first hit. Even if you're right against the heart, the Reaper steps back just far enough to swing. You can still time the second cut to the pulse or slide across for a Crosscut.
+
+On a keyboard, hold ← or → and press A. Letting go finishes the step. Reverse, jump or slide to break out of it. Damage still comes from blade contact. Fresh Forest runs, races and Guardian rematches include Brake Cut on Normal and Hard. Existing attempts keep their original movement.
+
+### Playtest
+
+[Start a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=brake-cut&seed=33) or [compare Timber Kick on the same seed](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-brake&route=timber&seed=33). Watch how often the player runs past the heart, stops to aim or keeps moving through a hit.
+
+Run `node tests/brake-cut.cjs` for movement, contact, cancellations and rotation. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --brake-cut --timing` for both touch layouts, blade timing, interrupted swings, clears and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.71.0 · Timber Kick
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.71.0) · Home → Campaign → **Start Forest**
