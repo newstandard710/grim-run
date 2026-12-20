@@ -34,8 +34,14 @@ module.exports=async(browser,h)=>{
       await observe(page);
     };
     const dodge=async m=>{
-      await h.touchApproach(page,m-14);
-      await meters(m-9);
+      await h.touchApproach(page,m-26);
+      assert.equal((await read()).cue,'Shield seed · Get ready to slide');
+      // Follow the first actionable cue. A slide started on the advance
+      // warning would run out before the knot reached the player.
+      await page.evaluate(()=>{
+        const s=grimRun.scene.scenes[0],prompt=document.querySelector('#trail-warning');
+        for(let i=0;i<50&&prompt.textContent!=='Slide under for a shield';i++)s.update(0,1000/60);
+      });
       assert.equal((await read()).cue,'Slide under for a shield');
       await h.holdControl(page,'slide',()=>meters(m+4));
       if(process.argv.includes('--timing'))await timing(page);

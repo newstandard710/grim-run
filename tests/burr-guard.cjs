@@ -23,6 +23,15 @@ const assert=require('node:assert/strict');
     assert.deepEqual(route.snares.filter(k=>g.marked(k)).map(k=>k.meters),[294,1302,2400]);
     const hit=target=>physics.overlaps(physics.attackBox(p.x,p.y,0,s.lowProfile),target);
     for(const k of route.snares.filter(k=>g.marked(k))){
+      for(const rate of [1,.75,.65,.55,.45]){
+        s.powerManager.slowEffect=()=>({multiplier:rate});
+        p.slowCooldownMs=0;
+        p.x=k.x-300;
+        while(p.x<k.x&&g.cue(k)?.control!=='slide')p.x++;
+        const lead=k.x-p.x;
+        assert(lead>37,'prompt precedes contact');
+        assert((lead+44)/(s.speed*rate)<.85,'hold clears the knot before expiry');
+      }
       const a={...k,action:'evade'};
       p.x=k.x+124;
       for(const state of [{grounded:false},{burrGuard:false},{graveRush:true},{action:'rush'},
