@@ -1,3 +1,26 @@
+# Grim Run — v0.71.0 · Timber Kick
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.71.0) · Home → Campaign → **Start Forest**
+
+Cut the first tree cleanly, just past 200 m. A log rolls toward your boots. **Tap Slide when the ring turns gold** to kick it through the beetle for one Gold. Release Slide and you can still reach the vine.
+
+Cut the tree at **635 m** and follow the moth. When the log rolls back within reach, you have one kick and two targets.
+
+| When to tap Slide | Target | Reward |
+| --- | --- | --- |
+| While the log rolls along the ground | Mint beetle | 1 Gold |
+| After it bounces and the dotted line arcs up | Winged beetle | 2 Gold |
+
+On a keyboard, press A to cut and tap ↓ to kick. Missing a kick costs no hearts. The clear screen shows up to three Gold from Timber Kick. Fresh solo runs and races on Normal and Hard include the move. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Start a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=timber-kick&seed=33) or [try the same seed with Backcut](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-timber&route=backcut&seed=33). Watch which target the player tries on the second log. Ask **What made you decide when to slide?**
+
+Run `node tests/timber-kick.cjs` for launch boundaries, misses, rotation and single rewards. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --timber-kick --timing` for touch controls, timing, saves, the vine and moth, both clears and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.70.0 · Backcut
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.70.0) · Home → Campaign → **Start Forest**
