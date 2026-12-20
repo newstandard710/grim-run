@@ -1,11 +1,12 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {Backcut} from './backcut.js?v=3efd10b3607e';
 import {BurrGuard} from './burr-guard.js?v=074feb2239b4';
 import {CloseShave} from './close-shave.js?v=e28b84b4fe82';
 import {HeartReap} from './heart-reap.js?v=dcc47738f949';
 import {HareStep} from './hare-step.js?v=19adf709078c';
-import {ScytheBite} from './scythe-bite.js?v=90acc6a4df7f';
+import {ScytheBite} from './scythe-bite.js?v=d88f1fc419cd';
 import {LeafSail} from './leaf-sail.js?v=244ea1faa530';
 import {ReapingWave} from './reaping-wave.js?v=47a1d497501c';
 import {VineSwing,drawVines} from './vine-swing.js?v=bc64c3e32740';
@@ -40,7 +41,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
     if(this.s.campaign.hareStep)this.hare.jump();
@@ -123,6 +124,7 @@ export class ThornTrail {
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.race)counts.push(this.stag.result());
+    if(p.backcuts)counts.push('Backcut · '+(p.backcuts+(p.maskSplit?1:0))+' Gold');
     if(p.guardsCaught)counts.push('Burr Guard · '+(p.guardsBroken||0)+' blocked'+(p.guardShell?' · Shield intact':''));
     if(p.closeShaves)counts.push('Close Shaves '+p.closeShaves);
     if(p.heartReaped)counts.push('Heart Reap · +1 HP');
@@ -146,6 +148,7 @@ export class ThornTrail {
   reset(p) {
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
     delete p.thread;delete p.threadTried;delete p.threadSaves;
+    delete p.wraith;delete p.backSwing;delete p.backcuts;delete p.maskSplit;
     delete p.guardShell;delete p.guardBreak;delete p.guardsCaught;delete p.guardsBroken;
     delete p.shave;delete p.shaveExit;delete p.closeShaves;
     delete p.heartCrow;delete p.heartReaped;
@@ -196,6 +199,7 @@ export class ThornTrail {
   advance(previousX,ordinary) {
     const s=this.s,p=s.player;
     if(p.reap)this.wave.step();
+    if(s.campaign.backcut)this.backcut.advance(previousX);
     this.gale.advance();
     if(s.campaign.stag)this.stag.advance(previousX,ordinary);
     if(s.campaign.mothlight)this.moths.advance();
@@ -246,6 +250,7 @@ export class ThornTrail {
   cut(hits) {
     const s=this.s,p=s.player,a=p.thorn;
     if(p.thread){cutThread(this,hits);return;}
+    if(p.wraith)this.backcut.cut(hits);
     if(p.heartCrow)this.heartReap.cut(hits);
     if(s.campaign.leafSail)this.sail.cut(hits);
     if(s.campaign.vineSwing)this.vines.cut(hits);
@@ -336,6 +341,10 @@ export class ThornTrail {
     if(p.heartCrow){
       const cue=this.heartReap.cue();
       if(cue)return cue;
+    }
+    if(p.wraith){
+      const cue=this.backcut.cue();
+      if(cue||s.backSwing)return cue;
     }
     if(s.campaign.leafSail){
       const cue=this.sail.cue();
@@ -442,6 +451,7 @@ export class ThornTrail {
     this.bite.hide();
     this.guard.hide();
     this.canopy.hide();
+    this.wraithInk?.clear();
     this.crowInk?.clear();
     this.mothInk?.clear();
     this.waveInk?.clear();
@@ -465,6 +475,10 @@ export class ThornTrail {
     // Keep the tree rooted as the cut vine recoils, including at wide aspect ratios.
     const g=this.ink;
     this.drawClock(g);
+    if(p.wraith){
+      this.wraithInk??=s.add.graphics().setDepth(16.36);
+      this.backcut.draw(this.wraithInk);
+    }
     if(s.campaign.burrGuard)this.guard.draw();
     if(s.campaign.hareStep)this.hare.draw(g);
     if(s.campaign.leafSail)this.sail.draw(g);

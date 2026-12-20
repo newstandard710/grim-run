@@ -1,10 +1,10 @@
 import {stringBow,drawString,fireBow,spring,stepBow} from './briar-bow.js?v=03e66ced5bb7';
 import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
-import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
+import {ForestGuardian as EarlierGuardian} from './guardian.js?v=869251ac87d7';
 import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=5e5a382d3366';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=81630020f3dd';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=c2de8097d110';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const crossWindow = 700;
