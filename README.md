@@ -1,3 +1,21 @@
+# Grim Run — v0.77.0 · Trunk Split
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.77.0) · Home → Campaign → **Start Forest**
+
+If you swing late at a tree and the blade sticks, **tap Slide** before the gold ring runs out. The Reaper drives the scythe down through the wood and slides out with the heart intact. On a keyboard, press A and then ↓ when the arrows appear.
+
+The first tree gives you 650 ms to pull free. Let go of Slide, then tap it again to kick the log. At **635 m**, the window tightens to 480 ms. Split the trunk, then jump to catch the moth. A clean swing still cuts straight through. Miss the pull and the tree hits as usual.
+
+Trunk Split works on standing cuts in fresh Normal and Hard Forest runs, including races. Suspended runs keep their original rules.
+
+### Playtest
+
+[Try Trunk Split](https://newstandard710.github.io/grim-run/?playtest=forest&session=trunk-split&seed=33) or [compare Branch Spring](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-split&route=spring&seed=33). On this seed, try Cut at 209 m. Watch whether the player reacts to the grip and tries to kick the log afterward.
+
+Run `node tests/trunk-split.cjs` for catches, missed pulls and interruptions. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --trunk-split --timing` for both difficulties, controls, saves, Rewind, rewards and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.76.0 · Branch Spring
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.76.0) · Home → Campaign → **Start Forest**

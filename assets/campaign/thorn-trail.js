@@ -1,6 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
+import {TrunkSplit} from './trunk-split.js?v=6f5090711867';
 import {BranchSpring} from './branch-spring.js?v=0347a8de99bf';
 import {MossRun} from './moss-run.js?v=13e641882181';
 import {TimberKick} from './timber-kick.js?v=01b0508ea7ce';
@@ -44,7 +45,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
     if(this.s.campaign.hareStep)this.hare.jump();
@@ -100,7 +101,7 @@ export class ThornTrail {
 
   available() {
     const s=this.s,p=s.player,b=s.campaign.guardian;
-    return p.focusReady && !(p.focusMs>0||p.slowMs>0||s.graveRush||s.lowProfile||
+    return p.focusReady && !p.split && !(p.focusMs>0||p.slowMs>0||s.graveRush||s.lowProfile||
       p.holdSlide||!p.grounded||b?.phase==='arrival'||b?.phase==='fall'||b?.phase==='cleared');
   }
 
@@ -133,6 +134,7 @@ export class ThornTrail {
     if(p.timberGold)counts.push('Timber Kick · '+p.timberGold+' Gold');
     if(p.backcuts)counts.push('Backcut · '+(p.backcuts+(p.maskSplit?1:0))+' Gold');
     if(p.guardsCaught)counts.push('Burr Guard · '+(p.guardsBroken||0)+' blocked'+(p.guardShell?' · Shield intact':''));
+    if(p.trunkSplits)counts.push('Trunk Splits '+p.trunkSplits);
     if(p.springs)counts.push('Branch Springs '+p.springs);
     if(p.closeShaves)counts.push('Close Shaves '+p.closeShaves);
     if(p.heartReaped)counts.push('Heart Reap · +1 HP');
@@ -156,6 +158,7 @@ export class ThornTrail {
   }
 
   reset(p) {
+    delete p.split;delete p.splitHit;delete p.trunkSplits;
     delete p.spring;delete p.springs;
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
     delete p.thread;delete p.threadTried;delete p.threadSaves;
@@ -179,6 +182,7 @@ export class ThornTrail {
   // Do not replace wing presses or intentionally airborne swings.
   tick(ms) {
     const s=this.s,p=s.player;
+    if(p.splitHit&&s.elapsed-p.splitHit.at>=.32)delete p.splitHit;
     if(p.shaveExit&&s.elapsed-p.shaveExit.at>=.7)delete p.shaveExit;
     if(p.sailHit&&s.elapsed-p.sailHit.at>=.45)delete p.sailHit;
     if(p.vine&&(p.grounded||s.graveRush))delete p.vine;
@@ -352,6 +356,7 @@ export class ThornTrail {
 
   cue() {
     const s=this.s,p=s.player,a=p.thorn;
+    if(p.split)return {text:'Tap Slide to split the trunk',control:'slide'};
     if(p.thread)return threadCue(p.thread);
     if(p.heartCrow){
       const cue=this.heartReap.cue();
@@ -482,6 +487,7 @@ export class ThornTrail {
   hide(redraw=false) {
     if(!redraw)this.stag.hide();
     this.bite.hide();
+    this.split.hide();
     this.guard.hide();
     this.canopy.hide();
     this.timberInk?.clear();
@@ -509,6 +515,7 @@ export class ThornTrail {
     // Keep the tree rooted as the cut vine recoils, including at wide aspect ratios.
     const g=this.ink;
     this.drawClock(g);
+    if(p.split||p.splitHit)this.split.draw();
     if(p.timber){
       this.timberInk??=s.add.graphics().setDepth(15.45);
       this.timber.draw(this.timberInk);
@@ -523,7 +530,7 @@ export class ThornTrail {
     if(s.campaign.hareStep)this.hare.draw(g);
     if(s.campaign.leafSail)this.sail.draw(g);
     if(s.campaign.stag)this.stag.draw();
-    if(s.campaign.mothlight&&(p.moth||p.rescues)){
+    if(s.campaign.mothlight&&!p.split&&(p.moth||p.rescues)){
       // Keep the mark on the front of the tree, above the obstacle painting.
       this.mothInk??=s.add.graphics().setDepth(16.3);
       this.moths.draw(this.mothInk);
