@@ -188,7 +188,7 @@ export class CausewayArt {
         :between({x:socketX+31,y:floor-190},{x:slab+49,y:floor-52},t);
       hand=wind?between(hand,high,t):between(high,low,t);
       lean=wind?-4*t:4*Math.sin(Math.PI*t);
-    } else if (bridge && ['plant','bridge','struck','recover','fall'].includes(b.phase)) {
+    } else if (bridge && ['plant','bridge','anvil','struck','recover','fall'].includes(b.phase)) {
       const t=b.phase==='plant'?ease((x-b.plantX)/(b.handX-60-b.plantX)):1;
       const departing=b.phase==='recover'?ease(b.ms/700):0;
       const target=f.targetPart(b,'shoulder');
@@ -201,6 +201,17 @@ export class CausewayArt {
       hand=between({x:x+lead-48,y:floor-79},bridge.hand,t);
       elbow=between(elbow,{x:socketX-35,y:sole-91},departing);
       hand=between(hand,{x:socketX-54,y:sole-14},departing);
+      if(b.anvil){
+        const lift=f.anvil.lift(b);
+        const age=b.impactAt==null?1:s.elapsed-b.impactAt;
+        const recoil=s.reducedMotion?0:Math.sin(Math.PI*clamp(age/.32));
+        // The shoulder rises with the torso pose. Keep both feet planted
+        // on the far bank throughout the lift and the recoil.
+        if(b.phase==='anvil'&&lift>.35)frame=2;
+        hand.y=mix(hand.y,floor-113,lift);
+        elbow.y=mix(elbow.y,floor-138-15*recoil,lift);
+        sole=mix(sole,floor-32,lift);
+      }
       if (b.phase==='struck') lean=9*Math.sin(Math.PI*clamp(b.ms/520));
       if (b.phase==='fall') {
         const u=ease(b.ms/1150); sole+=u*51; lean=7*u;
@@ -270,7 +281,7 @@ export class CausewayArt {
       this.back.fillStyle(0x55505a).fillEllipse(p.shoulder.x+15,p.sole-83,111,147);
       this.back.fillStyle(0x8a7372).fillRoundedRect(p.shoulder.x-23,p.sole-171,40,39,5);
     }
-    const planted=b.phase==='bridge'||!b.ramp&&b.phase==='struck'&&b.ms<260;
+    const planted=b.phase==='bridge'||!b.anvil&&!b.ramp&&b.phase==='struck'&&b.ms<260;
     const top=planted?p.bridge.shoulder:p.shoulder;
     if (planted && b.hinge) {
       this.bone('upper',p.elbow,between(p.elbow,top,8/97),15,'beam',0xa99b96);
@@ -329,7 +340,7 @@ export class CausewayArt {
         this.gem(t,t.x-s.player.x<=132?gold:amber,13);
       }
     }
-    if (!s.reducedMotion&&b.hitPart!=='fist'&&b.hitPart!=='knell'&&(b.phase==='struck'||b.phase==='fall')) {
+    if (!s.reducedMotion&&!b.anvil&&b.hitPart!=='fist'&&b.hitPart!=='knell'&&(b.phase==='struck'||b.phase==='fall')) {
       const t=clamp(b.ms/440),point=b.ramp?{x:b.impactX,y:b.impactY}:f.targetPart(b,b.hitPart);
       for (let i=0;i<8;i++) {
         const a=i*Math.PI/4,x=point.x+Math.cos(a)*(12+t*27),y=point.y+Math.sin(a)*(12+t*27)+20*t*t;
@@ -347,6 +358,14 @@ export class CausewayArt {
   }
 
   caption(b) {
+    if(this.fight.campaign.anvilRun){
+      const cue=this.fight.anvil.cue(b);
+      if(cue)return cue.text.toUpperCase();
+      if(b.anvil){
+        if(b.phase==='recover')return b.missed?'JUMP BENEATH THE RIVETS':'';
+        return 'ANVIL RUN · '+b.anvilHits+' DAMAGE';
+      }
+    }
     if(this.fight.campaign.deathKnell){
       if(b.hitPart==='knell'&&b.phase==='fall')return 'DEATH KNELL';
       const cue=this.fight.knell.cue();
@@ -405,6 +424,7 @@ export class CausewayArt {
     if (!this.active) { document.getElementById('game').classList.add('basalt-causeway'); this.active=true; }
     this.back.clear().setVisible(true); this.details.clear().setVisible(true); this.hud.clear().setVisible(true);
     this.backdrop(b,this.fight.floor()); this.roadAndSlab(b,this.fight.floor()); this.giant(b);
+    if(this.fight.campaign.anvilRun)this.fight.anvil.draw(this.details,b);
     if(this.fight.campaign.slabRide)this.fight.ride.draw(this.details,b);
     if(this.fight.campaign.deathKnell)this.fight.knell.draw(this.details,b);
     const x=s.width*.50, floorY=this.fight.floor()-s.renderCameraY;

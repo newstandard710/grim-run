@@ -1,3 +1,26 @@
+# Grim Run — v0.60.0 · Anvil Run
+
+[Play Lava](https://newstandard710.github.io/grim-run/?release=0.60.0) · Home → Campaign → **Start Lava** after Ashlands
+
+When the **Basalt Colossus** plants its hand, hold **Slide** to slip beneath the fingers. Let go and watch the two strips on the road. Tap **Jump** as your boots cross a lit strip to drive the rivet above it through the arm. You bounce straight back to the road.
+
+| Rivets struck in one pass | Damage |
+| --- | --- |
+| Either rivet alone | 1 |
+| First rivet, then the gold rivet | 4 total |
+
+The first hit sends a spark along the arm. Follow it to the gold rivet for three more damage. A miss costs no hearts. If you miss the first, you can still hit the second. On a keyboard, hold ↓ to slide and tap ↑ to jump.
+
+Jump onto the hand to climb as before. Slab Ride, Fault Line and Death Knell still work. Fresh Normal and Hard runs and earned rematches include Anvil Run. Saved attempts keep their original rules.
+
+### Playtest
+
+[Try a separate Lava save](https://newstandard710.github.io/grim-run/?playtest=lava&session=anvil&seed=33) or [compare the previous fight](https://newstandard710.github.io/grim-run/?playtest=lava&session=before-anvil&route=knell&seed=33). Watch which route the player takes when the hand comes down. Ask **What helped you time your jumps?**
+
+Run `node tests/anvil-run.cjs` for rebounds, misses and damage limits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --anvil-run --timing` for touch controls, timing, reloads, audio, both clears, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.59.0 · Furnace Pin
 
 [Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.59.0) · Home → Campaign → **Start Ashlands** after Crystals
