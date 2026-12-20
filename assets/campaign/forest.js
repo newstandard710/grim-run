@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=164a7c4556fd';
 import {FrostCrown} from './frost-duel.js?v=55a3b21a02cb';
 import {StoneGuardian} from './stone-pursuit.js?v=49f135bf82b7';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=94a7931a690e';
+import {ForestGuardian} from './forest-hunt.js?v=082eab016279';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
@@ -553,6 +553,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Keep a folded sail committed on attempts begun before Sail Flare.
             this.sailFlare=this.mossRun&&(d?d.sailFlare===true:
               !(meta().forestPlaytest&&trial.get('route')==='moss'));
+            // Do not attach a line to a vine cut in an earlier attempt.
+            this.snareSlam=(this.sailFlare||rematch&&this.brakeCut)&&(d?d.snareSlam===true:
+              !(meta().forestPlaytest&&trial.get('route')==='flare'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -580,6 +583,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.brakeCut)this.study.trail+=' · Brake Cut';
             if(this.study&&!d&&this.mossRun)this.study.trail+=' · Moss Run';
             if(this.study&&!d&&this.sailFlare)this.study.trail+=' · Sail Flare';
+            if(this.study&&!d&&this.snareSlam)this.study.trail+=' · Snare Slam';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -741,7 +745,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           const next=markers.findIndex(marker=>(marker.x??marker)>x);
           p[field]=next<0?markers.length:next;
         }
-        if(route.snares){this.encounter.trail.reset(p);delete p.chaseHits;delete p.heartBreaks;delete p.crosscuts;delete p.briarHits;delete p.brakeCuts;}
+        if(route.snares){this.encounter.trail.reset(p);delete p.chaseHits;delete p.heartBreaks;delete p.crosscuts;delete p.briarHits;delete p.brakeCuts;delete p.snareSlams;}
         if(this.silkDraw)delete p.silkWrap;
         if(this.echoFlock)delete p.flock;
         if(this.backdraft)delete p.ashVent;
@@ -872,6 +876,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         destination+=' · Heartwood Breaks '+this.scene.player.heartBreaks;
       if(this.crosscut&&this.scene.player.crosscuts&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed)
         destination+=' · Crosscuts '+this.scene.player.crosscuts;
+      if(this.snareSlam&&this.scene.player.snareSlams&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed)
+        destination+=' · Snare Slams '+this.scene.player.snareSlams;
       if(this.brakeCut&&this.scene.player.brakeCuts&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed)
         destination+=' · Brake Cuts '+this.scene.player.brakeCuts;
       if(this.briarBow&&this.scene.player.briarHits&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed)
@@ -1097,6 +1103,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.brakeCut?{brakeCut:true}:{}),
         ...(this.mossRun?{mossRun:true}:{}),
         ...(this.sailFlare?{sailFlare:true}:{}),
+        ...(this.snareSlam?{snareSlam:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),

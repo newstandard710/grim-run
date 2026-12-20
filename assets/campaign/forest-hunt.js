@@ -1,8 +1,9 @@
+import {liftVine,pullVine,stepSlam} from './snare-slam.js?v=92254ac18e11';
 import {stringBow,drawString,fireBow,spring,stepBow} from './briar-bow.js?v=03e66ced5bb7';
 import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=869251ac87d7';
-import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=811282ca8fc8';
+import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=aa1ac67adb00';
 
 import {ThornTrail, earnFocus} from './thorn-trail.js?v=1e4cd74da72a';
 const chaseDuration = .115;
@@ -150,6 +151,9 @@ export class ForestGuardian extends EarlierGuardian {
     }
   }
 
+  liftVine(b) { liftVine(this,b); }
+  pullVine(b) { pullVine(this,b); }
+
   chargeDuration(width) {
     const hard=this.campaign.hard,base=hard?900:1120;
     return this.campaign.routeVersion===4 ? Math.max(base,this.span(width)/(hard ? .395 : .34)) : base;
@@ -224,6 +228,7 @@ export class ForestGuardian extends EarlierGuardian {
         b.anchor = b.dir > 0 ? 1 : 0;
         b.phase = 'land'; sound('hoof', b.anchor); break;
       case 'snag':
+        delete b.looseEnd;
         if(b.rooted&&!b.followed)b.caught=false;
         delete b.rooted;delete b.followed;delete b.rootFacing;delete b.finishAt;
         // fall through
@@ -233,6 +238,7 @@ export class ForestGuardian extends EarlierGuardian {
         delete b.pulseAt; delete b.breakSwing;
         b.phase = 'rise'; break;
       case 'rise': {
+        delete b.slamHit;delete b.slamHp;
         delete b.breakAt; delete b.breakDamage;delete b.crossHit;delete b.crossDamage;
         const again = !b.caught && !b.returning && b.hp <= b.maxHp / 2;
         b.dir *= -1; b.anchor = b.dir > 0 ? 0 : 1;
@@ -313,6 +319,7 @@ export class ForestGuardian extends EarlierGuardian {
       stepBow(this,b);
       if(b.phase==='fall'&&b.ms===0)return;
     }
+    if(b.liftAt!=null&&stepSlam(this,b))return;
     if(b.echoMs>0)this.trail.moths.stepEcho(this,b,dt);
     if(b.phase==='open' && b.pulseAt!=null && b.crossTravel==null && b.crossUntil==null &&
        previousMs < b.pulseAt+pulseDelay && b.ms >= b.pulseAt+pulseDelay)
@@ -739,6 +746,7 @@ export class ForestGuardian extends EarlierGuardian {
       if (aim.slot === undefined) this.wound(b,true);
       else {
         this.arm(b,aim.slot);
+        if(this.campaign.snareSlam&&!s.graveRush)b.looseEnd=true;
         if(this.campaign.briarBow){
           if(b.phase==='hoof'||b.phase==='burr')b.bowPending=true;
           else stringBow(this,b);

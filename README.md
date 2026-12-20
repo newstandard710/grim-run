@@ -1,3 +1,21 @@
+# Grim Run — v0.75.0 · Snare Slam
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.75.0) · Home → Campaign → **Start Forest**
+
+In the clearing, **cut the first golden vine** and stay just to its left. Watch the Guardian’s antlers. When they catch, **hold Up** on the stick to lift the stag with the loose vine. **Flick Down** when the arrow turns gold. Your boots hit the ground and pull the Guardian down for one extra damage. On a keyboard, use A, ↑ and ↓.
+
+You can still cut the exposed heart twice. Miss the slam or stay on the ground and the normal opening remains. At the other post, stand on the side the stag is running toward. Only a Scythe cut leaves a loose end.
+
+Fresh Normal and Hard runs, stag races and earned Forest rematches include Snare Slam. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Start a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=snare-slam&seed=33) or [compare Sail Flare on the same seed](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-slam&route=flare&seed=33). Watch what the player does when the antlers catch and whether they try the move again at the second post.
+
+Run `node tests/snare-slam.cjs` for both posts, interruptions, misses and finishing hits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --snare-slam --timing` for joystick timing, saves, sound, both clears and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.74.0 · Sail Flare
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.74.0) · Home → Campaign → **Start Forest**
