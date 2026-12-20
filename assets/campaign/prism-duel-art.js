@@ -1,3 +1,4 @@
+import {drawRally} from './prism-rally.js?v=0faf9ea312d3';
 import {hookId, hookPoint, drawHook, drawBreak} from './soul-hook.js?v=ff90c21c4aca';
 import {drawTwin} from './glass-twin.js?v=96a1b849ae0e';
 import {drawCharge,drawGuard,wickDamage} from './light-thief.js?v=91ae74839c9e';
@@ -41,6 +42,14 @@ function pose(fight,b) {
       frame=b.high?'lift':'lower'; angle+=(b.high?9:-12)*(1-ease(t/.6)); break;
     case 'converge':
       frame=t>.75?'hurt':'guard';angle-=t*t*9;break;
+    case 'rally':
+      if(b.lob&&t<.29){
+        const kick=1-ease(t/.29);
+        frame='hurt';angle+=kick*13;x+=kick*10;
+      }
+      break;
+    case 'smash':
+      angle-=ease(t)*7;break;
     case 'turn':
       frame=t<.45?(b.high?'lift':'lower'):'guard'; break;
     case 'return':
@@ -323,16 +332,27 @@ export class PrismArt {
       if(reel)drawHook(g,s,hook);
       if(ready&&wickDamage(b)===2)for(const side of [-1,1])diamond(g,h.x+side*(h.rx+3),h.y-3,2.5,8,pearl);
     }
+    const rally=b.phase==='rally'||b.phase==='smash';
+    if(rally)lesson=drawRally(g,s,b,r.shell,t);
+    if(b.serveShard)lesson='PRISM RALLY';
+    if((b.rallyImpact||(b.phase==='rally'&&b.lob))&&b.ms<300){
+      const burst=b.ms/300,color=b.rallyImpact?gold:mint;
+      g.lineStyle(3,color,1-burst).strokeCircle(r.shell.x,r.shell.y,s.reducedMotion?31:18+37*ease(burst));
+      if(!s.reducedMotion)fragments(g,r.shell.x,r.shell.y,57,burst,1);
+    }
     if(b.hookBreak)drawBreak(g,s,b.hookBreak);
     if(!s.reducedMotion&&(b.phase==='struck'||!alive)){
-      if(!b.hookBreak)fragments(g,s.player.x+69,p.floor-55,47,t,p.alpha);
+      if(!b.hookBreak&&!b.rallyImpact)fragments(g,s.player.x+69,p.floor-55,47,t,p.alpha);
       if(!alive)fragments(g,p.x,p.y,p.size*.60,t,p.alpha);
     }
-    const hudX=s.player.x+p.lead*.71;
-    const hudY=Math.max(s.renderCameraY+(s.height<=450?69:95),p.y-p.size*.49-8);
+    // Leave room for the high arc on portrait screens and for the two
+    // lines of action feedback in the middle of a short landscape screen.
+    const volley=rally||b.serveShard||b.rallyImpact;
+    const hudX=s.player.x+p.lead*(volley?1:.71);
+    const hudY=Math.max(s.renderCameraY+(s.height<=450?69:95),volley?p.floor-235:p.y-p.size*.49-8);
     const width=b.maxHp*11;
     g.fillStyle(ink,.90*p.alpha).fillRoundedRect(hudX-width/2-5,hudY-5,width+10,11,4);
-    const atRisk=reel?(hook.air?2:1):b.glassCount&&(offering||b.phase==='converge')?b.glassCount:ready ? wickDamage(b) : (turning||returning?b.stolenLight||0:0);
+    const atRisk=rally?1:reel?(hook.air?2:1):b.glassCount&&(offering||b.phase==='converge')?b.glassCount:ready ? wickDamage(b) : (turning||returning?b.stolenLight||0:0);
     for(let i=0;i<b.maxHp;i++){
       const x=hudX-width/2+i*11+5;
       diamond(g,x,hudY,4,3.7,i<b.hp?gold:0x574858,p.alpha);
