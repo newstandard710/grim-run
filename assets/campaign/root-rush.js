@@ -107,6 +107,7 @@ export class RootRush {
       p.rootChains=(p.rootChains||0)+1;
       this.trail.observe('Root Rush · second cut');
       this.burst(q);
+      this.trail.bite.hit(q);
       if(s.campaign.manualFocus)this.trail.bank();
       return;
     }
@@ -121,6 +122,7 @@ export class RootRush {
     s.coins.push({x,baseY:s.terrain.anchorAt(x),offset:-28,kind:'thorn',knot:a.x,lane:'low',taken:false});
     this.trail.observe('Root Rush');
     sound('rush');
+    this.trail.bite.hit(q);
     s.puff(q.x,q.y,red,10);
   }
 

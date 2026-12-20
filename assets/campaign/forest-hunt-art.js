@@ -1,4 +1,4 @@
-import {drawRoot,flare} from './root-rush.js?v=efec311fd15c';
+import {drawRoot,flare} from './root-rush.js?v=b08f04284e29';
 import {drawSeed,drawGust,drawBurst} from './gale.js?v=d584f2851629';
 const limit = t => Math.max(0, Math.min(1, t));
 const ease = t => { t = limit(t); return t*t*(3-2*t); };

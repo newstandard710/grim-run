@@ -1,3 +1,21 @@
+# Grim Run — v0.64.0 · Scythe Bite
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.64.0) · Home → Campaign → **Start Forest**
+
+Try an empty swing, then **Cut** the first gold knot at 111 m. The blade catches for a beat, wood chips fly along the swing and the split rings out. Tap **Jump** as it splits to vault through the two upper Gold. You can press Jump during the hit.
+
+At the Forest Guardian, cut a vine to pin the stag. Strike the exposed heart, then hit the pulse for a two-point Heartwood Break or slide through and cut back for a three-point Crosscut. Look for one red slash per health point taken. A finishing hit holds longest and rings out as the stag falls.
+
+The road, race and Guardian wait together during contact. A miss costs only the usual swing time. Reduced motion keeps the cut marks still. Fresh solo runs, races and earned Forest rematches get the new timing on Normal and Hard. An interrupted attempt keeps its original timing.
+
+### Playtest
+
+[Start a separate Forest save](https://newstandard710.github.io/grim-run/?playtest=forest&session=scythe-bite&seed=33) or [compare the same opening with Leaf Sail timing](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-bite&route=sail&seed=33). Watch the first follow-up after a hit. Ask **How could you tell when the Scythe connected?**
+
+Run `node tests/scythe-bite.cjs` for contact timing, damage, rotation and Rewind frames. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --scythe-bite` for the touch controls, sound, saves, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.63.0 · Leaf Sail
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.63.0) · Home → Campaign → **Start Forest**

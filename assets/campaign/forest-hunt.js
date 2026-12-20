@@ -1,9 +1,9 @@
-import {recoil,rootBox} from './root-rush.js?v=efec311fd15c';
+import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
-import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=f6c0a28b5f84';
+import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=374a35b59ef1';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=661c4ee37ed4';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=eddb25e7f01e';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const crossWindow = 700;
@@ -473,6 +473,7 @@ export class ForestGuardian extends EarlierGuardian {
       p.grounded && b.facing===-b.crossDir;
     const damage=Math.min(b.hp,cross?3:chase||split?2:1);
     b.hp-=damage; b.cuts++; b.flash = 190;
+    if(blade&&this.campaign.scytheBite)this.trail.bite.hit(pt,damage);
     delete b.pulseAt; delete b.breakSwing;
     this.clearCrosscut(b);delete b.crossUntil;
     if(pinned&&b.cuts===1&&b.hp>0){
@@ -578,7 +579,9 @@ export class ForestGuardian extends EarlierGuardian {
       this.trail.roots.burst(q);
       if(this.campaign.manualFocus)this.trail.bank();
     }
-    b.hp=Math.max(0,b.hp-(follow?2:1));b.flash=190;
+    const damage=Math.min(b.hp,follow?2:1);
+    b.hp-=damage;b.flash=190;
+    if(this.campaign.scytheBite)this.trail.bite.hit(q,damage);
     b.phase=b.hp?'snag':'fall';
     if(!follow||!b.hp)b.ms=0;
     sound(b.hp?'catch':'release',b.anchor);
@@ -596,7 +599,9 @@ export class ForestGuardian extends EarlierGuardian {
   counter(b,q) {
     const s=this.scene;
     b.lastSwing=s.swingSequence;b.anchor=q.u;b.caught=true;b.countered=true;
-    b.phase='snag';b.ms=0;b.hp=Math.max(1,b.hp-2);b.flash=190;
+    const damage=Math.min(b.hp-1,2);
+    b.phase='snag';b.ms=0;b.hp-=damage;b.flash=190;
+    if(this.campaign.scytheBite)this.trail.bite.hit(q,damage);
     s.player.chargesBroken=(s.player.chargesBroken||0)+1;
     this.trail.observe('Charge interrupted');
     s.puff(q.x,q.y,0xffdf8c,18);
@@ -634,7 +639,11 @@ export class ForestGuardian extends EarlierGuardian {
     for (const aim of this.targets(b)) {
       if (!hits(this.cutBox(aim, b.facing))) continue;
       b.lastSwing = s.swingSequence;
-      if (aim.slot === undefined) this.wound(b,true); else this.arm(b, aim.slot);
+      if (aim.slot === undefined) this.wound(b,true);
+      else {
+        this.arm(b,aim.slot);
+        if(this.campaign.scytheBite)this.trail.bite.hit(aim);
+      }
       return;
     }
   }
@@ -696,6 +705,7 @@ export class ForestGuardian extends EarlierGuardian {
     super.hide();
     this.trail.hide();
     this.grove.draw(this, b);
+    if(this.scene.player.bite)this.trail.bite.draw();
   }
 
   hide() { super.hide(); this.grove.hide(); this.trail.hide(); }
