@@ -3,7 +3,7 @@ import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3bd';
 import {Gatekeeper} from './gatehouse.js?v=f9a7d020a33a';
 import {markSlabs} from './slab-ride.js?v=eff3fe5588f2';
-import {BasaltColossus} from './basalt-causeway.js?v=3d07e7494eb4';
+import {BasaltColossus} from './basalt-causeway.js?v=ce8fd14dca88';
 import {CinderKeeper} from './cinder-hearth.js?v=81a9666b8ed7';
 import {PrismSentinel} from './prism-duel.js?v=08f29878cf28';
 import {Broodmother} from './brood-ambush.js?v=164a7c4556fd';
@@ -461,6 +461,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A suspended causeway keeps the landing rules it started with.
             this.deathKnell=this.faultLine&&(d?d.deathKnell===true:
               !(meta().chapterPlaytest==='lava'&&trial.get('route')==='fault'));
+            // A saved approach to the hand keeps its original landing rules.
+            this.anvilRun=this.deathKnell&&(d?d.anvilRun===true:
+              !(meta().chapterPlaytest==='lava'&&trial.get('route')==='knell'));
             // A saved gate keeps its original sequence, including a mid-sweep restart.
             this.bellDrop=chapter==='finalRealm'&&(d?d.bellDrop===true:
               !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='classic'));
@@ -574,7 +577,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.shieldTurn?'Jump low blades and slide under high ones. Cut each link for Gold or shoot the seal. In the duel, Cut the shield ring. Push toward it, then pull back on gold.':
         this.bellDrop?'Jump low sweeps and slide under high ones. Cut a link on each dodge to drop the bell for Gold, or shoot the seal afterward.':
         'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.';
-      const lavaLesson=this.deathKnell?'Jump the split. Tap Cut as your boots land to burst the cinders. Hit gold for a double ring. Do it at the giant, then jump onto its hand.':
+      const lavaLesson=this.anvilRun?'Jump the split and Cut on landing. At the giant, jump onto the hand or slide under it. Jump from each lit strip to smash the rivets overhead.':
+        this.deathKnell?'Jump the split. Tap Cut as your boots land to burst the cinders. Hit gold for a double ring. Do it at the giant, then jump onto its hand.':
         this.faultLine?'Jump or hold Slide at the stripes. Release on gold to ram the fist. At the giant, Cut the brace to raise a ramp. Slide under the fist and Cut the heart.':
         this.slabRide?'Jump the fracture or hold Slide at a striped edge. Release Slide in the gold band to earn Gold. Ram the giant’s fist the same way.':
         'The crust splits from the near edge. Jump the fracture and land on solid basalt.';
@@ -822,8 +826,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(this.slabRide&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().chapterPlaytest)destination='Separate playtest save.';
+        if(p.anvilDamage)destination+=' Anvil Run · '+p.anvilDamage+' damage';
         if(p.knellGold||p.knellDamage)destination+=' Death Knell · '+(p.knellGold||0)+' Gold · '+(p.knellDamage||0)+' damage';
-        if(p.slabGold||p.slabDamage||!(p.faultDamage||p.knellGold||p.knellDamage))
+        if(p.slabGold||p.slabDamage||!(p.anvilDamage||p.faultDamage||p.knellGold||p.knellDamage))
           destination+=' Slab Ride · '+(p.slabGold||0)+' Gold · '+(p.slabDamage||0)+' fist damage';
         if(this.faultLine&&p.faultDamage)destination+=' Fault Line · '+p.faultDamage+' damage';
       }
@@ -1008,6 +1013,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.slabRide?{slabRide:true}:{}),
         ...(this.faultLine?{faultLine:true}:{}),
         ...(this.deathKnell?{deathKnell:true}:{}),
+        ...(this.anvilRun?{anvilRun:true}:{}),
         ...(this.bellDrop?{bellDrop:true}:{}),
         ...(this.shieldTurn?{shieldTurn:true}:{}),
         ...(this.timeFracture?{timeFracture:true}:{}),

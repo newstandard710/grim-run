@@ -1,7 +1,8 @@
 import {BasaltColossus as OriginalColossus} from './basalt-colossus.js?v=b14d9dd45e51';
 import {DeathKnell} from './death-knell.js?v=5263f64b3434';
 import {SlabRide} from './slab-ride.js?v=eff3fe5588f2';
-import {CausewayArt} from './basalt-causeway-art.js?v=bb45d2a5baad';
+import {AnvilRun} from './anvil-run.js?v=5abb6d42b65d';
+import {CausewayArt} from './basalt-causeway-art.js?v=18a694645b13';
 
 const clamp = t => Math.max(0, Math.min(1, t));
 const mix = (a,b,t) => a+(b-a)*t;
@@ -16,6 +17,7 @@ export class BasaltColossus extends OriginalColossus {
     this.art=new CausewayArt(this);
     this.ride=new SlabRide(this);
     this.knell=new DeathKnell(this);
+    this.anvil=new AnvilRun(this);
   }
 
   prepare() { this.art.prepare(); }
@@ -36,6 +38,9 @@ export class BasaltColossus extends OriginalColossus {
   mark(b,second=false) {
     const x=this.scene.player.x, hard=this.campaign.hard;
     if (!second) {
+      if(b.anvil){
+        delete b.anvil;delete b.anvilHits;delete b.firstRivet;delete b.impactAt;
+      }
       b.pass++; b.slab=0; b.oldLeft=null; b.handX=null;
       b.onArm=false; b.boarded=false; b.missed=false; b.hitPart='';
       b.double=hard && b.pass%3===0;
@@ -79,7 +84,7 @@ export class BasaltColossus extends OriginalColossus {
 
   armY(x) {
     const b=this.campaign.guardian;
-    if (b.ramp || !(b.phase==='bridge'||b.phase==='struck'&&b.ms<260)) return null;
+    if (b.ramp || b.anvil || !(b.phase==='bridge'||b.phase==='struck'&&b.ms<260)) return null;
     const {hand,elbow,shoulder}=this.bridge(b);
     if (x<hand.x || x>shoulder.x+38) return null;
     if (b.hinge && x>elbow.x+8 && x<elbow.x+48) return null;
@@ -207,7 +212,11 @@ export class BasaltColossus extends OriginalColossus {
       case 'plant':
         if (p.x>=b.handX-60) { b.phase='bridge'; b.ms=0; }
         break;
+      case 'anvil':
+        this.anvil.step(b);
+        break;
       case 'bridge':
+        if(this.campaign.anvilRun&&this.anvil.enter(b))break;
         if (p.x>b.shoulderX+42 || !b.boarded && p.x>b.elbowX+4 && p.grounded) {
           b.phase='recover'; b.ms=0; b.missed=true;
         }
