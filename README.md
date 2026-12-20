@@ -1,3 +1,27 @@
+# Grim Run — v0.59.0 · Furnace Pin
+
+[Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.59.0) · Home → Campaign → **Start Ashlands** after Crystals
+
+Stand and **Shoot** the Cinder Keeper’s flying coal. When the Keeper kneels, push the stick diagonally down toward the glowing core. Your slide sends the Keeper skidding in the direction you’re moving. **Shoot** again when the ring lights up.
+
+| Where you send the Keeper | Damage |
+| --- | --- |
+| Into a grate without a follow-up shot | 1 |
+| Onto the mint grate, then pin it | 2 |
+| Across the center to the gold grate, then pin it | 4 |
+
+For the long kick, run past the Keeper first if you need to switch sides. The dots under each marked grate show its damage. The gold grate can take four health even on Hard, where the ring closes sooner. On a keyboard, use F to shoot and hold ↓ with ← or → to slide.
+
+You can still cut the open core for one damage. Frost Bolt, Coal Juggle and Backdraft keep their own counters. Fresh Normal and Hard runs and earned rematches include Furnace Pin. Saved runs keep their original controls.
+
+### Playtest
+
+[Try a separate Ashlands save](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=pin&seed=33) or [compare the previous fight](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=before-pin&route=frost&seed=33). Watch where the player stands after shooting the coal. Ask **What made you choose which way to slide?**
+
+Run `node tests/furnace-pin.cjs` for both directions, late shots, damage limits and rotation. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --furnace-pin --timing` for touch controls, reloads during a skid and a shot, audio, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.58.0 · Prism Rally
 
 [Play Crystals](https://newstandard710.github.io/grim-run/?release=0.58.0) · Home → Campaign → **Start Crystals** after Caves
