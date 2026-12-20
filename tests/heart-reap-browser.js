@@ -61,6 +61,15 @@ module.exports=async(browser,h)=>{
       }else await reopen();
       const before=await read();
       assert.equal(await cue(),'Hold Jump for your heart');
+      if(!hard){
+        // The damage caption and Jump prompt used to cover the crow on short phones.
+        for(const size of [{width:680,height:320},viewport]){
+          await page.setViewportSize(size);
+          await page.waitForFunction(w=>grimRun.scene.scenes[0].width===w,size.width);
+          const box=await page.locator('.run-notices').boundingBox();
+          assert(box.y>size.height/2&&box.y+box.height<=size.height,JSON.stringify(box));
+        }
+      }
       await shot('jump');
       await h.holdControl(page,'jump',13);
       assert.equal(await cue(),'Cut the crow');
@@ -82,6 +91,7 @@ module.exports=async(browser,h)=>{
       await meters(hard?222:152);
       assert.deepEqual([(await read()).hp,(await read()).crow],[before.hp,undefined]);
       assert.equal(await sounds(),hard?0:1);
+      assert.equal(await page.locator('#hud').getAttribute('data-heart-reap'),null);
       await h.touchApproach(page);
       if(await page.locator('#vendor-intro-skip').isVisible())await tap('vendor-intro-skip');
       await page.getByRole('button',{name:'CONTINUE RUN'}).tap();

@@ -29,6 +29,13 @@ html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#090
 #hud { position:absolute; inset:0; z-index:7; pointer-events:none; font-weight:800; letter-spacing:.055em; text-shadow:0 2px 6px #07101f; font-size:clamp(12px,2.9vh,24px); }
 .top-left {position:absolute;top:max(env(safe-area-inset-top),11px);left:max(env(safe-area-inset-left),22px); color:#f1a8b9;font-size:clamp(20px,4.3vh,31px);letter-spacing:.14em;}
 .top-center {position:absolute;top:max(env(safe-area-inset-top),13px);left:50%;transform:translateX(-50%);white-space:nowrap;}
+/* On short screens the crow flies through the usual two notice rows. */
+@media (orientation:landscape) and (max-height:430px) {
+  #hud[data-heart-reap] .run-notices {
+    top:calc(100dvh - max(13px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));
+    transform:translate(-50%,-100%);margin-top:0;
+  }
+}
 .top-center small {font-size:.52em; opacity:.78;}.score-inline {font-size:.63em;opacity:.8}
 .top-right {position:absolute;top:max(env(safe-area-inset-top),13px);right:max(env(safe-area-inset-right),77px);white-space:nowrap}
 .soul-icon {color:var(--cyan);font-size:1.2em;}
@@ -2383,7 +2390,11 @@ window.GRIM_CONFIG = Object.freeze({
       if(seconds!==null)writeText('fire-shield-status',seconds?'Fire shield · '+seconds+'s':'Fire shield ready');
     }
     showHealthNotice(message='') { writeText('health-notice',message); }
-    showTrailFeedback(warning='',result='',control=''){
+    showTrailFeedback(warning='',result='',control='',crow=false){
+      if(Boolean(this.heartFlight)!==crow){
+        this.heartFlight=crow;
+        el('hud').toggleAttribute('data-heart-reap',crow);
+      }
       if(this.trailWarning!==warning){this.trailWarning=warning;writeText('trail-warning',warning);}
       if(this.trailResult!==result){this.trailResult=result;writeText('trail-result',result);}
       if(this.lessonControl!==control){
@@ -6179,7 +6190,7 @@ window.GRIM_CONFIG = Object.freeze({
         (this.campaign?.active&&this.campaign.piercingBolt&&this.campaign.encounter.piercer.cue())||
         (p.stone&&this.campaign.encounter.pass.cue())||(p.twins&&this.campaign.encounter.twins.cue())||(this.forestRoute?.snares&&!this.campaign.guardian&&
         this.campaign.encounter.trail.cue())||this.forestOpeningCue());
-      this.ui?.showTrailFeedback?.(p.trailWarning||lesson?.text,result,lesson?.control);
+      this.ui?.showTrailFeedback?.(p.trailWarning||lesson?.text,result,lesson?.control,Boolean(p.heartCrow));
     }
     forestOpeningCue(){
       const beats=this.forestRoute?.openingLessons,p=this.player;
