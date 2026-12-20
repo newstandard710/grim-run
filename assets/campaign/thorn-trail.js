@@ -1,7 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
-import {BurrGuard} from './burr-guard.js?v=3481338fb917';
+import {BurrGuard} from './burr-guard.js?v=658ef11a8c32';
 import {CloseShave} from './close-shave.js?v=e28b84b4fe82';
 import {HeartReap} from './heart-reap.js?v=dcc47738f949';
 import {HareStep} from './hare-step.js?v=19adf709078c';
@@ -350,12 +350,13 @@ export class ThornTrail {
       if(cue)return cue;
     }
     if(p.threadTried!=null&&p.threadTried===p.crossingGapEnd&&p.y>s.terrain.anchorAt(p.x))return;
-    if(s.campaign.burrGuard){
-      const cue=this.guard.cue(a);
-      if(cue)return cue;
-    }
     if(s.campaign.rootRush&&a&&!s.graveRush){
       const cue=this.roots.cue(a);
+      if(cue&&this.guard.marked(a))return {text:'Keep sliding · Cut root or wait',control:'attack'};
+      if(cue)return cue;
+    }
+    if(s.campaign.burrGuard){
+      const cue=this.guard.cue(a);
       if(cue)return cue;
     }
     if(s.campaign.vineSwing){
@@ -385,6 +386,8 @@ export class ThornTrail {
       if(dx<90)return {text:'Hold Slide',control:'slide'};
       if(s.campaign.manualFocus&&a.paired&&this.available()&&dx<=Math.min(s.speed*.88,s.width*.68-20)&&dx>s.speed*.58)
         return {text:'Slow Time · Cut to refill',control:'crossbow'};
+      // Leave the knot cut and the stored Slow Time offer above the preview.
+      if(this.guard.marked(a))return {text:'Shield seed · Get ready to slide'};
       if(s.campaign.thornVault&&a.practice)return {text:'Cut then tap Jump to vault'};
       if(a.fork)return {text:'Cut to open the canopy'};
       if(s.campaign.rootRush&&(a.practice||a.paired)&&dx<=s.speed*.96)

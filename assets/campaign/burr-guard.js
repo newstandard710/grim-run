@@ -28,13 +28,12 @@ export class BurrGuard {
     const s=this.s,p=s.player;
     if(!a.action){
       const dx=a.x-p.x;
-      if(dx<s.speed*1.22&&p.grounded&&!p.attackMs){
+      if(dx<s.speed*1.22&&p.grounded&&!p.attackMs&&!(p.focusMs>0)){
         if(p.sliding)return {text:'Stay low · Cut the seed next'};
         // Slide cancels manual focus and can start Death's Delay. At the
         // slowest speed, leave 44 px for the trailing edge of the hood.
         const rate=p.slowMs>0||p.slowCooldownMs<=460?s.powerManager.slowEffect().multiplier:1;
         if(dx<=s.speed*.46*rate)return {text:'Slide under for a shield',control:'slide'};
-        return {text:'Shield seed · Get ready to slide'};
       }
     }else if(p.grounded){
       if(this.ready(a))return {text:'Cut now for a shield',control:'attack'};

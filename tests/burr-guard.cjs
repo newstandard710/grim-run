@@ -17,12 +17,22 @@ const assert=require('node:assert/strict');
     const receipts=[];
     const s={campaign:{hard,burrGuard:true,study:{}},forestRoute:route,
       player:p,terrain:{anchorAt:()=>400},elapsed:0,speed:320,
-      powerManager:{slowEffect:()=>({multiplier:.5})},
+      width:344,powerManager:{attackBonus:()=>0,slowEffect:()=>({multiplier:.5})},
       trailCounter:name=>receipts.push(name)};
     const t=new ThornTrail(s),g=t.guard;
     assert.deepEqual(route.snares.filter(k=>g.marked(k)).map(k=>k.meters),[294,1302,2400]);
     const hit=target=>physics.overlaps(physics.attackBox(p.x,p.y,0,s.lowProfile),target);
     for(const k of route.snares.filter(k=>g.marked(k))){
+      // On a cover display the Slow Time offer has only a short lead
+      // before the knot enters reach. Preserve both original routes.
+      Object.assign(s.campaign,{manualFocus:true,rootRush:true});
+      p.thorn={...k};p.focusReady=true;p.x=k.x-202;
+      assert.match(t.cue().text,/Cut to refill/);
+      p.focusMs=900;p.focusReady=false;p.x=k.x-125;
+      assert.match(t.cue().text,/Cut now or hold Slide/);
+      p.focusMs=0;p.sliding=p.holdSlide=true;
+      assert.match(t.cue().text,/Keep sliding/);
+      p.sliding=p.holdSlide=false;
       for(const rate of [1,.75,.65,.55,.45]){
         s.powerManager.slowEffect=()=>({multiplier:rate});
         p.slowCooldownMs=0;
