@@ -1,3 +1,19 @@
+# Grim Run — v0.76.0 · Branch Spring
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.76.0) · Home → Campaign → **Start Forest**
+
+Slide under the first low branch at **143 m**. When the bent arrow appears, **tap Jump**. The Reaper stays low until the back foot clears the wood, then springs forward in a tuck. Press earlier in the slide for a longer burst. Once you land, tap Cut when the owl mask turns gold behind you.
+
+Tap Slide on gold to earn Close Shave and keep its Slow Time charge through the leap. At 445 m, try the same spring and slide again for the low mask. Sliding through without Jump still works. Fresh Normal and Hard runs and stag races include Branch Spring. A suspended run keeps the jump rules it started with.
+
+### Playtest
+
+[Try Branch Spring](https://newstandard710.github.io/grim-run/?playtest=forest&session=branch-spring&seed=33) or [compare Snare Slam](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-spring&route=slam&seed=33). Watch when the player first presses Jump during a slide and whether they try to land in time for the owl.
+
+Run `node tests/branch-spring.cjs` to check the launch window, travel and interruptions. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --branch-spring --timing` for touch and keyboard inputs, saves, Rewind, Slow Time, both masks, clears and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.75.0 · Snare Slam
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.75.0) · Home → Campaign → **Start Forest**
