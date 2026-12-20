@@ -112,8 +112,11 @@ module.exports=async(browser,h)=>{
       assert.equal(final.bite.remaining,100);
       assert.equal((await sound()).filter(name=>name==='bite-finish').length,hard?0:1);
       await shot('finish');
+      if(!hard)await reopen();
       await frames(6);assert.equal((await read()).ms,final.ms);
-      await frames(90);
+      // The entire fall, including contact, takes 1.1 seconds even on resume.
+      await frames(59);assert.equal((await read()).boss,0);
+      await frames(2);
       if(await page.locator('#forest-story-skip').isVisible())await tap('forest-story-skip');
       const receipt=await h.soulResult(page);
       assert.equal(receipt['Souls this run'],hard?'+3':'+5');

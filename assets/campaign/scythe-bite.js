@@ -17,6 +17,9 @@ export class ScytheBite {
     p.bite={...where,height:s.terrain.anchorAt(x)-y,dir:b?.facing??1,
       low:s.lowProfile,at:s.elapsed,swing:s.swingSequence,damage,finish,
       remaining:hold[finish?4:damage]};
+    // The finishing pose is the first part of the fall. Keep its duration
+    // on the Guardian after the mark fades, including across a reload.
+    if(finish)b.finishingHoldMs=p.bite.remaining;
     window.GRIM_ACTION_AUDIO?.play(finish?'bite-finish':damage?'bite-heart':'bite-wood');
   }
 

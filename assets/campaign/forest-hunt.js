@@ -3,7 +3,7 @@ import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=0b25cac4ace4';
 import {GroveArt, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=374a35b59ef1';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=eddb25e7f01e';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=a77c484b0bec';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const crossWindow = 700;
@@ -158,7 +158,7 @@ export class ForestGuardian extends EarlierGuardian {
         return Math.max(hard ? 1980 : 2380, (b.pulseAt ?? 0)+pulseDelay+pulseWindow+350,
           (b.crossUntil??0)+350);
       case 'rise': return 760;
-      case 'fall': return 1100;
+      case 'fall': return 1100-(b.finishingHoldMs||0);
       default: return 1;
     }
   }

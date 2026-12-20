@@ -1,7 +1,7 @@
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
-import {ScytheBite} from './scythe-bite.js?v=3de4c6b095c8';
+import {ScytheBite} from './scythe-bite.js?v=90acc6a4df7f';
 import {LeafSail} from './leaf-sail.js?v=244ea1faa530';
 import {ReapingWave} from './reaping-wave.js?v=47a1d497501c';
 import {VineSwing,drawVines} from './vine-swing.js?v=bc64c3e32740';

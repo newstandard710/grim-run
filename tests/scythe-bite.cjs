@@ -68,6 +68,11 @@ const assert=require('node:assert/strict');
     assert.equal(b.hp,Math.max(0,hp-2));
     assert.equal(p.bite.damage,Math.min(hp,2));
     assert.equal(p.bite.finish,hp<=2);
+    if(hp<=2){
+      assert.equal(b.phase,'fall');
+      assert.equal(f.duration(structuredClone(b))+p.bite.remaining,1100);
+      assert.equal(f.duration({phase:'fall'}),1100);
+    }
     f.trail.reset(p);assert(!p.bite);
   }
   console.log('Scythe Bite passed',checks,'clock and drawing cases, exclusions, misses and lethal hits.');
