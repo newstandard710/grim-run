@@ -1,3 +1,4 @@
+import {TimeCast} from './time-cast.js?v=16895ba3f46a';
 import {DiveSlide} from './dive-slide.js?v=3651143d8afe';
 import {BoulderRush} from './boulder-rush.js?v=8418ebb7c243';
 import {GoldBraid} from './gold-braid.js?v=151ca558975a';
@@ -54,7 +55,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.dive=new DiveSlide(this);this.boulder=new BoulderRush(this);this.braid=new GoldBraid(this);this.bridge=new RootBridge(this);this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.cast=new TimeCast(this);this.dive=new DiveSlide(this);this.boulder=new BoulderRush(this);this.braid=new GoldBraid(this);this.bridge=new RootBridge(this);this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
     if(this.s.campaign.hareStep)this.hare.jump();
@@ -144,6 +145,7 @@ export class ThornTrail {
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.race)counts.push(this.stag.result());
+    if(p.castTrees)counts.push('Time Cast · '+(p.castCatches||0)+'/'+p.castTrees+' caught');
     if(p.ramDamage)counts.push('Burr Ram · '+p.ramDamage+' damage');
     if(p.diveSlides)counts.push('Dive Slides '+p.diveSlides);
     if(p.boulderRushes)counts.push('Boulder Rush '+p.boulderRushes+'/3');
@@ -196,6 +198,7 @@ export class ThornTrail {
     delete p.hare;delete p.hareLand;delete p.hareTap;delete p.hareBest;
     delete p.mossAim;delete p.mossArc;delete p.mossRuns;delete p.mossHit;
     delete p.bite;delete p.fallingTree;
+    delete p.cast;delete p.castCatches;delete p.castTrees;
     delete p.dive;delete p.diveSlides;
     delete p.boulder;delete p.boulderChase;delete p.boulderRushes;
     delete p.goldBraids;
@@ -215,6 +218,7 @@ export class ThornTrail {
     const s=this.s,p=s.player;
     if(p.thorn?.braiding||p.thorn?.tied!=null)this.braid.step(p.thorn);
     if(p.fallingTree)this.fall.tick(worldMs);
+    if(p.cast)this.cast.step();
     if(p.rootBridge)this.bridge.tick();
     if(p.splitHit&&s.elapsed-p.splitHit.at>=.32)delete p.splitHit;
     if(p.shaveExit&&s.elapsed-p.shaveExit.at>=.7)delete p.shaveExit;
@@ -307,6 +311,7 @@ export class ThornTrail {
   cut(hits) {
     const s=this.s,p=s.player,a=p.thorn;
     if(p.thread){cutThread(this,hits);return;}
+    if(p.cast)this.cast.cut(hits);
     if(s.campaign.boulderRush)this.boulder.cut(hits);
     if(p.wraith)this.backcut.cut(hits);
     if(p.heartCrow)this.heartReap.cut(hits);
@@ -402,6 +407,10 @@ export class ThornTrail {
     if(p.split)return {text:'Tap Slide to split the trunk',control:'slide'};
     if(p.thread)return threadCue(p.thread);
     if(p.shards)return shardCue(s);
+    if(s.campaign.timeCast){
+      const cue=this.cast.cue();
+      if(cue)return cue;
+    }
     if(s.campaign.rootBridge){
       const cue=this.bridge.cue();
       if(cue)return cue;
@@ -569,6 +578,7 @@ export class ThornTrail {
     this.canopy.hide();
     this.timberInk?.clear();
     this.wraithInk?.clear();
+    this.castInk?.clear();
     this.crowInk?.clear();
     this.mothInk?.clear();
     this.waveInk?.clear();
@@ -634,6 +644,10 @@ export class ThornTrail {
     if(p.heartCrow){
       this.crowInk??=s.add.graphics().setDepth(16.45);
       this.heartReap.draw(this.crowInk);
+    }
+    if(s.campaign.timeCast&&(p.cast||p.focusReady||p.focusMs>0)){
+      this.castInk??=s.add.graphics().setDepth(16.5);
+      this.cast.draw(this.castInk);
     }
     if(p.bite)this.bite.draw();
     if(p.thread)drawThread(s,g);

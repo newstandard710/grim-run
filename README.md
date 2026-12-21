@@ -1,3 +1,27 @@
+# Grim Run — v0.90.0 · Time Cast
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.90.0) · Home → Campaign → **Start Forest**
+
+Cut the gold knot at **111 m** to save Slow Time. At the first tree near **210 m**, look for an hourglass on the trunk. Tap **Slow Time**, then **Cut** while the mark is gold. A spinning blade flies off your scythe and fells the tree before you reach it.
+
+**Cut again when the returning ring turns gold** to get the charge back. Watch how the return changes along the trail.
+
+| Tree | How to catch the blade |
+| --- | --- |
+| Near 210 m | Stay upright and tap Cut. The log is still yours to kick. |
+| 1,095 m | Hold Slide as the tree splits. Cut low and stay down for the moth. |
+| 2,125 m | Hold Jump when the blade turns. Cut in the air and save Slow Time for the clearing. |
+
+Use F for Slow Time and A for Cut on a keyboard. Miss the return and the tree stays down, but you spend the charge. You can still wait for a close swing and keep Slow Time. New Forest runs and races on both difficulties include Time Cast. Suspended attempts keep the rules they started with.
+
+### Playtest
+
+[Try Time Cast](https://newstandard710.github.io/grim-run/?playtest=forest&session=time-cast&seed=33) or [compare Burr Ram](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-cast&route=ram&seed=33). Watch what players do after the first tree falls. Ask **What made you decide when to swing?**
+
+Run `node tests/time-cast.cjs` for range, timing, cancellation and reset checks. Run `node tests/browser-forest-campaign.js --time-cast --timing` with Chromium and Playwright for controls, Rewind, interrupted flights, missed returns, rewards and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.89.0 · Burr Ram
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.89.0) · Home → Campaign → **Start Forest**
