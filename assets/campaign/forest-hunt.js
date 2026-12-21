@@ -3,9 +3,9 @@ import {stringBow,drawString,fireBow,spring,stepBow} from './briar-bow.js?v=03e6
 import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=869251ac87d7';
-import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=aa1ac67adb00';
+import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=8e0110ba4530';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=6f0c3067d4f6';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=477d8434391c';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const crossWindow = 700;
@@ -77,6 +77,15 @@ export class ForestGuardian extends EarlierGuardian {
     }
     if(b.phase==='burr'&&this.campaign.gale)
       b.ms*=this.burrDuration(width)/this.burrDuration(previousWidth);
+    if(b.phase==='lure'||b.lureAt!=null){
+      // Keep the landing mark and the player's clearance together on rotation.
+      const old=(before.left+before.right)/2+(b.anchor-.5)*this.span(previousWidth);
+      const mark=after.left+(old-before.left)*(after.right-after.left)/(before.right-before.left);
+      b.anchor=.5+(mark-(after.left+after.right)/2)/this.span(width);
+      if(b.crossTravel!=null)this.placeCrosscut(b,p);
+      else p.x=clamp(mark+(p.x-old),after.left,after.right);
+      return;
+    }
     if(b.crossTravel!=null){
       this.placeCrosscut(b,p);
       return;
@@ -176,6 +185,7 @@ export class ForestGuardian extends EarlierGuardian {
       case 'burr': return this.burrDuration();
       case 'wind': return b.pass === 0 ? 2180 : b.returning ? 1060 : hard ? 1160 : 1480;
       case 'bound': return this.chargeDuration();
+      case 'lure': return hard ? 880 : 1100;
       case 'snag': return b.rooted?(b.followed?b.finishAt:1050):480;
       case 'land': return 380;
       case 'open':
@@ -223,6 +233,7 @@ export class ForestGuardian extends EarlierGuardian {
           b.second = true; b.phase = 'hoof'; sound('paw', b.anchor);
         } else { b.phase = 'wind'; sound('call', b.anchor); }
         break;
+      case 'lure': this.trail.moths.landLure(this,b); break;
       case 'wind': this.startBound(b); break;
       case 'bound':
         b.anchor = b.dir > 0 ? 1 : 0;
@@ -238,6 +249,7 @@ export class ForestGuardian extends EarlierGuardian {
         delete b.pulseAt; delete b.breakSwing;
         b.phase = 'rise'; break;
       case 'rise': {
+        delete b.lureAt;delete b.lureDamage;
         delete b.slamHit;delete b.slamHp;
         delete b.breakAt; delete b.breakDamage;delete b.crossHit;delete b.crossDamage;
         const again = !b.caught && !b.returning && b.hp <= b.maxHp / 2;
@@ -532,6 +544,7 @@ export class ForestGuardian extends EarlierGuardian {
   }
 
   beginSwing(b) {
+    if(this.campaign.mothLure&&this.trail.moths.call(this,b))return;
     if(b.bow)fireBow(this,b);
     // Judge timing on the tap. The matching swing must still reach the heart.
     if(b.crossTravel===1 && b.ms<=b.crossUntil && this.scene.player.grounded){

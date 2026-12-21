@@ -262,6 +262,8 @@
     'moth-free':      ['silk', [[.04,494,.20,.09,95],[.125,740,.31,.11,125,'glass']]],
     'moth-rise':      ['silk', [[0,740,.18,.10,184],[.08,988,.25,.11,124]]],
     'moth-catch':     ['glass', [[0,659,.22,.14],[.065,988,.35,.12],[.17,1318,.48,.09]]],
+    'moth-call':      ['silk', [[0,659,.23,.16,211],[.095,988,.30,.13,330,'glass']]],
+    'moth-crash':     ['wood', [[0,158,.28,.21,-97],[.025,335,.14,.17,-215,'shale'],[.08,1318,.38,.12,-105,'glass']]],
     'moth-echo':      ['glass', [[0,1318,.22,.13,-140],[.045,659,.32,.13],[.06,196,.36,.18,-90,'wood']]],
     'gale-lift':      ['silk', [[0,392,.27,.11,175],[.085,587,.26,.09,225,'glass']]],
     'gale-send':      ['silk', [[0,174,.32,.19,616],[.024,880,.24,.14,-295,'metal'],[.12,1175,.38,.10,80,'glass']]],
@@ -414,7 +416,7 @@
     'shave-skim','shave-clear','heart-reap','hare-1','hare-2','hare-3','bite-wood','bite-heart','bite-finish',
     'vine-1','vine-2','vine-3','sail-open','sail-fold','sail-flare','sail-land',
     'flock-clear','flock-miss','silk-reel','silk-crash','thread-lift','cross-skid','cross-turn','cross-hit','heart-pulse','heart-break','thorn-vault','chase-step','chase-hit','root-rush','root-burst','stag-shadow','stag-go','stag-bell','stag-wind','stag-win','stag-pass',
-    'moth-free','moth-rise','moth-catch','moth-echo',
+    'moth-free','moth-rise','moth-catch','moth-echo','moth-call','moth-crash',
     'time-bank','time-spend','time-reclaim','gale-lift','gale-send','gale-break','canopy-rise','canopy-step','canopy-wind','gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
     'cleave-hit','cleave-reach','cleave-miss','rewind-start','rewind-pass','rewind-return','rewind-heal']);
   const warnings = new Set(['wraith-call','flock-rise','thread-catch','stone-lift','stone-leap','twins-rise','thorn-wind','chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
