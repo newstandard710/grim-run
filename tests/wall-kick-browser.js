@@ -43,7 +43,7 @@ module.exports=async(browser,h)=>{
       if(!hard)await tap('forest-story-skip');
       await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
       if(hard)await page.evaluate(()=>document.getElementById('mute-actions').click());
-      const rocks=hard?[70,368,2318]:[70,368,977,1375,1830,2318];
+      const rocks=hard?[70,1375,2318]:[70,368,977,1375,1830,2318];
       for(const [i,m] of rocks.entries()){
         await h.touchApproach(page,m-16);
         if(await page.locator('#vendor-intro-skip').isVisible()){
@@ -57,7 +57,7 @@ module.exports=async(browser,h)=>{
         const start=await read();
         assert.equal(start.hp,3);
         assert.equal(start.cue,'Hold Jump at the rock');
-        const low=m===977||m===1830;
+        const low=m===977||m===1830||hard&&m===1375;
         const brace=async()=>{
           await frames(low?7:m===70?21:18);
           const a=await read();
@@ -94,7 +94,7 @@ module.exports=async(browser,h)=>{
       }
       await h.touchApproach(page);
       const finish=await read();
-      assert.deepEqual([finish.hp,finish.souls,finish.kicks,finish.gales],[3,2,rocks.length,2]);
+      assert.deepEqual([finish.hp,finish.souls,finish.kicks,finish.gales],[3,2,rocks.length,hard?1:2]);
       await h.checkArenaLayout(page);await h.defeatGuardian(page);await frames(90);
       if(await page.locator('#forest-story-skip').isVisible())await tap('forest-story-skip');
       const receipt=await h.soulResult(page);

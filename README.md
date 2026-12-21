@@ -5,8 +5,8 @@
 Jumped late at a rock? Keep **Jump** held as your boot hits the front. Release to kick up and over. On a keyboard, hold and release ↑.
 
 - At **70 m**, try jumping just before the rock. Let go while the grip ring is still lit to save the heart and reach the opening Soul.
-- At **368 m**, release on the double gold arrow for a higher leap. Tap **Cut** in the air to send the wind seed through the next branch.
-- At **977 m** and **1,830 m**, release early to land low and line up the next knot. Try the high kick into Gale Cut again at **2,318 m**.
+- On Normal at **368 m**, release on the double gold arrow for a higher leap. Tap **Cut** in the air to send the wind seed through the next branch.
+- On Normal at **977 m** and **1,830 m**, release early to land low and line up the next knot. On Hard, the three rocks are at **70 m**, **1,375 m** and **2,318 m**. Try the high kick into Gale Cut on the last one.
 
 If the ring runs out, your boot slips and the rock hits as usual. You can still jump early to clear the rock or tap Jump on the moss arrows for Moss Run. New Forest runs and races on both difficulties include Wall Kick. Suspended attempts keep their original rules.
 
