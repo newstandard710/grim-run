@@ -89,7 +89,8 @@ module.exports = async function forestPlaytest(browser, game) {
     const lashTrail=lureTrail+' · Vine Lash';
     const pendulumTrail=lashTrail+' · Thorn Pendulum';
     const bounceTrail=pendulumTrail+' · Burr Bounce';
-    assert.equal(practicedLoss.trail,bounceTrail+' · Timberfall');
+    const fallTrail=bounceTrail+' · Timberfall';
+    assert.equal(practicedLoss.trail,fallTrail+' · Root Bridge');
     assert(practicedLoss.choices.some(e=>e.at===260&&e.action==='Slow Time'));
     await retry();
     assert(await page.locator('#crossbow-btn').isHidden());
@@ -184,6 +185,13 @@ module.exports = async function forestPlaytest(browser, game) {
     console.log('No input and skilled clear:',JSON.stringify([loss,practicedLoss,clear]));
 
     const nextSession=new URL(await page.locator('#study-new').getAttribute('href')).searchParams.get('session');
+    url.searchParams.set('session','before-bridge');
+    url.searchParams.set('route','timberfall');
+    await boot(page);await start(page);
+    const beforeBridge=await active();
+    assert.equal(beforeBridge.study.trail,fallTrail);
+    assert.equal(beforeBridge.timberfall,true);
+    assert.equal(beforeBridge.rootBridge,undefined);
     url.searchParams.set('session','before-timberfall');
     url.searchParams.set('route','bounce');
     await boot(page);await start(page);
