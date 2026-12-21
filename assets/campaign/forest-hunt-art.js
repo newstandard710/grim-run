@@ -16,6 +16,12 @@ function anim(id, t) {
   return frame === 0 ? motions[id][0] : frame === 5 ? motions[id][1] : 9 + id*4 + frame-1;
 }
 
+function windFrame(t){
+  if(t<.40)return anim(0,Math.sin(Math.PI*t/.40));
+  if(t<.78)return anim(3,ease((t-.40)/.38));
+  return anim(4,ease((t-.78)/.22));
+}
+
 export const vineU = slot => slot ? .76 : .24;
 const boundProgress = t => mix(t, ease(t), .18);
 const chargeOffset = 33, chargeRadius = 15, chargeClearance = 77;
@@ -41,10 +47,19 @@ export function hartPose(fight, b) {
       break;
     case 'wind': {
       // A paw scrape, a gather through all four legs, then visible lift-off.
-      if (t < .40) frame = anim(0, Math.sin(Math.PI*t/.40));
-      else if (t < .78) frame = anim(3, ease((t-.40)/.38));
-      else frame = anim(4, ease((t-.78)/.22));
+      frame=windFrame(t);
       lift = 78*ease((t-.81)/.19); break;
+    }
+    case 'lure': {
+      // Finish the paw scrape from the pose at the call, gather, then
+      // tuck the legs and drive the antlers into the marked patch.
+      const gather=ease(t/.31),dive=limit((t-.31)/.69);
+      const wind=mix(b.lureWind,1,gather);
+      frame=dive===0?windFrame(wind):dive<.62?anim(5,dive/.62):anim(6,(dive-.62)/.38);
+      u=mix(start,b.anchor,ease(dive));
+      lift=78*ease((wind-.81)/.19)*(1-dive*dive)+43*Math.sin(Math.PI*dive);
+      if(!fight.scene.reducedMotion)angle=dir*15*Math.sin(Math.PI*dive*dive);
+      break;
     }
     case 'bound':
       u = mix(start, end, boundProgress(t));
@@ -263,7 +278,8 @@ function scytheGuide(fight, b) {
 
 function cue(fight,b) {
   switch(b.phase) {
-    case 'arrival': if(fight.scene.player.rescues && b.ms<1150)return 'Moths echo heartwood cuts';
+    case 'arrival': if(fight.scene.player.rescues && b.ms<1150)
+      return fight.campaign.mothLure?'When it paws, jump then Cut':'Moths echo heartwood cuts';
       return fight.scene.player.focusReady ? 'Slow Time saved for the charge' : 'The grove wakes';
     case 'return': return 'Thorn returned';
     case 'wind': if(b.burrU!=null&&b.ms<400)return 'Gale Cut · −1';
@@ -649,8 +665,11 @@ export class GroveArt {
     const y=compact?34:71, cx=s.width/2, w=Math.min(223,s.width*.53);
     const title='FOREST GUARDIAN'+(fight.campaign.hard?' · HARD':'');
     const slam=fight.campaign.snareSlam&&paintSlam(fight,b,p,fx);
+    const lure=fight.campaign.mothLure&&fight.trail.moths.drawLure(fight,b,fx);
+    const landed=b.lureAt!=null&&s.elapsed-b.lureAt<.48;
     const impact=b.slamHit!=null&&s.elapsed-b.slamHit<.43;
-    this.caption.setVisible(true).setPosition(cx,y).setText(impact?'SNARE SLAM · −1':title);
+    this.caption.setVisible(true).setPosition(cx,y).setText(landed?
+      (b.lureDamage?'MOTH LURE · −'+b.lureDamage:'STILL IN THE RING'):impact?'SNARE SLAM · −1':title);
     const barY=y+19;
     this.hud.fillStyle(0x302d29,.95).fillRoundedRect(cx-w/2-2,barY-2,w+4,9,3);
     this.hud.fillStyle(0xdfb477,.98).fillRoundedRect(cx-w/2,barY,w*limit(b.hp/b.maxHp),5,2);
@@ -691,7 +710,7 @@ export class GroveArt {
     const warning=shave?.cue()?.text || (gale?(s.player.jumpAgeMs<window.GRIM_CONFIG.jumpCutWindowMs?
       'Keep Jump held · Cut':'Cut to return the thorn'):cue(fight,b));
     const bow=b.bow&&paintBow(fight,b,fx,cx-w/2,barY,w);
-    const guide=!chase && !warning && (b.phase==='wind' || b.phase==='open') ? scytheGuide(fight,b) : null;
+    const guide=!lure && !chase && !warning && (b.phase==='wind' || b.phase==='open') ? scytheGuide(fight,b) : null;
     const heart=fight.campaign.heartwoodBreak&&this.heartwood(fight,b,guide,cx-w/2,barY,w);
     if(guide?.brake||b.brake){
       // The gold heel marks the plant. A pair of short skid trails follows
@@ -726,12 +745,12 @@ export class GroveArt {
       if(!a.hits)this.burr({...wave.point(a,0,0,fight,b),radius:b.second?18:22},0);
       wave.draw(fx,fight,b);
     }
-    const text=show?hint.text:slam || bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
+    const text=lure?.text || (show?hint.text:slam || bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
       follow?'Root Rush · −1':b.rooted&&b.phase==='snag'?'Double hit · −2':counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
       : b.echoMs>0?'Mothlight · Echo':!guide?.control&&b.echoAt!=null&&s.elapsed-b.echoAt<.32?'Echo hit · −1'
-      : warning || guide?.text || '');
+      : warning || guide?.text || ''));
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
-    if (s.state==='playing') this.setPrompt(text,show?(hint.control?'cut':''):low||again||counter||gale||fight.chaseReady(b)?'cut':(bow||heart||guide)?.control);
+    if (s.state==='playing') this.setPrompt(text,lure?lure.control:show?(hint.control?'cut':''):low||again||counter||gale||fight.chaseReady(b)?'cut':(bow||heart||guide)?.control);
     else this.setPrompt('');
   }
 }

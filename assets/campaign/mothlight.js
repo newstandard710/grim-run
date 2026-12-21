@@ -6,7 +6,7 @@ const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>clamp(t)**2*(3-2*clamp(t));
 const mix=(a,b,t)=>a+(b-a)*t;
 const play=key=>window.GRIM_ACTION_AUDIO?.play('moth-'+key);
-const echoDuration=185;
+const echoDuration=185,lureRadius=52;
 // Keep the lower wing clear of the time button on tall cover displays.
 const lowHeight=36;
 
@@ -133,9 +133,107 @@ export class Mothlight {
     return {text:a.turned?'Release Slide · Jump next':'Moth rising'};
   }
 
+  // Rescues stay on the receipt. A moth can either draw a dive or echo
+  // one heart strike, never both. Count an echo in flight as spent.
+  available(b){
+    const p=this.s.player;
+    return (p.rescues||0)-(p.echoHits||0)-(p.lures||0)-(b?.echoMs>0?1:0);
+  }
+
+  canCall(f,b){
+    const s=this.s,p=s.player;
+    return b.phase==='wind'&&b.armed<0&&b.ms/f.duration(b)<.79&&
+      this.available(b)>0&&!s.graveRush&&p.hp>0&&!s.lowProfile&&
+      !p.grounded&&p.jumpsUsed>0&&s.terrain.anchorAt(p.x)-p.y>=65;
+  }
+
+  call(f,b){
+    if(!this.canCall(f,b))return false;
+    const s=this.s,p=s.player;
+    b.lureWind=b.ms/f.duration(b);
+    b.anchor=(p.x-f.world(b,0))/f.span();
+    b.phase='lure';b.ms=0;b.lastSwing=s.swingSequence;
+    delete b.runIn;
+    p.lures=(p.lures||0)+1;
+    this.trail.observe('Moth called','Guardian');
+    play('call');
+    return true;
+  }
+
+  clearOfDive(f,b){
+    return Math.abs(this.s.player.x-f.world(b,b.anchor))>=lureRadius;
+  }
+
+  landLure(f,b){
+    const s=this.s,p=s.player,x=f.world(b,b.anchor);
+    delete b.lureWind;
+    b.caught=this.clearOfDive(f,b);
+    b.lureAt=s.elapsed;b.cuts=0;b.phase='open';b.ms=0;
+    b.lureDamage=b.caught?Math.min(2,b.hp):0;
+    s.puff(x,s.terrain.anchorAt(x)-5,violet,14);
+    play('crash');
+    if(!b.caught){
+      this.trail.observe('Caught in dive','Guardian');
+      if(!s.graveRush&&p.invulMs<=0){
+        p.invulMs=window.GRIM_CONFIG.damageInvulnerabilityMs;
+        s.takeDamage(1,'guardian dive');
+      }
+      return;
+    }
+    b.hp-=b.lureDamage;b.flash=190;
+    p.lureHits=(p.lureHits||0)+1;
+    this.trail.observe('Moth Lure','Guardian');
+    if(!b.hp){
+      b.phase='fall';
+      window.GRIM_ACTION_AUDIO?.play('guardian-hart-release',2*b.anchor-1);
+    }
+  }
+
+  drawLure(f,b,g){
+    const s=this.s,p=s.player;
+    if(b.phase!=='lure'){
+      if(b.lureAt!=null&&s.elapsed-b.lureAt<.48){
+        const x=f.world(b,b.anchor);
+        bloom(s,g,x,s.terrain.anchorAt(x)-12,(s.elapsed-b.lureAt)/.48);
+      }
+      if(b.phase==='wind'&&b.armed<0&&b.ms<550&&p.grounded&&!s.lowProfile&&!s.graveRush&&
+        !s.ui.arenaDirection&&!p.attackCooldownMs&&this.available(b)>0)
+        return {text:'Jump to lure · or cut a vine'};
+      if(this.canCall(f,b)&&p.attackCooldownMs<=0)return {text:'Tap Cut · Call a moth',control:'cut'};
+      return;
+    }
+    const x=f.world(b,b.anchor),y=s.terrain.anchorAt(x)-4,t=clamp(b.ms/f.duration(b));
+    const clear=this.clearOfDive(f,b),tint=clear?0x89ffda:0xff8058;
+    // The outer ring is fixed. Only the countdown shrinks. Use a check
+    // or an outward arrow in addition to colour, even with motion reduced.
+    const {left,right}=f.bounds(b);
+    const d=x-left<lureRadius+20?1:right-x<lureRadius+20?-1:-b.dir;
+    const cy=y-61;
+    g.fillStyle(ink,.7).fillEllipse(x,y,lureRadius*2,23);
+    g.lineStyle(6,ink).strokeEllipse(x,y,lureRadius*2,23);
+    g.lineStyle(3,tint).strokeEllipse(x,y,lureRadius*2,23);
+    for(const side of [-1,1]){
+      const edge=x+side*lureRadius;
+      g.lineStyle(3,tint).lineBetween(edge,y,edge,y-17);
+    }
+    g.fillStyle(ink,.9).fillCircle(x,cy,25);
+    g.lineStyle(3,tint).beginPath().arc(x,cy,24,-Math.PI/2,Math.PI*(1.5-2*t)).strokePath();
+    moth(g,x,cy,16,s.reducedMotion?0:s.elapsed*20);
+    for(const [width,color] of [[7,ink],[3,light]]){
+      g.lineStyle(width,color);
+      if(clear)g.beginPath().moveTo(x-8,y-25).lineTo(x-2,y-19).lineTo(x+9,y-32).strokePath();
+      else for(const off of [27,38]){
+        const a=x+d*off;
+        g.beginPath().moveTo(a,y-36).lineTo(a+d*8,y-28).lineTo(a,y-20).strokePath();
+      }
+    }
+    return clear?{text:'Stay outside the ring'}:
+      {text:d>0?'Move right · Clear the ring':'Move left · Clear the ring',control:d>0?'right':'left'};
+  }
+
   companions(g,arena=false){
     const s=this.s,p=s.player,b=s.campaign.guardian;
-    const count=(p.rescues||0)-(p.echoHits||0)-(b?.echoMs>0?1:0);
+    const count=this.available(b);
     const dir=arena&&p.x-s.cameraX<95?1:-1;
     for(let i=0;i<count;i++){
       const t=s.reducedMotion?0:s.elapsed*4+i*2.1;
@@ -177,8 +275,7 @@ export class Mothlight {
   // The echo is faster than the next swing. Both its timer and the number
   // already used are part of the same world snapshot as the Guardian's HP.
   echo(b){
-    const p=this.s.player;
-    if(b.echoMs>0||!(p.rescues>(p.echoHits||0)))return;
+    if(b.echoMs>0||this.available(b)<=0)return;
     b.echoMs=echoDuration;
   }
 

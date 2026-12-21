@@ -7,7 +7,7 @@ import {BranchSpring} from './branch-spring.js?v=0347a8de99bf';
 import {MossRun} from './moss-run.js?v=13e641882181';
 import {TimberKick} from './timber-kick.js?v=01b0508ea7ce';
 import {Backcut} from './backcut.js?v=3efd10b3607e';
-import {BurrGuard} from './burr-guard.js?v=75cf76587ca6';
+import {BurrGuard} from './burr-guard.js?v=340c67d825a4';
 import {CloseShave} from './close-shave.js?v=e28b84b4fe82';
 import {HeartReap} from './heart-reap.js?v=dcc47738f949';
 import {HareStep} from './hare-step.js?v=19adf709078c';
@@ -19,7 +19,7 @@ import {offerThread,tickThread,threadInput,cutThread,rideThread,threadCue,drawTh
 import {vaultReady,vaultJump,vaultContact,vaultFlight,vaultPace,drawVault} from './thorn-vault.js?v=1583db90dc56';
 import {RootRush} from './root-rush.js?v=b08f04284e29';
 import {GhostStag} from './ghost-stag.js?v=c95a994b5e51';
-import {Mothlight} from './mothlight.js?v=1a7e0538e18e';
+import {Mothlight} from './mothlight.js?v=be36f7c773a3';
 import {Gale} from './gale.js?v=d584f2851629';
 import {Canopy} from './canopy.js?v=ee9b775aea70';
 
@@ -153,6 +153,7 @@ export class ThornTrail {
     if(p.gales)counts.push('Branches broken '+p.gales);
     if(p.returnsHit)counts.push('Thorns returned '+p.returnsHit);
     if(p.rescues)counts.push('Moths saved '+p.rescues+'/3','Echo hits '+(p.echoHits||0));
+    if(p.lures)counts.push('Moth Lures '+(p.lureHits||0)+'/'+p.lures);
     if(p.chargesBroken)counts.push('Charges broken '+p.chargesBroken);
     if(p.focusUses)counts.push('Time slowed '+p.focusUses,'Reclaimed '+(p.focusReturns||0));
     else if(p.focusReady&&!p.threadSaves)counts.push('Slow Time unused');
@@ -177,7 +178,7 @@ export class ThornTrail {
     delete p.reap;delete p.buds;delete p.waveDamage;
     delete p.vine;delete p.vineCatches;delete p.vineBest;
     delete p.vaults;delete p.rootSwing;delete p.rootDashes;delete p.rootChains;delete p.rootCounters;delete p.rootFinishes;
-    delete p.race;delete p.moth;delete p.rescues;delete p.echoHits;
+    delete p.race;delete p.moth;delete p.rescues;delete p.echoHits;delete p.lures;delete p.lureHits;
     delete p.thorn; delete p.gale; delete p.focusMs; delete p.bufferCutMs; delete p.bufferJumpMs;
   }
 

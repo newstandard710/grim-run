@@ -4439,6 +4439,7 @@ async function bossFoley(browser, chosen) {
     }
     const forestTools={url,boot,openChapters,checkArenaLayout,
       restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult};
+    if(process.argv.includes('--moth-lure')){await require('./moth-lure-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--shard-chase')){await require('./shard-chase-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--trunk-split')){await require('./trunk-split-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--branch-spring')){await require('./branch-spring-browser.js')(browser,forestTools);return;}

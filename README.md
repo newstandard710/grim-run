@@ -1,3 +1,21 @@
+# Grim Run — v0.79.0 · Moth Lure
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.79.0) · Home → Campaign → **Start Forest**
+
+Cut the tree at **635 m** and hold **Jump** to catch the violet moth. In the clearing, leave the vines alone. When the Guardian paws the ground, **jump and tap Cut in the air**. A moth marks the spot under your boots. The Guardian dives at that spot.
+
+**Move out of the ring** before the countdown ends. Once the arrows turn into a check mark, stay clear. The crash deals two damage and leaves time for two heart strikes. Try moving just past the rim so you can strike from there. On a keyboard, use ↑, A and either horizontal arrow.
+
+Stay inside and the dive hits you instead. A Burr Guard can absorb the hit. Either way, the moth is spent. Save a moth for a heart strike and it still echoes the blade for one damage. Fresh Forest runs and races on both difficulties include Moth Lure. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Try Moth Lure](https://newstandard710.github.io/grim-run/?playtest=forest&session=moth-lure&seed=33) or [compare Shard Chase](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-lure&route=shards&seed=33). Watch where the player stops after calling the moth. Ask **How did you decide where to stand?**
+
+Run `node tests/moth-lure.cjs` to check landings, rotation, misses, finishing hits and echoes. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --moth-lure --timing` for touch and keyboard controls, Slow Time, shields, saves, rewards and replay. Set `GRIM_RENDERER=webgl` to run in WebGL.
+
+---
+
 # Grim Run — v0.78.0 · Shard Chase
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.78.0) · Home → Campaign → **Start Forest**

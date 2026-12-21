@@ -3,7 +3,7 @@ import {scatter,drawShards} from './shard-chase.js?v=77e6b295404c';
 // Let the hanging knot go by and take the armor off its rolling seed.
 // Only the three marked seeds carry a shell. A runner can wear one at a time.
 const marks=[294,1302,2400];
-const contacts=['rock','branch','bramble','thorn snare','rolling seed','guardian charge','guardian thorn burr'];
+const contacts=['rock','branch','bramble','thorn snare','rolling seed','guardian charge','guardian dive','guardian thorn burr'];
 const ink=0x112538,jade=0x46e8cb,light=0xdffff1,gold=0xffcf59;
 
 export class BurrGuard {
