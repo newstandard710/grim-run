@@ -1,3 +1,4 @@
+import {BoulderRush} from './boulder-rush.js?v=8418ebb7c243';
 import {GoldBraid} from './gold-braid.js?v=151ca558975a';
 import {RootBridge} from './root-bridge.js?v=9a7b6c15731e';
 import {Timberfall} from './timberfall.js?v=2332920038e3';
@@ -11,7 +12,7 @@ import {TrunkSplit} from './trunk-split.js?v=6f5090711867';
 import {BranchSpring} from './branch-spring.js?v=0347a8de99bf';
 import {MossRun} from './moss-run.js?v=13e641882181';
 import {TimberKick} from './timber-kick.js?v=01b0508ea7ce';
-import {Backcut} from './backcut.js?v=3efd10b3607e';
+import {Backcut} from './backcut.js?v=77c9b13e2d93';
 import {BurrGuard} from './burr-guard.js?v=340c67d825a4';
 import {CloseShave} from './close-shave.js?v=e28b84b4fe82';
 import {HeartReap} from './heart-reap.js?v=dcc47738f949';
@@ -52,7 +53,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.braid=new GoldBraid(this);this.bridge=new RootBridge(this);this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.boulder=new BoulderRush(this);this.braid=new GoldBraid(this);this.bridge=new RootBridge(this);this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
     if(this.s.campaign.hareStep)this.hare.jump();
@@ -64,6 +65,7 @@ export class ThornTrail {
   speed(dt=1/60){
     const p=this.s.player;
     if(p.vine?.released&&p.slowMs>0&&p.x<p.vine.coast)return 1/this.s.powerManager.slowEffect().multiplier;
+    if(p.boulder?.drives)return this.boulder.speed(dt);
     if(p.spring?.at!=null)return this.spring.speed(dt);
     if(p.onSoulPlatform==='moss'&&!p.sliding)return 1.65;
     if(p.hare)return this.hare.speed(dt);
@@ -140,6 +142,7 @@ export class ThornTrail {
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.race)counts.push(this.stag.result());
+    if(p.boulderRushes)counts.push('Boulder Rush '+p.boulderRushes+'/3');
     if(p.goldBraids)counts.push('Gold Braids '+p.goldBraids+'/3');
     if(p.rootBridges)counts.push('Root Bridges '+p.rootBridges+'/3');
     if(p.timberGold)counts.push('Timber Kick · '+p.timberGold+' Gold');
@@ -189,6 +192,7 @@ export class ThornTrail {
     delete p.hare;delete p.hareLand;delete p.hareTap;delete p.hareBest;
     delete p.mossAim;delete p.mossArc;delete p.mossRuns;delete p.mossHit;
     delete p.bite;delete p.fallingTree;
+    delete p.boulder;delete p.boulderChase;delete p.boulderRushes;
     delete p.goldBraids;
     delete p.rootBridge;delete p.rootBridges;
     delete p.sail;delete p.sailFlares;delete p.sailGold;delete p.lastDraft;delete p.sailHit;
@@ -244,6 +248,7 @@ export class ThornTrail {
   // Its mutable state is copied separately from the immutable route on Rewind.
   advance(previousX,ordinary) {
     const s=this.s,p=s.player;
+    if(p.boulder)this.boulder.step();
     if(p.timber)this.timber.advance();
     if(p.reap)this.wave.step();
     if(s.campaign.backcut)this.backcut.advance(previousX);
@@ -297,6 +302,7 @@ export class ThornTrail {
   cut(hits) {
     const s=this.s,p=s.player,a=p.thorn;
     if(p.thread){cutThread(this,hits);return;}
+    if(s.campaign.boulderRush)this.boulder.cut(hits);
     if(p.wraith)this.backcut.cut(hits);
     if(p.heartCrow)this.heartReap.cut(hits);
     if(s.campaign.rootBridge)this.bridge.cut(hits);
@@ -421,6 +427,10 @@ export class ThornTrail {
       const cue=this.timber.cue();
       if(cue)return cue;
     }
+    if(s.campaign.boulderRush){
+      const cue=this.boulder.cue();
+      if(cue)return cue;
+    }
     if(s.campaign.mossRun){
       const cue=this.moss.cue();
       if(cue)return cue;
@@ -543,6 +553,7 @@ export class ThornTrail {
     if(!redraw)this.stag.hide();
     this.bite.hide();
     this.fall.hide();
+    this.boulderInk?.clear();
     this.bridgeInk?.clear();
     this.split.hide();
     this.guard.hide();
@@ -590,6 +601,10 @@ export class ThornTrail {
     if(s.campaign.burrBounce)this.bounce.draw(g);
     if(s.campaign.branchSpring)this.spring.draw(g);
     if(s.campaign.mossRun)this.moss.draw(g);
+    if(s.campaign.boulderRush&&(p.boulder||this.boulder.rock())){
+      this.boulderInk??=s.add.graphics().setDepth(16.32);
+      this.boulder.draw(this.boulderInk);
+    }
     if(s.campaign.hareStep&&!p.bounce&&!p.bounceHit)this.hare.draw(g);
     if(s.campaign.leafSail)this.sail.draw(g);
     if(s.campaign.stag)this.stag.draw();
