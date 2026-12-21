@@ -4439,6 +4439,7 @@ async function bossFoley(browser, chosen) {
     }
     const forestTools={url,boot,openChapters,checkArenaLayout,
       restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult};
+    if(process.argv.includes('--time-cast')){await require('./time-cast-browser.js')(browser,{...forestTools,controlPoint});return;}
     if(process.argv.includes('--burr-ram')){await require('./burr-ram-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--dive-slide')){await require('./dive-slide-browser.js')(browser,{...forestTools,controlPoint});return;}
     if(process.argv.includes('--boulder-rush')){await require('./boulder-rush-browser.js')(browser,{...forestTools,controlPoint});return;}
