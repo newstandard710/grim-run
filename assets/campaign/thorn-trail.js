@@ -1,3 +1,4 @@
+import {BurrBounce} from './burr-bounce.js?v=a480a01aeeac';
 import {dropThorn} from './thorn-pendulum.js?v=915bff2c0848';
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
@@ -48,7 +49,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
     if(this.s.campaign.hareStep)this.hare.jump();
@@ -138,6 +139,7 @@ export class ThornTrail {
     if(p.race)counts.push(this.stag.result());
     if(p.timberGold)counts.push('Timber Kick · '+p.timberGold+' Gold');
     if(p.backcuts)counts.push('Backcut · '+(p.backcuts+(p.maskSplit?1:0))+' Gold');
+    if(p.bounceGold)counts.push('Burr Bounce · '+p.bounceGold+' Gold · Best ×'+p.bounceBest);
     if(p.shardChases)counts.push('Shields rebuilt '+p.shardChases);
     if(p.guardsCaught)counts.push('Burr Guard · '+(p.guardsBroken||0)+' blocked'+(p.guardShell?' · Shield intact':''));
     if(p.trunkSplits)counts.push('Trunk Splits '+p.trunkSplits);
@@ -174,6 +176,7 @@ export class ThornTrail {
     delete p.thread;delete p.threadTried;delete p.threadSaves;
     delete p.timber;delete p.timberGold;delete p.kickSlide;
     delete p.wraith;delete p.backSwing;delete p.backcuts;delete p.maskSplit;
+    delete p.bounce;delete p.bounceHit;delete p.bounceGold;delete p.bounceBest;
     delete p.shards;delete p.shardChases;
     delete p.guardShell;delete p.guardBreak;delete p.guardsCaught;delete p.guardsBroken;
     delete p.shave;delete p.shaveExit;delete p.closeShaves;
@@ -205,6 +208,7 @@ export class ThornTrail {
     }
     // Avoid an extra slowed frame from fractional millisecond residue.
     if(p.focusMs>0)p.focusMs=p.focusMs-ms>1e-7?p.focusMs-ms:0;
+    if(p.bounce||p.bounceHit)this.bounce.tick();
     if(p.shards)chase(this);
     if(p.heartCrow)this.heartReap.tick();
     if(s.campaign.mossRun)this.moss.tick();
@@ -426,6 +430,10 @@ export class ThornTrail {
       const cue=this.guard.cue(a);
       if(cue)return cue;
     }
+    if(s.campaign.burrBounce){
+      const cue=this.bounce.cue();
+      if(cue)return cue;
+    }
     if(s.campaign.vineSwing){
       const cue=this.vines.cue();
       if(cue)return cue;
@@ -545,9 +553,10 @@ export class ThornTrail {
       this.backcut.draw(this.wraithInk);
     }
     if(s.campaign.burrGuard)this.guard.draw();
+    if(s.campaign.burrBounce)this.bounce.draw(g);
     if(s.campaign.branchSpring)this.spring.draw(g);
     if(s.campaign.mossRun)this.moss.draw(g);
-    if(s.campaign.hareStep)this.hare.draw(g);
+    if(s.campaign.hareStep&&!p.bounce&&!p.bounceHit)this.hare.draw(g);
     if(s.campaign.leafSail)this.sail.draw(g);
     if(s.campaign.stag)this.stag.draw();
     if(s.campaign.mothlight&&!p.split&&(p.moth||p.rescues)){
@@ -627,7 +636,7 @@ export class ThornTrail {
       if(!this.sprite('roll','burr',q.x,q.y,42,rest?0:3*(q.x-x),14.8))
         g.fillStyle(0x815438).fillCircle(q.x,q.y,18);
       g.lineStyle(1.5,0xff9a65,.95).strokeCircle(q.x,q.y,19);
-      if(s.campaign.burrGuard)this.guard.mark(a,g,q);
+      if(s.campaign.burrGuard&&!(s.campaign.burrBounce&&!p.grounded&&this.bounce.loose()))this.guard.mark(a,g,q);
       if(cut) {
         const v=clamp(t/.46),xx=x+(q.x-x)*v,yy=y+(q.y-y)*v-(rest?0:21*4*v*(1-v));
         g.lineStyle(3,gold,.75).lineBetween(xx-18,yy+4-16*v,xx,yy);

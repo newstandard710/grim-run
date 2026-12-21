@@ -1,3 +1,25 @@
+# Grim Run — v0.82.0 · Burr Bounce
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.82.0) · Home → Campaign → **Start Forest**
+
+Slide under the knot at **294 m**. Let go of Slide and hold Jump as the seed rolls toward you. When the arrows turn gold, **tap Slide in the air**. Your boots drive the seed into the ground and you bounce off with one Gold. On a keyboard, use ↓, then ↑, then tap ↓.
+
+| Forest knot | What to watch for |
+| --- | --- |
+| 294 m | Try one stomp, or stay on the ground and cut the seed for a shield. |
+| 1,302 m | The seed skips ahead. Tap Slide again on gold for a second hit. |
+| 1,657 m | The last skip is shorter. Catch all three beats for three Gold. |
+
+You can jump straight over the seed. Once you land a stomp, you can let the next skip go and keep the Gold you earned. The clear screen shows your total and longest chain. Fresh Normal and Hard runs and races include Burr Bounce. Saved attempts keep their original rules.
+
+### Playtest
+
+[Try Burr Bounce](https://newstandard710.github.io/grim-run/?playtest=forest&session=burr-bounce&seed=33) or [compare Thorn Pendulum](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-bounce&route=pendulum&seed=33). Watch what players do after sliding under the knot. Ask **What did you expect the seed to do after the first bounce?**
+
+Run `node tests/burr-bounce.cjs` for input windows, interrupted chains and slowed travel. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --burr-bounce --timing` for touch and keyboard controls, Rewind, audio, reloads, both clears and replay. Set `GRIM_RENDERER=webgl` to use WebGL.
+
+---
+
 # Grim Run — v0.81.0 · Thorn Pendulum
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.81.0) · Home → Campaign → **Start Forest**
