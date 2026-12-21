@@ -4439,6 +4439,7 @@ async function bossFoley(browser, chosen) {
     }
     const forestTools={url,boot,openChapters,checkArenaLayout,
       restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult};
+    if(process.argv.includes('--barkfall')){await require('./barkfall-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--root-bridge')){await require('./root-bridge-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--timberfall')){await require('./timberfall-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--burr-bounce')){await require('./burr-bounce-browser.js')(browser,forestTools);return;}
