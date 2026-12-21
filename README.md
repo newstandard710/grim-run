@@ -1,3 +1,23 @@
+# Grim Run — v0.92.0 · Wall Kick
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.92.0) · Home → Campaign → **Start Forest**
+
+Jumped late at a rock? Keep **Jump** held as your boot hits the front. Release to kick up and over. On a keyboard, hold and release ↑.
+
+- At **70 m**, try jumping just before the rock. Let go while the grip ring is still lit to save the heart and reach the opening Soul.
+- On Normal at **368 m**, release on the double gold arrow for a higher leap. Tap **Cut** in the air to send the wind seed through the next branch.
+- On Normal at **977 m** and **1,830 m**, release early to land low and line up the next knot. On Hard, the three rocks are at **70 m**, **1,375 m** and **2,318 m**. Try the high kick into Gale Cut on the last one.
+
+If the ring runs out, your boot slips and the rock hits as usual. You can still jump early to clear the rock or tap Jump on the moss arrows for Moss Run. New Forest runs and races on both difficulties include Wall Kick. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Try Wall Kick](https://newstandard710.github.io/grim-run/?playtest=forest&session=wall-kick&seed=33) or [compare Time Step](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-kick&route=step&seed=33). Watch the first late jump. Ask **What helped you decide when to let go?**
+
+Run `node tests/wall-kick.cjs` for contact, grip timing, rotation and release checks. Run `node tests/browser-forest-campaign.js --wall-kick --timing` with Chromium and Playwright for touch, keyboard, misses, Rewind, interrupted jumps, Gale Cut, rewards and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.91.0 · Time Step
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.91.0) · Home → Campaign → **Start Forest**

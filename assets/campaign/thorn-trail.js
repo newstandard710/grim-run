@@ -1,3 +1,4 @@
+import {WallKick} from './wall-kick.js?v=43ff55aac5c3';
 import {stepWindow,timeStep} from './time-step.js?v=194e14488b0b';
 import {TimeCast} from './time-cast.js?v=16895ba3f46a';
 import {DiveSlide} from './dive-slide.js?v=3651143d8afe';
@@ -30,7 +31,7 @@ import {vaultReady,vaultJump,vaultContact,vaultFlight,vaultPace,drawVault} from 
 import {RootRush} from './root-rush.js?v=b08f04284e29';
 import {GhostStag} from './ghost-stag.js?v=c95a994b5e51';
 import {Mothlight} from './mothlight.js?v=be36f7c773a3';
-import {Gale} from './gale.js?v=d584f2851629';
+import {Gale} from './gale.js?v=85f8a7ee2590';
 import {Canopy} from './canopy.js?v=ee9b775aea70';
 
 const clamp = t => Math.max(0, Math.min(1,t));
@@ -56,7 +57,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.cast=new TimeCast(this);this.dive=new DiveSlide(this);this.boulder=new BoulderRush(this);this.braid=new GoldBraid(this);this.bridge=new RootBridge(this);this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.wall=new WallKick(this);this.cast=new TimeCast(this);this.dive=new DiveSlide(this);this.boulder=new BoulderRush(this);this.braid=new GoldBraid(this);this.bridge=new RootBridge(this);this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
     if(this.s.campaign.hareStep)this.hare.jump();
@@ -68,6 +69,7 @@ export class ThornTrail {
   speed(dt=1/60){
     const p=this.s.player;
     if(p.vine?.released&&p.slowMs>0&&p.x<p.vine.coast)return 1/this.s.powerManager.slowEffect().multiplier;
+    if(p.kick)return this.wall.speed();
     if(p.dive?.at!=null)return this.dive.speed(dt);
     if(p.boulder?.drives)return this.boulder.speed(dt);
     if(p.spring?.at!=null)return this.spring.speed(dt);
@@ -151,6 +153,7 @@ export class ThornTrail {
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.race)counts.push(this.stag.result());
+    if(p.wallKicks)counts.push('Wall Kicks '+p.wallKicks);
     if(p.timeSteps)counts.push('Time Step · '+(p.stepDamage||0)+' damage');
     if(p.castTrees)counts.push('Time Cast · '+(p.castCatches||0)+'/'+p.castTrees+' caught');
     if(p.ramDamage)counts.push('Burr Ram · '+p.ramDamage+' damage');
@@ -190,6 +193,7 @@ export class ThornTrail {
   }
 
   reset(p) {
+    delete p.wall;delete p.kick;delete p.wallKicks;
     delete p.timeSteps;delete p.stepDamage;
     delete p.pendulumHits;delete p.pendulumDamage;
     delete p.split;delete p.splitHit;delete p.trunkSplits;
@@ -226,6 +230,7 @@ export class ThornTrail {
     const s=this.s,p=s.player;
     if(p.thorn?.braiding||p.thorn?.tied!=null)this.braid.step(p.thorn);
     if(p.fallingTree)this.fall.tick(worldMs);
+    if(p.kick)this.wall.tick();
     if(p.cast)this.cast.step();
     if(p.rootBridge)this.bridge.tick();
     if(p.splitHit&&s.elapsed-p.splitHit.at>=.32)delete p.splitHit;
@@ -412,6 +417,10 @@ export class ThornTrail {
 
   cue() {
     const s=this.s,p=s.player,a=p.thorn;
+    if(s.campaign.wallKick){
+      const cue=this.wall.cue();
+      if(cue)return cue;
+    }
     if(p.split)return {text:'Tap Slide to split the trunk',control:'slide'};
     if(p.thread)return threadCue(p.thread);
     if(p.shards)return shardCue(s);
@@ -577,6 +586,7 @@ export class ThornTrail {
 
   hide(redraw=false) {
     if(!redraw)this.stag.hide();
+    this.wallInk?.clear();
     this.bite.hide();
     this.fall.hide();
     this.boulderInk?.clear();
@@ -656,6 +666,10 @@ export class ThornTrail {
     if(s.campaign.timeCast&&(p.cast||p.focusReady||p.focusMs>0)){
       this.castInk??=s.add.graphics().setDepth(16.5);
       this.cast.draw(this.castInk);
+    }
+    if(p.wall||p.kick){
+      this.wallInk??=s.add.graphics().setDepth(16.55);
+      this.wall.draw(this.wallInk);
     }
     if(p.bite)this.bite.draw();
     if(p.thread)drawThread(s,g);

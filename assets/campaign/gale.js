@@ -154,7 +154,7 @@ export class Gale {
       return;
     }
     if(airborne(s)){
-      if(this.ready(a))return {text:p.jumpAgeMs<window.GRIM_CONFIG.jumpCutWindowMs?
+      if(this.ready(a))return {text:!p.kick&&p.jumpAgeMs<window.GRIM_CONFIG.jumpCutWindowMs?
         'Keep Jump held · Cut':'Cut the wind seed',control:'attack'};
       if(p.jumpHeld&&p.jumpAgeMs<112)return {text:'Keep holding Jump'};
       return;
