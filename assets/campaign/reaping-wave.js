@@ -167,8 +167,11 @@ export class ReapingWave {
     }
     const row=this.branch();
     if(!row||!p.grounded)return;
-    if(p.sliding&&row.lead<=154&&p.attackCooldownMs<=0)
-      return {text:row.count===1?'Keep sliding · Tap Cut':'Keep sliding · Hold Cut',control:'attack'};
+    if(p.sliding&&row.lead<=154&&p.attackCooldownMs<=0){
+      const action=row.count===1?'Tap Cut':'Hold Cut';
+      // A dive carries the slide, leaving either thumb free for Cut.
+      return {text:p.dive?action+' for a wave':'Keep sliding · '+action,control:'attack'};
+    }
     if(row.count>1&&row.lead>36&&!p.sliding)
       return row.lead<=110?{text:'Hold Slide',control:'slide'}:{text:'Slide, then hold Cut'};
   }

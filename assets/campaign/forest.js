@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=164a7c4556fd';
 import {FrostCrown} from './frost-duel.js?v=55a3b21a02cb';
 import {StoneGuardian} from './stone-pursuit.js?v=49f135bf82b7';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=d1dfe2d6c717';
+import {ForestGuardian} from './forest-hunt.js?v=158530300ee0';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
@@ -591,6 +591,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Keep the original rock collision on suspended approaches.
             this.boulderRush=this.goldBraid&&(d?d.boulderRush===true:
               !(meta().forestPlaytest&&trial.get('route')==='braid'));
+            // Keep an airborne Slide in a previous save an ordinary tuck.
+            this.diveSlide=this.boulderRush&&(d?d.diveSlide===true:
+              !(meta().forestPlaytest&&trial.get('route')==='boulder'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -631,6 +634,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.barkfall)this.study.trail+=' · Barkfall';
             if(this.study&&!d&&this.goldBraid)this.study.trail+=' · Gold Braid';
             if(this.study&&!d&&this.boulderRush)this.study.trail+=' · Boulder Rush';
+            if(this.study&&!d&&this.diveSlide)this.study.trail+=' · Dive Slide';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -1163,6 +1167,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.barkfall?{barkfall:true}:{}),
         ...(this.goldBraid?{goldBraid:true}:{}),
         ...(this.boulderRush?{boulderRush:true}:{}),
+        ...(this.diveSlide?{diveSlide:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),
