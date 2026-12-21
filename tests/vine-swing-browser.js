@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const {observe}=require('./fixtures/run-feedback.js');
 
 module.exports=async(browser,h)=>{
+  const lash=process.argv.includes('--vine-lash');
   for(const hard of [false,true]){
     const viewport=hard?{width:344,height:882}:{width:844,height:390};
     const ctx=await browser.newContext({hasTouch:true,viewport,reducedMotion:hard?'reduce':'no-preference',
@@ -12,13 +13,13 @@ module.exports=async(browser,h)=>{
     const frames=n=>h.advance(page,'frames',n);
     const tap=id=>page.locator('#'+id).tap();
     const shot=async name=>{
-      if(process.env.GRIM_SHOTS)await page.screenshot({path:process.env.GRIM_SHOTS+'/'+viewport.width+'-vine-'+name+'.png'});
+      if(process.env.GRIM_SHOTS)await page.screenshot({path:process.env.GRIM_SHOTS+'/'+viewport.width+(lash?'-lash-':'-vine-')+name+'.png'});
     };
     const read=()=>page.evaluate(()=>{
       const s=grimRun.scene.scenes[0],p=s.player;
       return {version:GRIM_CONFIG.version,enabled:s.campaign.vineSwing,hp:p.hp,gold:s.goldCollected,souls:s.soulCount,
         loose:s.coins.filter(q=>q.interval!=null&&!q.taken).map(q=>q.x),
-        count:p.vineCatches||0,best:p.vineBest||0,ground:p.grounded,fall:s.fallCount,
+        lashes:p.vineLashes||0,lash:p.lash,count:p.vineCatches||0,best:p.vineBest||0,ground:p.grounded,fall:s.fallCount,
         x:p.x,y:p.y,time:s.elapsed,m:s.distance,v:p.vine,cue:s.ui.trailWarning,control:s.ui.lessonControl};
     });
     async function reload(){
@@ -32,7 +33,7 @@ module.exports=async(browser,h)=>{
       }
       await h.resume(page);
       const after=await read();
-      for(const k of ['x','y','time','v','count','best','gold','enabled'])assert.deepEqual(after[k],before[k],k);
+      for(const k of ['x','y','time','v','lash','lashes','count','best','gold','enabled'])assert.deepEqual(after[k],before[k],k);
     }
     const wait=control=>page.evaluate(control=>{
       const s=grimRun.scene.scenes[0],draw=s.drawScene;
@@ -66,7 +67,7 @@ module.exports=async(browser,h)=>{
         const before=await read();
         console.log('Approach',hard,m,JSON.stringify(before));
         assert(before.enabled&&before.hp===3&&before.ground);
-        if(process.argv.includes('--timing'))await timing(page,i);
+        if(!lash&&process.argv.includes('--timing'))await timing(page,i);
         if(!i)await observe(page);
         await wait('jump');await frames(5);await shot(m+'-jump');
         await h.holdControl(page,'jump',14);
@@ -78,15 +79,38 @@ module.exports=async(browser,h)=>{
           assert.equal(hook.count,++count,JSON.stringify(hook));
           assert.equal(hook.v.index,j);
           await shot(m+'-hook-'+j);
-          if(i===1&&j===0||i===2&&j===2)await reload();
+          if(!lash&&(i===1&&j===0||i===2&&j===2))await reload();
+        }
+        if(lash){
+          if(process.argv.includes('--timing'))await require('./vine-lash-browser.js')(page,i);
+          await wait('attack');await frames(5);await shot(i+'-ready');
+          assert.match((await read()).cue,/Lash the hornet/);
+          if(hard)await page.keyboard.press('a');else await tap('attack-btn');
+          await frames(13);await shot(i+'-pull');
+          const pull=await read();
+          assert(pull.v?.pull!=null&&!pull.v.released,JSON.stringify(pull));
+          assert.equal(pull.lashes,i);
+          if(i===1)await reload();
         }
         await wait('land');
         const landed=await read();
         console.log('Landing',hard,m,JSON.stringify(landed));
         // A loose pickup near the landing can also enter the ordinary wallet.
         const loose=before.loose.filter(x=>x>before.x-34&&!landed.loose.includes(x)).length;
-        assert.deepEqual([landed.best,landed.hp,landed.fall,landed.gold-before.gold-loose],[i+1,3,0,i+1]);
+        assert.deepEqual([landed.best,landed.hp,landed.fall,landed.gold-before.gold-loose],[i+1,3,0,i+1+Number(lash)]);
+        assert.equal(landed.lashes,lash?i+1:0);
         if(!i)assert.equal(await page.evaluate(()=>cueAudit.starts.filter(a=>a.name==='vine-1'&&a.peak>0).length),hard?0:1);
+        if(lash&&!i){
+          const sounds=await page.evaluate(()=>cueAudit.starts.filter(a=>a.name.startsWith('lash-')&&a.peak>0).map(a=>a.name));
+          assert.deepEqual(sounds,hard?[]:['lash-snap','lash-hit']);
+        }
+        if(lash&&i===2){
+          await reload();await frames(17);await shot('branch');
+          const impact=await read();
+          assert(impact.lash?.burst!=null,JSON.stringify(impact));
+          assert.notEqual(impact.control,'slide','no Slide cue after the branch breaks');
+          assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].obstacles.some(o=>o.type==='branch'&&!o.destroyed)),false);
+        }
       }
       await h.runForest(page);
       const arrival=await read();console.log('Guardian',JSON.stringify(arrival));
@@ -94,6 +118,7 @@ module.exports=async(browser,h)=>{
       await h.defeatGuardian(page);await frames(90);
       if(await page.locator('#forest-story-skip').isVisible())await tap('forest-story-skip');
       await shot('clear');
+      if(lash)assert.match(await page.locator('#campaign-detail').innerText(),/Vine Lash · 3 Gold/);
       assert.match(await page.locator('#campaign-detail').innerText(),/Vine Swings 6 · Best chain 3/);
       assert(await page.evaluate(()=>JSON.parse(localStorage.getItem(GRIM_META.CAMPAIGN_PROGRESS)).foothillsUnlocked));
       if(!hard)assert.equal((await h.soulResult(page)).Wallet,'5');
@@ -101,6 +126,7 @@ module.exports=async(browser,h)=>{
       await page.getByRole('button',{name:hard?'REPLAY FOREST HARD':'REPLAY FOREST',exact:true}).tap();
       await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
       assert.equal((await read()).count,0);
+      assert.equal((await read()).lashes,0);
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       assert.deepEqual(errors,[]);
     }finally{await ctx.close();}

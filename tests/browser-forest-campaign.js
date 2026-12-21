@@ -4459,7 +4459,7 @@ async function bossFoley(browser, chosen) {
     }
     if(process.argv.includes('--crosscut')){await require('./crosscut-browser.js')(browser,{...forestTools,stickPoint,wallet});return;}
     if(process.argv.includes('--reaping-wave')){await require('./reaping-wave-browser.js')(browser,forestTools);return;}
-    if(process.argv.includes('--vine-swing')){await require('./vine-swing-browser.js')(browser,forestTools);return;}
+    if(process.argv.includes('--vine-swing')||process.argv.includes('--vine-lash')){await require('./vine-swing-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--last-thread')){await require('./last-thread-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--heartwood-break')){await require('./heartwood-break-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--thorn-vault')){await require('./thorn-vault-browser.js')(browser,forestTools);return;}

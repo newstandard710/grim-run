@@ -1,3 +1,25 @@
+# Grim Run — v0.80.0 · Vine Lash
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.80.0) · Home → Campaign → **Start Forest**
+
+At **257 m**, hold Jump and tap Cut to hook the green loop. Watch the striped hornet ahead. **Tap Cut again when its ring turns gold.** The loose vine pulls you into the hornet for an extra Gold and an earlier landing. On a keyboard, use ↑ and A.
+
+| First loop | When to lash | Payoff |
+| --- | --- | --- |
+| 257 m | As you swing up over the grass | Get back on your feet for the 294 m knot. |
+| 789 m | After catching both loops | Catch the rising hornet across the ravine. |
+| 2,251 m | After catching all three loops | Send the hornet through the branch at 2,354 m. |
+
+Every hit adds one Gold. If you miss the hornet or let it fly by, the swing still carries you through. Slide under the last branch if it stays up. Fresh Normal and Hard Forest runs and races include Vine Lash. Existing saves keep their original rules.
+
+### Playtest
+
+[Try Vine Lash](https://newstandard710.github.io/grim-run/?playtest=forest&session=vine-lash&seed=33) or [compare Moth Lure](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-lash&route=lure&seed=33). Watch what the player does after the last loop. Ask **What did you expect to happen as you let go?**
+
+Run `node tests/vine-lash.cjs` for catches, missed swings, screen rotation and branch impacts. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --vine-lash --timing` for touch, keyboard, audio, saved attempts, Rewind, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.79.0 · Moth Lure
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.79.0) · Home → Campaign → **Start Forest**
