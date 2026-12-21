@@ -1,3 +1,21 @@
+# Grim Run — v0.85.0 · Barkfall
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.85.0) · Home → Campaign → **Start Forest**
+
+Watch the amber plates along the Forest Guardian’s back. Each one shows **one point of health**. The stag starts with seven on Normal and nine on Hard.
+
+Cut the first golden vine. When the antlers catch, one plate snaps free. Strike the exposed heart, wait for the red marks to meet and tap **Cut** again. A timed Heartwood Break knocks off two plates together. Each lands and blooms on the forest floor. The last landing rings out as the Guardian falls.
+
+Traps, moths and returned thorns shed plates too. Reduced motion skips the flight. Fresh Forest runs, races and earned rematches use Barkfall. Suspended attempts keep their original effects. Damage, controls, timing and rewards stay the same.
+
+### Playtest
+
+[Try Barkfall](https://newstandard710.github.io/grim-run/?playtest=forest&session=barkfall&seed=33) or [compare Root Bridge](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-barkfall&route=bridge&seed=33). After the fight, ask **How could you tell how much damage a hit did?**
+
+Run `node tests/barkfall.cjs` for the pose, damage and timing checks. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --barkfall` for both difficulties, interrupted hits, sound, mute, clears and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.84.0 · Root Bridge
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.84.0) · Home → Campaign → **Start Forest**

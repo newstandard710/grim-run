@@ -1,10 +1,11 @@
+import {shed,stepBark} from './barkfall.js?v=66e3f18bce09';
 import {stepPendulum} from './thorn-pendulum.js?v=915bff2c0848';
 import {liftVine,pullVine,stepSlam} from './snare-slam.js?v=92254ac18e11';
 import {stringBow,drawString,fireBow,spring,stepBow} from './briar-bow.js?v=03e66ced5bb7';
 import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=869251ac87d7';
-import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=a1703a032180';
+import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=f19c323e5ea9';
 
 import {ThornTrail, earnFocus} from './thorn-trail.js?v=db39f2515dd9';
 const chaseDuration = .115;
@@ -36,7 +37,8 @@ export class ForestGuardian extends EarlierGuardian {
       overhaul:2, arena:true, standX:old.standX, facing:1, musicStart:old.musicStart,
       phase:'arrival', ms:0, hp:maxHp, maxHp, pass:0, dir:-1, anchor:1, caught:false,
       armed:-1, spent:-1, second:false, returning:false, hit:false,
-      lastSwing:-1, cuts:0, flash:0
+      lastSwing:-1, cuts:0, flash:0,
+      ...(this.campaign.barkfall?{bark:[],barkMs:0}:{})
     };
     this.prepare();
     if(this.campaign.routeVersion===4)this.scene.ui.runNotice('pickup-notice','');
@@ -319,6 +321,13 @@ export class ForestGuardian extends EarlierGuardian {
     delete b.slipped;
     b.hit = true; p.invulMs = window.GRIM_CONFIG.damageInvulnerabilityMs;
     s.takeDamage(1, overhead ? 'guardian charge' : 'guardian thorn burr');
+  }
+
+  // Resolve the entire tick, including traps, delayed echoes and blade hits,
+  // before recording the lost health in the same Rewind frame.
+  barkfall(b,dt) {
+    stepBark(b,dt);
+    if(b.bark.length<b.maxHp-b.hp)shed(this,b,hartPose(this,b));
   }
 
   step(dt) {

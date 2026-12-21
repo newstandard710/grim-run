@@ -1,3 +1,4 @@
+import {drawBark} from './barkfall.js?v=66e3f18bce09';
 import {drawPendulum} from './thorn-pendulum.js?v=915bff2c0848';
 import {atLoop,paintSlam} from './snare-slam.js?v=92254ac18e11';
 import {paintBow} from './briar-bow.js?v=03e66ced5bb7';
@@ -619,6 +620,7 @@ export class GroveArt {
         rope(g,[x+p.dir*h*.37,y-h*.74,x+p.dir*h*.42+d*9,y-h*.90,x+p.dir*h*.35+d*16,y-h],3,ivory,fade);
       }
     }
+    if(b.bark)drawBark(fight,b,p,this.ink);
     if(b.phase==='hoof') {
       // Show the same burr forming at the raised hoof before it gains contact.
       // On a narrow screen a player close to that hoof needs the whole tell.
