@@ -1,3 +1,4 @@
+import {stride,ram,planted} from './burr-ram.js?v=ce0fabaab78f';
 import {shed,stepBark} from './barkfall.js?v=66e3f18bce09';
 import {stepPendulum} from './thorn-pendulum.js?v=915bff2c0848';
 import {liftVine,pullVine,stepSlam} from './snare-slam.js?v=92254ac18e11';
@@ -5,9 +6,9 @@ import {stringBow,drawString,fireBow,spring,stepBow} from './briar-bow.js?v=03e6
 import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=869251ac87d7';
-import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=f19c323e5ea9';
+import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=87f4ac82f0a2';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=99f19feec3b1';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=1a9c1fd62f34';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const crossWindow = 700;
@@ -106,6 +107,8 @@ export class ForestGuardian extends EarlierGuardian {
     if (b.overhaul !== 2) return super.move(dt);
     if (b.phase === 'fall' || b.phase === 'cleared') return;
     const s = this.scene, p = s.player, direction = s.ui.arenaDirection;
+    if (b.ramPlant&&planted(this,b))return;
+    if (b.runUp&&direction!==-b.dir)delete b.runUp;
     if (b.bow?.shot!=null && spring(this,b)) return;
     if (b.crossTravel!=null && this.skid(b,dt,direction)) return;
     if (b.brake && this.plant(b,direction)) return;
@@ -141,7 +144,11 @@ export class ForestGuardian extends EarlierGuardian {
       const {left, right} = this.bounds(b);
       b.facing = direction;
       const before=p.x;
+      // At 30 Hz the centers can cross during the contact frame.
+      // Check the approach before either actor moves, the hit afterwards.
+      const facingCharge=this.campaign.burrRam&&p.guardShell&&this.chargeTarget(b);
       p.x = clamp(p.x + direction * this.moveSpeed() * dt, left, right);
+      if(facingCharge||b.runUp)stride(this,b,facingCharge?p.x-before:0);
       if(b.bow)drawString(this,b,p.x-before);
       if(b.crossDir===direction && b.phase==='open' && this.pulse(b)!=null){
         const line=this.crossLine(b);
@@ -205,7 +212,7 @@ export class ForestGuardian extends EarlierGuardian {
 
   startBound(b) {
     delete b.bow;
-    delete b.burrU;delete b.seedU;
+    delete b.burrU;delete b.seedU;delete b.runUp;
     delete b.slipped;delete b.chaseSwing;delete b.chaseFrom;delete b.chaseAt;
     delete b.chaseDamage;delete b.chaseHitAt;
     b.phase = 'bound'; b.hit = false;
@@ -239,9 +246,11 @@ export class ForestGuardian extends EarlierGuardian {
       case 'lure': this.trail.moths.landLure(this,b); break;
       case 'wind': this.startBound(b); break;
       case 'bound':
+        delete b.runUp;
         b.anchor = b.dir > 0 ? 1 : 0;
         b.phase = 'land'; sound('hoof', b.anchor); break;
       case 'snag':
+        delete b.ramFrom;delete b.ramPoint;delete b.ramDamage;delete b.ramPlant;
         delete b.looseEnd;
         if(b.rooted&&!b.followed)b.caught=false;
         delete b.rooted;delete b.followed;delete b.rootFacing;delete b.finishAt;
@@ -312,13 +321,14 @@ export class ForestGuardian extends EarlierGuardian {
     return dx*dx+dy*dy < burr.radius*burr.radius;
   }
 
-  contact(b, burr, overhead) {
+  contact(b, burr, overhead, from) {
     const s = this.scene, p = s.player;
     if (b.hit || p.invulMs > 0 || s.graveRush || (overhead && s.clearingOverhead)) return;
     if (overhead && this.campaign.chaseCut && b.armed<0 && p.grounded &&
         p.sliding && !b.slipped && this.touches(burr,false)) b.slipped=true;
     if (!this.touches(burr,s.lowProfile)) return;
     delete b.slipped;
+    if(overhead&&b.runUp&&ram(this,b,burr,from))return;
     b.hit = true; p.invulMs = window.GRIM_CONFIG.damageInvulnerabilityMs;
     s.takeDamage(1, overhead ? 'guardian charge' : 'guardian thorn burr');
   }
@@ -366,7 +376,7 @@ export class ForestGuardian extends EarlierGuardian {
         s.puff(knot.x, knot.y - 28, 0xffcd75, 15); sound('catch', b.anchor);
         return;
       }
-      this.contact(b, chargeBurr(this, pose), true);
+      this.contact(b, chargeBurr(this, pose), true, pose.u);
     }
     if (s.state === 'playing' && b.ms >= this.duration(b)) this.transition(b);
   }

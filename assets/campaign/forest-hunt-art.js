@@ -1,3 +1,4 @@
+import {drawRam} from './burr-ram.js?v=ce0fabaab78f';
 import {drawBark} from './barkfall.js?v=66e3f18bce09';
 import {drawPendulum} from './thorn-pendulum.js?v=915bff2c0848';
 import {atLoop,paintSlam} from './snare-slam.js?v=92254ac18e11';
@@ -98,6 +99,14 @@ export function hartPose(fight, b) {
       u = b.anchor; frame = anim(9, ease(t/.60));
       angle = dir*3*Math.sin(Math.PI*limit(t/.7));
       alpha = b.phase === 'cleared' ? 0 : 1-ease((t-.76)/.24); break;
+  }
+  if(b.ramDamage&&(b.phase==='snag'||b.phase==='fall')){
+    // The plates leave the shoulder at contact. Ease the stag backwards
+    // from there to a kneel, keeping the same heart target on rotation.
+    const recoil=limit(b.ms/360);
+    u=mix(b.ramFrom,b.anchor,1-(1-recoil)**3);
+    if(b.phase==='fall')lift=83*(1-ease(recoil));
+    if(!fight.scene.reducedMotion)angle-=dir*11*Math.sin(Math.PI*recoil);
   }
   const x = fight.world(b,u), floor = fight.scene.terrain.anchorAt(x);
   const recoil = b.flash/190;
@@ -694,7 +703,8 @@ export class GroveArt {
     }
     if(b.rooted&&(b.phase==='snag'||b.phase==='fall'))
       flare(s,fx,p.x,p.y-45*p.scale,(b.followed&&b.phase==='snag'?b.ms-b.finishAt+430:b.ms)/310);
-    const counter=fight.chargeGuide(b);
+    const ram=fight.campaign.burrRam&&drawRam(fight,b,fx);
+    const counter=!ram&&fight.chargeGuide(b);
     if(counter) {
       const {x,y}=counter;
       const points=[x,y-22,x+22,y,x,y+22,x-22,y,x,y-22];
@@ -750,12 +760,12 @@ export class GroveArt {
       if(!a.hits)this.burr({...wave.point(a,0,0,fight,b),radius:b.second?18:22},0);
       wave.draw(fx,fight,b);
     }
-    const text=pendulum?.text || lure?.text || (show?hint.text:slam || bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
+    const text=ram?.text || pendulum?.text || lure?.text || (show?hint.text:slam || bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
       follow?'Root Rush · −1':b.rooted&&b.phase==='snag'?'Double hit · −2':counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
       : b.echoMs>0?'Mothlight · Echo':!guide?.control&&b.echoAt!=null&&s.elapsed-b.echoAt<.32?'Echo hit · −1'
       : warning || guide?.text || ''));
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
-    if (s.state==='playing') this.setPrompt(text,pendulum?.text?pendulum.control:lure?lure.control:show?(hint.control?'cut':''):low||again||counter||gale||fight.chaseReady(b)?'cut':(bow||heart||guide)?.control);
+    if (s.state==='playing') this.setPrompt(text,ram?(ram.control||''):pendulum?.text?pendulum.control:lure?lure.control:show?(hint.control?'cut':''):low||again||counter||gale||fight.chaseReady(b)?'cut':(bow||heart||guide)?.control);
     else this.setPrompt('');
   }
 }
