@@ -1,3 +1,4 @@
+import {Timberfall} from './timberfall.js?v=2332920038e3';
 import {BurrBounce} from './burr-bounce.js?v=a480a01aeeac';
 import {dropThorn} from './thorn-pendulum.js?v=915bff2c0848';
 // The point of contact is the gold knot, just like the seed carried by the stag.
@@ -49,7 +50,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
     if(this.s.campaign.hareStep)this.hare.jump();
@@ -183,7 +184,7 @@ export class ThornTrail {
     delete p.heartCrow;delete p.heartReaped;
     delete p.hare;delete p.hareLand;delete p.hareTap;delete p.hareBest;
     delete p.mossAim;delete p.mossArc;delete p.mossRuns;delete p.mossHit;
-    delete p.bite;
+    delete p.bite;delete p.fallingTree;
     delete p.sail;delete p.sailFlares;delete p.sailGold;delete p.lastDraft;delete p.sailHit;
     delete p.reap;delete p.buds;delete p.waveDamage;
     delete p.vine;delete p.vineCatches;delete p.vineBest;
@@ -195,8 +196,9 @@ export class ThornTrail {
 
   // A short buffer accepts the next tap as the feet land or the blade recovers.
   // Do not replace wing presses or intentionally airborne swings.
-  tick(ms) {
+  tick(ms,worldMs=ms) {
     const s=this.s,p=s.player;
+    if(p.fallingTree)this.fall.tick(worldMs);
     if(p.splitHit&&s.elapsed-p.splitHit.at>=.32)delete p.splitHit;
     if(p.shaveExit&&s.elapsed-p.shaveExit.at>=.7)delete p.shaveExit;
     if(p.sailHit&&s.elapsed-p.sailHit.at>=.45)delete p.sailHit;
@@ -515,6 +517,7 @@ export class ThornTrail {
   hide(redraw=false) {
     if(!redraw)this.stag.hide();
     this.bite.hide();
+    this.fall.hide();
     this.split.hide();
     this.guard.hide();
     this.canopy.hide();
@@ -543,6 +546,7 @@ export class ThornTrail {
     // Keep the tree rooted as the cut vine recoils, including at wide aspect ratios.
     const g=this.ink;
     this.drawClock(g);
+    if(p.fallingTree)this.fall.draw();
     if(p.split||p.splitHit)this.split.draw();
     if(p.timber){
       this.timberInk??=s.add.graphics().setDepth(15.45);
