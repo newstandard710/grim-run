@@ -149,6 +149,9 @@
       if(elapsed<86)return mix(18,20,ease((elapsed-36)/50));
       return mix(20,23,ease((elapsed-86)/(LAND_MS-86)));
     }
+    // Reach the boot forward to the face, then tuck it back up at takeoff.
+    if(p.wall)return mix(12,15,ease((p.wall.total-p.wall.left)/120));
+    if(p.kick)return mix(15,4,ease(p.jumpAgeMs/120));
     if(p.hovering)return 4;
     const age=p.jumpAgeMs||0,vy=p.velocityY||0;
     if(vy<0){
