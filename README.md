@@ -1,3 +1,22 @@
+# Grim Run — v0.87.0 · Boulder Rush
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.87.0) · Home → Campaign → **Start Forest**
+
+At the **70 m** rock, **hold Slide**. Tap **Cut** when the wedge at its base turns gold. Let go of Slide as the rock rolls free. When it bounces into a gold ring, **tap Cut again**. The Scythe drives it down the trail and pulls you into a sprint.
+
+- **1,375 m** · Hit two bounces in a row. After the second, watch behind you for the mask.
+- **2,318 m** · Drive the stone through the last low branch. Miss the bounce and you can still slide under the branch.
+
+On a keyboard, hold ↓ and tap A, then release ↓ and tap A on gold. A tap or a held Jump still takes you over the rock. Each completed rush counts once on the clear screen. Fresh Forest runs and races on Normal and Hard include all three rocks. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Try Boulder Rush](https://newstandard710.github.io/grim-run/?playtest=forest&session=boulder-rush&seed=33) or [compare Gold Braid](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-boulder&route=braid&seed=33). Watch the second approach. Ask **What made you choose how to get past the rock?**
+
+Run `node tests/boulder-rush.cjs` for movement, impact and reset checks. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --boulder-rush --timing` for the Campaign controls, misses, Rewind, reloads, clears and replays. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.86.0 · Gold Braid
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.86.0) · Home → Campaign → **Start Forest**

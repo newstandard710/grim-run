@@ -2,6 +2,9 @@
 // wraith, the road and the gold window slow together. The blade keeps its
 // usual clock. The third mask crosses over the hood for a forward strike.
 const waves=[{m:154},{m:456,low:true},{m:1395,double:true}];
+// The optional second bounce needs the forward swing at 1,395 m.
+// Leave both mask strikes between the last surge and the 1,480 m shop.
+const afterRush=[{m:1416,double:true}];
 const ink=0x19152c,plum=0x633977,lilac=0xe0afff,ivory=0xfff5cb,gold=0xffbc43;
 const clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>clamp(t)**2*(3-2*clamp(t));
@@ -20,9 +23,10 @@ export class Backcut {
       return;
     }
     if(s.graveRush||p.heartCrow)return;
-    const row=waves.find(r=>s.distance>=r.m&&s.distance<r.m+11&&
+    const row=(p.boulderChase?afterRush:waves).find(r=>s.distance>=r.m&&s.distance<r.m+11&&
       previousX<s.startX+r.m*window.GRIM_CONFIG.pxPerMeter);
     if(!row)return;
+    delete p.boulderChase;
     p.wraith={...row};
     window.GRIM_ACTION_AUDIO?.play('wraith-call');
     this.trail.observe('Wraith behind',row.m);
