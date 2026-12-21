@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.83.0</title>
+  <title>GRIM RUN — v0.84.0</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -421,7 +421,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.83.0</div>
+    <div class="home-edition">GRIM RUN · v0.84.0</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -493,7 +493,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Forest playtest</a> · <a href="?playtest=endless" target="_blank" rel="noopener">Endless playtest</a></div>
-      <div class="mini" id="menu-edition">v0.83.0</div>
+      <div class="mini" id="menu-edition">v0.84.0</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -853,7 +853,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <script src="assets/audio/sound-settings.js?v=48ba5abf5bc3"></script>
   <script type="module" src="assets/audio/forest-score.js?v=2f5a61014c31"></script>
   <script src="assets/audio/terrain-foley.js?v=8da90d05eb09"></script>
-  <script src="assets/audio/action-sounds.js?v=1f88f0bd2780"></script>
+  <script src="assets/audio/action-sounds.js?v=11d3e1ec7ba3"></script>
   <script src="assets/ui/v0160/startup.js?v=1"></script>
   <div id="vendor-intro-screen" class="vendor-intro-scene hidden" role="dialog" aria-modal="true" aria-labelledby="vendor-intro-title" aria-describedby="vendor-intro-caption">
     <div class="vendor-film-credit">
@@ -864,7 +864,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.83.0',
+  version: '0.84.0',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -3472,7 +3472,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=0bcef6e62a49');
+        await import('./assets/campaign/forest.js?v=e0703ecd42ab');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -3807,7 +3807,7 @@ window.GRIM_CONFIG = Object.freeze({
       }
       if(this.campaign?.guardian?.causeway)return 'lava';
       const section=this.terrain.sectionAt(x);
-      if(section?.kind==='gap')return null;
+      if(section?.kind==='gap')return p.rootBridge?.start===section.start?'forest':null;
       if(section?.kind==='rubble')return 'rubble';
       const meters=(x-this.startX)/C.pxPerMeter,shop=Math.round(meters/this.vendorInterval);
       if(shop>=1&&shop<=this.vendorCount&&Math.abs(meters-shop*this.vendorInterval)<C.vendorSanctuaryHalfMeters)return 'caves';
@@ -5380,7 +5380,7 @@ window.GRIM_CONFIG = Object.freeze({
         // Sample the previous terrain BEFORE horizontal movement. This is
         // required for correct landings on steep uphill sections.
         const causeway=this.campaign?.guardian?.causeway ? this.campaign.encounter : null;
-        const surface=causeway??this.terrain;
+        const surface=causeway??(p.rootBridge?trail.bridge:this.terrain);
         const previousGround=surface.groundAt(p.x);
         const previousX=p.x;
         const previousFeet=this.feetY;
@@ -6251,6 +6251,11 @@ window.GRIM_CONFIG = Object.freeze({
         const hover=this.powerManager.secondJumpVelocity()<0?'Gravewing · hovering':'Raven Wings · hovering';
         result=result?result+' / '+hover:hover;
       }
+      // The crossing is optional. An uncut bud must never hide the Jump prompt.
+      if(p.trailWarning==='Chasm ahead'&&this.campaign?.rootBridge&&this.forestRoute?.snares){
+        const bud=this.campaign.encounter.trail.bridge.cue();
+        if(bud)return this.ui?.showTrailFeedback?.(p.trailWarning,bud.text,bud.control);
+      }
       // Keep the jump warning intact. Show the optional ride on its own line.
       if(!result&&this.forestRoute?.slabs)result=this.campaign.encounter.ride.approach();
       // The next split on Hard is already audible during this landing.
@@ -6375,6 +6380,7 @@ window.GRIM_CONFIG = Object.freeze({
     }
     chasmWarning(gap,speed){
       const p=this.player,lead=gap.start-p.x;
+      if(p.rootBridge?.start===gap.start)return '';
       if(lead>=0&&p.warnedGapStart!==gap.start){
         p.warnedGapStart=gap.start;
         scope.GRIM_ACTION_AUDIO?.play('chasm-warn');

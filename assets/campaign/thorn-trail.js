@@ -1,3 +1,4 @@
+import {RootBridge} from './root-bridge.js?v=9a7b6c15731e';
 import {Timberfall} from './timberfall.js?v=2332920038e3';
 import {BurrBounce} from './burr-bounce.js?v=a480a01aeeac';
 import {dropThorn} from './thorn-pendulum.js?v=915bff2c0848';
@@ -50,7 +51,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.bridge=new RootBridge(this);this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
     if(this.s.campaign.hareStep)this.hare.jump();
@@ -138,6 +139,7 @@ export class ThornTrail {
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.race)counts.push(this.stag.result());
+    if(p.rootBridges)counts.push('Root Bridges '+p.rootBridges+'/3');
     if(p.timberGold)counts.push('Timber Kick · '+p.timberGold+' Gold');
     if(p.backcuts)counts.push('Backcut · '+(p.backcuts+(p.maskSplit?1:0))+' Gold');
     if(p.bounceGold)counts.push('Burr Bounce · '+p.bounceGold+' Gold · Best ×'+p.bounceBest);
@@ -185,6 +187,7 @@ export class ThornTrail {
     delete p.hare;delete p.hareLand;delete p.hareTap;delete p.hareBest;
     delete p.mossAim;delete p.mossArc;delete p.mossRuns;delete p.mossHit;
     delete p.bite;delete p.fallingTree;
+    delete p.rootBridge;delete p.rootBridges;
     delete p.sail;delete p.sailFlares;delete p.sailGold;delete p.lastDraft;delete p.sailHit;
     delete p.reap;delete p.buds;delete p.waveDamage;
     delete p.vine;delete p.vineCatches;delete p.vineBest;
@@ -199,6 +202,7 @@ export class ThornTrail {
   tick(ms,worldMs=ms) {
     const s=this.s,p=s.player;
     if(p.fallingTree)this.fall.tick(worldMs);
+    if(p.rootBridge)this.bridge.tick();
     if(p.splitHit&&s.elapsed-p.splitHit.at>=.32)delete p.splitHit;
     if(p.shaveExit&&s.elapsed-p.shaveExit.at>=.7)delete p.shaveExit;
     if(p.sailHit&&s.elapsed-p.sailHit.at>=.45)delete p.sailHit;
@@ -291,6 +295,7 @@ export class ThornTrail {
     if(p.thread){cutThread(this,hits);return;}
     if(p.wraith)this.backcut.cut(hits);
     if(p.heartCrow)this.heartReap.cut(hits);
+    if(s.campaign.rootBridge)this.bridge.cut(hits);
     if(s.campaign.leafSail)this.sail.cut(hits);
     if(s.campaign.vineSwing)this.vines.cut(hits);
     if(p.lash)this.lash.cut(hits);
@@ -380,6 +385,10 @@ export class ThornTrail {
     if(p.split)return {text:'Tap Slide to split the trunk',control:'slide'};
     if(p.thread)return threadCue(p.thread);
     if(p.shards)return shardCue(s);
+    if(s.campaign.rootBridge){
+      const cue=this.bridge.cue();
+      if(cue)return cue;
+    }
     if(p.lash){
       const cue=this.lash.cue();
       if(cue)return cue;
@@ -518,6 +527,7 @@ export class ThornTrail {
     if(!redraw)this.stag.hide();
     this.bite.hide();
     this.fall.hide();
+    this.bridgeInk?.clear();
     this.split.hide();
     this.guard.hide();
     this.canopy.hide();
@@ -546,6 +556,10 @@ export class ThornTrail {
     // Keep the tree rooted as the cut vine recoils, including at wide aspect ratios.
     const g=this.ink;
     this.drawClock(g);
+    if(s.campaign.rootBridge){
+      this.bridgeInk??=s.add.graphics().setDepth(11.8);
+      this.bridge.draw(this.bridgeInk);
+    }
     if(p.fallingTree)this.fall.draw();
     if(p.split||p.splitHit)this.split.draw();
     if(p.timber){

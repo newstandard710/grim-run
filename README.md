@@ -1,3 +1,21 @@
+# Grim Run — v0.84.0 · Root Bridge
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.84.0) · Home → Campaign → **Start Forest**
+
+Look for the flower before the **1,170 m** ravine. **Tap Cut when its ring turns gold.** Watch the roots braid across the gap. When the tips catch the far bank, run straight across or jump from the bridge.
+
+At **1,630 m**, hold Slide and cut the low flower. At **1,960 m**, stand up and cut closer to the edge. If you miss, hold Jump at the chasm warning. You can still jump and cut the wind seed to break the next branch at the first and last crossings.
+
+The clear screen counts bridges grown. Fresh Forest runs and races on both difficulties include these crossings. Saved attempts keep their original route.
+
+### Playtest
+
+[Try Root Bridge](https://newstandard710.github.io/grim-run/?playtest=forest&session=root-bridge&seed=33) or [compare Timberfall](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-bridge&route=timberfall&seed=33). Watch the first crossing and the approach to the low flower. Ask **What made you decide whether to jump?**
+
+Run `node tests/root-bridge.cjs` for growth, terrain and restores. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --root-bridge --timing` for the Campaign controls, warnings, slowed cuts, Rewind, reloads and clears. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.83.0 · Timberfall
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.83.0) · Home → Campaign → **Start Forest**

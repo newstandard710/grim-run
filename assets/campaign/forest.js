@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=164a7c4556fd';
 import {FrostCrown} from './frost-duel.js?v=55a3b21a02cb';
 import {StoneGuardian} from './stone-pursuit.js?v=49f135bf82b7';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=027b11a6d936';
+import {ForestGuardian} from './forest-hunt.js?v=e34765c523cb';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
@@ -579,6 +579,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
               !(meta().forestPlaytest&&trial.get('route')==='pendulum'));
             this.timberfall=this.burrBounce&&(d?d.timberfall===true:
               !(meta().forestPlaytest&&trial.get('route')==='bounce'));
+            // A saved approach to a ravine keeps the crossing it started with.
+            this.rootBridge=this.timberfall&&(d?d.rootBridge===true:
+              !(meta().forestPlaytest&&trial.get('route')==='timberfall'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -615,6 +618,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.thornPendulum)this.study.trail+=' · Thorn Pendulum';
             if(this.study&&!d&&this.burrBounce)this.study.trail+=' · Burr Bounce';
             if(this.study&&!d&&this.timberfall)this.study.trail+=' · Timberfall';
+            if(this.study&&!d&&this.rootBridge)this.study.trail+=' · Root Bridge';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -1143,6 +1147,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.thornPendulum?{thornPendulum:true}:{}),
         ...(this.burrBounce?{burrBounce:true}:{}),
         ...(this.timberfall?{timberfall:true}:{}),
+        ...(this.rootBridge?{rootBridge:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),
