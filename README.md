@@ -1,3 +1,22 @@
+# Grim Run — v0.88.0 · Dive Slide
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.88.0) · Home → Campaign → **Start Forest**
+
+Jump near **127 m**. As you rise toward the low branch at **143 m**, look for the bent gold arrow. **Tap Slide** in the air. You dive feet first and skid under the branch. You can lift both thumbs as soon as you tap. Dive from higher up for a faster skid.
+
+- At **581 m**, tap **Jump** as you slide under the wood to spring out the other side.
+- At **1,576 m**, hold **Cut** as you land to send a Reaping Wave through the buds. Release after the high one.
+
+On a keyboard, hold ↑ and tap ↓ on gold. A late dive can still clip the branch. You can always stay on the ground and slide normally. The clear screen counts completed Dive Slides. Fresh Forest runs and races on Normal and Hard have the new move. Suspended attempts keep their original controls.
+
+### Playtest
+
+[Try Dive Slide](https://newstandard710.github.io/grim-run/?playtest=forest&session=dive-slide&seed=33) or [compare Boulder Rush](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-dive&route=boulder&seed=33). Watch what players do when a jump leaves them high in front of a branch. Ask **When did you decide to slide?**
+
+Run `node tests/dive-slide.cjs` for movement, cancellation and reset checks. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --dive-slide --timing` for controls, timing, Rewind, reloads, clears and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.87.0 · Boulder Rush
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.87.0) · Home → Campaign → **Start Forest**
