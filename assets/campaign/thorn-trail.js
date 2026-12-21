@@ -1,3 +1,4 @@
+import {GoldBraid} from './gold-braid.js?v=151ca558975a';
 import {RootBridge} from './root-bridge.js?v=9a7b6c15731e';
 import {Timberfall} from './timberfall.js?v=2332920038e3';
 import {BurrBounce} from './burr-bounce.js?v=a480a01aeeac';
@@ -51,7 +52,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.bridge=new RootBridge(this);this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.braid=new GoldBraid(this);this.bridge=new RootBridge(this);this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
     if(this.s.campaign.hareStep)this.hare.jump();
@@ -139,6 +140,7 @@ export class ThornTrail {
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.race)counts.push(this.stag.result());
+    if(p.goldBraids)counts.push('Gold Braids '+p.goldBraids+'/3');
     if(p.rootBridges)counts.push('Root Bridges '+p.rootBridges+'/3');
     if(p.timberGold)counts.push('Timber Kick · '+p.timberGold+' Gold');
     if(p.backcuts)counts.push('Backcut · '+(p.backcuts+(p.maskSplit?1:0))+' Gold');
@@ -187,6 +189,7 @@ export class ThornTrail {
     delete p.hare;delete p.hareLand;delete p.hareTap;delete p.hareBest;
     delete p.mossAim;delete p.mossArc;delete p.mossRuns;delete p.mossHit;
     delete p.bite;delete p.fallingTree;
+    delete p.goldBraids;
     delete p.rootBridge;delete p.rootBridges;
     delete p.sail;delete p.sailFlares;delete p.sailGold;delete p.lastDraft;delete p.sailHit;
     delete p.reap;delete p.buds;delete p.waveDamage;
@@ -201,6 +204,7 @@ export class ThornTrail {
   // Do not replace wing presses or intentionally airborne swings.
   tick(ms,worldMs=ms) {
     const s=this.s,p=s.player;
+    if(p.thorn?.braiding||p.thorn?.tied!=null)this.braid.step(p.thorn);
     if(p.fallingTree)this.fall.tick(worldMs);
     if(p.rootBridge)this.bridge.tick();
     if(p.splitHit&&s.elapsed-p.splitHit.at>=.32)delete p.splitHit;
@@ -322,6 +326,7 @@ export class ThornTrail {
       s.coins.push({x:cx,baseY:s.terrain.anchorAt(cx),offset,kind:'thorn',knot:a.x,lane,taken:false});
     }
     vaultContact(this,a);
+    this.braid.catch(a);
   }
 
   collect(coin) {
@@ -334,6 +339,7 @@ export class ThornTrail {
     }
     for(const other of s.coins)
       if(other.knot===coin.knot&&other.lane!==coin.lane)other.taken=true;
+    if(a?.x===coin.knot&&a.tied!=null)this.braid.collect(a);
     this.observe(coin.lane==='high'?'Upper Gold':'Lower Gold');
   }
 
@@ -468,17 +474,27 @@ export class ThornTrail {
     if(!a.action&&dx<s.speed*1.22) {
       if(s.lowProfile&&p.holdSlide)return {text:'Stay low'};
       if(p.attackMs>0)return {text:s.campaign.thornVault&&p.grounded?'Tap Jump to vault':'Thorn snare'};
-      if(this.ready(a))return {text:'Cut now or hold Slide',control:'attack'};
+      if(this.ready(a)){
+        if(this.braid.marked(a)&&!a.practice)return {text:'Hold Cut for 3 Gold',control:'attack'};
+        return {text:'Cut now or hold Slide',control:'attack',
+          ...(this.braid.marked(a)?{option:'Hold Cut for 3 Gold'}:{})};
+      }
       if(dx<90)return {text:'Hold Slide',control:'slide'};
       if(s.campaign.manualFocus&&a.paired&&this.available()&&dx<=Math.min(s.speed*.88,s.width*.68-20)&&dx>s.speed*.58)
         return {text:'Slow Time · Cut to refill',control:'crossbow'};
       // Leave the knot cut and the stored Slow Time offer above the preview.
       if(this.guard.marked(a))return {text:'Shield seed · Get ready to slide'};
+      if(this.braid.marked(a))return {text:p.grounded?'Hold Cut on gold':'Land, then hold Cut',
+        option:'3 Gold or tap Jump to vault'};
       if(s.campaign.thornVault&&a.practice)return {text:'Cut then tap Jump to vault'};
       if(a.fork)return {text:'Cut to open the canopy'};
       if(s.campaign.rootRush&&(a.practice||a.paired)&&dx<=s.speed*.96)
         return {text:'Slide then Cut to rush',control:'slide'};
       return {text:a.paired?'Snare + rolling seed':'Gold knot · Cut or Slide'};
+    }
+    if(a.braiding||a.tied!=null){
+      const cue=this.braid.cue(a);
+      if(cue)return cue;
     }
     if(vaultReady(s,a)&&p.grounded)return {text:'Tap Jump to vault',control:'jump'};
     if(this.vaulting)return {text:a.fork?'Thorn Vault · '+(a.fork==='slide'?'Land, then Slide':'Land, then Cut'):'Thorn Vault'};
@@ -638,6 +654,7 @@ export class ThornTrail {
       }
     }
     if(cut&&s.campaign.thornVault)drawVault(s,a,g);
+    if(cut)this.braid.draw(a,g);
     if(cut && t<.45) {
       const v=t/.45;
       if(!rest)for(const sign of [-1,1]) {
