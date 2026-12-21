@@ -1,3 +1,21 @@
+# Grim Run — v0.86.0 · Gold Braid
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.86.0) · Home → Campaign → **Start Forest**
+
+At **111 m**, stand and **hold Cut** as the gold knot drops. Watch the two mint threads hanging from the upper coins. **Release Cut when they cross in a gold X.** Both coins swing down. Stay on the ground to run through all three.
+
+Try it again after the ravines at **853 m** and **1,657 m**. The window tightens each time. The threads follow the road, so Slow Time gives you longer to release. On a keyboard, hold and release **A**.
+
+A quick cut still leaves one Gold on the ground. Tap Jump as the knot splits to vault through two Gold and gain speed. Missing the release keeps the usual pickup lanes. The clear screen counts complete braids. Fresh Forest runs and races on Normal and Hard include these three knots. Saved attempts keep their original rules.
+
+### Playtest
+
+[Try Gold Braid](https://newstandard710.github.io/grim-run/?playtest=forest&session=gold-braid&seed=33) or [compare Barkfall](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-braid&route=barkfall&seed=33). Watch what players do at the next knot after they land a braid. Ask **When did you decide to stay on the ground or jump?**
+
+Run `node tests/gold-braid.cjs` for the timing and pickup checks. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --gold-braid --timing` for the Campaign controls, releases, Rewind, interrupted runs, clears and replays. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.85.0 · Barkfall
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.85.0) · Home → Campaign → **Start Forest**
