@@ -85,7 +85,8 @@ module.exports = async function forestPlaytest(browser, game) {
     const springTrail=slamTrail+' · Branch Spring';
     const splitTrail=springTrail+' · Trunk Split';
     const shardTrail=splitTrail+' · Shard Chase';
-    assert.equal(practicedLoss.trail,shardTrail+' · Moth Lure');
+    const lureTrail=shardTrail+' · Moth Lure';
+    assert.equal(practicedLoss.trail,lureTrail+' · Vine Lash');
     assert(practicedLoss.choices.some(e=>e.at===260&&e.action==='Slow Time'));
     await retry();
     assert(await page.locator('#crossbow-btn').isHidden());
@@ -180,6 +181,13 @@ module.exports = async function forestPlaytest(browser, game) {
     console.log('No input and skilled clear:',JSON.stringify([loss,practicedLoss,clear]));
 
     const nextSession=new URL(await page.locator('#study-new').getAttribute('href')).searchParams.get('session');
+    url.searchParams.set('session','before-lash');
+    url.searchParams.set('route','lure');
+    await boot(page);await start(page);
+    const beforeLash=await active();
+    assert.equal(beforeLash.study.trail,lureTrail);
+    assert.equal(beforeLash.mothLure,true);
+    assert.equal(beforeLash.vineLash,undefined);
     url.searchParams.set('session','before-lure');
     url.searchParams.set('route','shards');
     await boot(page);await start(page);

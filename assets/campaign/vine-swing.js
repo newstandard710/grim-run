@@ -52,6 +52,7 @@ export class VineSwing {
     this.trail.observe('Vine Swing · '+(v.index+1),q.m);
     s.puff(q.x,q.y,leaf,9);
     window.GRIM_ACTION_AUDIO?.play('vine-'+(v.index+1));
+    if(end(v)&&s.campaign.vineLash)this.trail.lash.offer(v,q.m);
     // Only the last link drops Gold. Each pickup still needs physical
     // contact and shares the ordinary Gold, save and Rewind paths.
     if(end(v))for(let i=0;i<=v.index;i++){
@@ -64,12 +65,14 @@ export class VineSwing {
   // the upswing. At the trough travel is fastest. Clamp the endpoint so
   // one long frame cannot add extra reach or carry a second swing past it.
   move(){
+    if(this.s.player.vine.pull!=null)return this.trail.lash.move(this.s.player.vine);
     const s=this.s,p=s.player,v=p.vine,t=age(s,v);
     const u=t-.19*Math.sin(2*Math.PI*t)/(2*Math.PI);
     p.x=mix(v.from,v.x+reach,u);
   }
 
   ride(){
+    if(this.s.player.vine.pull!=null)return this.trail.lash.ride(this.s.player.vine);
     const s=this.s,p=s.player,v=p.vine,t=age(s,v);
     const finish=end(v)&&v.row!==arches.length-1;
     const exit=finish?100:120;
@@ -78,7 +81,11 @@ export class VineSwing {
     p.velocityY=(v.height-exit+144*(1-2*t))/duration;
     if(t>=1){
       p.velocityY=finish?-80:-215;
-      p.vine={...v,released:true};
+      // Death's Delay can otherwise drop a missed lash into the rock
+      // or short of the far lip. Keep the final push on the vine clock
+      // through the obstacle. An early wing exit never gets this push.
+      const coast=s.campaign.vineLash&&end(v)&&v.row?v.x+(v.row===1?220:276):0;
+      p.vine={...v,released:true,...(coast?{coast}:{})};
     }
   }
 
@@ -152,7 +159,7 @@ export function drawVines(vines,g){
     tendril(g,q.x,q.y-124,q.x,q.y-25,sway);
     loop(g,q.x,q.y,vines.ready(q),arches[q.row].length-q.index);
   }
-  if(!v||v.released)return;
+  if(!v||v.released||v.pull!=null)return;
   const t=age(s,v),fold=clamp(t*5);
   const top=s.terrain.anchorAt(v.x)-302;
   const x=mix(v.x,p.x+15,fold),y=mix(top+124,p.y-58,fold);

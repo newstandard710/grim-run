@@ -14,7 +14,8 @@ import {HareStep} from './hare-step.js?v=19adf709078c';
 import {ScytheBite} from './scythe-bite.js?v=d88f1fc419cd';
 import {LeafSail} from './leaf-sail.js?v=94eb6b87e678';
 import {ReapingWave} from './reaping-wave.js?v=47a1d497501c';
-import {VineSwing,drawVines} from './vine-swing.js?v=bc64c3e32740';
+import {VineSwing,drawVines} from './vine-swing.js?v=87799b5937bf';
+import {VineLash} from './vine-lash.js?v=b671588ad229';
 import {offerThread,tickThread,threadInput,cutThread,rideThread,threadCue,drawThread} from './last-thread.js?v=316580f9b6dc';
 import {vaultReady,vaultJump,vaultContact,vaultFlight,vaultPace,drawVault} from './thorn-vault.js?v=1583db90dc56';
 import {RootRush} from './root-rush.js?v=b08f04284e29';
@@ -46,7 +47,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
     if(this.s.campaign.hareStep)this.hare.jump();
@@ -57,6 +58,7 @@ export class ThornTrail {
 
   speed(dt=1/60){
     const p=this.s.player;
+    if(p.vine?.released&&p.slowMs>0&&p.x<p.vine.coast)return 1/this.s.powerManager.slowEffect().multiplier;
     if(p.spring?.at!=null)return this.spring.speed(dt);
     if(p.onSoulPlatform==='moss'&&!p.sliding)return 1.65;
     if(p.hare)return this.hare.speed(dt);
@@ -146,6 +148,7 @@ export class ThornTrail {
     if(p.sailGold)counts.push('Leaf Sail · '+p.sailGold+' Gold');
     if(p.snareCuts||p.snareDodges)counts.push('Snares cut '+(p.snareCuts||0),'Dodged '+(p.snareDodges||0));
     if(p.vineCatches)counts.push('Vine Swings '+p.vineCatches+' · Best chain '+p.vineBest);
+    if(p.vineLashes)counts.push('Vine Lash · '+p.vineLashes+' Gold');
     if(p.vaults)counts.push('Thorn Vaults '+p.vaults);
     if(p.rootDashes)counts.push('Root Rush '+p.rootDashes+' · Double cuts '+(p.rootChains||0));
     if(p.rootCounters)counts.push('Roots severed '+p.rootCounters+' · Follow-ups '+(p.rootFinishes||0));
@@ -177,6 +180,7 @@ export class ThornTrail {
     delete p.sail;delete p.sailFlares;delete p.sailGold;delete p.lastDraft;delete p.sailHit;
     delete p.reap;delete p.buds;delete p.waveDamage;
     delete p.vine;delete p.vineCatches;delete p.vineBest;
+    delete p.lash;delete p.vineLashes;
     delete p.vaults;delete p.rootSwing;delete p.rootDashes;delete p.rootChains;delete p.rootCounters;delete p.rootFinishes;
     delete p.race;delete p.moth;delete p.rescues;delete p.echoHits;delete p.lures;delete p.lureHits;
     delete p.thorn; delete p.gale; delete p.focusMs; delete p.bufferCutMs; delete p.bufferJumpMs;
@@ -190,6 +194,7 @@ export class ThornTrail {
     if(p.shaveExit&&s.elapsed-p.shaveExit.at>=.7)delete p.shaveExit;
     if(p.sailHit&&s.elapsed-p.sailHit.at>=.45)delete p.sailHit;
     if(p.vine&&(p.grounded||s.graveRush))delete p.vine;
+    if(p.lash)this.lash.step();
     if(s.campaign.lastThread){
       offerThread(this);
       tickThread(this);
@@ -278,6 +283,7 @@ export class ThornTrail {
     if(p.heartCrow)this.heartReap.cut(hits);
     if(s.campaign.leafSail)this.sail.cut(hits);
     if(s.campaign.vineSwing)this.vines.cut(hits);
+    if(p.lash)this.lash.cut(hits);
     if(a?.action==='evade'&&s.campaign.burrGuard)this.guard.cut(a,hits);
     if(p.race)this.stag.cut(hits);
     if(p.gale&&!p.vine)this.gale.cut(hits);
@@ -364,6 +370,10 @@ export class ThornTrail {
     if(p.split)return {text:'Tap Slide to split the trunk',control:'slide'};
     if(p.thread)return threadCue(p.thread);
     if(p.shards)return shardCue(s);
+    if(p.lash){
+      const cue=this.lash.cue();
+      if(cue)return cue;
+    }
     if(p.heartCrow){
       const cue=this.heartReap.cue();
       if(cue)return cue;
@@ -557,6 +567,7 @@ export class ThornTrail {
     if(p.thread)drawThread(s,g);
     else {
       if(s.campaign.vineSwing)drawVines(this.vines,g);
+      if(p.lash)this.lash.draw(g);
       if(p.gale&&!p.vine)this.gale.draw(p.gale);
     }
     for(const k of s.forestRoute.snares) {
