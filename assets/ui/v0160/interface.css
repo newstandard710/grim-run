@@ -114,11 +114,13 @@ p{font-size:clamp(13px,2.9vh,17px);color:#d3d0c6;line-height:1.35;margin:7px aut
 #crossbow-btn[data-time="ready"]{outline:1px solid #9eedcf66;outline-offset:2px}
 #controls[data-forest-aim="time"] #crossbow-btn[data-time="ready"],
 #crossbow-btn[data-time="ready"].lesson-ready{outline:3px double #ffeac0}
+#crossbow-btn[data-time="step"]{color:#ffdc87;border-color:#ffc341;outline:3px double #ffdc87;outline-offset:2px}
 #crossbow-btn[data-time="refilled"]{color:#ffe4a2;border-color:#ffe4a2}
 #crossbow-btn[data-time="held"]{color:#d3ded3;border-color:#94a69e}
 #crossbow-btn[data-time="empty"]{opacity:.65;filter:grayscale(.85)}
 #crossbow-btn[data-time="empty"] .time-grain{display:none}
 @media(hover:hover) and (pointer:fine){
+  #crossbow-btn[data-time="step"]::before,
   #crossbow-btn[data-time="ready"]::before{content:"F";position:absolute;right:9%;top:7%;font:700 12px var(--body)}
 }
 #controls #rush-btn:has(#rush-status:not(.hidden))::after{display:none}

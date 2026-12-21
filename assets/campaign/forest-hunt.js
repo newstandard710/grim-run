@@ -1,3 +1,4 @@
+import {passingThorn,stepCut} from './time-step.js?v=194e14488b0b';
 import {stride,ram,planted} from './burr-ram.js?v=ce0fabaab78f';
 import {shed,stepBark} from './barkfall.js?v=66e3f18bce09';
 import {stepPendulum} from './thorn-pendulum.js?v=915bff2c0848';
@@ -6,9 +7,9 @@ import {stringBow,drawString,fireBow,spring,stepBow} from './briar-bow.js?v=03e6
 import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=869251ac87d7';
-import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=87f4ac82f0a2';
+import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=ab72361f2d51';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=c3c0d4bc0d12';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=8bc7801b25a8';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const crossWindow = 700;
@@ -81,6 +82,11 @@ export class ForestGuardian extends EarlierGuardian {
     }
     if(b.phase==='burr'&&this.campaign.gale)
       b.ms*=this.burrDuration(width)/this.burrDuration(previousWidth);
+    if(b.phase==='timeStep'){
+      const old=(before.left+before.right)/2+(b.anchor-.5)*this.span(previousWidth);
+      p.x=clamp(this.world(b,b.anchor)+(p.x-old),after.left,after.right);
+      return;
+    }
     if(b.phase==='lure'||b.lureAt!=null){
       // Keep the landing mark and the player's clearance together on rotation.
       const old=(before.left+before.right)/2+(b.anchor-.5)*this.span(previousWidth);
@@ -191,6 +197,7 @@ export class ForestGuardian extends EarlierGuardian {
       case 'arrival': return 1450;
       case 'hoof': return b.second ? 760 : hard ? 870 : 1080;
       case 'return': return 510;
+      case 'timeStep': return 920;
       case 'reap': return 1500;
       case 'burr': return this.burrDuration();
       case 'wind': return b.pass === 0 ? 2180 : b.returning ? 1060 : hard ? 1160 : 1480;
@@ -237,6 +244,14 @@ export class ForestGuardian extends EarlierGuardian {
         b.phase='wind';sound('call',b.anchor);
         break;
       }
+      case 'timeStep': {
+        const struck=b.step.damage;
+        delete b.step;
+        // A clean counter interrupts the Hard follow-up. A miss still
+        // has to face the second thorn, just like an ordinary dodge.
+        if(struck){b.phase='wind';sound('call',b.anchor);break;}
+      }
+      // fall through
       case 'burr':
         delete b.loft;
         if (this.campaign.hard && b.hp <= b.maxHp / 2 && !b.second) {
@@ -309,7 +324,9 @@ export class ForestGuardian extends EarlierGuardian {
       const t = clamp(b.ms / (this.duration(b) * .15), 0, 1);
       offset = -3 + 34 * Math.round(t*t*(3-2*t)*5)/5;
     }
-    return {x:pose.x + b.dir * offset * pose.scale, y:pose.y - 51 * pose.scale * pose.stretch};
+    // The stag is still standing when the Reaper steps through the roll.
+    const height=b.phase==='timeStep'?91:51;
+    return {x:pose.x + b.dir * offset * pose.scale, y:pose.y - height * pose.scale * pose.stretch};
   }
 
   // A slide earns pursuit only at the same circle/hood overlap that would
@@ -366,6 +383,10 @@ export class ForestGuardian extends EarlierGuardian {
       if(b.phase==='fall')return;
     }
     if(this.campaign.gale&&(b.phase==='hoof'||b.phase==='burr'))this.trackJump(b);
+    if(b.phase==='timeStep'){
+      const q=passingThorn(this,b);
+      if(q)this.contact(b,q,false);
+    }
     if (b.phase === 'burr') this.contact(b, rollingBurr(this, b), false);
     if (b.phase === 'bound') {
       const pose = hartPose(this, b);
@@ -746,6 +767,7 @@ export class ForestGuardian extends EarlierGuardian {
     if (b?.overhaul !== 2) return super.cut(hits);
     const s = this.scene;
     if (b.lastSwing === s.swingSequence) return;
+    if(b.phase==='timeStep')return stepCut(this,b,hits);
     // Wait for the lunge to settle. A chase still needs real blade contact.
     if (this.chasing(b) && s.elapsed-b.chaseAt < chaseDuration) return;
     const wind=this.windSeed(b);
@@ -819,6 +841,7 @@ export class ForestGuardian extends EarlierGuardian {
   }
 
   targets(b) {
+    if(b.phase==='timeStep'&&!b.step.damage)return [{...this.heart(b),id:'step-heart-'+b.pass,kind:'brood'}];
     if (b.phase === 'open') return [{...this.heart(b), id:'hart-heart-' + b.pass + '-' + b.returning, kind:'brood'}];
     const p = this.scene.player;
     return [0, 1].filter(slot => this.vineReady(b, slot))
@@ -836,6 +859,7 @@ export class ForestGuardian extends EarlierGuardian {
     const b = this.campaign.guardian;
     if (b?.overhaul !== 2) return super.strike(aim);
     const live = this.targets(b).find(point => aim?.id === point.id);
+    if(b.phase==='timeStep')return; // Only the Scythe can claim this opening.
     if (live?.slot !== undefined) this.arm(b, live.slot);
     else if (live) this.wound(b);
   }
