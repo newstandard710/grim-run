@@ -100,7 +100,8 @@ export class BurrGuard {
     if(!a&&!(t>=0&&t<1))return;
     // Keep the vine and heartwood diamonds clear in the arena.
     const shoulder=a&&s.campaign.guardian,dir=s.playerFacing;
-    const x=p.x+dir*(shoulder?-37:39),y=p.y-(s.lowProfile?27:54)-(shoulder?30:0);
+    const running=shoulder?.phase==='bound'&&shoulder.runUp>0;
+    const x=p.x+dir*(running?29:shoulder?-37:39),y=p.y-(s.lowProfile?27:54)-(shoulder?30:0);
     if(a){
       const u=s.reducedMotion?1:Math.min(1,(s.elapsed-a.at)/.28);
       const cx=x+(a.x-x)*(1-u)**2;
@@ -108,7 +109,7 @@ export class BurrGuard {
       const angle=dir>0?0:Math.PI;
       g.lineStyle(4,ink,.7).beginPath().arc(cx,cy,23,angle-1,angle+1).strokePath();
       g.lineStyle(2,jade,.96).beginPath().arc(cx,cy,23,angle-1,angle+1).strokePath();
-      crest(g,cx,cy,s.lowProfile||shoulder?11:14,jade);
+      crest(g,cx,cy,running?16:s.lowProfile||shoulder?11:14,jade);
       if(a.restored)for(const [w,color] of [[5,ink],[2.5,gold]])
         g.lineStyle(w,color,1).beginPath().moveTo(cx-11,cy-2).lineTo(cx-4,cy+2)
           .lineTo(cx+1,cy-3).lineTo(cx+11,cy+1).strokePath();

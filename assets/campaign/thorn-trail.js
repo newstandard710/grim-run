@@ -14,7 +14,7 @@ import {BranchSpring} from './branch-spring.js?v=0347a8de99bf';
 import {MossRun} from './moss-run.js?v=13e641882181';
 import {TimberKick} from './timber-kick.js?v=01b0508ea7ce';
 import {Backcut} from './backcut.js?v=77c9b13e2d93';
-import {BurrGuard} from './burr-guard.js?v=340c67d825a4';
+import {BurrGuard} from './burr-guard.js?v=a170df1531e5';
 import {CloseShave} from './close-shave.js?v=e28b84b4fe82';
 import {HeartReap} from './heart-reap.js?v=dcc47738f949';
 import {HareStep} from './hare-step.js?v=19adf709078c';
@@ -144,6 +144,7 @@ export class ThornTrail {
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.race)counts.push(this.stag.result());
+    if(p.ramDamage)counts.push('Burr Ram · '+p.ramDamage+' damage');
     if(p.diveSlides)counts.push('Dive Slides '+p.diveSlides);
     if(p.boulderRushes)counts.push('Boulder Rush '+p.boulderRushes+'/3');
     if(p.goldBraids)counts.push('Gold Braids '+p.goldBraids+'/3');
@@ -152,7 +153,7 @@ export class ThornTrail {
     if(p.backcuts)counts.push('Backcut · '+(p.backcuts+(p.maskSplit?1:0))+' Gold');
     if(p.bounceGold)counts.push('Burr Bounce · '+p.bounceGold+' Gold · Best ×'+p.bounceBest);
     if(p.shardChases)counts.push('Shields rebuilt '+p.shardChases);
-    if(p.guardsCaught)counts.push('Burr Guard · '+(p.guardsBroken||0)+' blocked'+(p.guardShell?' · Shield intact':''));
+    if(p.guardsCaught&&(!p.ramDamage||p.guardsBroken))counts.push('Burr Guard · '+(p.guardsBroken||0)+' blocked'+(p.guardShell?' · Shield intact':''));
     if(p.trunkSplits)counts.push('Trunk Splits '+p.trunkSplits);
     if(p.springs)counts.push('Branch Springs '+p.springs);
     if(p.closeShaves)counts.push('Close Shaves '+p.closeShaves);
@@ -189,7 +190,7 @@ export class ThornTrail {
     delete p.wraith;delete p.backSwing;delete p.backcuts;delete p.maskSplit;
     delete p.bounce;delete p.bounceHit;delete p.bounceGold;delete p.bounceBest;
     delete p.shards;delete p.shardChases;
-    delete p.guardShell;delete p.guardBreak;delete p.guardsCaught;delete p.guardsBroken;
+    delete p.ramDamage;delete p.guardShell;delete p.guardBreak;delete p.guardsCaught;delete p.guardsBroken;
     delete p.shave;delete p.shaveExit;delete p.closeShaves;
     delete p.heartCrow;delete p.heartReaped;
     delete p.hare;delete p.hareLand;delete p.hareTap;delete p.hareBest;

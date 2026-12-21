@@ -1,3 +1,23 @@
+# Grim Run — v0.89.0 · Burr Ram
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.89.0) · Home → Campaign → **Start Forest**
+
+Turn a shield from the trail into a hit on the Forest Guardian.
+
+1. Slide under the knot at **294 m**, **1,302 m** or **2,400 m**. Cut the rolling seed when its shield turns gold. Keep the shield intact until the clearing.
+2. Leave the vines alone. When the Guardian leaps, **hold the stick toward it**. On the first charge, push right or hold →. Each gold arrow adds one damage, up to three.
+3. Let go on impact. The shield breaks and the Guardian lands on its knees. **Cut the heart**, then tap Cut as the marks meet for Heartwood Break.
+
+Stopping before contact keeps the usual one-hit block. Sliding under the charge lets you keep the shield. Fresh Forest runs and races on Normal and Hard include Burr Ram. Suspended runs keep their original shield rules.
+
+### Playtest
+
+[Try Burr Ram](https://newstandard710.github.io/grim-run/?playtest=forest&session=burr-ram&seed=33) or [compare Dive Slide](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-ram&route=dive&seed=33). Watch what the player does with a shield in the clearing. Ask **What helped you decide when to run?**
+
+Run `node tests/burr-ram.cjs` for charge contacts, damage, cancellations and resets. Run `node tests/browser-forest-campaign.js --burr-ram --timing` with Playwright and Chromium for the trail, Guardian, Rewind, interrupted attempts, rewards and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.88.0 · Dive Slide
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.88.0) · Home → Campaign → **Start Forest**
