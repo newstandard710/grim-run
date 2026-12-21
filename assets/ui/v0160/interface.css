@@ -112,6 +112,7 @@ p{font-size:clamp(13px,2.9vh,17px);color:#d3d0c6;line-height:1.35;margin:7px aut
 #crossbow-btn[data-time] .time-grain{color:#ffda8e}
 #crossbow-btn[data-time] #secondary-label{font-size:clamp(8px,calc(var(--action-size) * .116),12px);white-space:nowrap}
 #crossbow-btn[data-time="ready"]{outline:1px solid #9eedcf66;outline-offset:2px}
+#controls[data-forest-aim="time"] #crossbow-btn[data-time="ready"],
 #crossbow-btn[data-time="ready"].lesson-ready{outline:3px double #ffeac0}
 #crossbow-btn[data-time="refilled"]{color:#ffe4a2;border-color:#ffe4a2}
 #crossbow-btn[data-time="held"]{color:#d3ded3;border-color:#94a69e}

@@ -1,3 +1,4 @@
+import {dropThorn} from './thorn-pendulum.js?v=915bff2c0848';
 // The point of contact is the gold knot, just like the seed carried by the stag.
 // Distance drives the drop and rolling seed, including during Death's Delay.
 // The thrown seed, blade and jump use the player's clock.
@@ -111,6 +112,7 @@ export class ThornTrail {
   spend() {
     if(!this.available())return false;
     const s=this.s,p=s.player,b=s.campaign.guardian;
+    if(b&&s.campaign.thornPendulum)dropThorn(s,b);
     p.focusReady=false;
     p.focusMs=storedDuration;
     p.focusUses=(p.focusUses||0)+1;
@@ -157,6 +159,7 @@ export class ThornTrail {
     if(p.returnsHit)counts.push('Thorns returned '+p.returnsHit);
     if(p.rescues)counts.push('Moths saved '+p.rescues+'/3','Echo hits '+(p.echoHits||0));
     if(p.lures)counts.push('Moth Lures '+(p.lureHits||0)+'/'+p.lures);
+    if(p.pendulumHits)counts.push('Thorn Pendulum · '+p.pendulumDamage+' damage');
     if(p.chargesBroken)counts.push('Charges broken '+p.chargesBroken);
     if(p.focusUses)counts.push('Time slowed '+p.focusUses,'Reclaimed '+(p.focusReturns||0));
     else if(p.focusReady&&!p.threadSaves)counts.push('Slow Time unused');
@@ -164,6 +167,7 @@ export class ThornTrail {
   }
 
   reset(p) {
+    delete p.pendulumHits;delete p.pendulumDamage;
     delete p.split;delete p.splitHit;delete p.trunkSplits;
     delete p.spring;delete p.springs;
     delete p.focusReady; delete p.focusAt; delete p.focusReclaimed;
