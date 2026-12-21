@@ -1,3 +1,27 @@
+# Grim Run — v0.81.0 · Thorn Pendulum
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.81.0) · Home → Campaign → **Start Forest**
+
+Leave the golden vines alone. Stand your ground and **tap Cut** when the diamond appears on the charging Guardian’s thorn. The cut fills your hourglass and leaves the thorn swinging over the exposed heart.
+
+| When the ring turns gold | What to do |
+| --- | --- |
+| First crossing, one arrow | Tap **Slow Time** to drop the thorn for one damage. |
+| Return crossing, two arrows | Tap **Slow Time** for two damage. |
+| Keep the charge | Cut the heart directly. The thorn falls away. |
+
+Both heart strikes are still yours after the drop. Cut once, then time the next Cut to the red pulse. On Normal, the return swing and both cuts can finish the Guardian on its first charge. On a keyboard, use A for Cut and F for Slow Time.
+
+A mistimed tap still slows the fight. If you spent Slow Time to make the counter, wait for the hourglass to light again. Fresh Forest runs, races and earned rematches on either difficulty include Thorn Pendulum. Saved attempts keep their original rules.
+
+### Playtest
+
+[Try Thorn Pendulum](https://newstandard710.github.io/grim-run/?playtest=forest&session=pendulum&seed=33) or [compare Vine Lash](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-pendulum&route=lash&seed=33). Watch what players do with the hourglass after the counter. Ask **What made you spend it or hold on to it?**
+
+Run `node tests/thorn-pendulum.cjs` for timing, damage limits and interactions with the Scythe and moths. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --thorn-pendulum --timing` for touch and keyboard controls, sound, Rewind, reloads, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.80.0 · Vine Lash
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.80.0) · Home → Campaign → **Start Forest**

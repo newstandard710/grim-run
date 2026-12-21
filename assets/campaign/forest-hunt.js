@@ -1,11 +1,12 @@
+import {stepPendulum} from './thorn-pendulum.js?v=915bff2c0848';
 import {liftVine,pullVine,stepSlam} from './snare-slam.js?v=92254ac18e11';
 import {stringBow,drawString,fireBow,spring,stepBow} from './briar-bow.js?v=03e66ced5bb7';
 import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=869251ac87d7';
-import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=8e0110ba4530';
+import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=a1703a032180';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=2d50f1ebae4a';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=b9375157007b';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const crossWindow = 700;
@@ -250,6 +251,7 @@ export class ForestGuardian extends EarlierGuardian {
         b.phase = 'rise'; break;
       case 'rise': {
         delete b.lureAt;delete b.lureDamage;
+        delete b.pendulum;
         delete b.slamHit;delete b.slamHp;
         delete b.breakAt; delete b.breakDamage;delete b.crossHit;delete b.crossDamage;
         const again = !b.caught && !b.returning && b.hp <= b.maxHp / 2;
@@ -332,6 +334,10 @@ export class ForestGuardian extends EarlierGuardian {
       if(b.phase==='fall'&&b.ms===0)return;
     }
     if(b.liftAt!=null&&stepSlam(this,b))return;
+    if(this.campaign.thornPendulum&&b.countered&&b.phase==='open'){
+      stepPendulum(this,b,previousMs);
+      if(b.phase==='fall')return;
+    }
     if(b.echoMs>0)this.trail.moths.stepEcho(this,b,dt);
     if(b.phase==='open' && b.pulseAt!=null && b.crossTravel==null && b.crossUntil==null &&
        previousMs < b.pulseAt+pulseDelay && b.ms >= b.pulseAt+pulseDelay)

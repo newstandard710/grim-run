@@ -1,3 +1,4 @@
+import {drawPendulum} from './thorn-pendulum.js?v=915bff2c0848';
 import {atLoop,paintSlam} from './snare-slam.js?v=92254ac18e11';
 import {paintBow} from './briar-bow.js?v=03e66ced5bb7';
 import {drawRoot,flare} from './root-rush.js?v=b08f04284e29';
@@ -703,6 +704,8 @@ export class GroveArt {
       fx.lineStyle(3,ivory,1-t).lineBetween(x-24,y+22,x+24,y-22);
       fx.lineStyle(2,0xa8f9ee,1-t).strokeCircle(x,y,18+31*t);
     }
+    const pendulum=fight.campaign.thornPendulum&&b.countered&&drawPendulum(fight,b,fx,cx-w/2,barY,w);
+    if(pendulum?.caption)this.caption.setText(pendulum.caption);
     const gale=fight.campaign.gale&&this.gale(fight,b,t);
     const chase=fight.campaign.chaseCut&&this.chase(fight,b,cx-w/2,barY,w);
     const shave=fight.campaign.closeShave?fight.trail.shave:null;
@@ -745,12 +748,12 @@ export class GroveArt {
       if(!a.hits)this.burr({...wave.point(a,0,0,fight,b),radius:b.second?18:22},0);
       wave.draw(fx,fight,b);
     }
-    const text=lure?.text || (show?hint.text:slam || bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
+    const text=pendulum?.text || lure?.text || (show?hint.text:slam || bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
       follow?'Root Rush · −1':b.rooted&&b.phase==='snag'?'Double hit · −2':counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
       : b.echoMs>0?'Mothlight · Echo':!guide?.control&&b.echoAt!=null&&s.elapsed-b.echoAt<.32?'Echo hit · −1'
       : warning || guide?.text || ''));
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
-    if (s.state==='playing') this.setPrompt(text,lure?lure.control:show?(hint.control?'cut':''):low||again||counter||gale||fight.chaseReady(b)?'cut':(bow||heart||guide)?.control);
+    if (s.state==='playing') this.setPrompt(text,pendulum?.text?pendulum.control:lure?lure.control:show?(hint.control?'cut':''):low||again||counter||gale||fight.chaseReady(b)?'cut':(bow||heart||guide)?.control);
     else this.setPrompt('');
   }
 }

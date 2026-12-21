@@ -203,6 +203,9 @@
     'crawler-close':  ['thorn', [[0, 242, .14, .20, -83], [.037, 468, .12, .16, -220]]],
     'crawler-hit':    ['bone',  [[0, 610, .115, .22], [.018, 370, .11, .13]]],
     'crawler-down':   ['bone',  [[0, 515, .12, .23], [.056, 325, .16, .18], [.125, 215, .15, .16]]],
+    'pendulum-tick':  ['wood', [[0,325,.09,.15,-130],[.014,740,.22,.13,0,'glass']]],
+    'pendulum-tock':  ['wood', [[0,404,.09,.16,-165],[.014,988,.22,.13,0,'glass'],[.085,1480,.22,.10,0,'glass']]],
+    'pendulum-strike':['thorn', [[0,182,.19,.20,-110],[.025,351,.14,.17,-200,'wood'],[.045,1175,.32,.10,-110,'glass']]],
     'time-bank':      ['glass', [[.09, 587, .20, .10],[.19, 880, .43, .12]]],
     'time-spend':     ['glass', [[0, 880, .21, .15, -410],[.05, 440, .48, .15, -300],[.12, 168, .54, .13, -104,'silk']]],
     'time-reclaim':   ['glass', [[.06, 587, .17, .11],[.14, 880, .23, .12],[.22, 1175, .54, .13]]],
@@ -420,6 +423,7 @@
     'lash-snap','lash-hit','lash-break','vine-1','vine-2','vine-3','sail-open','sail-fold','sail-flare','sail-land',
     'flock-clear','flock-miss','silk-reel','silk-crash','thread-lift','cross-skid','cross-turn','cross-hit','heart-pulse','heart-break','thorn-vault','chase-step','chase-hit','root-rush','root-burst','stag-shadow','stag-go','stag-bell','stag-wind','stag-win','stag-pass',
     'moth-free','moth-rise','moth-catch','moth-echo','moth-call','moth-crash',
+    'pendulum-tick','pendulum-tock','pendulum-strike',
     'time-bank','time-spend','time-reclaim','gale-lift','gale-send','gale-break','canopy-rise','canopy-step','canopy-wind','gravewing-hover','skeletal-fold','wing-fold','wing-spent','delay-start','delay-end',
     'cleave-hit','cleave-reach','cleave-miss','rewind-start','rewind-pass','rewind-return','rewind-heal']);
   const warnings = new Set(['wraith-call','flock-rise','thread-catch','stone-lift','stone-leap','twins-rise','thorn-wind','chasm-warn','fire-warn','silk-warn','imp','bat-warn','skeletal-warn','bat-dive',
