@@ -160,6 +160,8 @@
           life:reduced?.16+hash(n,7)*.06:cut?.24+hash(n,7)*.12:.38+hash(n,7)*.23});
       }
       this.effects.push(effect);
+      // Timberfall already draws the separated halves of this Forest tree.
+      if(cut&&s.player?.fallingTree?.x===ob.x)return;
       const source=s.obstacleSpriteObjects?.get(ob);
       if(source&&this.ghosts.length<4&&!reduced&&!(cut&&snap)){
         // The cut crown gives a short lean/sink; the collider is already gone.

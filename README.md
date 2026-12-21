@@ -1,3 +1,21 @@
+# Grim Run — v0.83.0 · Timberfall
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.83.0) · Home → Campaign → **Start Forest**
+
+Cut the first tree near **210 m**. Watch the wood split at your blade. The stump stays rooted as the top tips forward, sheds leaves and hits the slope. Pine and oak land with a thud. A tangle of dry stalks makes a softer rustle.
+
+Try a standing Cut, then **hold Slide and tap Cut** at the oak at **635 m**. The low swing leaves a shorter stump. You can run straight through the falling wood, kick the rolling log and follow the moth. Slow Time stretches the fall. Reduced motion keeps the cut face and fades the top in place.
+
+Fresh Forest attempts and races on both difficulties include Timberfall. Saved runs keep the effects they started with. Timing, damage and rewards are unchanged.
+
+### Playtest
+
+[Try Timberfall](https://newstandard710.github.io/grim-run/?playtest=forest&session=timberfall&seed=30) or [compare Burr Bounce](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-timberfall&route=bounce&seed=30). Both start with a pine at 209 m. Watch for a second tap or jump after contact. Ask **When did you know it was safe to run through?**
+
+Run `node tests/timberfall.cjs` to check the split, fall and landing. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --timberfall` for both difficulties, touch, keyboard, audio and mid-fall reloads. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.82.0 · Burr Bounce
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.82.0) · Home → Campaign → **Start Forest**
