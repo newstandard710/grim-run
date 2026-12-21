@@ -1,3 +1,4 @@
+import {stepWindow,timeStep} from './time-step.js?v=194e14488b0b';
 import {TimeCast} from './time-cast.js?v=16895ba3f46a';
 import {DiveSlide} from './dive-slide.js?v=3651143d8afe';
 import {BoulderRush} from './boulder-rush.js?v=8418ebb7c243';
@@ -119,8 +120,11 @@ export class ThornTrail {
   }
 
   spend() {
-    if(!this.available())return false;
     const s=this.s,p=s.player,b=s.campaign.guardian;
+    if(b&&s.campaign.timeStep&&p.focusMs>0&&timeStep(s.campaign.encounter,b)){
+      this.syncButton();return true;
+    }
+    if(!this.available())return false;
     if(b&&s.campaign.thornPendulum)dropThorn(s,b);
     p.focusReady=false;
     p.focusMs=storedDuration;
@@ -135,7 +139,9 @@ export class ThornTrail {
     const s=this.s,p=s.player;
     if(!s.campaign.manualFocus||s.gunUnlocked)return;
     const active=p.focusMs>0;
-    const state=active?(p.focusReady?'refilled':'active'):
+    const c=s.campaign;
+    const step=active&&c.timeStep&&c.guardian&&stepWindow(c.encounter,c.guardian)?.ready;
+    const state=step?'step':active?(p.focusReady?'refilled':'active'):
       this.available()?'ready':p.focusReady?'held':p.focusUses||p.threadSaves?'empty':'';
     s.ui.showForestTime(state,active?Math.ceil(p.focusMs/storedDuration*60):0);
   }
@@ -145,6 +151,7 @@ export class ThornTrail {
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.race)counts.push(this.stag.result());
+    if(p.timeSteps)counts.push('Time Step · '+(p.stepDamage||0)+' damage');
     if(p.castTrees)counts.push('Time Cast · '+(p.castCatches||0)+'/'+p.castTrees+' caught');
     if(p.ramDamage)counts.push('Burr Ram · '+p.ramDamage+' damage');
     if(p.diveSlides)counts.push('Dive Slides '+p.diveSlides);
@@ -183,6 +190,7 @@ export class ThornTrail {
   }
 
   reset(p) {
+    delete p.timeSteps;delete p.stepDamage;
     delete p.pendulumHits;delete p.pendulumDamage;
     delete p.split;delete p.splitHit;delete p.trunkSplits;
     delete p.spring;delete p.springs;

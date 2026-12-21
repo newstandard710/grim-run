@@ -1,3 +1,4 @@
+import {drawStep} from './time-step.js?v=194e14488b0b';
 import {drawRam} from './burr-ram.js?v=ce0fabaab78f';
 import {drawBark} from './barkfall.js?v=66e3f18bce09';
 import {drawPendulum} from './thorn-pendulum.js?v=915bff2c0848';
@@ -43,6 +44,10 @@ export function hartPose(fight, b) {
     case 'burr':
       frame = t < .14 ? anim(1, t/.14) : anim(2, (t-.28)/.56);
       stretch = 1 - .04*Math.sin(Math.PI*limit(t/.24)); break;
+    case 'timeStep':
+      frame=anim(0,Math.sin(t*Math.PI));
+      if(b.step.damage&&!fight.scene.reducedMotion)angle=-dir*10*b.flash/190;
+      break;
     case 'reap':
     case 'return':
       frame=anim(0,Math.sin(t*Math.PI));
@@ -660,7 +665,7 @@ export class GroveArt {
           .setAngle(i*60+u*172).setAlpha(1-u);
       }
     }
-    if(b.phase==='open') {
+    if(b.phase==='open'||(b.phase==='timeStep'&&!b.step.damage)) {
       const k=fight.heart(b);
       fx.fillStyle(amber,.19+.12*pulse).fillEllipse(k.x,k.y,31,35);
       fx.lineStyle(1.6,ivory,.87).strokeEllipse(k.x,k.y,12+pulse*5,17+pulse*5);
@@ -760,12 +765,13 @@ export class GroveArt {
       if(!a.hits)this.burr({...wave.point(a,0,0,fight,b),radius:b.second?18:22},0);
       wave.draw(fx,fight,b);
     }
-    const text=ram?.text || pendulum?.text || lure?.text || (show?hint.text:slam || bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
+    const step=fight.campaign.timeStep&&(b.phase==='hoof'||b.phase==='burr'||b.step)&&drawStep(fight,b,fx);
+    const text=step?.text || ram?.text || pendulum?.text || lure?.text || (show?hint.text:slam || bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
       follow?'Root Rush · −1':b.rooted&&b.phase==='snag'?'Double hit · −2':counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
       : b.echoMs>0?'Mothlight · Echo':!guide?.control&&b.echoAt!=null&&s.elapsed-b.echoAt<.32?'Echo hit · −1'
       : warning || guide?.text || ''));
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
-    if (s.state==='playing') this.setPrompt(text,ram?(ram.control||''):pendulum?.text?pendulum.control:lure?lure.control:show?(hint.control?'cut':''):low||again||counter||gale||fight.chaseReady(b)?'cut':(bow||heart||guide)?.control);
+    if (s.state==='playing') this.setPrompt(text,step?(step.control||''):ram?(ram.control||''):pendulum?.text?pendulum.control:lure?lure.control:show?(hint.control?'cut':''):low||again||counter||gale||fight.chaseReady(b)?'cut':(bow||heart||guide)?.control);
     else this.setPrompt('');
   }
 }

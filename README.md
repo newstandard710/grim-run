@@ -1,3 +1,23 @@
+# Grim Run — v0.91.0 · Time Step
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.91.0) · Home → Campaign → **Start Forest**
+
+Cut a gold knot and carry Slow Time into the clearing. Turn the Forest Guardian’s rolling thorn into a chance to strike.
+
+1. Cut the first golden vine. When the stag paws at the ground, move right to make room, then let go of the stick.
+2. Tap **Slow Time** as the thorn rolls toward you. When the arrows turn gold, tap the same button again. **Time Step** puts you on the other side of the thorn, within reach of the stag.
+3. **Cut** before the ring around the heart runs out. One swing can take off two plates. On Hard, a hit also stops a second roll.
+
+Use F, F and A on a keyboard. The thorn keeps rolling, so running back into it still hurts. An early second tap leaves the slowdown running. You can still jump the thorn or slide and cut a Reaping Wave. New runs, races and earned Forest rematches include Time Step. Suspended fights keep their original controls.
+
+### Playtest
+
+[Try Time Step](https://newstandard710.github.io/grim-run/?playtest=forest&session=time-step&seed=33) or [compare Time Cast](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-step&route=cast&seed=33). Watch where the player goes when the stag paws. Ask **What did you expect the second tap to do?**
+
+Run `node tests/time-step.cjs` for contact, rotation, guard conditions and the Hard follow-up. Use `node tests/browser-forest-campaign.js --time-step --timing` with Chromium and Playwright for both difficulties, Rewind, interrupted fights, sound, rewards and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.90.0 · Time Cast
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.90.0) · Home → Campaign → **Start Forest**
