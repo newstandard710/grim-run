@@ -44,7 +44,8 @@ module.exports=async(browser,h)=>{
       await h.openChapters(page);
       if(hard)await page.locator('#forest-hard').check();
       await tap(hard?'stag-race':'campaign-primary');
-      if(!hard)await tap('forest-story-skip');
+      // Let both films finish. A slow renderer can finish a clip between
+      // observing the Skip button and delivering a touch to it.
       await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
       if(hard)await page.evaluate(()=>document.getElementById('mute-actions').click());
       await h.runForest(page);
@@ -85,7 +86,6 @@ module.exports=async(browser,h)=>{
         [3,hp-2,3,2,start.gold,start.souls,'Time Step · −2']);
       assert.deepEqual(sounds.concat(await heard()),hard?[]:['step-through','step-strike']);
       await wait('wind');await h.defeatGuardian(page);await frames(90);
-      if(await page.locator('#forest-story-skip').isVisible())await tap('forest-story-skip');
       const receipt=await h.soulResult(page);
       assert.equal(receipt['Souls this run'],hard?'+3':'+5');
       assert.match(await page.locator('#campaign-detail').innerText(),/Time Step · 2 damage/);
