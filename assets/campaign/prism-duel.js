@@ -2,8 +2,8 @@ import {sweepSpan, sweepStep, finishSweep} from './prism-sweep.js?v=f95bacd77646
 import {serve, incomingMs, flightMs, rallyCue, bat, resolveRally} from './prism-rally.js?v=0faf9ea312d3';
 import {hookId, latch, sever, reelMs} from './soul-hook.js?v=dfb8c9a20a1f';
 import {reflect, clearGlass, linkBlades, convergeMs} from './glass-twin.js?v=96a1b849ae0e';
-import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=e9e5fade11cc';
-import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=811e408a2598';
+import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=09be217d3104';
+import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=64fcdaa7851f';
 import {catchLight,wickDamage} from './light-thief.js?v=91ae74839c9e';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-prism-' + name);
@@ -153,6 +153,7 @@ export class PrismSentinel extends GalleryPrism {
     if (!b.mirrorDuel) return super.step(dt);
     // Distance on the rail owns the phase until the runner touches down.
     if(b.phase==='rail')return;
+    if(b.phase==='fork')return this.fork.step(dt);
     while (dt > 0 && b.phase !== 'cleared') {
       const span = this.duration(b), step = Math.min(dt,span-b.ms);
       if(b.phase==='sweep'){

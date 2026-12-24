@@ -1,3 +1,23 @@
+# Grim Run — v0.111.0 · Forked Light
+
+[Play Crystals](https://newstandard710.github.io/grim-run/?release=0.111.0) · Home → Campaign → **Start Crystals** after clearing Caves.
+
+At **52 m**, stand and **Cut** as the brackets appear around the lantern. Watch the dotted lines narrow. Tap **Shoot** when both rings turn gold. The shard splits where you tapped. Hit both crystals for **two Gold**.
+
+- At **208 m on Normal** or **282 m on Hard**, the two crystals send out new shards. Hold fire to keep two Gold. Tap Shoot on gold again to fork the upper shard for three. Miss and the lower shard still earns one.
+- After the fourth shop, both shards can split. Take the two Gold or try for four. A complete miss brings the original beam back with a fresh warning. Jump a low beam or slide under a high one.
+- When the **Prism Sentinel** lines up its first beam, stand and Cut. A second split can deal three damage on Normal or four on Hard. When it has two hearts or fewer, one split can finish the fight.
+
+On a keyboard, press **A** to Cut and **F** to split. A sliding Cut still starts Light Rail. Shoot first to use Soul Hook, or wait until the beam is about to fire and Cut to catch it. Suspended runs keep their original controls.
+
+### Playtest
+
+[Try Forked Light in a separate save](https://newstandard710.github.io/grim-run/?playtest=crystals&session=forked-light&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=crystals&session=before-fork&route=rail&seed=33). Watch what the player does when the second pair appears. Ask **What made you keep the two hits or split again?**
+
+Run `node tests/forked-light.cjs` for shot priority, spacing, early and late splits, partial hits and finishing blows. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --forked-light --timing` for touch and keyboard play, rotation, reloads, Rewind, both clears, replay and earned rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.110.0 · Bat Recall
 
 [Play Caves](https://newstandard710.github.io/grim-run/?release=0.110.0) · Home → Campaign → **Start Caves** after clearing Tundra.

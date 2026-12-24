@@ -43,6 +43,13 @@ function pose(fight,b) {
       frame=b.high?'lift':'lower'; angle+=(b.high?9:-12)*(1-ease(t/.6)); break;
     case 'converge':
       frame=t>.75?'hurt':'guard';angle-=t*t*9;break;
+    case 'fork': {
+      const a=s.player.fork;
+      const kick=a.hits?1-ease((a.ms-a.span)/290):0;
+      frame=kick?'hurt':'open';
+      angle+=kick*14;x+=kick*12;
+      break;
+    }
     case 'rail': {
       const rail=s.player.rail;
       const kick=rail?.broke?1-ease(rail.at/110):0;
@@ -347,6 +354,8 @@ export class PrismArt {
       if(reel)drawHook(g,s,hook);
       if(ready&&wickDamage(b)===2)for(const side of [-1,1])diamond(g,h.x+side*(h.rx+3),h.y-3,2.5,8,pearl);
     }
+    const forking=b.phase==='fork';
+    if(forking)fight.fork.draw(g,r.shell);
     const skating=b.phase==='rail';
     if(skating)fight.rail.draw(g,r.shell);
     const sweeping=b.phase==='sweep';
@@ -366,12 +375,12 @@ export class PrismArt {
     }
     // Leave room for the high arc on portrait screens and for the two
     // lines of action feedback in the middle of a short landscape screen.
-    const volley=skating||sweeping||rally||b.serveShard||b.rallyImpact;
+    const volley=forking||skating||sweeping||rally||b.serveShard||b.rallyImpact;
     const hudX=s.player.x+p.lead*(volley?1:.71);
     const hudY=Math.max(s.renderCameraY+(s.height<=450?69:95),volley?p.floor-235:p.y-p.size*.49-8);
     const width=b.maxHp*11;
     g.fillStyle(ink,.90*p.alpha).fillRoundedRect(hudX-width/2-5,hudY-5,width+10,11,4);
-    const atRisk=skating||sweeping||rally?1:reel?(hook.air?2:1):b.glassCount&&(offering||b.phase==='converge')?b.glassCount:ready ? wickDamage(b) : (turning||returning?b.stolenLight||0:0);
+    const atRisk=forking?(s.player.fork.hits==null?s.player.fork.count:0):skating||sweeping||rally?1:reel?(hook.air?2:1):b.glassCount&&(offering||b.phase==='converge')?b.glassCount:ready ? wickDamage(b) : (turning||returning?b.stolenLight||0:0);
     for(let i=0;i<b.maxHp;i++){
       const x=hudX-width/2+i*11+5;
       diamond(g,x,hudY,4,3.7,i<b.hp?gold:0x574858,p.alpha);
