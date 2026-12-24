@@ -8,7 +8,7 @@ import {CinderKeeper} from './cinder-hearth.js?v=9ad83cc0423e';
 import {PrismSentinel} from './prism-duel.js?v=6a8785cc2828';
 import {Broodmother} from './brood-ambush.js?v=51bdf02654c8';
 import {FrostCrown} from './frost-duel.js?v=0909a422fa33';
-import {StoneGuardian} from './stone-pursuit.js?v=49f135bf82b7';
+import {StoneGuardian} from './stone-pursuit.js?v=6a1c50c50ce4';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=0415066974ca';
 
@@ -422,6 +422,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Never turn a midair press in a suspended dodge into a new move.
             this.summitStrike=this.gravebreaker&&(d?d.summitStrike===true:
               !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='breaker'));
+            this.cairnBreak=this.summitStrike&&(d?d.cairnBreak===true:
+              !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='summit'));
             // Keep a suspended Tundra duel on its original controls.
             this.frostwheel=chapter==='tundra'&&(d?d.frostwheel===true:
               !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='classic'));
@@ -1039,6 +1041,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           if(p.skips||p.stoneHits)destination+=' · Rebounds '+(p.skips||0)+' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
         }else destination+=' Stones '+(p.skips||0)+' / '+this.scene.forestRoute.stones.length+
           ' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
+        if(p.cairnGold||p.cairnDamage)destination+=' · Cairn Break '+(p.cairnGold||0)+' Gold · '+(p.cairnDamage||0)+' damage';
         if(p.summitDamage)destination+=' · Summit Strike '+p.summitDamage+' damage';
         if(this.gravebreaker&&(p.rocksSplit||p.breakerDamage))
           destination+=' · Gravebreaker · '+(p.rocksSplit||0)+' rocks · '+(p.breakerDamage||0)+' damage';
@@ -1168,6 +1171,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
+        ...(this.cairnBreak?{cairnBreak:true}:{}),
         ...(this.summitStrike?{summitStrike:true}:{}),
         ...(this.gravebreaker?{gravebreaker:true}:{}),
         ...(this.stoneSling?{stoneSling:true}:{}),
