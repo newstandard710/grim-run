@@ -39,7 +39,7 @@ export class CrownSaw {
       const damage=Math.min(b.hp,count-b.bites);
       b.hp-=damage;b.bites+=damage;
       p.sawDamage=(p.sawDamage||0)+damage;
-      const at=this.f.sawHeart(b);
+      const at=this.f.currentHeart(b);
       s.puff(at.x,at.y,b.bites===1?cold:gold,9);
       window.GRIM_ACTION_AUDIO?.play('saw-'+b.bites);
       b.biteAt=b.ms;

@@ -7,7 +7,7 @@ import {BasaltColossus} from './basalt-causeway.js?v=ce8fd14dca88';
 import {CinderKeeper} from './cinder-hearth.js?v=81a9666b8ed7';
 import {PrismSentinel} from './prism-duel.js?v=08f29878cf28';
 import {Broodmother} from './brood-ambush.js?v=164a7c4556fd';
-import {FrostCrown} from './frost-duel.js?v=55a3b21a02cb';
+import {FrostCrown} from './frost-duel.js?v=0909a422fa33';
 import {StoneGuardian} from './stone-pursuit.js?v=49f135bf82b7';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=0415066974ca';
@@ -428,6 +428,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A suspended duel keeps the attacks it started with.
             this.crownSaw=this.piercingBolt&&(d?d.crownSaw===true:
               !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='pierce'));
+            // No trail shards in a standalone rematch or a pre-Quiver save.
+            this.iceQuiver=this.crownSaw&&!rematch&&(d?d.iceQuiver===true:
+              !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='saw'));
             // A saved spider or anchor keeps the original projectile rules.
             this.silkDraw=chapter==='caves'&&(d?d.silkDraw===true:
               !(meta().chapterPlaytest==='caves'&&trial.get('route')==='classic'));
@@ -732,7 +735,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.crossStitch?'Slide and shoot a spider into a rock. In the nest, cut the web and run to a peg. Cross back for a second hit.':
         this.silkDraw?'Slide and tap Shoot to roll a spider into a rock. In the nest, hold Down and shoot to pull the queen onto her eggs.':
         'A thread trembles in the still air. Something above you lets go.';
-      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':this.piercingBolt?'PIERCING BOLT':this.frostwheel?'FROSTWHEEL':'THE BONE CROSSBOW',this.chapter==='finalRealm'?gateLesson:lava?lavaLesson:ash?ashLesson:crystals?crystalLesson:caves?silkLesson:this.crownSaw?'Shoot through gold diamonds. Cut low then Jump to catch twins. At the Crown, dodge and hold Cut. Release and press to keep the needle in gold.':this.piercingBolt?'Shoot through a gold diamond to pierce a wisp. Jump or slide to line up the shot. Against twins, cut low and tap Jump or cut high and tap Slide.':this.frostwheel?'Cut low, then Jump to bend the blade up. Cut in the air, then Slide to bend down. Hit the crowned twin first for double Gold. Shoot still works.':'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
+      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':this.iceQuiver?'ICE QUIVER':this.piercingBolt?'PIERCING BOLT':this.frostwheel?'FROSTWHEEL':'THE BONE CROSSBOW',this.chapter==='finalRealm'?gateLesson:lava?lavaLesson:ash?ashLesson:crystals?crystalLesson:caves?silkLesson:this.iceQuiver?'Shoot one twin. Stand and Cut on gold to store ice, or dodge and shoot again for Gold. Shoot the Crown’s open heart to fire your shards.':this.crownSaw?'Shoot through gold diamonds. Cut low then Jump to catch twins. At the Crown, dodge and hold Cut. Release and press to keep the needle in gold.':this.piercingBolt?'Shoot through a gold diamond to pierce a wisp. Jump or slide to line up the shot. Against twins, cut low and tap Jump or cut high and tap Slide.':this.frostwheel?'Cut low, then Jump to bend the blade up. Cut in the air, then Slide to bend down. Hit the crowned twin first for double Gold. Shoot still works.':'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
         ['SKIP',finish]);
       const timer=setTimeout(finish,4200);
     }
@@ -998,6 +1001,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(meta().tundraPlaytest)destination='Separate playtest save.';
         destination+=' Twin finishes '+(p.twinFinishes||0)+' / '+this.scene.forestRoute.twins.length+' · '+(p.twinGold||0)+' Gold';
         if(p.pierceGold||p.pierceDamage)destination+=' · Piercing Bolt '+(p.pierceGold||0)+' Gold, '+(p.pierceDamage||0)+' damage';
+        if(p.iceDamage)destination+=' · Ice Quiver '+p.iceDamage+' damage';
         if(p.sawDamage)destination+=' · Crown Saw '+p.sawDamage+' damage';
         if(this.frostwheel)destination+=' · Frostwheel '+(p.wheelPairs||0)+' pairs, '+(p.wheelDamage||0)+' damage';
       }
@@ -1144,6 +1148,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.frostwheel?{frostwheel:true}:{}),
         ...(this.piercingBolt?{piercingBolt:true}:{}),
         ...(this.crownSaw?{crownSaw:true}:{}),
+        ...(this.iceQuiver?{iceQuiver:true}:{}),
         ...(this.silkDraw?{silkDraw:true}:{}),
         ...(this.echoFlock?{echoFlock:true}:{}),
         ...(this.broodRider?{broodRider:true}:{}),

@@ -1,3 +1,23 @@
+# Grim Run — v0.95.0 · Ice Quiver
+
+[Play Tundra](https://newstandard710.github.io/grim-run/?release=0.95.0) · Home → Campaign → **Start Tundra** after clearing Foothills.
+
+The first twins appear at **108 m on Normal** and **126 m on Hard**. Shoot the low twin. When the ring on the survivor’s path turns gold, stay on your feet and tap **Cut**. The blade catches an ice shard that rides behind your shoulder.
+
+- At **561 m on Normal** or **562 m on Hard**, shoot in the air to leave the low wave. Land before cutting the gold ring.
+- After the gap at **1,100 m**, take a third shard or dodge and shoot the returning twin for Gold. You can carry three shards. A missed cut leaves the usual dodge available.
+- At the **Frost Crown**, dodge the volley and **Shoot** the exposed heart. Each shard follows the bolt for one extra damage. A full quiver turns a two-damage shot into five. Line up a Piercing Bolt for up to seven.
+
+Use **F** to shoot and **A** to cut on a keyboard. Suspended attempts keep their original rules. Standalone rematches start without trail shards.
+
+### Playtest
+
+[Try Ice Quiver in a separate save](https://newstandard710.github.io/grim-run/?playtest=tundra&session=ice-quiver&seed=33) or [compare the previous rules](https://newstandard710.github.io/grim-run/?playtest=tundra&session=before-quiver&route=saw&seed=33). Watch which twins players trade for ice on replay. Ask **What made you choose between ice and Gold?**
+
+Run `node tests/ice-quiver.cjs` for blade contact, capacity, damage and interrupted volleys. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --ice-quiver --timing` for both difficulties, touch and keyboard controls, Rewind, reloads and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.94.0 · Owl Flight
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.94.0) · Home → Campaign → **Start Forest**

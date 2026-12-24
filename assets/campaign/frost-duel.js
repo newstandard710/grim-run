@@ -1,12 +1,13 @@
+import * as ice from './ice-quiver.js?v=247284102f32';
 import {FrostCrown as OriginalCrown} from './frost-crown.js?v=6c2146a4f193';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=a93d7ea8cf8a';
+import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=1853e418d4e5';
 
-import {RimeTwins} from './rime-twins.js?v=fe76ce5c4ef5';
+import {RimeTwins} from './rime-twins.js?v=12b668b3f401';
 
 import {launchWheel, steerWheel, stepWheel, wheelMs, impact} from './frostwheel.js?v=da12a0775a21';
 
-import {CrownSaw} from './crown-saw.js?v=a68805c615e4';
+import {CrownSaw} from './crown-saw.js?v=27d616c465f1';
 import {PiercingBolt} from './piercing-bolt.js?v=c4848b689022';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-frost-' + name);
@@ -20,6 +21,7 @@ export class FrostCrown extends OriginalCrown {
     this.twins = new RimeTwins(this.scene);
     this.piercer = new PiercingBolt(this);
     this.saw = new CrownSaw(this);
+    this.quiver = new ice.IceQuiver(this);
   }
 
   prepare() {
@@ -59,6 +61,7 @@ export class FrostCrown extends OriginalCrown {
         if (b.cycle === 0) return 1580;
         if (b.follow) return hard ? 900 : 1240;
         return hard ? 1140 : 1360;
+      case 'quiver': return ice.duration(b);
       case 'saw': return this.saw.duration;
       case 'wheel': return wheelMs;
       case 'flight': return hard ? 630 : 720;
@@ -72,10 +75,17 @@ export class FrostCrown extends OriginalCrown {
     }
   }
 
+  cut(hits) {
+    if(this.campaign.iceQuiver)ice.harvest(this.scene,hits);
+  }
+
   cast() {
     const s=this.scene,b=this.campaign.guardian;
     if(s.graveRush)return;
-    if(s.player.twins)return this.twins.cast();
+    if(s.player.twins){
+      ice.aim(s,s.player.twins);
+      return this.twins.cast();
+    }
     if(b?.phase==='open')return this.saw.begin(b);
     if(!b?.wispDuel||!this.bound(b)||s.player.grounded===(b.kind==='halo'))return;
     const id=this.target().id;
@@ -131,6 +141,11 @@ export class FrostCrown extends OriginalCrown {
       case 'fracture': this.beginVolley(b); break;
       case 'gather': b.phase = 'flight'; sound('cast'); break;
       case 'flight': this.finishCast(b, false); break;
+      case 'quiver':
+        b.phase=b.hp?'struck':'fall';
+        if(!b.hp)sound('break');
+        delete b.shards;delete b.landed;
+        break;
       case 'saw': this.saw.finish(b); break;
       case 'wheel': {
         const s=this.scene,p=s.player;
@@ -167,7 +182,8 @@ export class FrostCrown extends OriginalCrown {
     if (!b.wispDuel) return super.step(dt);
     while (dt > 0 && b.phase !== 'cleared') {
       const duration = this.duration(b), part = Math.min(dt, duration - b.ms);
-      if(b.phase==='saw')this.saw.step(b,part);
+      if(b.phase==='quiver')ice.volley(this,b,part);
+      else if(b.phase==='saw')this.saw.step(b,part);
       else if(b.phase==='wheel')stepWheel(s,b,part,this.wheelWisp(b));
       else b.ms += part;
       dt -= part;
@@ -191,7 +207,7 @@ export class FrostCrown extends OriginalCrown {
     }
   }
 
-  sawHeart(b) {
+  currentHeart(b) {
     return heartPoint(crownPose(this,b,b.ms/this.duration(b)));
   }
 
@@ -251,6 +267,7 @@ export class FrostCrown extends OriginalCrown {
         s.trailCounter('pierce-hit','Piercing Bolt · '+damage+' damage');
       }
       b.phase = b.hp ? 'struck' : 'fall';
+      ice.release(s,b);
       s.puff(aim.x,aim.y,0xffc269,17);
       sound(b.hp ? 'crack' : 'break');
     }
@@ -258,6 +275,7 @@ export class FrostCrown extends OriginalCrown {
   }
 
   render() {
+    this.quiver.draw();
     const b = this.campaign.guardian;
     if (this.campaign.active && this.scene.player.twins) {
       super.hide();
@@ -278,5 +296,5 @@ export class FrostCrown extends OriginalCrown {
     if(this.campaign.piercingBolt&&b.phase==='open')this.piercer.draw(this.art.front);
   }
 
-  hide() { super.hide(); this.art.hide(); this.twins.hide(); }
+  hide() { this.quiver.hide(); super.hide(); this.art.hide(); this.twins.hide(); }
 }
