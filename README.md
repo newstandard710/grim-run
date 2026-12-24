@@ -1,3 +1,25 @@
+# Grim Run — v0.106.0 · Chain Haul
+
+[Play Lava](https://newstandard710.github.io/grim-run/?release=0.106.0) · Home → Campaign → **Start Lava** after clearing Ashlands.
+
+At **58 m**, hold **Slide** at the stripes and **Shoot** once you’re on the slab. Release Slide to pull the rock closer. Each filled socket is worth one Gold. When the red arrows race down the chain, **hold Slide** until they hit the drum. Release to reel again.
+
+**Cut** to take what you’ve earned early. A missed brace pulls one Gold and your partial progress back down the chain. You can still reel it back before the mint line runs out. Filling the last socket sends the slab straight to the bank.
+
+- **164 m on Normal or 174 m on Hard** · Brace twice to bring in three Gold.
+- **Last striped slab** · Watch for two quick pulls in a row. A full load earns four Gold.
+- **Basalt Colossus** · Each filled socket takes one HP off the fist. The quick pair comes later on the second pass. On Hard, clear the first half of a double break to reach the chain.
+
+On a keyboard, use **Down** to slide and brace, **F** to shoot and **A** to cut. Jumping off a slab leaves the load behind. You can still release on gold for a quick ram or Cut before shooting for Forge Wheel. Suspended runs keep their original controls.
+
+### Playtest
+
+[Try Chain Haul in a separate save](https://newstandard710.github.io/grim-run/?playtest=lava&session=chain-haul&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=lava&session=before-haul&route=wheel&seed=33). Ask **What made you keep pulling or cut the chain?**
+
+Run `node tests/chain-haul.cjs` for crossing, counterpull and damage checks. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --chain-haul --timing` for touch and keyboard runs, rotation, reloads, Rewind, both clears, replay and earned rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.105.0 · Bank Shot
 
 [Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.105.0) · Home → Campaign → **Start Ashlands** after clearing Crystals.
