@@ -4438,6 +4438,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--silk-switch')){
+      await require('./silk-switch-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        holdControl,controlPoint,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--fang-shot')){
       await require('./fang-shot-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         holdControl,untilBossPhase,moveInArena,wallet});

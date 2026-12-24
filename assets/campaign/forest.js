@@ -6,7 +6,7 @@ import {markSlabs} from './slab-ride.js?v=2bc3846f5cd0';
 import {BasaltColossus} from './basalt-causeway.js?v=638b01579521';
 import {CinderKeeper} from './cinder-hearth.js?v=9ad83cc0423e';
 import {PrismSentinel} from './prism-duel.js?v=6a8785cc2828';
-import {Broodmother} from './brood-ambush.js?v=51bdf02654c8';
+import {Broodmother} from './brood-ambush.js?v=543ad09d2762';
 import {FrostCrown} from './frost-duel.js?v=0909a422fa33';
 import {StoneGuardian} from './stone-pursuit.js?v=6a1c50c50ce4';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
@@ -451,6 +451,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A saved pin retains the choices available when the fight began.
             this.fangShot=this.broodRider&&(d?d.fangShot===true:
               !(meta().chapterPlaytest==='caves'&&trial.get('route')==='rider'));
+            // Keep the original meaning of a sliding swing across a suspended run.
+            this.silkSwitch=this.fangShot&&(d?d.silkSwitch===true:
+              !(meta().chapterPlaytest==='caves'&&trial.get('route')==='fang'));
             // A pre-Backdraft jump or furnace fight keeps its original shots.
             this.backdraft=chapter==='ashlands'&&(d?d.backdraft===true:
               !(meta().chapterPlaytest==='ashlands'&&trial.get('route')==='classic'));
@@ -750,7 +753,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.glassTwin?'Jump low beams and slide under high ones. A glass blade stays where you dodged. Switch height and Cut to strike together, or Shoot the open facet.':
         this.routeVersion===7?'Jump low beams or slide under high ones. To steal either beam, stand and tap Cut at the gold diamond. Shoot it back or risk a second catch.':
         'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.';
-      const silkLesson=this.fangShot?'Cut spiders. Shoot fleeing bats and cut divers. In the nest, shoot the knot and cut the belly. Run to the fang and press Down. Aim with your feet.':
+      const silkLesson=this.silkSwitch?'Slide and Cut the low loop. Jump to swap places. Take Gold and let the spider catch flies. In the nest, use Down + Cut, then flick Up to swap.':
+        this.fangShot?'Cut spiders. Shoot fleeing bats and cut divers. In the nest, shoot the knot and cut the belly. Run to the fang and press Down. Aim with your feet.':
         this.broodRider?'Cut the spider. Shoot fleeing bats and cut divers. In the nest, jump onto the pinned queen. Lean with her, then Cut before she throws you.':
         this.echoFlock?'Cut a spider under bats. Shoot fleeing bats and cut diving ones. Slide and shoot to roll the spider instead. In the nest, cut the web and run to a peg.':
         this.crossStitch?'Slide and shoot a spider into a rock. In the nest, cut the web and run to a peg. Cross back for a second hit.':
@@ -847,6 +851,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(route.snares){this.encounter.trail.reset(p);delete p.chaseHits;delete p.heartBreaks;delete p.crosscuts;delete p.briarHits;delete p.brakeCuts;delete p.snareSlams;}
         if(this.silkDraw)delete p.silkWrap;
         if(this.echoFlock)delete p.flock;
+        if(this.silkSwitch)delete p.silkPair;
         if(this.backdraft)delete p.ashVent;
         if(this.frostBolt)clearIce(p);
         if(this.wildfire)this.encounter.resetWildfire();
@@ -988,6 +993,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(meta().chapterPlaytest)destination='Separate playtest save.';
         destination+=' Silk Draws '+(p.silkDraws||0)+' · Rocks smashed '+(p.silkSmashes||0)+
           ' · Egg hits '+(p.silkCrushes||0);
+        if(p.switchGold||p.switchDamage)destination+=' · Silk Switch '+(p.switchGold||0)+' Gold · '+(p.switchDamage||0)+' damage';
         if(p.fangHits)destination+=' · Fang Shots '+p.fangHits+' · Fang damage '+p.fangDamage;
         if(p.rides)destination+=' · Rides '+p.rides+' · Ride damage '+(p.rideDamage||0);
         if(p.echoHits)destination+=' · Bats '+p.echoHits+' · Flocks '+(p.echoClears||0)+' · '+(p.echoGold||0)+' Gold';
@@ -1182,6 +1188,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.silkDraw?{silkDraw:true}:{}),
         ...(this.echoFlock?{echoFlock:true}:{}),
         ...(this.fangShot?{fangShot:true}:{}),
+        ...(this.silkSwitch?{silkSwitch:true}:{}),
         ...(this.broodRider?{broodRider:true}:{}),
         ...(this.glassTwin?{glassTwin:true}:{}),
         ...(this.soulHook?{soulHook:true}:{}),

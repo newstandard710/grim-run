@@ -1,3 +1,23 @@
+# Grim Run — v0.102.0 · Silk Switch
+
+[Play Caves](https://newstandard710.github.io/grim-run/?release=0.102.0) · Home → Campaign → **Start Caves** after clearing Tundra.
+
+At **65 m**, hold **Slide** and tap **Cut** when the loop under the spider turns gold. Let go of Slide. You and the spider now travel on two strands. **Tap Jump to trade places.** Take the gold diamonds yourself and steer the spider into the mint flies. Each catch earns one Gold.
+
+- At **157 m** on Normal or **267 m** on Hard, two targets travel on the same strand. Swap once for the diamond and again to give the spider the fly.
+- At **398 m** on Normal or **390 m** on Hard, stay high over the rock. Swap back down after the spider takes the fly. Missing a catch leaves the rest in play.
+- At the **Broodmother**, wait for the low loop on her landing mark. Hold **Down** and tap **Cut**, then flick **Up** to swap. Each catch takes one HP. Get all four to stop the dive. Otherwise, dodge or shoot the knot when the warning returns.
+
+On a keyboard use Down, A and Up. A standing Cut still wakes the bats. Slide and Shoot still rolls the spider into a rock. Suspended runs keep their original rules.
+
+### Playtest
+
+[Try a separate Caves save](https://newstandard710.github.io/grim-run/?playtest=caves&session=silk-switch&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=caves&session=before-switch&route=fang&seed=33). Ask **How did you decide when to stay on the same strand?**
+
+Run `node tests/silk-switch.cjs` for the three crossings, four boss patterns, late inputs and misses. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --silk-switch --timing` for touch, keyboard, rotation, reloads, Rewind, both clears and earned rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.101.0 · Cairn Break
 
 [Play Foothills](https://newstandard710.github.io/grim-run/?release=0.101.0) · Home → Campaign → **Start Foothills** after clearing Forest.
