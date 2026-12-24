@@ -1,3 +1,4 @@
+import {ChainHaul} from './chain-haul.js?v=79daf0086c8c';
 import {ForgeWheel,forgePattern} from './forge-wheel.js?v=e6933ff0fa47';
 
 // A slab belongs to one split. Geometry stays in world X, so changing the
@@ -24,7 +25,7 @@ export function markSlabs(route,origin,unit){
 }
 
 export class SlabRide {
-  constructor(fight){this.fight=fight;this.s=fight.scene;this.forge=new ForgeWheel(fight);}
+  constructor(fight){this.fight=fight;this.s=fight.scene;this.forge=new ForgeWheel(fight);this.haul=new ChainHaul(fight);}
 
   // Read the same live gap the feet cross. A Brittle Bones bridge is solid.
   edge(x){
@@ -52,6 +53,7 @@ export class SlabRide {
       delete p.crossingGapEnd;
       play('board');
     }
+    if(r.haul)return this.haul.move(r,dt);
     if(r.wheel)return this.forge.move(r,dt);
     const t=progress(r,from),next=t+dt/(r.release==='hit'?155:740);
     p.x=r.left+Math.min(1,next)*(r.right-r.left);
@@ -79,7 +81,7 @@ export class SlabRide {
 
   release(){
     const p=this.s.player,r=p.slab;
-    if(!r||r.release)return;
+    if(!r||r.release||r.haul)return;
     if(r.wheel)return this.forge.release(r);
     const t=progress(r,p.x);
     // Replace the value so an earlier Rewind frame keeps its held input.
@@ -95,6 +97,7 @@ export class SlabRide {
   cue(){
     const p=this.s.player,r=p.slab;
     if(!r)return '';
+    if(r.haul)return this.haul.cue(r.haul);
     if(r.wheel)return this.forge.cue(r.wheel);
     const t=progress(r,p.x);
     if(r.release)return r.release==='hit'?'RAM!':'COASTING';
@@ -108,7 +111,8 @@ export class SlabRide {
     if(!p.grounded||p.holdSlide||p.slab||!p.trailWarning||s.campaign.guardian)return '';
     const gap=s.terrain.nextOpenGap(p.x,p.x+s.speed*1.1);
     if(!gap||!s.forestRoute.slabs.has(gap.start))return '';
-    if(forgePattern(s,gap.start,false))return 'Hold Slide · Cut on slab';
+    if(forgePattern(s,gap.start,false))return s.campaign.chainHaul&&s.gunCooldownMs<=0?
+      'Hold Slide · Shoot on slab':'Hold Slide · Cut on slab';
     return gap.start-p.x>s.speed*.36?'Slide at the stripes':'Or hold Slide to ride';
   }
 
@@ -143,7 +147,8 @@ export class SlabRide {
         const u=(t*3+i/6)%1;
         g.lineStyle(2,i%2?gold:0xff753c,1-u).lineBetween(x-13-u*42,y+7-u*12+i*2,x-21-u*42,y+6-u*12+i*2);
       }
-      if(r.wheel)this.forge.draw(g,r.wheel);
+      if(r.haul)this.haul.draw(g,r.haul);
+      else if(r.wheel)this.forge.draw(g,r.wheel);
       else if(!r.release){
         const left=x-49,top=floor-94,pos=left+98*t;
         g.fillStyle(ink,.97).fillRoundedRect(left-5,top-5,108,18,5);
@@ -159,7 +164,7 @@ export class SlabRide {
     const t=(s.elapsed-hit.at)/.38;
     if(t<0||t>=1)return;
     const x=hit.x+8,y=(b?floor:s.terrain.anchorAt(hit.x))-4;
-    for(let i=0;i<(hit.forge||0);i++){
+    for(let i=0;i<(hit.haul||hit.forge||0);i++){
       const radius=16+i*12+(s.reducedMotion?0:30*t);
       g.lineStyle(3,i%2?gold:pale,1-t).beginPath().arc(x,y,radius,Math.PI,2*Math.PI).strokePath();
     }
