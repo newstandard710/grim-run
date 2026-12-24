@@ -4413,6 +4413,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--fang-shot')){
+      await require('./fang-shot-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        holdControl,untilBossPhase,moveInArena,wallet});
+      return;
+    }
     if(process.argv.includes('--brood-rider')){
       await require('./brood-rider-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,holdControl,moveInArena,wallet});

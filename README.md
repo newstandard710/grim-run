@@ -1,3 +1,25 @@
+# Grim Run — v0.96.0 · Fang Shot
+
+[Play Caves](https://newstandard710.github.io/grim-run/?release=0.96.0) · Home → Campaign → **Start Caves** after clearing Tundra.
+
+At the Broodmother, **Shoot** the ceiling knot and **Cut** her belly once. A fang breaks loose. Take the second cut for one more damage, or run to the fang and press **Down** before she climbs away.
+
+Move left or right to aim straight up. The brackets show where the queen will be when the fang arrives. You get **one shot**.
+
+- **Shoot on gold** for two damage on the first pass.
+- Let her turn around for a chance at **three damage**. She moves faster and the target narrows.
+- A miss costs the second cut. Dodge or shoot the next dive to try again.
+
+Use the arena stick and Shoot, or the arrow keys and **F**. Press **A** to cut. Fresh Normal and Hard fights and earned rematches include Fang Shot. Earlier attempts keep their original rules.
+
+### Playtest
+
+[Try Fang Shot in a separate save](https://newstandard710.github.io/grim-run/?playtest=caves&session=fang-shot&seed=33) or [compare the previous fight](https://newstandard710.github.io/grim-run/?playtest=caves&session=before-fang&route=rider&seed=33). Ask **What did you look at when deciding when to fire?**
+
+Run `node tests/fang-shot.cjs` for timing, movement, rotation and damage checks. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --fang-shot --timing` for both difficulties, touch and keyboard controls, interrupted shots, Rewind, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.95.0 · Ice Quiver
 
 [Play Tundra](https://newstandard710.github.io/grim-run/?release=0.95.0) · Home → Campaign → **Start Tundra** after clearing Foothills.

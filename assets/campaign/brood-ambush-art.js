@@ -1,3 +1,5 @@
+import {ascent} from './fang-shot.js?v=43e827d6b23c';
+
 // Each frame is cropped to its painted silhouette, with the lowest foot or fang
 // as its registration point. The plunge collider follows this same point.
 const frames = {
@@ -54,6 +56,19 @@ export function ambushPose(fight, b, t) {
       if (b.mountAt != null) height = mix(height,96,smooth((b.ms-b.mountAt)/220));
       if (b.flash > 0) { height *= 1.14; angle = -b.facing*8*b.flash/265; }
       break;
+    case 'fangAim':
+    case 'fangFall': {
+      const aim=b.phase==='fangAim';
+      const pose=aim?ascent(b):{k:b.fangHeight*(1-smooth(t)),u:b.landing};
+      const k=pose.k;
+      x=fight.world(b,pose.u);
+      const size=Math.min(h*.62,124);
+      height=mix(h*.78,size,k);
+      bottom=floor-1-k*Math.min(210,Math.max(84,viewFloor-size-42));
+      frame=!aim&&b.fangHit?'flinch':k<.25?'pinned':'watch';
+      if(!s.reducedMotion)angle=aim?5*Math.sin(b.ms*.008):18*(1-t)*b.facing;
+      break;
+    }
     case 'broodRide':
       frame='pinned'; x=land; bottom=floor; height=96;
       if(!s.reducedMotion)angle=2*b.facing*Math.sin(b.ms*.019);
@@ -302,6 +317,9 @@ export class AmbushArt {
     }
     if(!this.back.visible || !this.hud.visible) document.getElementById('game').classList.add('brood-ambush');
     const g=this.back.clear().setVisible(true), fg=this.front.clear().setVisible(true);
+    // The floor-mounted fang must remain visible at the Reaper's feet.
+    const depth=b.fang==null?8.1:14;
+    if(fg.depth!==depth)fg.setDepth(depth);
     const hud=this.hud.clear().setVisible(true);
     // Stretch the remaining windup without jumping back to an earlier pose.
     const t=b.phase==='coil'&&b.weaveEnd ?
@@ -333,6 +351,8 @@ export class AmbushArt {
     } else if(b.severed && diving) {
       const at=fight.world(b,b.perch), recoil=(1-t)*14;
       for(const side of [-1,1]) strand(g,at+side*31,top-3,at+side*(22+recoil),socketY-19,12+recoil,ivory,1-t,1.8);
+    } else if(phase==='fangAim'||phase==='fangFall') {
+      for(const d of [-1,1])strand(g,p.x+d*50,top,p.x+d*18,socketY,7,ivory,.72,1.6);
     } else if(!['pinned','broodRide','buck','fall','cleared'].includes(phase)) {
       const root=fight.world(b,b.perch);
       strand(g,root-16,top-6,socketX,socketY,11,ivory,.8,2.1);
@@ -374,6 +394,7 @@ export class AmbushArt {
     }
     if(fight.campaign.crossStitch)caption=this.stitch(fg,fight,b,p,caption);
     if(fight.campaign.broodRider)caption=fight.rider.draw(fg,b,p,caption);
+    if(fight.campaign.fangShot)caption=fight.fang.draw(fg,b,p,caption);
     if(this.title.text!==caption)this.title.setText(caption);
     const cx=s.width/2, cy=s.height>s.width?(fight.campaign.crossStitch?84:48):8;
     const barY=cy+20;
