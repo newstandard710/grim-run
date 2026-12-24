@@ -1,8 +1,9 @@
+import {sweepSpan, sweepStep, finishSweep} from './prism-sweep.js?v=a1dfced00758';
 import {serve, incomingMs, flightMs, rallyCue, bat, resolveRally} from './prism-rally.js?v=0faf9ea312d3';
-import {hookId, latch, sever, reelMs} from './soul-hook.js?v=ff90c21c4aca';
+import {hookId, latch, sever, reelMs} from './soul-hook.js?v=3f5b55790bc8';
 import {reflect, clearGlass, linkBlades, convergeMs} from './glass-twin.js?v=96a1b849ae0e';
-import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=da2195f735f5';
-import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=6ae2523816d1';
+import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=f747108fe9f9';
+import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=93bf821f4ada';
 import {catchLight,wickDamage} from './light-thief.js?v=91ae74839c9e';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-prism-' + name);
@@ -35,6 +36,7 @@ export class PrismSentinel extends GalleryPrism {
       case 'align':
         if (!b.cycle && !b.twin) return 1550;
         return b.twin ? (hard ? 1110 : 1280) : (hard ? 1260 : 1390);
+      case 'sweep': return sweepSpan(this.campaign)*b.sweepCount;
       case 'reel': return reelMs;
       case 'pulse': return 155;
       case 'facet': return b.twin ? (hard ? 1100 : 1370) : (hard ? 1170 : 1450);
@@ -68,6 +70,9 @@ export class PrismSentinel extends GalleryPrism {
   transition(b) {
     switch (b.phase) {
       case 'arrival': this.align(b,false); break;
+      case 'sweep':
+        if(finishSweep(b)){b.phase='struck';break;}
+        // A missed sweep and an escaped hook both restore the original ray.
       case 'reel':
         b.phase='align';b.ms=this.duration(b)-900;
         sound(b.high?'lift':'lower');
@@ -148,6 +153,10 @@ export class PrismSentinel extends GalleryPrism {
     if (!b.mirrorDuel) return super.step(dt);
     while (dt > 0 && b.phase !== 'cleared') {
       const span = this.duration(b), step = Math.min(dt,span-b.ms);
+      if(b.phase==='sweep'){
+        sweepStep(this,mirrorRig(this,b).shell,b.ms,step);
+        if(b.phase==='fall'){finishSweep(b);dt-=step;continue;}
+      }
       if(b.phase==='rally'&&!b.lob){
         const bounce=span*.42;
         if(b.ms<bounce&&b.ms+step>=bounce)window.GRIM_ACTION_AUDIO?.play('rally-bounce');

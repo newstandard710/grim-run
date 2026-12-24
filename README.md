@@ -1,3 +1,23 @@
+# Grim Run — v0.97.0 · Prism Sweep
+
+[Play Crystals](https://newstandard710.github.io/grim-run/?release=0.97.0) · Home → Campaign → **Start Crystals** after clearing Caves.
+
+At **52 m**, hold **Slide** and tap **Shoot** while the lantern has brackets. Release Slide. One end of a ray sticks to the lantern. The other follows your hand. **Hold Jump** to sweep the ray through the high crystal for one Gold.
+
+- At **208 m on Normal** or **282 m on Hard**, jump for the first crystal and slide for the second.
+- At the **last lantern**, jump again for a third. Follow the arrows as each ring appears. You can miss one and still catch the next.
+- Against the **Prism Sentinel**, slide and shoot during the first beam warning. Each crystal you split takes one HP. The next volley reverses the pattern. Miss them all and the original beam fires again after a warning.
+
+On a keyboard use **Down + F**, then **Up** and **Down**. Stand and shoot to keep using Soul Hook. New Campaign attempts and earned rematches include Prism Sweep. Suspended attempts keep their previous rules.
+
+### Playtest
+
+[Try Prism Sweep in a separate save](https://newstandard710.github.io/grim-run/?playtest=crystals&session=prism-sweep&seed=33) or [compare the previous lanterns](https://newstandard710.github.io/grim-run/?playtest=crystals&session=before-sweep&route=rally&seed=33). Ask **What did you watch to decide when to jump or slide?**
+
+Run `node tests/prism-sweep.cjs` for ray contact, missed crystals, shot identity and damage. Use Playwright and Chromium with `node tests/browser-forest-campaign.js --prism-sweep --timing` for both difficulties, touch, keyboard, interrupted shots, Rewind, rewards and replay. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.96.0 · Fang Shot
 
 [Play Caves](https://newstandard710.github.io/grim-run/?release=0.96.0) · Home → Campaign → **Start Caves** after clearing Tundra.
