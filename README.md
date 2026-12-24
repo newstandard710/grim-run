@@ -1,3 +1,23 @@
+# Grim Run — v0.105.0 · Bank Shot
+
+[Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.105.0) · Home → Campaign → **Start Ashlands** after clearing Crystals.
+
+At **52 m**, hold **Slide** and tap **Cut** when the ember enters the gold ring. Release Slide. The dotted line shows where the coal will go. **Shoot** now for one Gold, or tap **Cut** again to bounce it off the upper rail. When both skulls turn gold, **Shoot** to break them both.
+
+- **168 m on Normal or 240 m on Hard** · Tap Cut twice after the catch. The coal banks off both rails and hits three skulls.
+- **4,355 m on Normal or 4,312 m on Hard** · Watch the fourth skull move across your line. Shoot for three or wait for all four. If it slips away, it comes back.
+- **Cinder Keeper** · Hold Down and Cut as the Keeper winds up. The first shot needs one bounce, the second needs two. Each skull takes one HP on impact. If you miss them all, watch for the throw again.
+
+On a keyboard use **Down**, **A** and **F**. A standing Cut still lights the fuse. Slide and Shoot to freeze the ember. Suspended runs keep their original controls.
+
+### Playtest
+
+[Try Bank Shot in a separate save](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=bank-shot&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=before-bank&route=wildfire&seed=33). Ask **What made you fire when you did?**
+
+Run `node tests/bank-shot.cjs` for ricochets, partial shots, route spacing and finishing hits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --bank-shot --timing` for touch and keyboard controls, rotation, reloads, Rewind, both clears and earned rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.104.0 · Light Rail
 
 [Play Crystals](https://newstandard710.github.io/grim-run/?release=0.104.0) · Home → Campaign → **Start Crystals** after clearing Caves.
