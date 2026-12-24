@@ -95,7 +95,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.101.0':'0.110.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.101.0':'0.111.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       // The regular Campaign entry with the prerequisite wins for this chapter.
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({

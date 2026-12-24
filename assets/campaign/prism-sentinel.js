@@ -1,3 +1,4 @@
+import {ForkedLight} from './forked-light.js?v=cbe27febecc1';
 import {LightRail} from './light-rail.js?v=1cb1a55f8ebc';
 import {sweepSpan, sweepStep, finishSweep, drawSweep} from './prism-sweep.js?v=f95bacd77646';
 import {hookId, hookCue, latch, sever, hookPoint, drawHook, drawBreak, reelMs} from './soul-hook.js?v=dfb8c9a20a1f';
@@ -12,15 +13,16 @@ const edge=0x211b3b,teal=0x7cf4e1,violet=0x9468d9,light=0xffefbb;
 const clamp=t=>Math.min(1,Math.max(0,t));
 
 export class PrismSentinel {
-  constructor(campaign){this.campaign=campaign;this.scene=campaign.scene;this.rail=new LightRail(this);}
+  constructor(campaign){this.campaign=campaign;this.scene=campaign.scene;this.rail=new LightRail(this);this.fork=new ForkedLight(this);}
   get warningMs(){return durations.warning;}
-  hookCue(){return this.rail.cue()||hookCue(this);}
+  hookCue(){return this.fork.cue()||this.rail.cue()||hookCue(this);}
   enter(){
     const s=this.scene;
     this.campaign.guardian={phase:'arrival',hp:3,cycle:0,ms:0,musicStart:s.elapsed,
       high:false,second:false,pursuit:true,scrollRate:.54};
     s.player.prismPhase=null;
     delete s.player.rail;
+    delete s.player.fork;
     finishSweep(s.player);
     clearGlass(s.player);
     delete s.player.lightShot;
@@ -34,7 +36,7 @@ export class PrismSentinel {
     const s=this.scene,b=this.campaign.guardian,p=s.player;
     if(this.campaign.routeVersion!==7)return;
     if(b?(!b.mirrorDuel||b.phase!=='align'):p.prismPhase!=='warning')return;
-    if(this.rail.begin())return;
+    if(this.rail.begin()||this.fork.begin())return;
     const holder=b||p,left=b?this.duration(b)-b.ms:durations.warning-p.prismMs;
     if(ready(s,holder,left))holder.lightGuard=true;
   }
@@ -81,6 +83,7 @@ export class PrismSentinel {
   crossing(dt){
     const s=this.scene,p=s.player,index=p.nextPrism??0;
     if(p.hookBreak&&s.elapsed-p.hookBreak.at>.32)delete p.hookBreak;
+    if(p.fork)return this.fork.step(dt);
     if(p.rail)return;
     if(!p.prismPhase){
       if(!(p.x>=s.forestRoute.prisms[index]?.x))return;
@@ -347,6 +350,7 @@ export class PrismSentinel {
         color:'#adfff4',stroke:'#19122d',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
       this.glassLabel.setText(text).setPosition(p.x+48,Math.max(s.renderCameraY+89,y-(s.width<610?100:79))).setVisible(true);
     }
+    if(!b&&p.fork)this.fork.draw(g,pos);
     if(!b&&p.rail)this.rail.draw(g,pos);
     if(!b&&phase==='sweep')cue=drawSweep(g,this,pos);
     if(this.label.text!==cue)this.label.setText(cue);
