@@ -1,3 +1,4 @@
+import {drawDuel} from './shadow-duel.js?v=db531f7f2681';
 import {drawKeys} from './key-shuffle.js?v=97bcc9e1574f';
 import {drawWire,fallPose} from './tripwire.js?v=d57d60849117';
 import {drawClock} from './time-fracture.js?v=c5c4607dba74';
@@ -401,6 +402,10 @@ export class GatehouseArt {
     if(fight.campaign.keyShuffle&&b.arena){
       if(b.keyPairs)fx.setDepth(12.2);
       caption=drawKeys(fight,b,fx)||caption;
+    }
+    if(fight.campaign.shadowDuel&&b.arena){
+      if(b.duel)fx.setDepth(12.2);
+      caption=drawDuel(fight,b,fx)||caption;
     }
     const hud=this.hud.setVisible(true).clear();
     if(fight.campaign.shieldTurn&&b.arena&&!b.rung&&caption){

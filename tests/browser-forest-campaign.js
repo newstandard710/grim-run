@@ -4342,6 +4342,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,controlPoint,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--shadow-duel')){
+      await require('./shadow-duel-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,breachGate,controlPoint,holdControl,wallet});
+      return;
+    }
     if(process.argv.includes('--key-shuffle')){
       await require('./key-shuffle-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,breachGate,controlPoint,wallet});
