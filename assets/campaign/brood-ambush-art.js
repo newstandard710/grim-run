@@ -56,6 +56,14 @@ export function ambushPose(fight, b, t) {
       if (b.mountAt != null) height = mix(height,96,smooth((b.ms-b.mountAt)/220));
       if (b.flash > 0) { height *= 1.14; angle = -b.facing*8*b.flash/265; }
       break;
+    case 'silkSwitch': {
+      frame=b.flash>0?'flinch':'coil';
+      height=Math.min(130,h*.72);
+      const land=b.switchHits===4||!b.hp?smooth(1-(b.switchEnd-b.ms)/380):0;
+      bottom=floor-85*(1-land);
+      if(!s.reducedMotion)angle=b.facing*(b.flash>0?18*b.flash/250:-5);
+      break;
+    }
     case 'fangAim':
     case 'fangFall': {
       const aim=b.phase==='fangAim';
@@ -395,6 +403,11 @@ export class AmbushArt {
     if(fight.campaign.crossStitch)caption=this.stitch(fg,fight,b,p,caption);
     if(fight.campaign.broodRider)caption=fight.rider.draw(fg,b,p,caption);
     if(fight.campaign.fangShot)caption=fight.fang.draw(fg,b,p,caption);
+    if(fight.campaign.silkSwitch){
+      if(phase==='stalk')caption='WATCH FOR THE LOW LOOP';
+      if(phase==='silkSwitch')caption=fight.pair.cue().text.replace('Jump','Up').toUpperCase();
+      else if(fight.pair.marked())caption=s.player.sliding?'CUT TO PAIR  /  SHOOT TO PULL':'CUT WEB  /  DOWN + CUT TO PAIR';
+    }
     if(this.title.text!==caption)this.title.setText(caption);
     const cx=s.width/2, cy=s.height>s.width?(fight.campaign.crossStitch?84:48):8;
     const barY=cy+20;
