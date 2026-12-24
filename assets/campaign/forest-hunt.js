@@ -1,15 +1,16 @@
+import {tendBloom,catchThorn,strikeRoot,strikeMs} from './bloom-trap.js?v=11a3a0e76a5b';
 import {passingThorn,stepCut} from './time-step.js?v=194e14488b0b';
 import {stride,ram,planted} from './burr-ram.js?v=ce0fabaab78f';
-import {shed,stepBark} from './barkfall.js?v=66e3f18bce09';
+import {shed,stepBark} from './barkfall.js?v=5d5f178b5adb';
 import {stepPendulum} from './thorn-pendulum.js?v=915bff2c0848';
 import {liftVine,pullVine,stepSlam} from './snare-slam.js?v=92254ac18e11';
 import {stringBow,drawString,fireBow,spring,stepBow} from './briar-bow.js?v=03e66ced5bb7';
 import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=869251ac87d7';
-import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=ab72361f2d51';
+import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=b554c30b9592';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=0632f11590c4';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=7c54ce2dfaa5';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const crossWindow = 700;
@@ -198,6 +199,7 @@ export class ForestGuardian extends EarlierGuardian {
       case 'hoof': return b.second ? 760 : hard ? 870 : 1080;
       case 'return': return 510;
       case 'timeStep': return 920;
+      case 'bloom': return 840;
       case 'reap': return 1500;
       case 'burr': return this.burrDuration();
       case 'wind': return b.pass === 0 ? 2180 : b.returning ? 1060 : hard ? 1160 : 1480;
@@ -230,6 +232,9 @@ export class ForestGuardian extends EarlierGuardian {
     switch (b.phase) {
       case 'arrival': b.phase = 'wind'; sound('call', b.anchor); break;
       case 'hoof': b.phase = 'burr'; b.hit = false; sound('burr', b.anchor); break;
+      case 'bloom':
+        delete b.bloomU;
+        b.phase='wind';sound('call',b.anchor);break;
       case 'reap':
         delete this.scene.player.reap;
         b.phase='wind';sound('call',b.anchor);break;
@@ -381,6 +386,14 @@ export class ForestGuardian extends EarlierGuardian {
     if(b.phase==='reap'){
       this.trail.wave.step(this,b);
       if(b.phase==='fall')return;
+    }
+    if(this.campaign.bloomTrap){
+      tendBloom(this,b,dt);
+      if(b.phase==='burr'&&catchThorn(this,b,rollingBurr(this,b)))return;
+      if(b.phase==='bloom'&&previousMs<strikeMs&&b.ms>=strikeMs){
+        strikeRoot(this,b);
+        if(b.phase==='fall')return;
+      }
     }
     if(this.campaign.gale&&(b.phase==='hoof'||b.phase==='burr'))this.trackJump(b);
     if(b.phase==='timeStep'){

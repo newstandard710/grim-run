@@ -1,6 +1,7 @@
+import {drawBloom,strikeMs} from './bloom-trap.js?v=11a3a0e76a5b';
 import {drawStep} from './time-step.js?v=194e14488b0b';
 import {drawRam} from './burr-ram.js?v=ce0fabaab78f';
-import {drawBark} from './barkfall.js?v=66e3f18bce09';
+import {drawBark} from './barkfall.js?v=5d5f178b5adb';
 import {drawPendulum} from './thorn-pendulum.js?v=915bff2c0848';
 import {atLoop,paintSlam} from './snare-slam.js?v=92254ac18e11';
 import {paintBow} from './briar-bow.js?v=03e66ced5bb7';
@@ -44,6 +45,15 @@ export function hartPose(fight, b) {
     case 'burr':
       frame = t < .14 ? anim(1, t/.14) : anim(2, (t-.28)/.56);
       stretch = 1 - .04*Math.sin(Math.PI*limit(t/.24)); break;
+    case 'bloom': {
+      const kick=limit((b.ms-strikeMs)/380);
+      frame=anim(0,Math.sin(kick*Math.PI));
+      if(!fight.scene.reducedMotion){
+        lift=36*4*kick*(1-kick);
+        angle=-dir*13*Math.sin(kick*Math.PI);
+      }
+      break;
+    }
     case 'timeStep':
       frame=anim(0,Math.sin(t*Math.PI));
       if(b.step.damage&&!fight.scene.reducedMotion)angle=-dir*10*b.flash/190;
@@ -167,6 +177,7 @@ function leaves(g,x,y,t,count,color,spread) {
 }
 
 const dodgePrompts = {
+  'Hold Down · Bloom Trap':'slide',
   'Hold Up · Lift the vine':'jump', 'Flick Down · Snare Slam':'slide',
   'Wait for pulse or slide down-left':'slide-left', 'Wait for pulse or slide down-right':'slide-right',
   'Tap Slide now':'slide', 'Hold Jump now':'jump', 'Hold Slide now':'slide',
@@ -765,13 +776,15 @@ export class GroveArt {
       if(!a.hits)this.burr({...wave.point(a,0,0,fight,b),radius:b.second?18:22},0);
       wave.draw(fx,fight,b);
     }
-    const step=fight.campaign.timeStep&&(b.phase==='hoof'||b.phase==='burr'||b.step)&&drawStep(fight,b,fx);
-    const text=step?.text || ram?.text || pendulum?.text || lure?.text || (show?hint.text:slam || bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
+    const bloom=fight.campaign.bloomTrap&&drawBloom(fight,b,fx);
+    const step=!bloom&&fight.campaign.timeStep&&(b.phase==='hoof'||b.phase==='burr'||b.step)&&drawStep(fight,b,fx);
+    const trap=bloom&&(!heart?.text||bloom.control==='slide'||b.bloomMs);
+    const text=trap?bloom.text:step?.text || ram?.text || pendulum?.text || lure?.text || (show?hint.text:slam || bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
       follow?'Root Rush · −1':b.rooted&&b.phase==='snag'?'Double hit · −2':counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
       : b.echoMs>0?'Mothlight · Echo':!guide?.control&&b.echoAt!=null&&s.elapsed-b.echoAt<.32?'Echo hit · −1'
       : warning || guide?.text || ''));
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));
-    if (s.state==='playing') this.setPrompt(text,step?(step.control||''):ram?(ram.control||''):pendulum?.text?pendulum.control:lure?lure.control:show?(hint.control?'cut':''):low||again||counter||gale||fight.chaseReady(b)?'cut':(bow||heart||guide)?.control);
+    if (s.state==='playing') this.setPrompt(text,trap?(bloom.control||''):step?(step.control||''):ram?(ram.control||''):pendulum?.text?pendulum.control:lure?lure.control:show?(hint.control?'cut':''):low||again||counter||gale||fight.chaseReady(b)?'cut':(bow||heart||guide)?.control);
     else this.setPrompt('');
   }
 }

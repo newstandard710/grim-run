@@ -1,3 +1,23 @@
+# Grim Run — v0.93.0 · Bloom Trap
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.93.0) · Home → Campaign → **Start Forest**
+
+Turn a piece of the Forest Guardian’s armor against it. Cut the first golden vine and strike the exposed heart. The second plate that falls from the stag grows into a flower in the middle of the clearing.
+
+1. As the stag gets up, move onto the ring around the center flower.
+2. **Hold Down** on the stick or keyboard until the jaws open. Let go. You can move behind the flower while it waits.
+3. The flower catches the next rolling thorn. A root travels under the stag and takes off **one plate**. On Hard, the hit also stops the second roll.
+
+Moving away too soon cancels planting. If the thorn reaches you before it reaches the flower, it can still hurt you. You can jump it, cut a Reaping Wave or spend Slow Time as usual. Fresh Forest runs, races and earned rematches include Bloom Trap. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Try Bloom Trap](https://newstandard710.github.io/grim-run/?playtest=forest&session=bloom-trap&seed=33) or [compare Wall Kick](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-bloom&route=wall&seed=33). Watch where the player moves after the heart strike. Ask **What caught your attention when the stag got back up?**
+
+Run `node tests/bloom-trap.cjs` for planting, interceptions, rotation and finishing hits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --bloom-trap --timing` for touch, keyboard, missed holds, Rewind, interrupted fights, rewards and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.92.0 · Wall Kick
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.92.0) · Home → Campaign → **Start Forest**

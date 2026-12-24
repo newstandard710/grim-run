@@ -89,6 +89,12 @@ export function bloomX(f,b,n){
   return f.world(b,.5)+f.span()*(lane/(b.maxHp-1)-.5)*.92;
 }
 
+// A planted flower is ready on the same tick with either motion setting.
+export function flowerOpen(b,n){
+  const a=b.bark[n];
+  return a===null||a!=null&&b.barkMs-a.at>=flight+grow;
+}
+
 export function drawBark(f,b,p,g){
   const s=f.scene,scale=Math.max(.78,p.scale)*(b.maxHp===9 ? .96 : 1.1);
   for(let i=b.hp-1;i>=0;i--){
