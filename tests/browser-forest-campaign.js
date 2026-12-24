@@ -4417,6 +4417,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,untilRoadEmber,holdControl,moveInArena,wallet});
       return;
     }
+    if(process.argv.includes('--light-rail')){
+      await require('./light-rail-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,holdControl,controlPoint,wallet});
+      return;
+    }
     if(process.argv.includes('--prism-sweep')){
       await require('./prism-sweep-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,holdControl,controlPoint,wallet});

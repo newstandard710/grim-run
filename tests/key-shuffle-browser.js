@@ -92,7 +92,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.99.0':'0.103.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.99.0':'0.104.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       // Only supply the prior wins needed to make these Campaign buttons available.
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
