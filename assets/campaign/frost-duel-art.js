@@ -1,3 +1,4 @@
+import {recoil} from './ice-quiver.js?v=247284102f32';
 import {drawWheel, castHit, wheelCue} from './frostwheel.js?v=da12a0775a21';
 
 const atlas = 'frost-duel';
@@ -53,6 +54,10 @@ export function crownPose(fight,b,t) {
     case 'open':
       frame='open'; x -= 18+12*Math.sin(Math.PI*t);
       bottom += 12*Math.sin(Math.PI*t); angle = -3+beat*2; break;
+    case 'quiver': {
+      const kick=s.reducedMotion?0:recoil(b);
+      frame='hurt'; x+=kick*15; angle+=kick*12; break;
+    }
     case 'struck':
       frame='hurt'; x += (1-ease(t))*14; angle = (1-ease(t))*14; break;
     case 'fracture':
@@ -304,6 +309,7 @@ export class CrownArt {
       const kind=b.kind==='rake'?'halo':'rake', next=nextWisp(p,kind,ease((t-.24)/.76));
       wisp(g,next.x,next.y,kind,5+5*t,time,false);
     }
+    if(b.phase==='quiver'&&!b.landed)caption='ICE QUIVER ×'+b.shards;
     if(b.phase==='saw')caption=fight.saw.draw(g,b,heart,p);
     if(b.phase==='open'){
       const pulse=.5+.5*Math.sin(time*9);
@@ -315,6 +321,7 @@ export class CrownArt {
         .lineTo(heart.x+side*12,heart.y+6).strokePath();
       const ready=fight.canCueShot(fight.duration(b)-b.ms);
       caption=ready?'SHOOT THE HEART':'EXPOSED HEART';
+      if(ready&&s.player.iceStock)caption='SHOOT HEART +'+s.player.iceStock;
       if(ready)fight.drawShotBrackets(g,heart.x,heart.y,21);
       if(!s.player.attackCooldownMs&&fight.saw.available(b)){
         if(ready)alternative='OR HOLD CUT';
@@ -332,8 +339,8 @@ export class CrownArt {
       .fillRoundedRect(barX-barW/2+i*9,barY-1,7,3,1.5);
     // Keep the choice and throttle prompts together, clear of pickup
     // notices and the moving Piercing Bolt diamond on short screens.
-    const sawPrompt=fight.campaign.crownSaw&&(b.phase==='open'||b.phase==='saw');
-    const cueY=sawPrompt&&s.width>s.height?Math.min(floor+35,s.renderCameraY+s.height-6):barY-7;
+    const lowerPrompt=fight.campaign.crownSaw&&(b.phase==='open'||b.phase==='saw'||b.phase==='quiver');
+    const cueY=lowerPrompt&&s.width>s.height?Math.min(floor+35,s.renderCameraY+s.height-6):barY-7;
     if(this.title.text!==caption)this.title.setText(caption);
     if(alternative){
       this.alternative??=s.add.text(0,0,'',{fontFamily:'Georgia, serif',fontStyle:'bold',fontSize:'14px',

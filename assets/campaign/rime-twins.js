@@ -1,4 +1,5 @@
-import {wisp, waveShape, paintWave, splinters} from './frost-duel-art.js?v=a93d7ea8cf8a';
+import {mark, option, drawSpindle} from './ice-quiver.js?v=247284102f32';
+import {wisp, waveShape, paintWave, splinters} from './frost-duel-art.js?v=164c6c5cd062';
 import {drawShotBrackets, dodgeTiming, soundDodge} from './road-cues.js?v=d4452cbbda33';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
 
@@ -25,6 +26,7 @@ export class RimeTwins {
     const s=this.scene,p=s.player;
     p.nextTwins=s.forestRoute.twins.filter(marker=>marker.x<=x).length;
     delete p.twins;delete p.bufferJumpMs;
+    delete p.iceStock;delete p.iceDamage;
   }
 
   get a(){return this.scene.player.twins;}
@@ -116,6 +118,7 @@ export class RimeTwins {
       this.finish(other,true);
       return;
     }
+    mark(s,a);
     play('twins-crack');
     this.dive(!aim.high);
   }
@@ -198,7 +201,7 @@ export class RimeTwins {
     }else if(a.phase==='return'&&a.ms>=this.returnMs){
       s.trailCounter('wisp-pass','Wisp escaped');
       delete p.twins;
-    }else if(a.phase==='won'&&a.ms>=510)delete p.twins;
+    }else if((a.phase==='won'||a.phase==='caught')&&a.ms>=510)delete p.twins;
   }
 
   cue(){
@@ -206,17 +209,17 @@ export class RimeTwins {
     if(s.campaign.frostwheel&&(a.phase==='choose'||a.phase==='wheel')&&s.holdingUnderOverhang())
       return {text:'Hold Slide under ice',control:'slide'};
     if(a.phase==='wheel')return wheelCue(a);
-    if(a.phase==='won'||a.hit)return;
+    if(a.phase==='won'||a.phase==='caught'||a.hit)return;
     if(a.phase==='dive'){
       const high=a.high,left=contact-a.ms;
       if(a.ms>=flight+windup-buffer&&a.split)return a.queued?
         {text:'Shot queued'}:{text:'Shoot on the rebound',control:'crossbow'};
       if(left< -110)return null;
-      if(dodgeTiming(s,high,left)==='forming')return {text:high?'High sweep · get low':'Low wave · get ready'};
+      if(dodgeTiming(s,high,left)==='forming')return {text:high?'High sweep · get low':'Low wave · get ready',option:option(s,a)};
       if(!high&&!s.player.grounded&&s.player.velocityY>0 && left>220 &&
         s.terrain.anchorAt(s.player.x)-s.player.y>s.player.velocityY*.12+11)
         return {text:'Land, then jump'};
-      return high?{text:'Hold Slide now',control:'slide'}:{text:'Hold Jump now',control:'jump'};
+      return {text:high?'Hold Slide now':'Hold Jump now',control:high?'slide':'jump',option:option(s,a)};
     }
     if(a.inFlight)return {text:'Bolt in flight'};
     if(s.campaign.frostwheel&&a.phase==='choose'&&!a.queued&&!s.player.attackCooldownMs&&s.player.slowMs<=0){
@@ -312,6 +315,7 @@ export class RimeTwins {
           g.fillStyle(light,1).fillCircle(x,y,4);
         }
       }
+      drawSpindle(s,g,a,w);
     }else if(a.phase==='return'){
       const at=this.rebound();
       drawWisp(at,a.high,ready,true);
