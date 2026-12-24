@@ -1,3 +1,4 @@
+import {advanceDuel,drawDuel} from './shadow-duel.js?v=db531f7f2681';
 import {advanceKeys,drawKeys} from './key-shuffle.js?v=97bcc9e1574f';
 import {advanceClock,drawClock} from './time-fracture.js?v=c5c4607dba74';
 import {dropMs,unhookMs,breakSeal,drawDrop} from './bell-drop.js?v=4dd3460d03b7';
@@ -53,6 +54,7 @@ export class Gatekeeper {
     const s=this.scene,p=s.player;
     if(g.phase==='cleared')return;
     g.ms+=dt;
+    if(!boss&&g.duel)return advanceDuel(this,g,dt);
     if(!boss&&g.keyPairs)return advanceKeys(this,g);
     if(!boss&&(g.phase==='fracture'||g.phase==='shatter'))return advanceClock(this,g);
     if(!boss&&g.phase==='warning'){
@@ -134,10 +136,11 @@ export class Gatekeeper {
     b.hp--;b.phase=b.hp?'struck':'fall';b.ms=0;
     this.scene.puff(x,y,gold,12);window.GRIM_ACTION_AUDIO?.play(b.hp ? 'guardian-gate-shatter' : 'guardian-gate-release');
   }
-  hide(){this.body?.setVisible(false);this.shield?.setVisible(false);this.ink?.setVisible(false);this.clockFx?.setVisible(false);this.label?.setVisible(false);}
+  hide(){this.double?.setVisible(false);this.body?.setVisible(false);this.shield?.setVisible(false);this.ink?.setVisible(false);this.clockFx?.setVisible(false);this.label?.setVisible(false);}
   render(){
     const s=this.scene,b=this.campaign.guardian;
     if(!this.campaign.active){this.hide();return;}
+    this.double?.setVisible(false);
     let state=b||s.player?.gate;
     if(!state){
       const trigger=s.forestRoute?.gates[s.player?.nextGate||0];
@@ -216,14 +219,15 @@ export class Gatekeeper {
       this.clockFx??=s.add.graphics().setDepth(12.2);
       cue=drawClock(this,state,this.clockFx.setVisible(true).clear())||cue;
       if(this.campaign.keyShuffle)cue=drawKeys(this,state,this.clockFx)||cue;
+      if(this.campaign.shadowDuel)cue=drawDuel(this,state,this.clockFx)||cue;
     }
     if(this.label.text!==cue)this.label.setText(cue);
     const margin=this.label.width/2+8;
     // Keep the instruction above both the pulley and the jumping blade.
-    const raised=!b&&this.campaign.bellDrop&&(state.keyPairs||['warning','sweep','unhook','drop','fracture','shatter'].includes(phase));
+    const raised=!b&&this.campaign.bellDrop&&(state.duel||state.keyPairs||['warning','sweep','unhook','drop','fracture','shatter'].includes(phase));
     const side=raised&&floor-s.renderCameraY<328&&s.width>565;
     const lx=Math.max(s.cameraX+margin,Math.min(x+(side?margin+27:0),s.cameraX+s.width-margin));
-    const ly=Math.max(s.renderCameraY+77,floor-(raised&&!side?226:152));
+    const ly=Math.max(s.renderCameraY+77,floor-(raised&&!side?226:state.duel?138:152));
     this.label.setVisible(Boolean(cue)).setPosition(lx,ly);
     if(b)for(let i=0;i<3;i++)g.fillStyle(i<b.hp?gold:iron).fillRect(lx-22+i*16,ly+3,12,4);
   }

@@ -103,7 +103,7 @@ export function shadowResult(a){
 // decorative, with no physics, collisions or extra pickups.
 const key='forest-shadow';
 const tint=0xdab1ff;
-function atlas(s){
+export function shadowAtlas(s){
   if(s.textures.exists(key))return true;
   const art=window.GRIM_VISUALS;
   if(!art?.V2_REAPER)return false;
@@ -143,7 +143,7 @@ export function drawShadow(race,g,a,leg,alpha){
     const f=(dist/126+i*.38196)%1;
     g.fillStyle(i%2?tint:0xffe4ff,alpha*(1-f)).fillCircle(x-15-f*69,y-(slide?7:18)-9*Math.sin(i+f*4),2-f);
   }
-  if(atlas(s)){
+  if(shadowAtlas(s)){
     const body=race.echo??=s.add.image(x,y,key,frame).setOrigin(74/152,102/112).setDepth(9.7);
     body.setVisible(true).setPosition(x,y).setFrame(frame).setAlpha(.88*alpha);
   }else{

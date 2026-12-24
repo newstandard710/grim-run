@@ -1,4 +1,4 @@
-import {recordStep,drawShadow,shadowResult,margin,meters} from './shadow-run.js?v=854f72fd8529';
+import {recordStep,drawShadow,shadowResult,margin,meters} from './shadow-run.js?v=39d972975615';
 // Each stretch ends before the next merchant. Both runners use the same world
 // clock. The stag follows a fixed pace, independent of the Reaper's lead.
 export const sprints=[

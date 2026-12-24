@@ -1,7 +1,7 @@
 import {clearIce} from './frost-bolt.js?v=15a99760760d';
 import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3bd';
-import {Gatekeeper} from './gatehouse.js?v=de3af1819d3e';
+import {Gatekeeper} from './gatehouse.js?v=f2ef3091729e';
 import {markSlabs} from './slab-ride.js?v=4752724bbf79';
 import {BasaltColossus} from './basalt-causeway.js?v=1f38ffdd1eb7';
 import {CinderKeeper} from './cinder-hearth.js?v=2a5740563c67';
@@ -10,10 +10,10 @@ import {Broodmother} from './brood-ambush.js?v=543ad09d2762';
 import {FrostCrown} from './frost-duel.js?v=8d6142f51dfd';
 import {StoneGuardian} from './stone-pursuit.js?v=6a1c50c50ce4';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=0415066974ca';
+import {ForestGuardian} from './forest-hunt.js?v=3e7d87e58542';
 
-import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
-import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
+import {validShadow,meters,margin,total} from './shadow-run.js?v=39d972975615';
+import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=6f9b51e71b69';
 import {forestRoute} from './route.js?v=a1fec4cb31df';
 import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8ccc39d';
 
@@ -509,6 +509,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
               !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='fracture'));
             this.keyShuffle=this.tripwire&&(d?d.keyShuffle===true:
               !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='tripwire'));
+            // Do not reinterpret a sliding Cut in an interrupted gate or duel.
+            this.shadowDuel=this.keyShuffle&&(d?d.shadowDuel===true:
+              !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='keys'));
             this.focusEnabled=this.routeVersion===4 && (d?d.focusEnabled!==false:trial.get('tempo')!=='normal');
             // Pre-0.23 attempts have no manualFocus flag. Keep their original clock,
             // even if a different comparison link reopened the save.
@@ -740,7 +743,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       };
       this.finishStory=finish;
       el('campaign-screen').dataset[sceneArt]='1';
-      const gateLesson=this.keyShuffle?'Cut the gold key. Track the mask hiding it. Jump, stand or slide to cut that mask when the swaps stop. Try again as the arena doors close. Or dodge and shoot the seal.':
+      const gateLesson=this.shadowDuel?'Slide and Cut at the violet shadow. It copies your swings. Jump over low cuts and slide under high ones to hit the gate. Change height for more Gold.':
+        this.keyShuffle?'Cut the gold key. Track the mask hiding it. Jump, stand or slide to cut that mask when the swaps stop. Try again as the arena doors close. Or dodge and shoot the seal.':
         this.tripwire?'Dodge each sweep and shoot the seal, or shoot the hourglass and Cut the marks. When the Keeper braces, hold Down and Cut. Run behind it and jump. Hold Up for the last seal.':
         this.timeFracture?'Shoot the hourglass to freeze a sweep or a raised shield. Cut every mark in any order. Stand for the line, slide for down and jump for up. Or dodge and shoot the seal.':
         this.shieldTurn?'Jump low blades and slide under high ones. Cut each link for Gold or shoot the seal. In the duel, Cut the shield ring. Push toward it, then pull back on gold.':
@@ -949,6 +953,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             final.endingPending=hard?'hard':true;
             if(this.bellDrop&&!s.teleportUsed&&!s.forestPracticeUsed)
               final.lastBells={attempt:this.id,gold:s.player.bellGold||0,hits:s.player.bellHits||0,turns:s.player.shieldTurns||0,
+                ...(s.player.duelGold||s.player.duelHits?{duelGold:s.player.duelGold||0,duelHits:s.player.duelHits||0}:{}),
                 ...(s.player.keyGold||s.player.keyHits?{keyGold:s.player.keyGold||0,keyHits:s.player.keyHits||0}:{}),
                 ...(s.player.wireHits?{wireHits:s.player.wireHits}:{}),
                 ...(this.timeFracture?{fractureGold:s.player.fractureGold||0,fractureHits:s.player.fractureHits||0}:{})};
@@ -1145,9 +1150,11 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           if(bells?.attempt===attempt){
             const fractured=bells.fractureGold||bells.fractureHits;
             if(fractured)result+=' Time Fracture · '+bells.fractureGold+' Gold · '+bells.fractureHits+' Keeper hits';
+            const duel=bells.duelGold||bells.duelHits;
+            if(duel)result+=' Shadow Duel · '+bells.duelGold+' Gold · '+bells.duelHits+(bells.duelHits===1?' seal':' seals');
             if(bells.keyGold||bells.keyHits)result+=' Key Shuffle · '+bells.keyGold+' Gold · '+bells.keyHits+(bells.keyHits===1?' seal':' seals');
             if(bells.wireHits)result+=' Tripwire · '+bells.wireHits+(bells.wireHits===1?' seal':' seals');
-            if(bells.gold||bells.hits||(!bells.turns&&!fractured&&!bells.wireHits&&!bells.keyGold&&!bells.keyHits))result+=' Bell Drop · '+bells.gold+' Gold · '+bells.hits+' Keeper hits';
+            if(bells.gold||bells.hits||(!duel&&!bells.turns&&!fractured&&!bells.wireHits&&!bells.keyGold&&!bells.keyHits))result+=' Bell Drop · '+bells.gold+' Gold · '+bells.hits+' Keeper hits';
             if(bells.turns)result+=' · Shield Turns '+bells.turns;
           }
           el('campaign-detail').textContent=result;
@@ -1234,6 +1241,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.shieldTurn?{shieldTurn:true}:{}),
         ...(this.timeFracture?{timeFracture:true}:{}),
         ...(this.tripwire?{tripwire:true}:{}),
+        ...(this.shadowDuel?{shadowDuel:true}:{}),
         ...(this.keyShuffle?{keyShuffle:true}:{}),
         ...(this.vineSwing?{vineSwing:true}:{}),
         ...(this.reapingWave?{reapingWave:true}:{}),

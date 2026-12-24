@@ -1,3 +1,25 @@
+# Grim Run — v0.107.0 · Shadow Duel
+
+[Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.107.0) · Home → Campaign → **Start The Last Gate** after clearing Lava.
+
+At **155 m**, hold **Slide** and tap **Cut** as the violet Reaper appears behind you. Release Slide. When the arrow turns gold, **Jump** over your own slash. It flies past you and breaks the lock for one Gold.
+
+- **868 m** · Make two cuts. Stay low to copy the first swing or stand for a high one. Jump over low cuts and slide under high cuts. Change height to earn a second Gold.
+- **4,250 m** · Set the pace with three swings. Your shadow leaves room to land between fast cuts and copies longer pauses. Try low, high, low for three Gold.
+- **Gatekeeper** · When the arena doors close, hold Down and Cut. Dodge two swings for one seal. The last seal plays three swings in reverse. The arrows show the order to dodge.
+
+If a slash catches you or you take too long to record a swing, the gate or the Keeper gives you a full warning before attacking again. The shadow costs no hearts. A standing Cut still starts Key Shuffle at the first gate. Suspended runs keep their original rules.
+
+On a keyboard, use **Down** to slide, **A** to cut and **Space** to jump.
+
+### Playtest
+
+[Try Shadow Duel in a separate save](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=shadow-duel&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=before-duel&route=keys&seed=33). Ask **Which swings did you want your shadow to copy?**
+
+Run `node tests/shadow-duel.cjs` for patterns, misses, timing and rewards. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --shadow-duel --timing` for touch and keyboard play, rotation, reloads, Rewind, both clears and earned rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.106.0 · Chain Haul
 
 [Play Lava](https://newstandard710.github.io/grim-run/?release=0.106.0) · Home → Campaign → **Start Lava** after clearing Ashlands.
