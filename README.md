@@ -1,3 +1,23 @@
+# Grim Run — v0.109.0 · Frost Flip
+
+[Play Tundra](https://newstandard710.github.io/grim-run/?release=0.109.0) · Home → Campaign → **Start Tundra** after clearing Foothills.
+
+At **108 m** on Normal or **126 m** on Hard, **Shoot** the lower twin and **Slide** under the high sweep. When the wisp comes back, shoot again for the usual Gold or **hold Cut** to spring off the ice. **Release Cut** when the moving dot enters the gold arc under your boots. Stick the landing to earn the shot’s value plus one Gold for each turn.
+
+- **1,756 m** · After the gap, land a single or hold through the first gold arc for a double.
+- **3,101 m** · Slide under the branch. This time there’s room for a triple. The shrinking patch of ice shows how much airtime is left.
+- **Frost Crown** · Shoot its gathering wisp. Hold Cut while the wisp flies back. Your landing drives ice spikes into the Crown for up to two extra hits, or three on Hard and after the shell cracks.
+
+Let go too early? Hold Cut again to finish the turn. Missing the landing costs the twin reward. You keep your hearts and the Crown still takes the reflected hit. Suspended runs keep their original controls. On a keyboard use **F** to shoot, **Down** to slide and **A** to flip.
+
+### Playtest
+
+[Try Frost Flip in a separate save](https://newstandard710.github.io/grim-run/?playtest=tundra&session=frost-flip&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=tundra&session=before-flip&route=snow&seed=33). Ask **What made you land early or go for another turn?**
+
+Run `node tests/frost-flip.cjs` for turn counts, misses, committed shots and finishing hits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --frost-flip --timing` for touch and keyboard controls, rotation, reload, Rewind, both clears, replay and rematches. Set `GRIM_RENDERER=webgl` to test WebGL.
+
+---
+
 # Grim Run — v0.108.0 · Orbit Break
 
 [Play Foothills](https://newstandard710.github.io/grim-run/?release=0.108.0) · Home → Campaign → **Start Foothills** after clearing Forest.

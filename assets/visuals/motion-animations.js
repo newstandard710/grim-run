@@ -574,7 +574,9 @@
     render(){
       this.rising?.clear();
       const upright=this.rising?.upright();
+      if(this.body[0]?.rotation)this.body[0].setRotation(0);
       this.renderRegistered(upright);
+      if(this.scene.player?.flip)this.scene.campaign.encounter.flip.pose(this.body[0],this.weapon);
       if(upright)this.rising.renderUpright();
       else this.rising?.renderHandoff();
     }

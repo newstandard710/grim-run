@@ -1,3 +1,4 @@
+import {FrostFlip} from './frost-flip.js?v=b489f800c593';
 import {Snowball} from './snowball.js?v=7b197f6a4dbb';
 import * as ice from './ice-quiver.js?v=247284102f32';
 import {FrostCrown as OriginalCrown} from './frost-crown.js?v=6c2146a4f193';
@@ -24,6 +25,7 @@ export class FrostCrown extends OriginalCrown {
     this.saw = new CrownSaw(this);
     this.quiver = new ice.IceQuiver(this);
     this.snow = new Snowball(this);
+    this.flip = new FrostFlip(this);
   }
 
   prepare() {
@@ -32,6 +34,7 @@ export class FrostCrown extends OriginalCrown {
   }
 
   crossing(dt) {
+    if(this.scene.player.flip)return;
     if(this.scene.player.snowball)return this.snow.step(dt);
     if (this.scene.forestRoute.twins) {
       this.twins.step(dt);
@@ -44,6 +47,7 @@ export class FrostCrown extends OriginalCrown {
 
   enter() {
     delete this.scene.player.twins;
+    delete this.scene.player.flip;
     delete this.scene.player.snowball;
     super.enter();
     const b = this.campaign.guardian;
@@ -66,6 +70,7 @@ export class FrostCrown extends OriginalCrown {
         if (b.follow) return hard ? 900 : 1240;
         return hard ? 1140 : 1360;
       case 'snowball': return this.snow.remaining();
+      case 'flip': return this.flip.duration;
       case 'quiver': return ice.duration(b);
       case 'saw': return this.saw.duration;
       case 'wheel': return wheelMs;
@@ -174,6 +179,7 @@ export class FrostCrown extends OriginalCrown {
         const at = heartPoint(crownPose(this,b,1));
         this.scene.puff(at.x,at.y,0xabf3ff,12);
         b.hp--;
+        if(this.scene.player.flip){b.phase='flip';sound('crack');break;}
         if (b.hp) sound('crack');
         this.finishCast(b, true);
         break;
@@ -189,6 +195,7 @@ export class FrostCrown extends OriginalCrown {
     const b = this.campaign.guardian, s = this.scene;
     if (!b.wispDuel) return super.step(dt);
     while (dt > 0 && b.phase !== 'cleared') {
+      if(b.phase==='flip'){b.ms+=dt;return;}
       const duration = this.duration(b), part = Math.min(dt, duration - b.ms);
       if(b.phase==='snowball'){
         // Its own clock ends at the next arch or impact, including an early shot.
@@ -291,9 +298,20 @@ export class FrostCrown extends OriginalCrown {
   }
 
   render() {
+    this.flipInk?.setVisible(false);
     this.snowInk?.setVisible(false);
     this.quiver.draw();
-    const b = this.campaign.guardian;
+    const b=this.campaign.guardian,p=this.scene.player;
+    if(this.campaign.active&&(p.flip||(b&&p.flipImpact&&this.scene.elapsed-p.flipImpact.at<.36))){
+      this.flipInk??=this.scene.add.graphics().setDepth(12.12);
+      const g=this.flipInk.setVisible(true).clear();
+      if(p.flip)this.flip.draw(g);
+      else this.flip.impact(g,b);
+    }
+    if(this.campaign.active&&!b&&this.scene.player.flip){
+      super.hide();this.art.hide();this.twins.hide();
+      return;
+    }
     if(this.campaign.active&&!b&&this.scene.player.snowball){
       super.hide();this.art.hide();this.twins.hide();
       this.snowInk??=this.scene.add.graphics().setDepth(7.85);
@@ -319,5 +337,5 @@ export class FrostCrown extends OriginalCrown {
     if(this.campaign.piercingBolt&&b.phase==='open')this.piercer.draw(this.art.front);
   }
 
-  hide() { this.snowInk?.setVisible(false); this.quiver.hide(); super.hide(); this.art.hide(); this.twins.hide(); }
+  hide() { this.flipInk?.setVisible(false); this.snowInk?.setVisible(false); this.quiver.hide(); super.hide(); this.art.hide(); this.twins.hide(); }
 }
