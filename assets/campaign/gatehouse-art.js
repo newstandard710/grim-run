@@ -1,3 +1,4 @@
+import {drawKeys} from './key-shuffle.js?v=97bcc9e1574f';
 import {drawWire,fallPose} from './tripwire.js?v=d57d60849117';
 import {drawClock} from './time-fracture.js?v=c5c4607dba74';
 import {drawDrop} from './bell-drop.js?v=4dd3460d03b7';
@@ -396,6 +397,10 @@ export class GatehouseArt {
       if(b.phase==='doors')caption='WHEN IT BRACES · DOWN + CUT';
       if(b.phase==='wire'||b.phase==='topple')fx.setDepth(12.2);
       caption=drawWire(fight,b,fx,floor,t)||caption;
+    }
+    if(fight.campaign.keyShuffle&&b.arena){
+      if(b.keyPairs)fx.setDepth(12.2);
+      caption=drawKeys(fight,b,fx)||caption;
     }
     const hud=this.hud.setVisible(true).clear();
     if(fight.campaign.shieldTurn&&b.arena&&!b.rung&&caption){

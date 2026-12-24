@@ -1,3 +1,4 @@
+import {advanceKeys,drawKeys} from './key-shuffle.js?v=97bcc9e1574f';
 import {advanceClock,drawClock} from './time-fracture.js?v=c5c4607dba74';
 import {dropMs,unhookMs,breakSeal,drawDrop} from './bell-drop.js?v=4dd3460d03b7';
 import {canCueShot, dodgeCaption, dodgeTiming, drawShotBrackets, soundDodge} from './road-cues.js?v=d4452cbbda33';
@@ -52,6 +53,7 @@ export class Gatekeeper {
     const s=this.scene,p=s.player;
     if(g.phase==='cleared')return;
     g.ms+=dt;
+    if(!boss&&g.keyPairs)return advanceKeys(this,g);
     if(!boss&&(g.phase==='fracture'||g.phase==='shatter'))return advanceClock(this,g);
     if(!boss&&g.phase==='warning'){
       const left=times.warning-g.ms;
@@ -213,11 +215,12 @@ export class Gatekeeper {
     if(!b&&this.campaign.timeFracture&&phase!=='approach'){
       this.clockFx??=s.add.graphics().setDepth(12.2);
       cue=drawClock(this,state,this.clockFx.setVisible(true).clear())||cue;
+      if(this.campaign.keyShuffle)cue=drawKeys(this,state,this.clockFx)||cue;
     }
     if(this.label.text!==cue)this.label.setText(cue);
     const margin=this.label.width/2+8;
     // Keep the instruction above both the pulley and the jumping blade.
-    const raised=!b&&this.campaign.bellDrop&&['warning','sweep','unhook','drop','fracture','shatter'].includes(phase);
+    const raised=!b&&this.campaign.bellDrop&&(state.keyPairs||['warning','sweep','unhook','drop','fracture','shatter'].includes(phase));
     const side=raised&&floor-s.renderCameraY<328&&s.width>565;
     const lx=Math.max(s.cameraX+margin,Math.min(x+(side?margin+27:0),s.cameraX+s.width-margin));
     const ly=Math.max(s.renderCameraY+77,floor-(raised&&!side?226:152));
