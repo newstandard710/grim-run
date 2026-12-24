@@ -1,7 +1,8 @@
+import {Snowball} from './snowball.js?v=7b197f6a4dbb';
 import * as ice from './ice-quiver.js?v=247284102f32';
 import {FrostCrown as OriginalCrown} from './frost-crown.js?v=6c2146a4f193';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=1853e418d4e5';
+import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=411b2d6c5332';
 
 import {RimeTwins} from './rime-twins.js?v=12b668b3f401';
 
@@ -22,6 +23,7 @@ export class FrostCrown extends OriginalCrown {
     this.piercer = new PiercingBolt(this);
     this.saw = new CrownSaw(this);
     this.quiver = new ice.IceQuiver(this);
+    this.snow = new Snowball(this);
   }
 
   prepare() {
@@ -30,6 +32,7 @@ export class FrostCrown extends OriginalCrown {
   }
 
   crossing(dt) {
+    if(this.scene.player.snowball)return this.snow.step(dt);
     if (this.scene.forestRoute.twins) {
       this.twins.step(dt);
       // A rush can cross the next marker early. Let the current pair finish
@@ -41,6 +44,7 @@ export class FrostCrown extends OriginalCrown {
 
   enter() {
     delete this.scene.player.twins;
+    delete this.scene.player.snowball;
     super.enter();
     const b = this.campaign.guardian;
     const hp = this.campaign.hard ? 9 : 7;
@@ -61,6 +65,7 @@ export class FrostCrown extends OriginalCrown {
         if (b.cycle === 0) return 1580;
         if (b.follow) return hard ? 900 : 1240;
         return hard ? 1140 : 1360;
+      case 'snowball': return this.snow.remaining();
       case 'quiver': return ice.duration(b);
       case 'saw': return this.saw.duration;
       case 'wheel': return wheelMs;
@@ -86,6 +91,7 @@ export class FrostCrown extends OriginalCrown {
       ice.aim(s,s.player.twins);
       return this.twins.cast();
     }
+    if(this.campaign.snowball&&this.snow.cut(b))return;
     if(b?.phase==='open')return this.saw.begin(b);
     if(!b?.wispDuel||!this.bound(b)||s.player.grounded===(b.kind==='halo'))return;
     const id=this.target().id;
@@ -99,6 +105,7 @@ export class FrostCrown extends OriginalCrown {
 
   beginVolley(b) {
     if(this.campaign.piercingBolt)b.volleyHit=false;
+    delete b.snowSpent;
     b.follow = false;
     b.paired = this.campaign.hard ? b.cycle > 0 : b.fractured && b.cycle % 2 === 0;
     // First teach each gesture alone. After the shell breaks, vary the leading
@@ -117,6 +124,7 @@ export class FrostCrown extends OriginalCrown {
   finishCast(b, reflected) {
     if (!b.hp) { b.phase = 'fall'; sound('break'); return; }
     if (b.paired && !b.follow) {
+      delete b.snowSpent;
       b.follow = true;
       b.kind = b.kind === 'halo' ? 'rake' : 'halo';
       this.gather(b);
@@ -182,6 +190,12 @@ export class FrostCrown extends OriginalCrown {
     if (!b.wispDuel) return super.step(dt);
     while (dt > 0 && b.phase !== 'cleared') {
       const duration = this.duration(b), part = Math.min(dt, duration - b.ms);
+      if(b.phase==='snowball'){
+        // Its own clock ends at the next arch or impact, including an early shot.
+        this.snow.step(part,b);
+        dt-=part;
+        continue;
+      }
       if(b.phase==='quiver')ice.volley(this,b,part);
       else if(b.phase==='saw')this.saw.step(b,part);
       else if(b.phase==='wheel')stepWheel(s,b,part,this.wheelWisp(b));
@@ -223,6 +237,7 @@ export class FrostCrown extends OriginalCrown {
   bound(b) { return b.phase === 'gather' && b.ms >= this.duration(b)*.32; }
 
   target(lockedId) {
+    if(this.scene.player.snowball)return null;
     if (this.scene.player.twins) return this.twins.target(lockedId);
     const b = this.campaign.guardian;
     if (!b?.wispDuel) return super.target();
@@ -237,6 +252,7 @@ export class FrostCrown extends OriginalCrown {
   }
 
   strike(aim, pierced=false) {
+    if(this.scene.player.snowball)return;
     if (this.scene.player.twins) return this.twins.strike(aim);
     const b = this.campaign.guardian, s = this.scene;
     if (pierced && (!this.campaign.piercingBolt||!aim||aim.id!==this.target()?.id))return;
@@ -275,8 +291,15 @@ export class FrostCrown extends OriginalCrown {
   }
 
   render() {
+    this.snowInk?.setVisible(false);
     this.quiver.draw();
     const b = this.campaign.guardian;
+    if(this.campaign.active&&!b&&this.scene.player.snowball){
+      super.hide();this.art.hide();this.twins.hide();
+      this.snowInk??=this.scene.add.graphics().setDepth(7.85);
+      this.snow.draw(this.snowInk.setVisible(true).clear());
+      return;
+    }
     if (this.campaign.active && this.scene.player.twins) {
       super.hide();
       this.art.hide();
@@ -296,5 +319,5 @@ export class FrostCrown extends OriginalCrown {
     if(this.campaign.piercingBolt&&b.phase==='open')this.piercer.draw(this.art.front);
   }
 
-  hide() { this.quiver.hide(); super.hide(); this.art.hide(); this.twins.hide(); }
+  hide() { this.snowInk?.setVisible(false); this.quiver.hide(); super.hide(); this.art.hide(); this.twins.hide(); }
 }

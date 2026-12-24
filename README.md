@@ -1,3 +1,23 @@
+# Grim Run — v0.103.0 · Snowball
+
+[Play Tundra](https://newstandard710.github.io/grim-run/?release=0.103.0) · Home → Campaign → **Start Tundra** after clearing Foothills.
+
+At **45 m**, stand and tap **Cut** when the lone wisp appears. The gold dots in your snowball show its size. **Shoot** to take two Gold now, or **Cut** once to shave off a layer. When the ball fits, the red cross becomes a mint check. Let it roll under the ice to pick up fresh snow and hit the wisp for three Gold.
+
+- At **1,330 m**, let the ball pass under the first arch untouched. Cut once at the second to earn four Gold.
+- At **2,875 m**, the ball starts with three layers. Shoot for three Gold or trim twice to fit through a one-layer gap and earn four.
+- At the **Frost Crown**, stand and Cut as the wave flies. Shoot for immediate damage or fit through the ice for up to four damage. If the ball shatters, the Crown winds up again. Shoot the wisp or dodge the wave.
+
+On a keyboard use **A** to cut and **F** to shoot. The original wisp shots, twin encounters, dodges and Frostwheel throws are still available. Suspended runs keep their original controls.
+
+### Playtest
+
+[Try Snowball in a separate save](https://newstandard710.github.io/grim-run/?playtest=tundra&session=snowball&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=tundra&session=before-snowball&route=quiver&seed=33). Ask **How did you decide whether to shoot or keep rolling?**
+
+Run `node tests/snowball.cjs` for arch limits, early shots, misses and lethal hits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --snowball --timing` for both difficulties, touch, keyboard, rotation, saves, Rewind, replay and earned rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.102.0 · Silk Switch
 
 [Play Caves](https://newstandard710.github.io/grim-run/?release=0.102.0) · Home → Campaign → **Start Caves** after clearing Tundra.
