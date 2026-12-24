@@ -1,3 +1,23 @@
+# Grim Run — v0.99.0 · Forge Wheel
+
+[Play Lava](https://newstandard710.github.io/grim-run/?release=0.99.0) · Home → Campaign → **Start Lava** after clearing Ashlands.
+
+At **58 m**, hold **Slide** at the stripes. Tap **Cut** once you’re riding the slab. Keep holding Slide to turn the guard. **Release Slide when the tip enters the gold notch** to lock it in the stone’s path. Watch the first socket fill, then hold and release Slide again for the low stone.
+
+- **164 m on Normal or 174 m on Hard** brings three stones, high, low, then high. A miss costs one catch. You can still collect the next stone and coast to safety.
+- **The last striped slab** starts in the middle of the arc. Catch the high stone next and finish low. Each stone still on board at the far bank earns one Gold.
+- **Basalt Colossus** · Catch high, middle, then low to drive three stones into the fist for three damage. The next volley comes in reverse. You can still jump onto the hand or slide under it after a hit.
+
+On a keyboard, hold **Down**, press **A** on the slab and release **Down** on gold. For a faster crossing, skip Cut and release Slide on the original gold strip for one Gold or one damage. Fresh runs and earned rematches include Forge Wheel. Suspended attempts keep their original rules.
+
+### Playtest
+
+[Try Forge Wheel in a separate save](https://newstandard710.github.io/grim-run/?playtest=lava&session=forge-wheel&seed=33) or [compare the old slabs](https://newstandard710.github.io/grim-run/?playtest=lava&session=before-wheel&route=anvil&seed=33). Ask **What made you choose how to cross the second split?**
+
+Run `node tests/forge-wheel.cjs` for placement, partial catches, impact and the quick ram. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --forge-wheel --timing` for touch, keyboard, rotation, resume, Rewind, both clears and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.98.0 · Wildfire
 
 [Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.98.0) · Home → Campaign → **Start Ashlands** after clearing Crystals.

@@ -4368,6 +4368,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,basaltPosition,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--forge-wheel')){
+      await require('./forge-wheel-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,basaltPosition,controlPoint,holdControl,wallet});
+      return;
+    }
     if(process.argv.includes('--slab-ride')){
       await require('./slab-ride-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,basaltPosition,holdControl,wallet});
