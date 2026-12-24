@@ -294,6 +294,7 @@ export class CrownArt {
       if(!b.hit&&wave.points.some((v,i)=>i%2===0&&v>=runnerLeft))
         caption=b.kind==='halo'?'HIGH SWEEP · HOLD SLIDE':'LOW WAVE · JUMP';
     }
+    if(b.phase==='snowball')fight.snow.draw(g,b);
     if(b.phase==='return'){
       caption='WISP REFLECTED';
       const x0=s.player.x+b.returnFrom*s.width,y0=p.floor-b.returnY;
