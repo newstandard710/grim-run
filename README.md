@@ -1,3 +1,23 @@
+# Grim Run — v0.110.0 · Bat Recall
+
+[Play Caves](https://newstandard710.github.io/grim-run/?release=0.110.0) · Home → Campaign → **Start Caves** after clearing Tundra.
+
+At **65 m**, stand and **Cut** the spider. Shoot the fleeing bat for the usual Gold or **Cut again** while the brackets are up. Read the bats from left to right. When the words turn into question marks, tap **Cut**, then **Shoot**. Each correct call earns one Gold.
+
+- At **398 m on Normal** or **390 m on Hard**, cut the spider, jump the rock and tap Cut in the air. Remember three calls this time.
+- After the third shop, try four calls at the last bat roost. The gold line shows how long you have. A mistake scatters the remaining bats. You keep what you earned.
+- At the **Broodmother**, Cut when the bats flank her, before she marks the floor. Each bat you call dives into her for one damage. Recall the whole flock to stop her dive. If you miss, watch for the landing mark and dodge or shoot the knot.
+
+On a keyboard, use **A** for Cut, **F** for Shoot and **Space** to jump. While the words are hidden, the buttons command the bats, so you can tap Shoot twice without waiting for the crossbow. Suspended runs keep their previous controls.
+
+### Playtest
+
+[Try Bat Recall in a separate save](https://newstandard710.github.io/grim-run/?playtest=caves&session=bat-recall&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=caves&session=before-recall&route=switch&seed=33). Watch for a second Cut at the first bat and a change in pace once the words disappear. Ask **What made you try the longer flock or take the shot?**
+
+Run `node tests/bat-recall.cjs` for command order, shot priority, timeouts and lethal hits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --bat-recall --timing` for touch and keyboard play, reloads, rotation, Rewind, both clears, missed calls and earned rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.109.0 · Frost Flip
 
 [Play Tundra](https://newstandard710.github.io/grim-run/?release=0.109.0) · Home → Campaign → **Start Tundra** after clearing Foothills.
