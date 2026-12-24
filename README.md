@@ -1,3 +1,21 @@
+# Grim Run — v0.100.0 · Key Shuffle
+
+[Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.100.0) · Home → Campaign → **Start The Last Gate** after clearing Lava.
+
+At **155 m**, stand and **Cut** the gold key. Watch the middle mask hide it. Two masks trade places. When their rims turn mint, cut the mask carrying the key. **Jump and Cut** for the top, **stand and Cut** for the middle or **slide and Cut** for the bottom. On a keyboard, use Space, A and Down.
+
+- **On the road** the key opens the gate for one Gold. Follow two swaps at **2,150 m** for two Gold and three at **4,510 m** for three Gold.
+- **At the Gatekeeper** shoot the lock, dodge the blade and cut the passing lantern. Cut the next key as the arena doors close. Track three swaps to send it into the shield. The last seal takes four swaps.
+- **If you guess wrong** the real key appears and the full attack warning returns. You can still dodge or counter. Skip the key to play the original encounter. Reduced motion keeps the key visible and moves it in steps.
+
+### Playtest
+
+[Try Key Shuffle in a separate save](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=key-shuffle&seed=33) or [compare the previous gates](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=before-keys&route=tripwire&seed=33). Suspended attempts keep their original rules. Ask **How did you choose which mask to cut?**
+
+Run `node tests/key-shuffle.cjs` for all 30 swap sequences, misses and payouts. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --key-shuffle --timing` for both difficulties, touch, keyboard, rotation, resume, Rewind, the ending and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.99.0 · Forge Wheel
 
 [Play Lava](https://newstandard710.github.io/grim-run/?release=0.99.0) · Home → Campaign → **Start Lava** after clearing Ashlands.

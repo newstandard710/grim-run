@@ -1,8 +1,9 @@
+import {advanceKeys,cutKey} from './key-shuffle.js?v=97bcc9e1574f';
 import {plantWire,pullWire,topple} from './tripwire.js?v=d57d60849117';
 import {advanceClock,clockTarget,markCut,stopClock} from './time-fracture.js?v=c5c4607dba74';
 import {haulMs,cutLink} from './bell-drop.js?v=4dd3460d03b7';
-import {Gatekeeper as RoadGate} from './gatekeeper.js?v=c4a4d20baddf';
-import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=fd7477b32105';
+import {Gatekeeper as RoadGate} from './gatekeeper.js?v=58b1d1af4727';
+import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=3759aa1486ca';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -81,7 +82,7 @@ export class Gatekeeper extends RoadGate {
     const s=this.scene,b=this.campaign.guardian,p=s.player;
     if (b.arena) {
       // While the blades are locked the stick moves both fighters together.
-      if (b.phase==='bind'||b.phase==='lever'||b.phase==='turn') return;
+      if (b.keyPairs||b.phase==='bind'||b.phase==='lever'||b.phase==='turn') return;
       const direction=s.ui.arenaDirection;
       if (!direction||b.phase==='fall'||b.phase==='cleared') return;
       const {left,right,span}=this.bounds(b);
@@ -239,6 +240,7 @@ export class Gatekeeper extends RoadGate {
     if (!b.gatehouse) return super.step(dt);
     if (b.phase==='cleared') return;
     b.ms+=dt;
+    if(b.keyPairs)return advanceKeys(this,b);
     switch (b.phase) {
       case 'wire': pullWire(this,b); break;
       case 'topple': topple(this,b); break;
@@ -374,6 +376,7 @@ export class Gatekeeper extends RoadGate {
   cut(hits) {
     const b=this.campaign.guardian,s=this.scene,p=s.player;
     const g=b||p.gate;
+    if(this.campaign.keyShuffle&&g&&cutKey(this,g,hits))return;
     if(this.campaign.timeFracture&&g){
       if(g.phase==='fracture')return markCut(this,g,hits);
       if(g.phase==='shatter'||g.triedClock&&g.lastSlash===s.swingSequence)return;
