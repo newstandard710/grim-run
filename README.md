@@ -1,3 +1,23 @@
+# Grim Run — v0.104.0 · Light Rail
+
+[Play Crystals](https://newstandard710.github.io/grim-run/?release=0.104.0) · Home → Campaign → **Start Crystals** after clearing Caves.
+
+At **52 m**, hold **Slide** and tap **Cut** when the lantern lights up. Keep sliding down the mint slope to build speed. **Release Slide at the white ring** and coast up the gold slope. If the meter under your boots stays past the notch, you’ll smash the pane for one Gold. Holding Slide uphill slows you down.
+
+- At **208 m** on Normal or **282 m** on Hard, press Slide again at the crest. The second dip is shorter. Each pane is worth one Gold, even if you missed the last one.
+- At **4,114 m** on Normal or **4,075 m** on Hard, ride three dips in a row. A clean break gives you a head start on the next slope.
+- At the **Prism Sentinel**, slide and Cut while the first beam lines up. Each broken pane takes one HP. If you miss every pane, watch for the beam again. Jump low beams and slide under high ones.
+
+On a keyboard use **Down** and **A**. Shoot while standing to hook the lantern or from a slide to sweep the beam. Suspended runs keep their original controls.
+
+### Playtest
+
+[Try Light Rail in a separate save](https://newstandard710.github.io/grim-run/?playtest=crystals&session=light-rail&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=crystals&session=before-rail&route=sweep&seed=33). Ask **How did you decide when to let go of Slide?**
+
+Run `node tests/light-rail.cjs` for slope timing, missed panes, shot priority and finishing hits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --light-rail --timing` for both difficulties, touch, keyboard, rotation, saves, Rewind, replay and earned rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.103.0 · Snowball
 
 [Play Tundra](https://newstandard710.github.io/grim-run/?release=0.103.0) · Home → Campaign → **Start Tundra** after clearing Foothills.
