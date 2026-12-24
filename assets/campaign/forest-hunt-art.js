@@ -1,4 +1,4 @@
-import {drawBloom,strikeMs} from './bloom-trap.js?v=11a3a0e76a5b';
+import {drawBloom,strikeMs} from './bloom-trap.js?v=b14de983237e';
 import {drawStep} from './time-step.js?v=194e14488b0b';
 import {drawRam} from './burr-ram.js?v=ce0fabaab78f';
 import {drawBark} from './barkfall.js?v=5d5f178b5adb';
@@ -177,7 +177,6 @@ function leaves(g,x,y,t,count,color,spread) {
 }
 
 const dodgePrompts = {
-  'Hold Down · Bloom Trap':'slide',
   'Hold Up · Lift the vine':'jump', 'Flick Down · Snare Slam':'slide',
   'Wait for pulse or slide down-left':'slide-left', 'Wait for pulse or slide down-right':'slide-right',
   'Tap Slide now':'slide', 'Hold Jump now':'jump', 'Hold Slide now':'slide',
@@ -778,7 +777,9 @@ export class GroveArt {
     }
     const bloom=fight.campaign.bloomTrap&&drawBloom(fight,b,fx);
     const step=!bloom&&fight.campaign.timeStep&&(b.phase==='hoof'||b.phase==='burr'||b.step)&&drawStep(fight,b,fx);
-    const trap=bloom&&(!heart?.text||bloom.control==='slide'||b.bloomMs);
+    // Planting is optional. Keep the incoming jump warning if the player
+    // has not started a hold. A planted flower already owns the roll.
+    const trap=bloom&&(bloom.control==='plant'?b.bloomMs||!dodgePrompts[warning]:!heart?.text||!bloom.control);
     const text=trap?bloom.text:step?.text || ram?.text || pendulum?.text || lure?.text || (show?hint.text:slam || bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
       follow?'Root Rush · −1':b.rooted&&b.phase==='snag'?'Double hit · −2':counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
       : b.echoMs>0?'Mothlight · Echo':!guide?.control&&b.echoAt!=null&&s.elapsed-b.echoAt<.32?'Echo hit · −1'

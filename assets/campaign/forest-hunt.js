@@ -1,4 +1,4 @@
-import {tendBloom,catchThorn,strikeRoot,strikeMs} from './bloom-trap.js?v=11a3a0e76a5b';
+import {tendBloom,catchThorn,strikeRoot,strikeMs} from './bloom-trap.js?v=b14de983237e';
 import {passingThorn,stepCut} from './time-step.js?v=194e14488b0b';
 import {stride,ram,planted} from './burr-ram.js?v=ce0fabaab78f';
 import {shed,stepBark} from './barkfall.js?v=5d5f178b5adb';
@@ -8,7 +8,7 @@ import {stringBow,drawString,fireBow,spring,stepBow} from './briar-bow.js?v=03e6
 import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=869251ac87d7';
-import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=b554c30b9592';
+import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=9a53d79a74d5';
 
 import {ThornTrail, earnFocus} from './thorn-trail.js?v=7c54ce2dfaa5';
 const chaseDuration = .115;

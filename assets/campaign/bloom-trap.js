@@ -154,7 +154,7 @@ export function drawBloom(f,b,g){
     g.lineStyle(4,gold,1).beginPath().arc(x,y-14,23,-Math.PI/2,2*Math.PI*(fraction-.25)).strokePath();
   }
   if(near&&p.grounded&&!s.graveRush&&!p.attackMs&&!p.focusMs)
-    return {text:'Hold Down · Bloom Trap',control:'slide'};
+    return {text:'Hold Down · Bloom Trap',control:'plant'};
   if(b.phase==='rise'&&!near){
     const side=p.x<x?'right':'left';
     return {text:'Move '+side+' to the flower',control:side};

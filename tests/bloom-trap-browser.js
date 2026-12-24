@@ -60,6 +60,11 @@ module.exports=async(browser,h)=>{
       const start=await read(),hp=hard?5:3;
       console.log('Flower',hard,start);
       assert.deepEqual([start.boss,start.hp,start.plates,start.cue],[hp,3,4,'Hold Down · Bloom Trap']);
+      assert.deepEqual(await page.evaluate(()=>[
+        grimRun.scene.scenes[0].ui.joystick.pad.dataset.dodge,
+        document.getElementById('controls').dataset.forestAim,
+        getComputedStyle(document.querySelector('.stick-slide')).outlineStyle
+      ]),[undefined,'plant','solid'],'an optional plant must not signal a dodge');
       if(process.argv.includes('--timing'))await timing(page);
       if(hard){
         await page.keyboard.down('ArrowDown');await frames(22);await page.keyboard.up('ArrowDown');
