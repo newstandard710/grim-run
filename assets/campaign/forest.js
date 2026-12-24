@@ -8,7 +8,7 @@ import {CinderKeeper} from './cinder-hearth.js?v=2a5740563c67';
 import {PrismSentinel} from './prism-duel.js?v=50314838d9fa';
 import {Broodmother} from './brood-ambush.js?v=543ad09d2762';
 import {FrostCrown} from './frost-duel.js?v=8d6142f51dfd';
-import {StoneGuardian} from './stone-pursuit.js?v=6a1c50c50ce4';
+import {StoneGuardian} from './stone-pursuit.js?v=936c04585385';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=3e7d87e58542';
 
@@ -427,6 +427,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
               !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='breaker'));
             this.cairnBreak=this.summitStrike&&(d?d.cairnBreak===true:
               !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='summit'));
+            // A Cut during a saved rebound must keep its original meaning.
+            this.orbitBreak=this.cairnBreak&&(d?d.orbitBreak===true:
+              !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='cairn'));
             // Keep a suspended Tundra duel on its original controls.
             this.frostwheel=chapter==='tundra'&&(d?d.frostwheel===true:
               !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='classic'));
@@ -1073,6 +1076,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           if(p.skips||p.stoneHits)destination+=' · Rebounds '+(p.skips||0)+' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
         }else destination+=' Stones '+(p.skips||0)+' / '+this.scene.forestRoute.stones.length+
           ' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
+        if(p.orbitGold||p.orbitDamage)destination+=' · Orbit Break '+(p.orbitGold||0)+' Gold · '+(p.orbitDamage||0)+' damage';
         if(p.cairnGold||p.cairnDamage)destination+=' · Cairn Break '+(p.cairnGold||0)+' Gold · '+(p.cairnDamage||0)+' damage';
         if(p.summitDamage)destination+=' · Summit Strike '+p.summitDamage+' damage';
         if(this.gravebreaker&&(p.rocksSplit||p.breakerDamage))
@@ -1205,6 +1209,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
+        ...(this.orbitBreak?{orbitBreak:true}:{}),
         ...(this.cairnBreak?{cairnBreak:true}:{}),
         ...(this.summitStrike?{summitStrike:true}:{}),
         ...(this.gravebreaker?{gravebreaker:true}:{}),
