@@ -1,4 +1,5 @@
-import {hookId, hookCue, latch, sever, hookPoint, drawHook, drawBreak, reelMs} from './soul-hook.js?v=ff90c21c4aca';
+import {sweepSpan, sweepStep, finishSweep, drawSweep} from './prism-sweep.js?v=f95bacd77646';
+import {hookId, hookCue, latch, sever, hookPoint, drawHook, drawBreak, reelMs} from './soul-hook.js?v=dfb8c9a20a1f';
 import {reflect, clearGlass, linkBlades, drawTwin, convergeMs} from './glass-twin.js?v=96a1b849ae0e';
 import {canCueShot, dodgeCaption, dodgeTiming, drawShotBrackets, soundDodge} from './road-cues.js?v=d4452cbbda33';
 import {catchLight, drawGuard, drawCharge, ready, returnMs} from './light-thief.js?v=91ae74839c9e';
@@ -18,6 +19,7 @@ export class PrismSentinel {
     this.campaign.guardian={phase:'arrival',hp:3,cycle:0,ms:0,musicStart:s.elapsed,
       high:false,second:false,pursuit:true,scrollRate:.54};
     s.player.prismPhase=null;
+    finishSweep(s.player);
     clearGlass(s.player);
     delete s.player.lightShot;
     delete s.player.lightGuard;
@@ -83,6 +85,21 @@ export class PrismSentinel {
       p.nextPrism=index+1;p.prismMs=0;p.prismRepeat=false;
       if(this.campaign.hard||this.campaign.routeVersion===7)p.prismSecond=false;
       this.warnRoad(s.forestRoute.prisms[index].high);
+    }
+    if(p.prismPhase==='sweep'){
+      const span=sweepSpan(this.campaign)*p.sweepCount;
+      sweepStep(this,this.position(),p.prismMs,Math.min(dt,span-p.prismMs));
+      p.prismMs+=dt;
+      if(p.prismMs>=span){
+        p.prismMs-=span;
+        if(finishSweep(p))p.prismPhase=null;
+        else{
+          // A total miss re-arms the original beam with a full dodge cue.
+          this.warnRoad(p.prismHigh);
+          p.prismMs+=durations.warning-900;
+        }
+      }
+      return;
     }
     p.prismMs+=dt;
     if(p.prismPhase==='warning'){
@@ -324,9 +341,10 @@ export class PrismSentinel {
         color:'#adfff4',stroke:'#19122d',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
       this.glassLabel.setText(text).setPosition(p.x+48,Math.max(s.renderCameraY+89,y-(s.width<610?100:79))).setVisible(true);
     }
+    if(!b&&phase==='sweep')cue=drawSweep(g,this,pos);
     if(this.label.text!==cue)this.label.setText(cue);
     const margin=this.label.width/2+8;
-    const lx=Math.max(s.cameraX+margin,Math.min(x,s.cameraX+s.width-margin)),ly=Math.max(s.renderCameraY+92,y-(twin&&s.width<610?77:b?64:40));
+    const lx=Math.max(s.cameraX+margin,Math.min(x,s.cameraX+s.width-margin)),ly=Math.max(s.renderCameraY+92,y-(phase==='sweep'?83:twin&&s.width<610?77:b?64:40));
     this.label.setPosition(lx,ly).setVisible(Boolean(cue)).setAlpha(fade);
     if(b)for(let i=0;i<3;i++)g.fillStyle(i<b.hp?teal:edge).fillRoundedRect(lx-23+i*16,ly+2,12,4,2);
   }

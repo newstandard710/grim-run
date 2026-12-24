@@ -1,3 +1,5 @@
+import {startSweep, sweepCue} from './prism-sweep.js?v=f95bacd77646';
+
 // On a miss the emitter needs room to wind up again. Only the two long
 // opening galleries and the last lantern before the Sentinel have that space
 // on every seed. The next beam of a pair is always a dodge or a parry.
@@ -16,7 +18,11 @@ export function hookId(fight,locked){
     if(!b.mirrorDuel||b.phase!=='align'||b.twin)return;
   }else if(p.prismPhase!=='warning'||p.prismRepeat||p.prismSecond||
     (p.nextPrism>2&&p.nextPrism!==s.forestRoute.prisms.length))return;
-  const id=b?'wick-'+b.cycle:'hook-'+p.nextPrism;
+  // Lock the choice on launch. Standing up or sliding under a bolt in
+  // flight must not turn one kind of shot into the other.
+  const base=b?'wick-'+b.cycle:'hook-'+p.nextPrism;
+  const sweep=fight.campaign.prismSweep&&(locked?locked==='sweep-'+base:p.grounded&&p.sliding&&p.holdSlide);
+  const id=sweep?'sweep-'+base:base;
   // Give the last indicated shot time to reach the moving socket. A free
   // shot or a bolt from a previous warning can never acquire this extension.
   const remaining=b?fight.duration(b)-b.ms:fight.warningMs-p.prismMs;
@@ -27,6 +33,10 @@ export function latch(fight,aim){
   const s=fight.scene,b=fight.campaign.guardian,p=s.player,h=b||p;
   if(!aim?.id||aim.id!==hookId(fight,aim.id))return false;
   h.hookSpent=true;
+  if(aim.id.startsWith('sweep-')){
+    startSweep(fight,h);
+    return true;
+  }
   h.hookSwing=s.swingSequence;
   h.hookReach=aim.x-p.x;
   h.hookHeight=s.terrain.anchorAt(p.x)-aim.y;
@@ -53,7 +63,12 @@ export function hookPoint(s){
 
 export function hookCue(fight){
   const s=fight.scene,p=s.player,b=fight.campaign.guardian;
+  if((b?b.phase:p.prismPhase)==='sweep')return sweepCue(fight);
+  if(fight.campaign.prismSweep&&s.bullets.some(v=>!v.dead&&v.kind==='prism'&&v.campaignTarget?.startsWith('sweep-')))
+    return {sweep:true,text:'Prism Sweep'};
   const id=hookId(fight);
+  if(fight.campaign.prismSweep&&id&&s.gunCooldownMs<=0)
+    return {sweep:true,text:id.startsWith('sweep-')?'Shoot · Prism Sweep':'Shoot to hook · Slide + Shoot to sweep',control:'crossbow'};
   if(id&&s.gunCooldownMs<=0)return {text:b?'Shoot to hook the wick':'Shoot to hook the lantern',control:'crossbow'};
   if((b?b.phase:p.prismPhase)!=='reel')return;
   const {ms,air,ready}=hookPoint(s);

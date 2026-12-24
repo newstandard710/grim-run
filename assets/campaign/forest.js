@@ -5,7 +5,7 @@ import {Gatekeeper} from './gatehouse.js?v=cece348b2c75';
 import {markSlabs} from './slab-ride.js?v=eff3fe5588f2';
 import {BasaltColossus} from './basalt-causeway.js?v=ce8fd14dca88';
 import {CinderKeeper} from './cinder-hearth.js?v=81a9666b8ed7';
-import {PrismSentinel} from './prism-duel.js?v=08f29878cf28';
+import {PrismSentinel} from './prism-duel.js?v=6a8785cc2828';
 import {Broodmother} from './brood-ambush.js?v=51bdf02654c8';
 import {FrostCrown} from './frost-duel.js?v=0909a422fa33';
 import {StoneGuardian} from './stone-pursuit.js?v=49f135bf82b7';
@@ -410,6 +410,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A suspended mirror hit keeps its original recovery.
             this.prismRally=this.soulHook&&(d?d.prismRally===true:
               !(meta().chapterPlaytest==='crystals'&&trial.get('route')==='hook'));
+            // Preserve the original hook on a slide in older attempts.
+            this.prismSweep=this.prismRally&&(d?d.prismSweep===true:
+              !(meta().chapterPlaytest==='crystals'&&trial.get('route')==='rally'));
             // A stone already in flight in an older attempt is still a jump or slide.
             this.stoneSling=chapter==='foothills'&&(d?d.stoneSling===true:
               !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='classic'));
@@ -728,7 +731,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.coalJuggle?'Shoot an ember or jump it. Shoot down at a blue vent and cut the crown for Gold. At the Keeper, cut the flying coal and chase it to each grate.':
         this.backdraft?'Shoot early to quench an ember. At a blue ring, jump and shoot down as it erupts. Ride the blast and cut the crown for Gold.':
         'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.';
-      const crystalLesson=this.prismRally?'Jump low beams and slide under high ones. Shoot a lantern to hook it. At the Sentinel, dodge, shoot the mirror and cut the wick. Cut the bounce, then jump and cut the lob.':
+      const crystalLesson=this.prismSweep?'Hold Slide and shoot a bracketed lantern. Release Slide. Hold Jump to sweep the ray up, then slide to cut low. Try it on the Sentinel. Dodge other beams by jumping or sliding.':
+        this.prismRally?'Jump low beams and slide under high ones. Shoot a lantern to hook it. At the Sentinel, dodge, shoot the mirror and cut the wick. Cut the bounce, then jump and cut the lob.':
         this.soulHook?'Shoot a bracketed lantern to pull it close. Cut low for one Gold or jump and Cut high for two. If it slips away, jump low beams and slide under high ones.':
         this.glassTwin?'Jump low beams and slide under high ones. A glass blade stays where you dodged. Switch height and Cut to strike together, or Shoot the open facet.':
         this.routeVersion===7?'Jump low beams or slide under high ones. To steal either beam, stand and tap Cut at the gold diamond. Shoot it back or risk a second catch.':
@@ -997,8 +1001,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(meta().chapterPlaytest)destination='Separate playtest save.';
         if(p.hookGold||p.hookDamage)destination+=' Soul Hook · '+(p.hookGold||0)+' Gold · '+(p.hookDamage||0)+' damage';
         if(p.glassGold||p.glassDamage)destination+=' Glass Twin · '+(p.glassGold||0)+' Gold · '+(p.glassDamage||0)+' shell damage';
+        if(p.sweepGold||p.sweepDamage)destination+=' Prism Sweep · '+(p.sweepGold||0)+' Gold · '+(p.sweepDamage||0)+' damage';
         if(p.rallyDamage)destination+=' Prism Rally · '+p.rallyDamage+' damage';
-        if(p.lightGold||p.lightDamage||!(p.rallyDamage||p.glassGold||p.glassDamage||p.hookGold||p.hookDamage))
+        if(p.lightGold||p.lightDamage||!(p.sweepGold||p.sweepDamage||p.rallyDamage||p.glassGold||p.glassDamage||p.hookGold||p.hookDamage))
           destination+=' Light Thief · '+(p.lightGold||0)+' Gold · '+(p.lightDamage||0)+' shell damage';
       }
       if(this.routeVersion===5 && !this.scene.teleportUsed && !this.scene.forestPracticeUsed){
@@ -1161,6 +1166,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.glassTwin?{glassTwin:true}:{}),
         ...(this.soulHook?{soulHook:true}:{}),
         ...(this.prismRally?{prismRally:true}:{}),
+        ...(this.prismSweep?{prismSweep:true}:{}),
         ...(this.crossStitch?{crossStitch:true}:{}),
         ...(this.coalJuggle?{coalJuggle:true}:{}),
         ...(this.frostBolt?{frostBolt:true}:{}),
