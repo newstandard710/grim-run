@@ -13,7 +13,7 @@ export class DiveSlide {
     const s=this.s,p=s.player;
     if(!s.campaign.diveSlide||s.campaign.guardian||s.graveRush||p.grounded||p.hp<=0||
        p.jumpsUsed!==1||p.hovering||p.airJumpUsed||p.holdSlide||p.airTuck||p.dive||
-       p.bounce||p.vine||p.thread||p.sail||p.spring||p.mossArc!=null||this.trail.vaulting)return;
+       p.owl||p.bounce||p.vine||p.thread||p.sail||p.spring||p.mossArc!=null||this.trail.vaulting)return;
     const o=s.obstacles.find(o=>live(o)&&o.x>p.x&&o.x-p.x<=s.speed*.94);
     if(!o)return;
     const floor=s.terrain.groundAt(p.x);

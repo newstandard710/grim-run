@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=164a7c4556fd';
 import {FrostCrown} from './frost-duel.js?v=55a3b21a02cb';
 import {StoneGuardian} from './stone-pursuit.js?v=49f135bf82b7';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=cdfb2803a185';
+import {ForestGuardian} from './forest-hunt.js?v=0415066974ca';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=854f72fd8529';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=c95a994b5e51';
@@ -609,6 +609,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A suspended Wall Kick fight keeps its decorative flowers.
             this.bloomTrap=(this.wallKick||rematch&&this.timeStep)&&(d?d.bloomTrap===true:
               !(meta().forestPlaytest&&trial.get('route')==='wall'));
+            // Only new trail runs can turn a Cut into a ride.
+            this.owlFlight=this.bloomTrap&&!rematch&&(d?d.owlFlight===true:
+              !(meta().forestPlaytest&&trial.get('route')==='bloom'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -655,6 +658,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.timeStep)this.study.trail+=' · Time Step';
             if(this.study&&!d&&this.wallKick)this.study.trail+=' · Wall Kick';
             if(this.study&&!d&&this.bloomTrap)this.study.trail+=' · Bloom Trap';
+            if(this.study&&!d&&this.owlFlight)this.study.trail+=' · Owl Flight';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -1193,6 +1197,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.timeStep?{timeStep:true}:{}),
         ...(this.wallKick?{wallKick:true}:{}),
         ...(this.bloomTrap?{bloomTrap:true}:{}),
+        ...(this.owlFlight?{owlFlight:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),

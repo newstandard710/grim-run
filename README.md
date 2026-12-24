@@ -1,3 +1,23 @@
+# Grim Run — v0.94.0 · Owl Flight
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.94.0) · Home → Campaign → **Start Forest**
+
+Look for the white owl tied to a post. Stand and **Cut** when the tether turns gold. Tap **Jump** for one wingbeat. Wait to glide back down. A ring turns gold when your current arc will take you through it. Each feather gives you **one Gold and a burst of speed**.
+
+- **406 m** · Free the first owl. Tap Jump as the high ring approaches.
+- **1,030 m** · Flap through the high ring, then wait for the low one.
+- **1,884 m** · Climb, glide low and flap again before the ravine. In a race you can stay on foot to cut the blue bell instead.
+
+Missing a ring leaves the next one in play. The owl sets you down on solid ground. Fresh Forest attempts and races include the owls on both difficulties. Suspended runs keep their original rules.
+
+### Playtest
+
+[Try Owl Flight](https://newstandard710.github.io/grim-run/?playtest=forest&session=owl-flight&seed=33) or [compare Bloom Trap](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-owl&route=bloom&seed=33). Watch which rings the player goes for on a second ride. Ask **How did you decide when to flap?**
+
+Run `node tests/owl-flight.cjs` for flight paths, speed, misses and rewards. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --owl-flight --timing` for touch, keyboard, frame rates, Rewind, interrupted flights, clears and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.93.0 · Bloom Trap
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.93.0) · Home → Campaign → **Start Forest**
