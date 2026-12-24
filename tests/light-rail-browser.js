@@ -104,7 +104,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);touch=await ctx.newCDPSession(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.103.0':'0.104.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.103.0':'0.105.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
         caves:{cleared:true},crystalsUnlocked:true,...(hard?{crystals:{cleared:true,bonus:3,bonusTotal:3}}:{})

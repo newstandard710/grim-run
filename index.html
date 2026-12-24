@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.104.0</title>
+  <title>GRIM RUN — v0.105.0</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -429,7 +429,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.104.0</div>
+    <div class="home-edition">GRIM RUN · v0.105.0</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -501,7 +501,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Forest playtest</a> · <a href="?playtest=endless" target="_blank" rel="noopener">Endless playtest</a></div>
-      <div class="mini" id="menu-edition">v0.104.0</div>
+      <div class="mini" id="menu-edition">v0.105.0</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -872,7 +872,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.104.0',
+  version: '0.105.0',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -3485,7 +3485,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=78e8f9011df3');
+        await import('./assets/campaign/forest.js?v=62bf2c21384c');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -4498,6 +4498,7 @@ window.GRIM_CONFIG = Object.freeze({
       const p = this.player;
       if (this.state!=='playing' || this.practiceScale()===0) return;
       if(p.wall||p.split||p.rail)return;
+      if(p.bank)return this.campaign.encounter.tiltBank();
       // Reconnect a held Cut after pause or Rewind without swinging again.
       if(p.thorn?.braiding)return;
       // A fresh press during descent can flare the sail without a second swing.
@@ -4561,6 +4562,8 @@ window.GRIM_CONFIG = Object.freeze({
         const lowRock=this.campaign.boulderRush&&f.trail.boulder.rock();
         if(b?f.rootTarget(b):lowRock||p.thorn&&f.trail.roots.target(p.thorn))p.rootSwing=this.swingSequence;
       }
+      if(p.sliding&&this.campaign?.active&&this.campaign.bankShot&&
+        (p.ashPhase==='travel'||this.campaign.guardian?.phase==='stoke'))p.rootSwing=this.swingSequence;
       this.motionArt?.rising?.acceptCut();
       if(this.powerManager.level('soulCleave')>0){
         delete p.cleaveSwing;
@@ -5857,7 +5860,7 @@ window.GRIM_CONFIG = Object.freeze({
       return null;
     }
     startGraveRush(){
-      if(this.state!=='playing'||this.practiceScale()===0||this.graveRush||this.player.rail||
+      if(this.state!=='playing'||this.practiceScale()===0||this.graveRush||this.player.rail||this.player.bank||
         !this.powerManager.level('graveRush')||this.rushCooldownMs>0)return false;
       const p=this.player,limit=this.rushBoundary(),target=p.x+C.rushMeters*C.pxPerMeter;
       const to=this.rushLanding(target,limit);
@@ -5944,8 +5947,10 @@ window.GRIM_CONFIG = Object.freeze({
         this.campaign.encounter.trail.spend():false;
       if(this.campaign?.guardian?.phase==='saw'||this.campaign?.guardian?.phase==='quiver')return false;
       if(this.player.rail)return false;
-      if(this.player.snowball){
-        if(this.gunCooldownMs>0||!this.campaign.encounter.snow.launch())return false;
+      if(this.player.bank||this.player.snowball){
+        if(this.gunCooldownMs>0)return false;
+        const fight=this.campaign.encounter;
+        if(!(this.player.bank?fight.fireBank():fight.snow.launch()))return false;
         this.gunCooldownMs=Combat.SHOT_MS[this.powerManager.level('rapidFire')];
         this.ui.showGunCooldown(this.gunCooldownMs);
         return true;

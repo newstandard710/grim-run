@@ -1,9 +1,10 @@
+import {advanceBank,catchBank} from './bank-shot.js?v=9008f9d1295f';
 import {light,burn,wildTarget} from './wildfire.js?v=93a11e230674';
 import {kick,skidMs,pinTarget,settle,clearPin} from './furnace-pin.js?v=95d746f8f62e';
 import {frostId,freeze,skate,clearIce,impact} from './frost-bolt.js?v=15a99760760d';
 import {draftTarget,launch,cutCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
-import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=ae7236742ce3';
-import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=800125063897';
+import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=0b3dc5d7e67b';
+import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=59bbd614a613';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const mix = (a, b, t) => a + (b-a)*t;
@@ -211,6 +212,7 @@ export class CinderKeeper extends RoadKeeper {
     b.destination=destinations[b.cycle%destinations.length];
     // A redirected coal can finish on the next scripted destination.
     if(b.destination===previous)b.destination=(previous+1)%3;
+    delete b.bankTried;
     this.clearJuggle(b);clearIce(b);clearPin(b);
     b.source=3-previous-b.destination;
     b.hot=this.campaign.hard?previous:-1;
@@ -250,6 +252,10 @@ export class CinderKeeper extends RoadKeeper {
   step(dt) {
     const b=this.campaign.guardian;
     if (!b.hearthHunt) return super.step(dt);
+    if(b.phase==='bank'){
+      b.ms+=dt;
+      return advanceBank(this,b);
+    }
     if(b.phase==='wildfire'){
       b.ms+=dt;
       return burn(this,b);
@@ -321,6 +327,7 @@ export class CinderKeeper extends RoadKeeper {
   cut(hits) {
     const b=this.campaign.guardian, s=this.scene;
     if (!b?.hearthHunt) return super.cut(hits);
+    if(b.phase==='stoke'&&catchBank(this,b,4,hits))return;
     if(b.phase==='carry'||b.phase==='juggle')return this.bat(b,hits);
     if(b.phase==='lift'){
       if(cutCrest(this,b,hits))this.draftHit(b,2,'struck');
