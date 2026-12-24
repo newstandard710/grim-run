@@ -114,5 +114,7 @@ export function drawSweep(g,fight,target){
     jewel(g,target.x+dx,target.y-(high(b,k)?55:42),k===i?7:5,
       (h.sweepHits&(1<<k))?gold:k<i?0x544564:k===i?mint:violet);
   }
+  // The HUD already names the move. Avoid a second label under Pause.
+  if(s.height<=430&&s.width>s.height)return '';
   return cut?(b?'−1 HP':'+1 GOLD'):up?'HOLD JUMP':'SLIDE';
 }

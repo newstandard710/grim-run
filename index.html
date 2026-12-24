@@ -31,7 +31,11 @@ html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#090
 .top-center {position:absolute;top:max(env(safe-area-inset-top),13px);left:50%;transform:translateX(-50%);white-space:nowrap;}
 /* On short screens the crow flies through the usual two notice rows. */
 @media (orientation:landscape) and (max-height:430px) {
-  #hud[data-heart-reap] .run-notices {
+  #hud[data-prism-sweep] .run-notices {
+    display:flex;flex-wrap:wrap;justify-content:center;width:max-content;max-width:56vw;
+  }
+  #hud[data-heart-reap] .run-notices,
+  #hud[data-prism-sweep] .run-notices {
     top:calc(100dvh - max(13px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)));
     transform:translate(-50%,-100%);margin-top:0;
   }
@@ -2391,7 +2395,11 @@ window.GRIM_CONFIG = Object.freeze({
       if(seconds!==null)writeText('fire-shield-status',seconds?'Fire shield · '+seconds+'s':'Fire shield ready');
     }
     showHealthNotice(message='') { writeText('health-notice',message); }
-    showTrailFeedback(warning='',result='',control='',crow=false){
+    showTrailFeedback(warning='',result='',control='',crow=false,sweep=false){
+      if(Boolean(this.sweepNotices)!==sweep){
+        this.sweepNotices=sweep;
+        el('hud').toggleAttribute('data-prism-sweep',sweep);
+      }
       if(Boolean(this.heartFlight)!==crow){
         this.heartFlight=crow;
         el('hud').toggleAttribute('data-heart-reap',crow);
@@ -3473,7 +3481,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=c62c69cfede0');
+        await import('./assets/campaign/forest.js?v=843d4f4f2370');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -6316,7 +6324,11 @@ window.GRIM_CONFIG = Object.freeze({
         (this.campaign?.active&&this.campaign.piercingBolt&&this.campaign.encounter.piercer.cue())||
         (p.stone&&this.campaign.encounter.pass.cue())||(p.twins&&this.campaign.encounter.twins.cue())||(this.forestRoute?.snares&&!this.campaign.guardian&&
         this.campaign.encounter.trail.cue())||this.forestOpeningCue());
-      this.ui?.showTrailFeedback?.(p.trailWarning||lesson?.text,(p.twins?.spindle&&lesson?.option)||result||lesson?.option,lesson?.control,Boolean(p.heartCrow));
+      // Give the high crystal and the boss health pips room on short phones.
+      const sweep=this.campaign?.active&&this.campaign.prismSweep&&
+        ((this.campaign.guardian?.phase??p.prismPhase)==='sweep'||lesson?.sweep);
+      this.ui?.showTrailFeedback?.(p.trailWarning||lesson?.text,(p.twins?.spindle&&lesson?.option)||result||lesson?.option,
+        lesson?.control,Boolean(p.heartCrow),Boolean(sweep));
     }
     forestOpeningCue(){
       const beats=this.forestRoute?.openingLessons,p=this.player;

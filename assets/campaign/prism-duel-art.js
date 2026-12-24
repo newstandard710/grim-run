@@ -1,6 +1,6 @@
-import {drawSweep} from './prism-sweep.js?v=a1dfced00758';
+import {drawSweep} from './prism-sweep.js?v=f95bacd77646';
 import {drawRally} from './prism-rally.js?v=0faf9ea312d3';
-import {hookId, hookPoint, drawHook, drawBreak} from './soul-hook.js?v=3f5b55790bc8';
+import {hookId, hookPoint, drawHook, drawBreak} from './soul-hook.js?v=dfb8c9a20a1f';
 import {drawTwin} from './glass-twin.js?v=96a1b849ae0e';
 import {drawCharge,drawGuard,wickDamage} from './light-thief.js?v=91ae74839c9e';
 import {canCueShot,drawShotBrackets} from './road-cues.js?v=d4452cbbda33';

@@ -76,6 +76,15 @@ module.exports=async(browser,h)=>{
         if(wait>0)await frames(wait);
         const control=high?'jump':'slide';
         assert.equal(await page.evaluate(()=>grimRun.scene.scenes[0].ui.lessonControl),control);
+        if(viewport.height<=430){
+          const box=await page.locator('#trail-warning').boundingBox();
+          assert(box&&box.y>viewport.height*.75&&box.y+box.height<=viewport.height,
+            'Keep the prompt below the crystals and away from Pause');
+          assert.equal(await page.evaluate(()=>{
+            const c=grimRun.scene.scenes[0].campaign;
+            return (c.guardian?c.encounter.art.caption:c.encounter.label).visible;
+          }),false,'A second caption would collide with Pause');
+        }
         await shot(name+'-'+i);
         await move(control,26);
         const hit=await read();

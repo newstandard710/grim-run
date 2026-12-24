@@ -1,4 +1,4 @@
-import {startSweep, sweepCue} from './prism-sweep.js?v=a1dfced00758';
+import {startSweep, sweepCue} from './prism-sweep.js?v=f95bacd77646';
 
 // On a miss the emitter needs room to wind up again. Only the two long
 // opening galleries and the last lantern before the Sentinel have that space
@@ -64,9 +64,11 @@ export function hookPoint(s){
 export function hookCue(fight){
   const s=fight.scene,p=s.player,b=fight.campaign.guardian;
   if((b?b.phase:p.prismPhase)==='sweep')return sweepCue(fight);
+  if(fight.campaign.prismSweep&&s.bullets.some(v=>!v.dead&&v.kind==='prism'&&v.campaignTarget?.startsWith('sweep-')))
+    return {sweep:true,text:'Prism Sweep'};
   const id=hookId(fight);
   if(fight.campaign.prismSweep&&id&&s.gunCooldownMs<=0)
-    return {text:id.startsWith('sweep-')?'Shoot · Prism Sweep':'Shoot to hook · Slide + Shoot to sweep',control:'crossbow'};
+    return {sweep:true,text:id.startsWith('sweep-')?'Shoot · Prism Sweep':'Shoot to hook · Slide + Shoot to sweep',control:'crossbow'};
   if(id&&s.gunCooldownMs<=0)return {text:b?'Shoot to hook the wick':'Shoot to hook the lantern',control:'crossbow'};
   if((b?b.phase:p.prismPhase)!=='reel')return;
   const {ms,air,ready}=hookPoint(s);
