@@ -1,4 +1,4 @@
-import {pursuitPose} from './stone-pursuit-art.js?v=b79221224798';
+import {pursuitPose} from './stone-pursuit-art.js?v=cb8d5b8d4b3f';
 
 const chargeMs=240,ink=0x211c32,mint=0x81ffdf,gold=0xffbf45,light=0xfff4c4;
 const point=(x,y)=>({x,y});

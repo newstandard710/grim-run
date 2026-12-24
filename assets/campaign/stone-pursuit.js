@@ -1,11 +1,12 @@
 import {StoneGuardian as OriginalPursuit} from './stone-guardian.js?v=c24c25040ac2';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=b79221224798';
+import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=cb8d5b8d4b3f';
 
-import {Gravebreaker} from './gravebreaker.js?v=c574b00ff94d';
+import {Gravebreaker} from './gravebreaker.js?v=bc4f62cb5745';
 import {SummitStrike} from './summit-strike.js?v=eba8280e18b6';
+import {CairnBreak} from './cairn-break.js?v=6f9ddc5b8275';
 import {StoneSling} from './stone-sling.js?v=7f3ced27c9fb';
-import {SkystonePass} from './skystone.js?v=b43e9c802d26';
+import {SkystonePass} from './skystone.js?v=9fd0efe4b4b6';
 
 const opposite = action => action === 'ridge' ? 'sweep' : 'ridge';
 const sound = cue => window.GRIM_ACTION_AUDIO?.play('guardian-stone-' + cue);
@@ -17,6 +18,7 @@ export class StoneGuardian {
     this.original = new OriginalPursuit(campaign);
     this.art = new PursuitArt(this.scene);
     this.pass = new SkystonePass(this);
+    this.cairn = new CairnBreak(this);
     this.sling = new StoneSling(this.pass);
     this.breaker = new Gravebreaker(this);
     this.summit = new SummitStrike(this);
@@ -62,6 +64,7 @@ export class StoneGuardian {
     delete b.leavingSummit;
     switch (b.phase) {
       case 'stagger':
+        delete b.cairnHit;
         b.cast = false;
         if (!b.hp) { b.phase = 'fall'; sound('break'); }
         else if (b.hp <= 2 && !b.split) {
@@ -125,7 +128,7 @@ export class StoneGuardian {
     }
     // While aiming, the cast is caught. The sling owns the transition
     // to stagger on impact, or back to the pending stroke on a miss.
-    if (b.phase === 'sling') return;
+    if (b.phase === 'sling' || b.phase === 'cairn') return;
     // Preserve the remainder on frame boundaries, including after a slow frame.
     while (dt > 0 && b.phase !== 'cleared') {
       const duration = this.duration(b);
@@ -170,6 +173,7 @@ export class StoneGuardian {
   cut(hits) {
     const b = this.campaign.guardian;
     if (this.campaign.gravebreaker && this.breaker.hit(hits)) return;
+    if (this.campaign.cairnBreak && this.cairn.cut(hits)) return;
     if (this.campaign.stoneSling && this.sling.hook(hits)) return;
     if (!b) return;
     if (!b.ridgeVersion) return this.original.cut(hits);

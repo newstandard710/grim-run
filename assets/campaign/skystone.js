@@ -57,6 +57,7 @@ export class SkystonePass {
   cue(){
     const s=this.s,a=this.a,p=s.player;
     if(!a||s.graveRush)return;
+    if(a.phase==='cairn')return this.owner.cairn.cue();
     if(a.sling)return this.owner.sling.cue();
     if(a.phase==='bounce'&&a.paired&&!p.grounded){
       if(a.diving)return {text:'Diving'};
@@ -71,6 +72,10 @@ export class SkystonePass {
       if(t>jump+125)return {text:'Land first · then jump or slide'};
       if(p.hovering||p.jumpHeld&&p.hoverBudgetMs>0&&p.jumpAgeMs>=170)return {text:'Release Jump to land'};
       return {text:a.paired?'Land on the rim · then Slide':'Land on the gold rim'};
+    }
+    if(s.campaign.cairnBreak&&this.owner.cairn.marked()){
+      if(this.owner.cairn.ready())return {text:'Cut now · split the stone',control:'attack'};
+      if(t>jump+115)return {text:'On gold · Slide + Cut',option:'Or jump, hook or slide'};
     }
     if(p.sliding)return {text:'Stay low'};
     const hook=s.campaign.stoneSling&&!s.lowProfile;
@@ -97,6 +102,7 @@ export class SkystonePass {
     }
     const a=this.a;
     if(!a)return;
+    if(a.phase==='cairn')return this.owner.cairn.step();
     if(a.sling){this.owner.sling.step();return;}
     if(a.phase!=='glide'){
       // The dive is a movement input. Measure its window on the player's clock.
@@ -180,6 +186,7 @@ export class SkystonePass {
     if(!a)return this.hide();
     const g=this.g??=s.add.graphics().setDepth(8.1);
     g.setVisible(true).clear();
+    if(a.phase==='cairn')return this.owner.cairn.draw(g);
     if(a.sling)return this.owner.sling.draw(g);
     if(a.phase==='glide'){
       const t=this.remaining(),x=p.x+this.dx(),floor=s.terrain.anchorAt(p.x);
@@ -189,6 +196,7 @@ export class SkystonePass {
       const lead=clamp((this.approachMs()-this.takeoff()-115)/820);
       drawCap(g,x,y,floor,cue,a.paired,t,lead,s.reducedMotion);
       if(s.campaign.stoneSling)this.owner.sling.mark(g,x,y);
+      if(s.campaign.cairnBreak&&this.owner.cairn.marked())this.owner.cairn.mark(g,x,y);
       return;
     }
     if(a.phase==='bounce'&&a.paired){

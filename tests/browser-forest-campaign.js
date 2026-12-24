@@ -4333,6 +4333,11 @@ async function bossFoley(browser, chosen) {
       await require('./skystone-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,defeatStoneGuardian});
       return;
     }
+    if(process.argv.includes('--cairn-break')){
+      await require('./cairn-break-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,controlPoint,holdControl,wallet});
+      return;
+    }
     if(process.argv.includes('--key-shuffle')){
       await require('./key-shuffle-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,breachGate,controlPoint,wallet});

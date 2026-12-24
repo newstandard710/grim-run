@@ -1,3 +1,21 @@
+# Grim Run — v0.101.0 · Cairn Break
+
+[Play Foothills](https://newstandard710.github.io/grim-run/?release=0.101.0) · Home → Campaign → **Start Foothills** after clearing Forest.
+
+At **112 m**, watch the cracked block under the flying stone. When the arrows close in, **hold Slide and tap Cut**. Release Slide. Two blocks drop in front of you. Start at the bottom and **Cut** the gold crack, then **tap Slide** to kick the mint arrows. On a keyboard use Down and A.
+
+- **On the climb** clear three blocks at **615 m** and four at **2,860 m**. Each is worth one Gold. Read the next symbol while the stack drops. The bar under the stack shows how much time remains.
+- **At the Stone Guardian** jump the ridge, then split the flying stone with a sliding Cut. Each block strikes the fist for one damage. Clear all four to stop a follow-up blow. The order changes with each throw.
+- **After a mistake** the remaining blocks crumble. You keep the hits you landed. Watch for a second blow on Hard. Sliding underneath, hooking a stone while standing and jumping onto its rim still work.
+
+### Playtest
+
+[Try a separate Foothills save](https://newstandard710.github.io/grim-run/?playtest=foothills&session=cairn-break&seed=33) or [compare the previous climb](https://newstandard710.github.io/grim-run/?playtest=foothills&session=before-cairn&route=summit&seed=33). Suspended runs keep their original rules. Ask **What helped you decide which button to press next?**
+
+Run `node tests/cairn-break.cjs` for the four casts, partial stacks, missed inputs and finishing hits. Use `node tests/browser-forest-campaign.js --cairn-break --timing` for both difficulties, touch and keyboard play, rotation, reloads, Rewind, clear rewards and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.100.0 · Key Shuffle
 
 [Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.100.0) · Home → Campaign → **Start The Last Gate** after clearing Lava.

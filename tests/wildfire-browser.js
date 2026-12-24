@@ -107,7 +107,7 @@ module.exports=async(browser,h)=>{
     };
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.97.0':'0.100.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.97.0':'0.101.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       if(hard)await page.evaluate(()=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,
         JSON.stringify({ashlands:{cleared:true,bonus:3,bonusTotal:3}})));
