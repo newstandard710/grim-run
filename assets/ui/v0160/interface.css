@@ -219,6 +219,10 @@ html[data-motion="reduced"] :is(.action,.primary,.secondary){transition:none}
   left:var(--dodge-x,50%);right:auto;transform:translateX(-50%);padding:2px 5px;
   border-radius:3px;outline:2px solid #ffdf9a;background:#392e1e;color:#fff2ce;
 }
+#controls[data-forest-aim="plant"] #arena-joystick .stick-slide{
+  left:50%;right:auto;transform:translateX(-50%);padding:2px 5px;
+  border-radius:3px;outline:2px solid #88ffcd;background:#16372a;color:#ddffed;
+}
 .stick-grip{
   inset:0;margin:auto;width:36%;height:36%;border-radius:50%;
   transform:translate(var(--stick-x,0px),var(--stick-y,0px));

@@ -154,6 +154,7 @@ export class ThornTrail {
     const counts=[];
     if(p.race)counts.push(this.stag.result());
     if(p.wallKicks)counts.push('Wall Kicks '+p.wallKicks);
+    if(p.bloomDamage)counts.push('Bloom Trap · '+p.bloomDamage+' damage');
     if(p.timeSteps)counts.push('Time Step · '+(p.stepDamage||0)+' damage');
     if(p.castTrees)counts.push('Time Cast · '+(p.castCatches||0)+'/'+p.castTrees+' caught');
     if(p.ramDamage)counts.push('Burr Ram · '+p.ramDamage+' damage');
@@ -194,6 +195,7 @@ export class ThornTrail {
 
   reset(p) {
     delete p.wall;delete p.kick;delete p.wallKicks;
+    delete p.bloomDamage;
     delete p.timeSteps;delete p.stepDamage;
     delete p.pendulumHits;delete p.pendulumDamage;
     delete p.split;delete p.splitHit;delete p.trunkSplits;
