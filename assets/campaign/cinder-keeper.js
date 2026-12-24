@@ -1,3 +1,4 @@
+import {pots,wick,light,burn,clearWild,wildTarget,wildCue,drawWick,drawWild} from './wildfire.js?v=93a11e230674';
 import {marked,frostId,freeze,skate,clearIce,snowflake,drawIce} from './frost-bolt.js?v=15a99760760d';
 import {roadValue,draftTarget,launch,cutCrest,vent,drawCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
 
@@ -62,6 +63,12 @@ export class CinderKeeper {
     const size=(boss?138:103)*scale;
     this.body.setVisible(true).setDisplaySize(size,size).setPosition(x,y+Math.sin(s.elapsed*4)*2);
   }
+  resetWildfire(){clearWild(this.scene.player);}
+  wildfireCue(){return wildCue(this);}
+  lockWildfire(){
+    const b=this.campaign.guardian,p=this.scene.player;
+    (b||p).wildLock=b?b.ms:p.ashMs;
+  }
   crossing(dt){
     const s=this.scene,p=s.player,index=p.nextEmber??0;
     if(!p.ashPhase){
@@ -71,6 +78,7 @@ export class CinderKeeper {
       window.GRIM_ACTION_AUDIO?.play('fire-warn');
     }
     p.ashMs+=dt;
+    if(p.ashPhase==='wildfire')return burn(this,null);
     if(p.ashPhase==='skate')return skate(this,null);
     if(p.ashPhase==='thaw'&&p.ashMs>=350){
       clearIce(p);p.ashPhase=null;return;
@@ -99,7 +107,7 @@ export class CinderKeeper {
   enter(){
     const s=this.scene;
     this.campaign.guardian={phase:'arrival',ms:0,hp:3,cycle:0,standX:s.player.x+62,musicStart:s.elapsed};
-    delete s.player.ashVent;clearIce(s.player);
+    delete s.player.ashVent;clearIce(s.player);clearWild(s.player);
     s.player.ashPhase=null;s.obstacles=[];s.enemies=[];s.bullets=[];s.fireballs=[];
     for(const tip of s.tips)tip.label.destroy();
     s.tips=[];
@@ -143,6 +151,7 @@ export class CinderKeeper {
   }
   target(lock){
     const b=this.campaign.guardian,p=this.scene.player;
+    if(!b&&p.ashPhase==='wildfire')return wildTarget(this,null,lock);
     if(!b&&p.ashPhase==='erupt')return draftTarget(this,lock);
     if((b?.phase??p.ashPhase)!=='travel')return null;
     const id=b?'brazier-'+b.cycle+(b.second?'-second':''):'wraith-'+p.nextEmber;
@@ -151,6 +160,7 @@ export class CinderKeeper {
   strike(aim){
     if(!aim||aim.id!==this.target(aim.id)?.id)return;
     const p=this.scene.player;
+    if(aim.id.startsWith('wild-')){p.wildBurn=p.ashMs;return;}
     if(aim.id.startsWith('ice-'))return freeze(this,null,aim);
     if(!this.campaign.guardian&&p.ashPhase==='erupt'){
       p.ashPhase='lift';p.ashMs=0;
@@ -173,6 +183,12 @@ export class CinderKeeper {
   }
   cut(hits){
     const b=this.campaign.guardian,s=this.scene,p=s.player;
+    const count=!b&&pots(this);
+    if(count&&p.grounded&&!p.sliding&&!s.graveRush&&p.ashMs>=480&&p.ashMs<=1100){
+      const {x,y}=wick(this);
+      if(hits({x:x-16,y:y-16,width:32,height:32}))light(this,null,count);
+      return;
+    }
     if(!b&&this.campaign.backdraft&&p.ashPhase==='lift'&&cutCrest(this,null,hits)){
       const n=p.ashVent;
       p.ashPhase='split';p.ashMs=0;
@@ -197,7 +213,8 @@ export class CinderKeeper {
         color:'#ffead1',stroke:'#261b25',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
     }
     const g=this.ink.clear().setVisible(true),ms=b?.ms??p.ashMs;
-    const depth=phase==='skate'?15.35:!b&&p.ashVent?7.95:7.8;
+    const fuse=!b&&pots(this)&&ms>=400&&ms<=1100&&!p.sliding&&p.grounded;
+    const depth=phase==='skate'||phase==='wildfire'||fuse?15.35:!b&&p.ashVent?7.95:7.8;
     if(g.depth!==depth)g.setDepth(depth);
     this.body?.setVisible(false);
     const floor=s.terrain.anchorAt(p.x),destination=b?this.brazierAt(1):p.x;
@@ -243,12 +260,18 @@ export class CinderKeeper {
     }
     if(!b&&marked(this,b)){
       const a=this.ember();
-      snowflake(g,a.x,a.y-31);
+      if(!fuse)snowflake(g,a.x,a.y-31);
       if(p.grounded&&s.gunCooldownMs<=0&&!s.graveRush){
         if(p.sliding)cue='SHOOT  ·  FREEZE';
         else if(ms>=170)cue='SLIDE + SHOOT';
       }
     }
+    if(fuse){
+      const ready=!!wildCue(this);
+      drawWick(g,this,ready);
+      if(ready)cue='';
+    }
+    if(!b&&phase==='wildfire')drawWild(g,this,null);
     if(!b&&(phase==='skate'||phase==='thaw'))cue=drawIce(g,this,b);
     const x=Math.min(s.cameraX+s.width-91,Math.max(s.cameraX+90,p.x+62));
     const y=Math.max(s.renderCameraY+72,floor-(!b&&p.ashVent?251:111));

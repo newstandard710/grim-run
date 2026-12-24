@@ -4,7 +4,7 @@ import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3
 import {Gatekeeper} from './gatehouse.js?v=cece348b2c75';
 import {markSlabs} from './slab-ride.js?v=eff3fe5588f2';
 import {BasaltColossus} from './basalt-causeway.js?v=ce8fd14dca88';
-import {CinderKeeper} from './cinder-hearth.js?v=81a9666b8ed7';
+import {CinderKeeper} from './cinder-hearth.js?v=9ad83cc0423e';
 import {PrismSentinel} from './prism-duel.js?v=6a8785cc2828';
 import {Broodmother} from './brood-ambush.js?v=51bdf02654c8';
 import {FrostCrown} from './frost-duel.js?v=0909a422fa33';
@@ -461,6 +461,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // An older quenched core remains a Scythe target only.
             this.furnacePin=this.frostBolt&&(d?d.furnacePin===true:
               !(meta().chapterPlaytest==='ashlands'&&trial.get('route')==='frost'));
+            // Older sliding catches still deal two damage at the grate.
+            this.wildfire=this.furnacePin&&(d?d.wildfire===true:
+              !(meta().chapterPlaytest==='ashlands'&&trial.get('route')==='pin'));
             // Preserve the original crossing for an attempt saved before Slab Ride.
             this.slabRide=chapter==='lava'&&(d?d.slabRide===true:
               !(meta().chapterPlaytest==='lava'&&trial.get('route')==='classic'));
@@ -726,7 +729,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.faultLine?'Jump or hold Slide at the stripes. Release on gold to ram the fist. At the giant, Cut the brace to raise a ramp. Slide under the fist and Cut the heart.':
         this.slabRide?'Jump the fracture or hold Slide at a striped edge. Release Slide in the gold band to earn Gold. Ram the giant’s fist the same way.':
         'The crust splits from the near edge. Jump the fracture and land on solid basalt.';
-      const ashLesson=this.furnacePin?'Slide and shoot at snowflakes. Jump the ice for Gold. Stand to shoot the Keeper’s coal. Slide into the core, then shoot at the lit grate. Kick across center for double damage.':
+      const ashLesson=this.wildfire?'Stand and cut the gold fuse. Shoot when the firepots link. At the Keeper, slide and cut the coal on its grate. Stand for a quick hit or jump the blast.':
+        this.furnacePin?'Slide and shoot at snowflakes. Jump the ice for Gold. Stand to shoot the Keeper’s coal. Slide into the core, then shoot at the lit grate. Kick across center for double damage.':
         this.frostBolt?'Slide and Shoot at a snowflake to freeze the ember. Jump over the ice for Gold. Jump again on its return. Try it on the Keeper’s throw.':
         this.coalJuggle?'Shoot an ember or jump it. Shoot down at a blue vent and cut the crown for Gold. At the Keeper, cut the flying coal and chase it to each grate.':
         this.backdraft?'Shoot early to quench an ember. At a blue ring, jump and shoot down as it erupts. Ride the blast and cut the crown for Gold.':
@@ -836,6 +840,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(this.echoFlock)delete p.flock;
         if(this.backdraft)delete p.ashVent;
         if(this.frostBolt)clearIce(p);
+        if(this.wildfire)this.encounter.resetWildfire();
         if(this.slabRide){delete p.slab;delete p.slabImpact;}
         if(this.deathKnell){delete p.knell;delete p.knellWave;}
         if(this.routeVersion===7){delete p.lightShot;delete p.lightGuard;delete p.stolenLight;delete p.glassCount;delete p.glassStart;delete p.glassHigh;}
@@ -991,10 +996,11 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(this.backdraft&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().chapterPlaytest)destination='Separate playtest save.';
+        if(p.wildGold||p.wildDamage)destination+=' Wildfire · '+(p.wildGold||0)+' Gold · '+(p.wildDamage||0)+' Keeper damage';
         if(p.pinDamage)destination+=' Furnace Pin · '+p.pinDamage+' Keeper damage';
         if(p.juggleDamage)destination+=' Coal Juggle · '+p.juggleDamage+' Keeper damage';
         if(p.iceGold||p.iceDamage)destination+=' Frost Bolt · '+(p.iceGold||0)+' Gold · '+(p.iceDamage||0)+' Keeper damage';
-        if(p.ashGold||p.ashDamage||!(p.pinDamage||p.juggleDamage||p.iceGold||p.iceDamage))destination+=' Backdraft · '+(p.ashGold||0)+' Gold · '+(p.ashDamage||0)+' Keeper damage';
+        if(p.ashGold||p.ashDamage||!(p.wildGold||p.wildDamage||p.pinDamage||p.juggleDamage||p.iceGold||p.iceDamage))destination+=' Backdraft · '+(p.ashGold||0)+' Gold · '+(p.ashDamage||0)+' Keeper damage';
       }
       if(this.routeVersion===7&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
@@ -1171,6 +1177,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.coalJuggle?{coalJuggle:true}:{}),
         ...(this.frostBolt?{frostBolt:true}:{}),
         ...(this.furnacePin?{furnacePin:true}:{}),
+        ...(this.wildfire?{wildfire:true}:{}),
         ...(this.backdraft?{backdraft:true}:{}),
         ...(this.slabRide?{slabRide:true}:{}),
         ...(this.faultLine?{faultLine:true}:{}),

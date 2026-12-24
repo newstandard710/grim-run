@@ -1,8 +1,9 @@
+import {light,burn,wildTarget} from './wildfire.js?v=93a11e230674';
 import {kick,skidMs,pinTarget,settle,clearPin} from './furnace-pin.js?v=95d746f8f62e';
 import {frostId,freeze,skate,clearIce,impact} from './frost-bolt.js?v=15a99760760d';
 import {draftTarget,launch,cutCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
-import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=c8e1d6a9a28d';
-import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=da794dbf3f20';
+import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=ae7236742ce3';
+import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=800125063897';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const mix = (a, b, t) => a + (b-a)*t;
@@ -147,7 +148,12 @@ export class CinderKeeper extends RoadKeeper {
 
   // With the stick released, turn into the cut. A held direction always wins.
   faceCoal(b) {
-    if(this.scene.ui.arenaDirection||!this.canBat(b))return;
+    if(this.scene.ui.arenaDirection)return;
+    if(this.campaign.wildfire&&b.phase==='latch'&&this.scene.player.sliding){
+      b.facing=this.hearth(b,b.destination)<this.scene.player.x?-1:1;
+      return;
+    }
+    if(!this.canBat(b))return;
     const a=b.phase==='carry'?this.coal(b):this.flight(b);
     b.facing=a.x<this.scene.player.x?-1:1;
   }
@@ -244,6 +250,10 @@ export class CinderKeeper extends RoadKeeper {
   step(dt) {
     const b=this.campaign.guardian;
     if (!b.hearthHunt) return super.step(dt);
+    if(b.phase==='wildfire'){
+      b.ms+=dt;
+      return burn(this,b);
+    }
     if(b.phase==='skate'){
       b.ms+=dt;
       skate(this,b);
@@ -267,6 +277,7 @@ export class CinderKeeper extends RoadKeeper {
   target(lock) {
     const b=this.campaign.guardian;
     if (!b?.hearthHunt) return super.target(lock);
+    if (b.phase==='wildfire')return wildTarget(this,b,lock);
     if (b.phase==='pin'||b.phase==='pinFlight')return pinTarget(this,b,lock);
     if (b.phase==='blast') return draftTarget(this,lock);
     if (b.phase!=='carry') return null;
@@ -277,6 +288,7 @@ export class CinderKeeper extends RoadKeeper {
     const b=this.campaign.guardian;
     if (!b?.hearthHunt) return super.strike(aim);
     if (!aim || aim.id!==this.target(aim.id)?.id) return;
+    if(b.phase==='wildfire'){b.wildBurn=b.ms;return;}
     if(b.phase==='pin'||b.phase==='pinFlight')return settle(this,b,true);
     if(aim.id.startsWith('ice-'))return freeze(this,b,aim);
     if (b.phase==='blast') {
@@ -322,6 +334,8 @@ export class CinderKeeper extends RoadKeeper {
     // into that space when the Reaper has turned toward a hearth on the left.
     const x=b.facing===-1?2*s.player.x-core.x:core.x;
     if (!hits({x:x-19,y:core.y-17,width:38,height:34})) return;
+    if(catchCoal&&this.campaign.wildfire&&s.player.grounded&&s.player.sliding&&!s.graveRush)
+      return light(this,b,4);
     b.hitValue=catchCoal?2:1; b.hp=Math.max(0,b.hp-b.hitValue);
     b.phase=b.hp?'struck':'fall'; b.ms=0;
     s.puff(core.x,core.y,catchCoal?0xffdf84:0xffae5b,catchCoal?18:12);

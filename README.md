@@ -1,3 +1,23 @@
+# Grim Run — v0.98.0 · Wildfire
+
+[Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.98.0) · Home → Campaign → **Start Ashlands** after clearing Crystals.
+
+At **52 m**, let the ember come close. Stand and **Cut** when the fuse turns gold. Two firepots spring up. **Shoot** when the gold line joins them. The bolt lights the ringed pot and fire jumps along every connected fuse. Each blast earns one Gold.
+
+- **168 m on Normal or 240 m on Hard** brings three pots. Shoot early to take a short chain, or wait until all three connect. The ring around the first pot shows how long you have.
+- **4,355 m on Normal or 4,312 m on Hard** brings four. Watch for a break in the line. Fire stops at the first gap. If the ring runs out, the ember stays quenched and the pots go dark.
+- **Cinder Keeper** · Follow the thrown coal to the glowing grate. Stand a blade’s length away. A standing Cut still deals two damage. **Slide and Cut** the seated coal to launch four pots instead. Each blast takes one HP. Watch the ringed end on the next throw, when the far pots link first.
+
+On a keyboard use **A** to cut, **Down + A** for the low cut and **F** to shoot. You can still shoot an approaching ember, freeze it with Slide and Shoot, or jump the eruption. Fresh runs and earned rematches include Wildfire. Suspended attempts keep their previous rules.
+
+### Playtest
+
+[Try Wildfire in a separate save](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=wildfire&seed=33) or [compare the previous embers](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=before-wildfire&route=pin&seed=33). Ask **What did you watch when deciding when to shoot?**
+
+Run `node tests/wildfire.cjs` for route spacing, fire propagation, damage, rotation and alternative attacks. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --wildfire --timing` for both difficulties, touch, keyboard, saves, Rewind, clear rewards and replay. Set `GRIM_RENDERER=webgl` to check WebGL.
+
+---
+
 # Grim Run — v0.97.0 · Prism Sweep
 
 [Play Crystals](https://newstandard710.github.io/grim-run/?release=0.97.0) · Home → Campaign → **Start Crystals** after clearing Caves.
