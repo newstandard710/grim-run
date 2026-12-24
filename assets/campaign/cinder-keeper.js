@@ -1,4 +1,4 @@
-import {advanceBank,bankCue,catchBank,drawBank,fireBank,tilt} from './bank-shot.js?v=9008f9d1295f';
+import {advanceBank,bankCue,catchBank,drawBank,fireBank,tilt} from './bank-shot.js?v=b746dc4607a6';
 import {pots,wick,light,burn,clearWild,wildTarget,wildCue,drawWick,drawWild} from './wildfire.js?v=93a11e230674';
 import {marked,frostId,freeze,skate,clearIce,snowflake,drawIce} from './frost-bolt.js?v=15a99760760d';
 import {roadValue,draftTarget,launch,cutCrest,vent,drawCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';

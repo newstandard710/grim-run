@@ -35,7 +35,7 @@ export function targets(r,ms){
 export function canBank(f,b,count){
   const s=f.scene,p=s.player;
   if(!f.campaign.bankShot||!p.grounded||s.graveRush||s.gunCooldownMs>0)return false;
-  if(b)return b.phase==='stoke'&&!b.bankTried;
+  if(b)return b.phase==='stoke'&&!b.bankTried&&!f.overHotGrate(b);
   return count&&p.ashMs>=350&&p.ashMs<=1060&&
     !s.bullets.some(v=>!v.dead&&v.campaignTarget);
 }

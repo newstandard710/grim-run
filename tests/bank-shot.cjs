@@ -107,6 +107,19 @@ for(const [,js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))
       }else assert.equal(p.ashPhase,null);
       runs++;
     }
+    if(hard)for(const slot of [0,1,2]){
+      const {f,p,s,boss,cut}=fixture(true);
+      const b=boss(1);b.hot=slot;
+      s.lowProfile=true;
+      p.x=f.hearth(b,slot)+40;
+      assert(f.overHotGrate(b));
+      assert(!f.wildfireCue(),'The hot grate takes priority over the Bank Shot hint');
+      cut();assert.equal(b.phase,'stoke');
+      p.x-=90;
+      assert(!f.overHotGrate(b));
+      assert.equal(f.wildfireCue().control,'attack');
+      cut();assert.equal(b.phase,'bank');
+    }
     for(const hp of [1,2,3,4]){
       const {f,p,boss,cut}=fixture(hard);
       const b=boss(0);b.hp=hp;cut();f.tiltBank();f.step(405);f.fireBank();f.step(800);

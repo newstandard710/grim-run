@@ -1,4 +1,4 @@
-import {drawBank,bankCue} from './bank-shot.js?v=9008f9d1295f';
+import {drawBank,bankCue} from './bank-shot.js?v=b746dc4607a6';
 import {drawWild,wildCue,interval} from './wildfire.js?v=93a11e230674';
 import {drawPin} from './furnace-pin.js?v=95d746f8f62e';
 import {marked,snowflake,drawIce} from './frost-bolt.js?v=15a99760760d';
@@ -270,8 +270,7 @@ export class FurnaceArt {
     let overHotGrate=false;
     if(b.hot>=0 && ['withdraw','stoke','carry','latch'].includes(b.phase)){
       const r=flameShape(fight,b),cx=r.x+r.width/2,ground=r.y+r.height;
-      const player=window.GRIM_CORE.collisionBox(s.player.x,s.feetY,s.lowProfile);
-      overHotGrate=player.x<r.x+r.width && player.x+player.width>r.x;
+      overHotGrate=fight.overHotGrate(b);
       if(b.phase==='carry'||b.phase==='latch')flames(fg,r,time);
       else{
         g.lineStyle(2,fire,.50+.35*pulse).strokeEllipse(cx,ground-8,r.width+4,9);

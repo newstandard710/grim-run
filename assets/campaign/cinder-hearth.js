@@ -1,10 +1,10 @@
-import {advanceBank,catchBank} from './bank-shot.js?v=9008f9d1295f';
+import {advanceBank,catchBank} from './bank-shot.js?v=b746dc4607a6';
 import {light,burn,wildTarget} from './wildfire.js?v=93a11e230674';
 import {kick,skidMs,pinTarget,settle,clearPin} from './furnace-pin.js?v=95d746f8f62e';
 import {frostId,freeze,skate,clearIce,impact} from './frost-bolt.js?v=15a99760760d';
 import {draftTarget,launch,cutCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
-import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=0b3dc5d7e67b';
-import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=59bbd614a613';
+import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=9a4781716ae1';
+import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=050b21e16f2b';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const mix = (a, b, t) => a + (b-a)*t;
@@ -138,6 +138,14 @@ export class CinderKeeper extends RoadKeeper {
   nearGrate(b) {
     const span=this.bounds(b).span;
     return Math.abs(this.scene.player.x-this.hearth(b,b.destination))<=Math.min(110,span*.35);
+  }
+
+  // Keep the warning visible until the whole stance clears the grate.
+  overHotGrate(b) {
+    if(!(b.hot>=0))return false;
+    const s=this.scene,r=flameShape(this,b);
+    const player=window.GRIM_CORE.collisionBox(s.player.x,s.feetY,s.lowProfile);
+    return player.x<r.x+r.width && player.x+player.width>r.x;
   }
 
   canBat(b) {
