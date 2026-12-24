@@ -1,3 +1,4 @@
+import {drawWild,wildCue,interval} from './wildfire.js?v=93a11e230674';
 import {drawPin} from './furnace-pin.js?v=95d746f8f62e';
 import {marked,snowflake,drawIce} from './frost-bolt.js?v=15a99760760d';
 import {drawCrest,vent} from './backdraft.js?v=1a33a83f27fe';
@@ -25,6 +26,10 @@ export function keeperPose(fight,b,force) {
       show=b.cycle?ease(t/.30):1; frame=t<.22?'idle':'stoke'; angle=-dir*6*ease(t/.74); break;
     case 'carry':
       frame='throw';angle=dir*7*(1-ease(t/.34));show=1-ease((t-.18)/.31);break;
+    case 'wildfire':
+      x=land;frame=b.wildHits?'blast':'open';show=.43+.57*ease(b.ms/290);
+      if(!s.reducedMotion&&b.wildHits)angle=dir*6*Math.sin((b.ms-b.wildBurn)*Math.PI/interval);
+      break;
     case 'skate': case 'ricochet':
       x=land;frame='open';show=b.phase==='skate'?ease(b.ms/320):1;break;
     case 'juggle': case 'spike':
@@ -381,6 +386,8 @@ export class FurnaceArt {
       cue='FROST BOLT  ·  −'+b.hitValue+' HP';
       if(!s.reducedMotion&&b.ms<300)sparks(fg,p.x,floor-65,b.ms/300,ice,15,52);
     }
+    if(b.phase==='wildfire')drawWild(fg,fight,b);
+    if(fight.campaign.wildfire&&wildCue(fight)&&!overHotGrate)cue='';
     if(b.pinReady)cue=drawPin(fg,fight,b,p,t)||cue;
     // Keep the instruction close to the fight and clear of Pause on tall phones.
     const cueY=b.pinReady&&s.height>520?Math.max(hy+28,floor-top-p.size-22):hy+10;

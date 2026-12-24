@@ -4373,6 +4373,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,basaltPosition,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--wildfire')){
+      await require('./wildfire-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,untilRoadEmber,controlPoint,moveInArena,holdControl,wallet});
+      return;
+    }
     if(process.argv.includes('--furnace-pin')){
       await require('./furnace-pin-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,stickPoint,moveInArena,wallet});
