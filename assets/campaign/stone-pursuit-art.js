@@ -89,6 +89,14 @@ export function pursuitPose(s,b,t) {
       pose=blend(exposed,guard(),b.tier===1?ease(b.ms/210):1);
       break;
     }
+    case 'orbit': {
+      // Bring the damaged fist under the orbit and flinch with each shattered pin.
+      const orbitArm=stance(arm(Math.min(132,span),96,span+width*.29,h*.43,12),width*.12,h*.025,0,1);
+      pose=blend(exposed,orbitArm,ease(s.player.stone.age/280));
+      if(b.flash>0&&!s.reducedMotion)
+        pose=blend(pose,recoil,.24*Math.sin(Math.PI*clamp(b.flash/220)));
+      break;
+    }
     case 'cairn':
     case 'sling': {
       // Plant the casting hand below the breastplate, in the two sight lines.

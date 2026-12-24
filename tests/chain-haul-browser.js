@@ -119,7 +119,7 @@ module.exports=async(browser,h)=>{
     const fist=async(name,mode)=>{await h.basaltPosition(page,'gap');await play(name,4,mode);};
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.105.0':'0.107.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.105.0':'0.108.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
         ashlands:{cleared:true},lavaUnlocked:true,...(hard?{lava:{cleared:true,bonus:3,bonusTotal:3}}:{})

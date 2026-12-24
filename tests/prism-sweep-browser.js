@@ -108,7 +108,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.96.0':'0.107.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.96.0':'0.108.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       await page.evaluate(hard=>{
         if(GRIM_META.chapterPlaytest!=='crystals'||GRIM_META.testSave)throw Error('Expected separate Crystals profile');

@@ -1,3 +1,23 @@
+# Grim Run — v0.108.0 · Orbit Break
+
+[Play Foothills](https://newstandard710.github.io/grim-run/?release=0.108.0) · Home → Campaign → **Start Foothills** after clearing Forest.
+
+At **112 m**, hold **Jump** as the flying stone’s rim lights up. Land on top and tap **Cut** as you bounce. A mint shard starts circling to the left. Tap **Cut** again to turn it back before it hits the red spikes. Break the gold diamond on the right for an extra Gold.
+
+- **1,175 m** · Break a diamond on each side. Try letting the shard hit the left one before you turn it around.
+- **2,860 m** · The first diamond you broke lights up again. Double back for a third Gold before the inner ring runs out.
+- **Stone Guardian** · Jump the ridge, then bounce off the thrown stone. Cut to send the shard around the Guardian’s fist. Each diamond deals one more damage, up to three on Normal or four on Hard.
+
+Spikes end the orbit. You keep the rebound and every diamond you broke. You can still tap Slide on a paired rebound to dive instead. Suspended runs keep their original controls. On a keyboard use **Space** to jump, **A** to cut and **Down** to slide.
+
+### Playtest
+
+[Try Orbit Break in a separate save](https://newstandard710.github.io/grim-run/?playtest=foothills&session=orbit-break&seed=33) or [compare the previous climb](https://newstandard710.github.io/grim-run/?playtest=foothills&session=before-orbit&route=cairn&seed=33). Ask **How did you decide when to turn the shard around?**
+
+Run `node tests/orbit-break.cjs` for both directions, spike collisions, timeouts and finishing hits. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --orbit-break --timing` for touch and keyboard play, rotation, saves, Rewind, both clears, replay and earned rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.107.0 · Shadow Duel
 
 [Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.107.0) · Home → Campaign → **Start The Last Gate** after clearing Lava.

@@ -57,6 +57,10 @@ export class SkystonePass {
   cue(){
     const s=this.s,a=this.a,p=s.player;
     if(!a||s.graveRush)return;
+    if(s.campaign.orbitBreak&&this.owner.orbit.marked()){
+      const cue=this.owner.orbit.cue();
+      if(cue)return cue;
+    }
     if(a.phase==='cairn')return this.owner.cairn.cue();
     if(a.sling)return this.owner.sling.cue();
     if(a.phase==='bounce'&&a.paired&&!p.grounded){
@@ -71,6 +75,7 @@ export class SkystonePass {
     if(!p.grounded){
       if(t>jump+125)return {text:'Land first · then jump or slide'};
       if(p.hovering||p.jumpHeld&&p.hoverBudgetMs>0&&p.jumpAgeMs>=170)return {text:'Release Jump to land'};
+      if(s.campaign.orbitBreak&&this.owner.orbit.marked())return {text:'Land on gold · then Cut'};
       return {text:a.paired?'Land on the rim · then Slide':'Land on the gold rim'};
     }
     if(s.campaign.cairnBreak&&this.owner.cairn.marked()){
@@ -83,6 +88,8 @@ export class SkystonePass {
     if(t>jump+115)return {text:a.practice?'Practice · land on gold or slide':a.boss?'Guardian cast · jump or slide':
       a.paired?'Jump then dive · or slide':'Land on gold or slide'};
     const ready=hook&&this.owner.sling.ready();
+    if(t>=jump-95&&s.campaign.orbitBreak&&this.owner.orbit.marked())
+      return {text:'Hold Jump now · Cut on rebound',control:'jump'};
     if(t>=jump-95)return {text:ready?'Hold Jump now · or Cut':'Hold Jump now',control:'jump'};
     if(ready&&t>375)return {text:'Cut to hook · or Slide',control:'attack'};
     if(t>375)return {text:'Get ready to slide'};
@@ -102,6 +109,7 @@ export class SkystonePass {
     }
     const a=this.a;
     if(!a)return;
+    if(a.phase==='orbit')return this.owner.orbit.step();
     if(a.phase==='cairn')return this.owner.cairn.step();
     if(a.sling){this.owner.sling.step();return;}
     if(a.phase!=='glide'){
@@ -186,6 +194,7 @@ export class SkystonePass {
     if(!a)return this.hide();
     const g=this.g??=s.add.graphics().setDepth(8.1);
     g.setVisible(true).clear();
+    if(a.phase==='orbit')return this.owner.orbit.draw(g);
     if(a.phase==='cairn')return this.owner.cairn.draw(g);
     if(a.sling)return this.owner.sling.draw(g);
     if(a.phase==='glide'){
@@ -195,6 +204,7 @@ export class SkystonePass {
       const cue=this.cue()?.control;
       const lead=clamp((this.approachMs()-this.takeoff()-115)/820);
       drawCap(g,x,y,floor,cue,a.paired,t,lead,s.reducedMotion);
+      if(s.campaign.orbitBreak&&this.owner.orbit.marked())this.owner.orbit.mark(g,x,y);
       if(s.campaign.stoneSling)this.owner.sling.mark(g,x,y);
       if(s.campaign.cairnBreak&&this.owner.cairn.marked())this.owner.cairn.mark(g,x,y);
       return;
