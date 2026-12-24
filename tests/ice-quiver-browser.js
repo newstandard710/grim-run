@@ -61,7 +61,7 @@ module.exports=async(browser,h)=>{
     const first=hard?126:108;
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.94.0':'0.95.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.94.0':'0.96.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       await page.evaluate(hard=>{
         if(GRIM_META.chapterPlaytest!=='tundra'||GRIM_META.testSave)throw Error('Expected isolated save');

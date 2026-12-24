@@ -1,6 +1,7 @@
 import {Broodmother as OldBroodmother} from './broodmother.js?v=4e48ec7dd235';
-import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=1f75074c0f1d';
+import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=ee5a8001a296';
 import {EchoFlock,markRoosts} from './echo-flock.js?v=49114a54dd0d';
+import {FangShot} from './fang-shot.js?v=43e827d6b23c';
 import {BroodRider} from './brood-rider.js?v=521acd2eb754';
 import {SilkDraw} from './silk-draw.js?v=d5f0b43e02e1';
 
@@ -15,6 +16,7 @@ export class Broodmother extends OldBroodmother {
     this.silk = new SilkDraw(this);
     this.flock = new EchoFlock(this.scene);
     this.rider = new BroodRider(this);
+    this.fang = new FangShot(this);
   }
 
   prepare() { this.art.prepare(); }
@@ -105,6 +107,8 @@ export class Broodmother extends OldBroodmother {
       case 'coil': return b.weaveEnd ?? (b.pass === 0 ? 1460 : b.second ? (hard ? 820 : 970) : (hard ? 980 : 1180));
       case 'dive': return b.severed ? 480 : (b.slant ? 475 : 405);
       case 'vault': return 490;
+      case 'fangAim': return this.fang.duration(b);
+      case 'fangFall': return 560;
       case 'broodRide': return b.strikeAt == null ? this.rider.duration : b.strikeAt + 300;
       case 'buck': return 410;
       case 'pinned': return this.longPin(b) ? 2350 : (hard ? 1440 : 1700);
@@ -206,6 +210,7 @@ export class Broodmother extends OldBroodmother {
   hasPod(b) { return b.stitch !== 2 && this.campaign.hard && b.pass > 0 && !b.second && !b.severed; }
 
   beginClimb(b) {
+    if (b.fang != null) this.fang.reset(b);
     delete b.mountAt; delete b.rideHit;
     b.from = b.landing;
     b.perch = b.landing < .5 ? .76 : .24;
@@ -260,6 +265,11 @@ export class Broodmother extends OldBroodmother {
         } else { b.cuts = 0; b.phase = 'pinned'; }
         break;
       }
+      case 'fangAim': this.fang.resolve(b); break;
+      case 'fangFall':
+        if (b.hp) this.beginClimb(b);
+        else { b.phase = 'fall'; sound('fall', b.landing); }
+        break;
       case 'broodRide': this.rider.drop(b, 0); break;
       case 'buck':
       case 'pinned': this.beginClimb(b); break;
@@ -281,6 +291,7 @@ export class Broodmother extends OldBroodmother {
         b.perch = mix(b.perch, goal, 1 - Math.exp(-amount / 270));
       }
       if (b.phase === 'coil') this.weave(b);
+      if (b.phase === 'pinned' && b.ms < duration && b.fang != null) this.fang.collect(b);
       if (b.mountAt != null && s.player.grounded) delete b.mountAt;
       if (b.phase === 'broodRide') this.rider.step(b, b.ms - amount);
       if (b.phase === 'dive' && !b.hit && !b.severed) {
@@ -362,6 +373,7 @@ export class Broodmother extends OldBroodmother {
     sound(b.hp ? 'crack' : 'fall', b.landing);
     if (!b.hp) { b.phase = 'fall'; b.ms = 0; b.podMs = 0; }
     else if (b.cuts >= (this.longPin(b) ? 2 : 1)) this.beginClimb(b);
+    else this.fang.offer(b);
   }
 
   render() {
