@@ -4309,6 +4309,10 @@ async function bossFoley(browser, chosen) {
       await require('./summit-strike-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;
     }
+    if(process.argv.includes('--frost-flip')){
+      await require('./frost-flip-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--snowball')){
       await require('./snowball-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,untilBossPhase,wallet});
       return;
