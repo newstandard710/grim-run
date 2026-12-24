@@ -4309,6 +4309,10 @@ async function bossFoley(browser, chosen) {
       await require('./summit-strike-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;
     }
+    if(process.argv.includes('--bat-recall')){
+      await require('./bat-recall-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--frost-flip')){
       await require('./frost-flip-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;

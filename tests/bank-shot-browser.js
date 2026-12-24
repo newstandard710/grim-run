@@ -112,7 +112,7 @@ module.exports=async(browser,h)=>{
     const stoke=async()=>{await h.untilBossPhase(page,'stoke',140);await frames(0);};
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.104.0':'0.109.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.104.0':'0.110.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
         crystals:{cleared:true},ashlandsUnlocked:true,...(hard?{ashlands:{cleared:true,bonus:3,bonusTotal:3}}:{})
