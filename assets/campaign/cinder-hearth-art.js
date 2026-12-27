@@ -1,3 +1,4 @@
+import {drawSeam} from './ash-burrow.js?v=155c403f3bcb';
 import {drawBank,bankCue} from './bank-shot.js?v=b746dc4607a6';
 import {drawWild,wildCue,interval} from './wildfire.js?v=93a11e230674';
 import {drawPin} from './furnace-pin.js?v=95d746f8f62e';
@@ -27,6 +28,8 @@ export function keeperPose(fight,b,force) {
       show=b.cycle?ease(t/.30):1; frame=t<.22?'idle':'stoke'; angle=-dir*6*ease(t/.74); break;
     case 'carry':
       frame='throw';angle=dir*7*(1-ease(t/.34));show=1-ease((t-.18)/.31);break;
+    case 'burrow':
+      frame=s.player.burrow.end!=null?'blast':'stoke';break;
     case 'bank':
       frame=s.player.bank.hits?'blast':'open';
       if(!s.reducedMotion&&s.player.bank.hits)angle=-dir*5*Math.sin((b.ms-s.player.bank.fired)*.038);
@@ -391,7 +394,8 @@ export class FurnaceArt {
       if(!s.reducedMotion&&b.ms<300)sparks(fg,p.x,floor-65,b.ms/300,ice,15,52);
     }
     if(b.phase==='bank')drawBank(fg,fight,b);
-    if(b.phase==='stoke'&&bankCue(fight,b,4)){
+    if(fight.campaign.ashBurrow&&drawSeam(g,fight,b,fg))cue='';
+    else if(b.phase==='stoke'&&bankCue(fight,b,4)){
       const x=s.player.x+61*b.facing;
       fg.lineStyle(2,amber).strokeCircle(x,floor-28,14);
       coal(fg,x,floor-28,9,time);
