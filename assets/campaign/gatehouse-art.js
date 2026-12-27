@@ -407,6 +407,10 @@ export class GatehouseArt {
       if(b.duel)fx.setDepth(12.2);
       caption=drawDuel(fight,b,fx)||caption;
     }
+    if(fight.campaign.ceilingRun&&!b.arena){
+      fx.setDepth(11.7);
+      caption=fight.ceiling.draw(b,fx)||caption;
+    }
     const hud=this.hud.setVisible(true).clear();
     if(fight.campaign.shieldTurn&&b.arena&&!b.rung&&caption){
       const w=Math.min(s.width-8,caption.length*9.8+18);
