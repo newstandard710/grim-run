@@ -1,7 +1,7 @@
 import {clearIce} from './frost-bolt.js?v=15a99760760d';
 import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3bd';
-import {Gatekeeper} from './gatehouse.js?v=a1a9b7062839';
+import {Gatekeeper} from './gatehouse.js?v=66d0d3ea91c8';
 import {markSlabs} from './slab-ride.js?v=c064df449902';
 import {BasaltColossus} from './basalt-causeway.js?v=9cff549692ac';
 import {CinderKeeper} from './cinder-hearth.js?v=893cbb9135bc';
@@ -551,6 +551,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Keep the old exposed seal on a suspended Last Gate attempt.
             this.ceilingRun=this.shadowDuel&&(d?d.ceilingRun===true:
               !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='duel'));
+            // An old seal must not turn a pending low swing into a blink.
+            this.ghostStep=this.ceilingRun&&(d?d.ghostStep===true:
+              !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='ceiling'));
             this.focusEnabled=this.routeVersion===4 && (d?d.focusEnabled!==false:trial.get('tempo')!=='normal');
             // Pre-0.23 attempts have no manualFocus flag. Keep their original clock,
             // even if a different comparison link reopened the save.
@@ -786,7 +789,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       };
       this.finishStory=finish;
       el('campaign-screen').dataset[sceneArt]='1';
-      const gateLesson=this.ceilingRun?'Dodge the sweep. Stand and Cut at the mint arrow. Tap Jump to switch between ceiling and floor. Catch the diamonds. At the Keeper, Cut before shooting the lock.':
+      const gateLesson=this.ghostStep?'Dodge the sweep. Slide and Cut at the crescent. Cut again to blink through gold skulls. Wait for red to clear. At the Keeper, catch them all. Or shoot the lock.':
+        this.ceilingRun?'Dodge the sweep. Stand and Cut at the mint arrow. Tap Jump to switch between ceiling and floor. Catch the diamonds. At the Keeper, Cut before shooting the lock.':
         this.shadowDuel?'Slide and Cut at the violet shadow. It copies your swings. Jump over low cuts and slide under high ones to hit the gate. Change height for more Gold.':
         this.keyShuffle?'Cut the gold key. Track the mask hiding it. Jump, stand or slide to cut that mask when the swaps stop. Try again as the arena doors close. Or dodge and shoot the seal.':
         this.tripwire?'Dodge each sweep and shoot the seal, or shoot the hourglass and Cut the marks. When the Keeper braces, hold Down and Cut. Run behind it and jump. Hold Up for the last seal.':
@@ -943,6 +947,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(route.stones)this.encounter.pass.reset(x);
         if(this.gravebreaker)this.encounter.breaker.reset();
         if(this.ceilingRun)delete p.ceiling;
+        if(this.ghostStep)delete p.ghost;
         p.gate=null;p.spiderX=null;p.wispMs=null;p.wispHit=false;p.ashPhase=null;p.prismPhase=null;
       }
       if(x>=this.entranceX)this.encounter.enter();
@@ -1014,6 +1019,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             final.endingPending=hard?'hard':true;
             if(this.bellDrop&&!s.teleportUsed&&!s.forestPracticeUsed)
               final.lastBells={attempt:this.id,gold:s.player.bellGold||0,hits:s.player.bellHits||0,turns:s.player.shieldTurns||0,
+                ...(s.player.ghostGold||s.player.ghostHits?{ghostGold:s.player.ghostGold||0,ghostHits:s.player.ghostHits||0}:{}),
                 ...(s.player.ceilingGold||s.player.ceilingHits?{ceilingGold:s.player.ceilingGold||0,ceilingHits:s.player.ceilingHits||0}:{}),
                 ...(s.player.duelGold||s.player.duelHits?{duelGold:s.player.duelGold||0,duelHits:s.player.duelHits||0}:{}),
                 ...(s.player.keyGold||s.player.keyHits?{keyGold:s.player.keyGold||0,keyHits:s.player.keyHits||0}:{}),
@@ -1224,13 +1230,15 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           if(bells?.attempt===attempt){
             const fractured=bells.fractureGold||bells.fractureHits;
             if(fractured)result+=' Time Fracture · '+bells.fractureGold+' Gold · '+bells.fractureHits+' Keeper hits';
+            const ghost=bells.ghostGold||bells.ghostHits;
+            if(ghost)result+=' Ghost Step · '+bells.ghostGold+' Gold · '+bells.ghostHits+(bells.ghostHits===1?' seal':' seals');
             const ceiling=bells.ceilingGold||bells.ceilingHits;
             if(ceiling)result+=' Ceiling Run · '+bells.ceilingGold+' Gold · '+bells.ceilingHits+(bells.ceilingHits===1?' seal':' seals');
             const duel=bells.duelGold||bells.duelHits;
             if(duel)result+=' Shadow Duel · '+bells.duelGold+' Gold · '+bells.duelHits+(bells.duelHits===1?' seal':' seals');
             if(bells.keyGold||bells.keyHits)result+=' Key Shuffle · '+bells.keyGold+' Gold · '+bells.keyHits+(bells.keyHits===1?' seal':' seals');
             if(bells.wireHits)result+=' Tripwire · '+bells.wireHits+(bells.wireHits===1?' seal':' seals');
-            if(bells.gold||bells.hits||(!ceiling&&!duel&&!bells.turns&&!fractured&&!bells.wireHits&&!bells.keyGold&&!bells.keyHits))result+=' Bell Drop · '+bells.gold+' Gold · '+bells.hits+' Keeper hits';
+            if(bells.gold||bells.hits||(!ghost&&!ceiling&&!duel&&!bells.turns&&!fractured&&!bells.wireHits&&!bells.keyGold&&!bells.keyHits))result+=' Bell Drop · '+bells.gold+' Gold · '+bells.hits+' Keeper hits';
             if(bells.turns)result+=' · Shield Turns '+bells.turns;
           }
           el('campaign-detail').textContent=result;
@@ -1329,6 +1337,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.shieldTurn?{shieldTurn:true}:{}),
         ...(this.timeFracture?{timeFracture:true}:{}),
         ...(this.tripwire?{tripwire:true}:{}),
+        ...(this.ghostStep?{ghostStep:true}:{}),
         ...(this.ceilingRun?{ceilingRun:true}:{}),
         ...(this.shadowDuel?{shadowDuel:true}:{}),
         ...(this.keyShuffle?{keyShuffle:true}:{}),

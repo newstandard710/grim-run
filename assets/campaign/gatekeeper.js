@@ -1,3 +1,4 @@
+import {GhostStep} from './ghost-step.js?v=fbe15bdecd8d';
 import {CeilingRun} from './ceiling-run.js?v=2cf2480e3779';
 import {advanceDuel,drawDuel} from './shadow-duel.js?v=db531f7f2681';
 import {advanceKeys,drawKeys} from './key-shuffle.js?v=97bcc9e1574f';
@@ -13,7 +14,7 @@ const courts=['COURT OF IRON','COURT OF BELLS','COURT OF SOULS'];
 const clamp=t=>Math.min(1,Math.max(0,t));
 
 export class Gatekeeper {
-  constructor(campaign){this.campaign=campaign;this.scene=campaign.scene;this.ceiling=new CeilingRun(this);}
+  constructor(campaign){this.campaign=campaign;this.scene=campaign.scene;this.ceiling=new CeilingRun(this);this.ghost=new GhostStep(this);}
   prepare(){
     const s=this.scene;
     if(this.prepared)return;
@@ -55,6 +56,7 @@ export class Gatekeeper {
     const s=this.scene,p=s.player;
     if(g.phase==='cleared')return;
     g.ms+=dt;
+    if(!boss&&g.phase==='ghost')return this.ghost.advance(g);
     if(!boss&&g.phase==='ceiling')return this.ceiling.advance(g,dt);
     if(!boss&&g.duel)return advanceDuel(this,g,dt);
     if(!boss&&g.keyPairs)return advanceKeys(this,g);
@@ -219,11 +221,12 @@ export class Gatekeeper {
     this.clockFx?.setVisible(false);
     if(!b&&this.campaign.timeFracture&&phase!=='approach'){
       this.clockFx??=s.add.graphics().setDepth(12.2);
-      this.clockFx.setDepth(phase==='ceiling'?11.7:12.2);
+      this.clockFx.setDepth(phase==='ceiling'||phase==='ghost'?11.7:12.2);
       cue=drawClock(this,state,this.clockFx.setVisible(true).clear())||cue;
       if(this.campaign.keyShuffle)cue=drawKeys(this,state,this.clockFx)||cue;
       if(this.campaign.shadowDuel)cue=drawDuel(this,state,this.clockFx)||cue;
       if(this.campaign.ceilingRun)cue=this.ceiling.draw(state,this.clockFx)||cue;
+      if(this.campaign.ghostStep)cue=this.ghost.draw(state,this.clockFx)||cue;
     }
     if(this.label.text!==cue)this.label.setText(cue);
     const margin=this.label.width/2+8;
