@@ -1,3 +1,23 @@
+# Grim Run — v0.114.0 · Ceiling Run
+
+[Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.114.0) · Home → Campaign → **Start The Last Gate** after clearing Lava.
+
+At **155 m**, jump the low sweep. Land and **Cut** the mint arrow beside the exposed seal. Tap **Jump** again to flip gravity and run upside down. Stay on the ceiling until your boots catch the gold diamond. You drop back to the road automatically.
+
+- **2,390 m** · Take the ceiling diamond, then tap Jump to drop to the floor for the second.
+- **6,230 m** · Follow the diamonds up, down, down, up. Stay on the floor for the middle pair. A tap in midair reverses the pull, but you still need time to land.
+- **Gatekeeper** · Run up to the locked gate and Cut before shooting. Collect all three diamonds to break the first seal. Fight in the middle court as usual. At the last lock, stay upside down for the first two diamonds, drop for the third and flip up for the fourth.
+
+Each trail diamond earns one Gold. A miss ends the run and you keep what you caught. Miss the first diamond or fall short at a lock and you can still **Shoot**. On a keyboard, use **A** to Cut, **Space** to flip and **F** to Shoot. Suspended attempts keep their original controls.
+
+### Playtest
+
+[Try a separate Last Gate save](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=ceiling-run&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=before-ceiling&route=duel&seed=33). Ask **What made you decide when to flip?**
+
+Run `node tests/ceiling-run.cjs` for crossings, recoveries and rewards. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --ceiling-run --timing` for touch, keyboard, Rewind, resume, clears and rematches. Set `GRIM_RENDERER=webgl` to check WebGL.
+
+---
+
 # Grim Run — v0.113.0 · Basalt Stack
 
 [Play Lava](https://newstandard710.github.io/grim-run/?release=0.113.0) · Home → Campaign → **Start Lava** after clearing Ashlands.
