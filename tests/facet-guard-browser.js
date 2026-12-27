@@ -172,7 +172,56 @@ module.exports=async(browser,h)=>{
     }catch(e){console.error('Last state',await read().catch(()=>null),errors);await shot('error');throw e;}
     finally{await ctx.close();}
   }
+  if(!before)await interruptedRewind(browser,h);
 };
+
+// Cross a paid impact backwards, interrupt playback and resume on a rotated phone.
+async function interruptedRewind(browser,h){
+  const search=h.url.search;
+  const ctx=await browser.newContext({viewport:{width:844,height:390},hasTouch:true,
+    ignoreHTTPSErrors:!!process.env.GRIM_BASE_URL});
+  ctx.setDefaultTimeout(90000);
+  const errors=[];
+  ctx.on('weberror',e=>errors.push(e.error().message));
+  try{
+    h.url.searchParams.set('playtest','crystals');
+    h.url.searchParams.set('session','guard-rewind');
+    let page=await ctx.newPage();
+    const tap=id=>page.locator('#'+id).tap(),frames=n=>h.advance(page,'frames',n);
+    const open=async()=>{await h.boot(page);await h.openChapters(page);await tap('campaign-crystals');};
+    const read=()=>page.evaluate(()=>{
+      const s=grimRun.scene.scenes[0],p=s.player;
+      return {mode:s.state,m:s.distance,shield:p.facets,gold:s.goldCollected,hp:p.hp,earned:p.facetGold||0,
+        cooldown:s.rewindCooldownMs,playback:s.rewindPlayback?.elapsedMs};
+    });
+    await open();
+    await page.getByRole('button',{name:'SKIP',exact:true}).tap();
+    await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
+    await page.evaluate(()=>{grimRun.scene.scenes[0].powerManager.levels.deathsReversal=1;});
+    await h.touchApproach(page,59);await tap('jump-btn');await frames(6);await tap('attack-btn');
+    await frames(31);await tap('attack-btn');await frames(326);
+    const paid=await read();
+    // The runner has also passed a trail coin by the time Rewind can reach the volley.
+    assert.deepEqual([paid.earned,paid.gold],[1,2]);
+    await tap('rewind-btn');await frames(14);
+    const cut=await read();
+    assert.equal(cut.mode,'rewinding');assert(cut.playback>0);
+    await page.close();
+    page=await ctx.newPage();await page.setViewportSize({width:390,height:844});
+    await open();await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='paused');
+    assert.equal((await read()).playback,cut.playback);
+    await h.resume(page);
+    for(let i=0;i<120&&(await read()).mode==='rewinding';i++)await frames(1);
+    const restored=await read();
+    assert.equal(restored.mode,'playing');assert(restored.cooldown>0);
+    assert.deepEqual([restored.shield.face,restored.shield.hits,restored.earned,restored.gold],[1,0,0,0]);
+    await frames(78);
+    const impact=await read();
+    assert.deepEqual([impact.earned,impact.gold,impact.hp],[1,1,3]);
+    assert.deepEqual(errors,[]);
+    console.log('Interrupted Rewind',restored.m,restored.shield.ms,'Gold',paid.gold,restored.gold,impact.gold);
+  }finally{h.url.search=search;await ctx.close();}
+}
 
 // Exercise the live input handlers and simulation on both sides of contact.
 // A turn must not change a saved frame, and a return must pay exactly once.
