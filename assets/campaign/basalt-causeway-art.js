@@ -358,6 +358,7 @@ export class CausewayArt {
   }
 
   caption(b) {
+    if(this.s.player.volleyEdge!=null)return 'VOLLEY READY';
     if(this.fight.campaign.anvilRun){
       const cue=this.fight.anvil.cue(b);
       if(cue)return cue.text.toUpperCase();

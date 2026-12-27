@@ -1,8 +1,8 @@
 import {BasaltColossus as OriginalColossus} from './basalt-colossus.js?v=b14d9dd45e51';
 import {DeathKnell} from './death-knell.js?v=5263f64b3434';
-import {SlabRide} from './slab-ride.js?v=21a597ac5836';
+import {SlabRide} from './slab-ride.js?v=c064df449902';
 import {AnvilRun} from './anvil-run.js?v=5abb6d42b65d';
-import {CausewayArt} from './basalt-causeway-art.js?v=18a694645b13';
+import {CausewayArt} from './basalt-causeway-art.js?v=d4b6e295f9f5';
 
 const clamp = t => Math.max(0, Math.min(1, t));
 const mix = (a,b,t) => a+(b-a)*t;

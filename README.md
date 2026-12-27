@@ -1,3 +1,27 @@
+# Grim Run — v0.121.0 · Magma Volley
+
+[Play Lava](https://newstandard710.github.io/grim-run/?release=0.121.0) · Home → Campaign → **Start Lava** after clearing Ashlands.
+
+At **58 m**, stand and **Shoot** the coal inside the mint ring before you reach the gap. Hold **Cut** to move the blade right. Release it to drift left. Keep the diamond over the blade until the coal lands. A catch near the tip changes where the next bounce lands. Follow the dotted arc as it banks off the walls.
+
+| Crossing | Normal | Hard | What to try |
+| --- | --- | --- | --- |
+| First | 58 m | 58 m | Hold Cut all the way right. |
+| Second | 164 m | 174 m | Release after the first catch to chase the return. |
+| Last striped gap on seed 33 | 4,247 m | 4,120 m | Come back toward the middle for the first catch. Follow two rebounds. |
+
+Each catch earns **one Gold** when you land. Drop the coal and the slab carries you across with what you caught. At the **Basalt Colossus**, Shoot before the split to drive each catch into its fist for **one damage**, up to three on Normal or four on Hard. The next volley starts from the other side.
+
+On a keyboard use **F** to shoot and **A** to steer. Jumping and sliding still work at the gap. Suspended attempts keep their original controls.
+
+### Playtest
+
+[Try Magma Volley](https://newstandard710.github.io/grim-run/?playtest=lava&session=magma-volley&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=lava&session=before-volley&route=stack&seed=33) in separate saves. Watch the second crossing. Ask **How did you decide where to move the blade after the first bounce?**
+
+Run `node tests/magma-volley.cjs` for contact, missed catches and finishing blows. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --magma-volley --timing` for touch, keyboard, rotation, saves, Rewind, clears, replays and rematches. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.120.0 · Cinder Skip
 
 [Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.120.0) · Home → Campaign → **Start Ashlands** after clearing Crystals.
