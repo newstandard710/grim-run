@@ -1,3 +1,26 @@
+# Grim Run — v0.124.0 · Pack Hunt
+
+[Play Tundra](https://newstandard710.github.io/grim-run/?release=0.124.0) · Home → Campaign → **Start Tundra** after clearing Foothills.
+
+Jump at the lone wisp at **45 m** and tap **Cut** in the air to call a spirit wolf. Once you land, **Jump** sends the wolf from the right. **Cut** sends your blade from the left. Start with whichever has farther to go. The floating diamond shows where they'll meet if you send the other one now.
+
+| Where | How to catch the wisp |
+| --- | --- |
+| 45 m | Tap Jump to send the wolf. When the ring turns gold, tap Cut. |
+| 1,330 m | Send the blade first, then the wolf on gold. Reverse the order for the next wisp. |
+| 2,875 m | Catch one still wisp and two moving ones. Watch the small white ring to see where each one is heading. |
+| Frost Crown | Jump as the wave launches and Cut in the air. Catch up to three wisps on Normal or four on Hard. |
+
+Each catch earns **one Gold** on the trail or drives a shard into the Crown for **one damage**. Miss one and you can still catch the next. Miss the whole volley and the Crown winds up again. Use Space and A on a keyboard. Grounded cuts still roll a Snowball or start Ice Curl from a slide. Suspended runs keep their original controls.
+
+### Playtest
+
+[Try Pack Hunt](https://newstandard710.github.io/grim-run/?playtest=tundra&session=pack-hunt&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=tundra&session=before-pack&route=curl&seed=33) in separate saves. Watch the first change of sides. Ask **How did you decide which one to send first?**
+
+Run `node tests/pack-hunt.cjs` for crossings, misses and damage. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --pack-hunt --timing` for touch and keyboard input, rotation, Rewind, saved flights, both clears, replay and rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.123.0 · Cliffbound
 
 [Play Foothills](https://newstandard710.github.io/grim-run/?release=0.123.0) · Home → Campaign → **Start Foothills** after clearing Forest.

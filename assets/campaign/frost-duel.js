@@ -1,3 +1,4 @@
+import {PackHunt} from './pack-hunt.js?v=ec513e90a2c3';
 import {IceCurl} from './ice-curl.js?v=05ecc7a9ca24';
 import {FrostFlip} from './frost-flip.js?v=b489f800c593';
 import {Snowball} from './snowball.js?v=7b197f6a4dbb';
@@ -28,6 +29,7 @@ export class FrostCrown extends OriginalCrown {
     this.snow = new Snowball(this);
     this.flip = new FrostFlip(this);
     this.curl = new IceCurl(this);
+    this.pack = new PackHunt(this);
   }
 
   prepare() {
@@ -36,6 +38,7 @@ export class FrostCrown extends OriginalCrown {
   }
 
   crossing(dt) {
+    if(this.scene.player.pack)return this.pack.step(dt);
     if(this.scene.player.curl)return this.curl.step(dt);
     if(this.scene.player.flip)return;
     if(this.scene.player.snowball)return this.snow.step(dt);
@@ -52,6 +55,7 @@ export class FrostCrown extends OriginalCrown {
     delete this.scene.player.twins;
     delete this.scene.player.flip;
     delete this.scene.player.curl;
+    delete this.scene.player.pack;
     delete this.scene.player.snowball;
     super.enter();
     const b = this.campaign.guardian;
@@ -96,6 +100,7 @@ export class FrostCrown extends OriginalCrown {
   cast() {
     const s=this.scene,b=this.campaign.guardian;
     if(s.graveRush)return;
+    if(s.player.pack||this.pack.begin())return;
     if(s.player.curl||this.curl.begin())return;
     if(s.player.twins){
       ice.aim(s,s.player.twins);
@@ -202,6 +207,7 @@ export class FrostCrown extends OriginalCrown {
     while (dt > 0 && b.phase !== 'cleared') {
       // Only the moving stone can end this parry. A miss restores the
       // full windup with both ice counters spent for this wave.
+      if(b.phase==='pack'){this.pack.step(dt,b);return;}
       if(b.phase==='curl'){this.curl.step(dt,b);return;}
       if(b.phase==='flip'){b.ms+=dt;return;}
       const duration = this.duration(b), part = Math.min(dt, duration - b.ms);
@@ -252,7 +258,7 @@ export class FrostCrown extends OriginalCrown {
   bound(b) { return b.phase === 'gather' && b.ms >= this.duration(b)*.32; }
 
   target(lockedId) {
-    if(this.scene.player.snowball||this.scene.player.curl)return null;
+    if(this.scene.player.pack||this.scene.player.snowball||this.scene.player.curl)return null;
     if (this.scene.player.twins) return this.twins.target(lockedId);
     const b = this.campaign.guardian;
     if (!b?.wispDuel) return super.target();
@@ -267,7 +273,7 @@ export class FrostCrown extends OriginalCrown {
   }
 
   strike(aim, pierced=false) {
-    if(this.scene.player.snowball||this.scene.player.curl)return;
+    if(this.scene.player.pack||this.scene.player.snowball||this.scene.player.curl)return;
     if (this.scene.player.twins) return this.twins.strike(aim);
     const b = this.campaign.guardian, s = this.scene;
     if (pierced && (!this.campaign.piercingBolt||!aim||aim.id!==this.target()?.id))return;
@@ -308,9 +314,18 @@ export class FrostCrown extends OriginalCrown {
   render() {
     this.flipInk?.setVisible(false);
     this.snowInk?.setVisible(false);
+    this.packInk?.setVisible(false);
     this.curlInk?.setVisible(false);
     this.quiver.draw();
     const b=this.campaign.guardian,p=this.scene.player;
+    if(this.campaign.active&&p.pack){
+      this.packInk??=this.scene.add.graphics().setDepth(12.12);
+      this.pack.draw(this.packInk.setVisible(true).clear(),b);
+      if(!b){
+        super.hide();this.art.hide();this.twins.hide();
+        return;
+      }
+    }
     if(this.campaign.active&&p.curl){
       this.curlInk??=this.scene.add.graphics().setDepth(12.12);
       this.curl.draw(this.curlInk.setVisible(true).clear(),b);
@@ -354,5 +369,5 @@ export class FrostCrown extends OriginalCrown {
     if(this.campaign.piercingBolt&&b.phase==='open')this.piercer.draw(this.art.front);
   }
 
-  hide() { this.curlInk?.setVisible(false); this.flipInk?.setVisible(false); this.snowInk?.setVisible(false); this.quiver.hide(); super.hide(); this.art.hide(); this.twins.hide(); }
+  hide() { this.packInk?.setVisible(false); this.curlInk?.setVisible(false); this.flipInk?.setVisible(false); this.snowInk?.setVisible(false); this.quiver.hide(); super.hide(); this.art.hide(); this.twins.hide(); }
 }
