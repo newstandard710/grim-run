@@ -1,3 +1,4 @@
+import {ShellSpike} from './shell-spike.js?v=c68be1b5326d';
 import {OwlFlight} from './owl-flight.js?v=71a65a5f0a77';
 import {WallKick} from './wall-kick.js?v=43ff55aac5c3';
 import {stepWindow,timeStep} from './time-step.js?v=194e14488b0b';
@@ -58,7 +59,7 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.owl=new OwlFlight(this);this.wall=new WallKick(this);this.cast=new TimeCast(this);this.dive=new DiveSlide(this);this.boulder=new BoulderRush(this);this.braid=new GoldBraid(this);this.bridge=new RootBridge(this);this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {this.s=scene;this.spike=new ShellSpike(this);this.owl=new OwlFlight(this);this.wall=new WallKick(this);this.cast=new TimeCast(this);this.dive=new DiveSlide(this);this.boulder=new BoulderRush(this);this.braid=new GoldBraid(this);this.bridge=new RootBridge(this);this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
     if(this.s.campaign.hareStep)this.hare.jump();
@@ -70,6 +71,7 @@ export class ThornTrail {
   speed(dt=1/60){
     const p=this.s.player;
     if(p.vine?.released&&p.slowMs>0&&p.x<p.vine.coast)return 1/this.s.powerManager.slowEffect().multiplier;
+    if(p.spike)return .28;
     if(p.owl)return this.owl.speed();
     if(p.kick)return this.wall.speed();
     if(p.dive?.at!=null)return this.dive.speed(dt);
@@ -155,6 +157,7 @@ export class ThornTrail {
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.race)counts.push(this.stag.result());
+    if(p.shellGold)counts.push('Shell Spike · '+p.shellGold+' Gold');
     if(p.owlGold)counts.push('Owl Flight · '+p.owlGold+' Gold');
     if(p.wallKicks)counts.push('Wall Kicks '+p.wallKicks);
     if(p.bloomDamage)counts.push('Bloom Trap · '+p.bloomDamage+' damage');
@@ -197,6 +200,7 @@ export class ThornTrail {
   }
 
   reset(p) {
+    delete p.spike;delete p.lastShell;delete p.shellBurst;delete p.shellGold;
     delete p.owl;delete p.owlGold;
     delete p.wall;delete p.kick;delete p.wallKicks;
     delete p.bloomDamage;
@@ -236,6 +240,7 @@ export class ThornTrail {
     const s=this.s,p=s.player;
     if(p.thorn?.braiding||p.thorn?.tied!=null)this.braid.step(p.thorn);
     if(p.fallingTree)this.fall.tick(worldMs);
+    if(p.shellBurst&&s.elapsed-p.shellBurst.at>=.42)delete p.shellBurst;
     if(p.kick)this.wall.tick();
     if(p.cast)this.cast.step();
     if(p.rootBridge)this.bridge.tick();
@@ -330,6 +335,7 @@ export class ThornTrail {
   cut(hits) {
     const s=this.s,p=s.player,a=p.thorn;
     if(p.thread){cutThread(this,hits);return;}
+    if(s.campaign.shellSpike)this.spike.cut(hits);
     if(s.campaign.owlFlight)this.owl.cut(hits);
     if(p.cast)this.cast.cut(hits);
     if(s.campaign.boulderRush)this.boulder.cut(hits);
@@ -424,6 +430,10 @@ export class ThornTrail {
 
   cue() {
     const s=this.s,p=s.player,a=p.thorn;
+    if(s.campaign.shellSpike){
+      const cue=this.spike.cue();
+      if(cue)return cue;
+    }
     if(s.campaign.owlFlight){
       const cue=this.owl.cue();
       if(cue)return cue;
@@ -631,6 +641,7 @@ export class ThornTrail {
     // Keep the tree rooted as the cut vine recoils, including at wide aspect ratios.
     const g=this.ink;
     this.drawClock(g);
+    if(s.campaign.shellSpike)this.spike.draw(g);
     if(s.campaign.owlFlight)this.owl.draw(g);
     if(s.campaign.rootBridge){
       this.bridgeInk??=s.add.graphics().setDepth(11.8);

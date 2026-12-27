@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=a82e8c616988';
 import {FrostCrown} from './frost-duel.js?v=959e4e7952f9';
 import {StoneGuardian} from './stone-pursuit.js?v=b2c8bfa25108';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=3e7d87e58542';
+import {ForestGuardian} from './forest-hunt.js?v=b0c9e9f9a177';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=39d972975615';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=6f9b51e71b69';
@@ -679,6 +679,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Only new trail runs can turn a Cut into a ride.
             this.owlFlight=this.bloomTrap&&!rematch&&(d?d.owlFlight===true:
               !(meta().forestPlaytest&&trial.get('route')==='bloom'));
+            // A resumed run must keep its original grounded Cut.
+            this.shellSpike=this.owlFlight&&(d?d.shellSpike===true:
+              !(meta().forestPlaytest&&trial.get('route')==='owl'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -726,6 +729,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.wallKick)this.study.trail+=' · Wall Kick';
             if(this.study&&!d&&this.bloomTrap)this.study.trail+=' · Bloom Trap';
             if(this.study&&!d&&this.owlFlight)this.study.trail+=' · Owl Flight';
+            if(this.study&&!d&&this.shellSpike)this.study.trail+=' · Shell Spike';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -1344,6 +1348,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.wallKick?{wallKick:true}:{}),
         ...(this.bloomTrap?{bloomTrap:true}:{}),
         ...(this.owlFlight?{owlFlight:true}:{}),
+        ...(this.shellSpike?{shellSpike:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),
