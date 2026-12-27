@@ -56,6 +56,15 @@ export function ambushPose(fight, b, t) {
       if (b.mountAt != null) height = mix(height,96,smooth((b.ms-b.mountAt)/220));
       if (b.flash > 0) { height *= 1.14; angle = -b.facing*8*b.flash/265; }
       break;
+    case 'slice': {
+      const drop=s.reducedMotion?1:smooth(b.ms/310);
+      frame=b.flash>0?'flinch':'watch';
+      x=mix(fight.world(b,b.from),perch,drop);
+      height=mix(h,Math.min(118,s.height*.24),drop);
+      bottom=floor-mix(lift,4,drop);
+      if(!s.reducedMotion)angle=b.side*b.flash*.06;
+      break;
+    }
     case 'recall':
       frame=b.flash>0?'flinch':'watch';
       height=Math.min(118,h*.67);
@@ -418,6 +427,11 @@ export class AmbushArt {
       if(phase==='arrival')caption='WATCH FOR BATS';
       if(phase==='stalk'&&fight.recall.offered())caption='CUT NOW · BAT RECALL';
       if(phase==='recall')caption=fight.recall.cue().toUpperCase();
+    }
+    if(fight.campaign.silkSlice){
+      if(phase==='arrival')caption='DOWN + CUT AS SHE STALKS';
+      if(phase==='stalk'&&fight.slice.offered())caption='CUT NOW · SILK SLICE';
+      if(phase==='slice')caption=fight.slice.cue().toUpperCase();
     }
     if(this.title.text!==caption)this.title.setText(caption);
     const cx=s.width/2, cy=s.height>s.width?(fight.campaign.crossStitch?84:48):8;
