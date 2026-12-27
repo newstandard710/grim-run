@@ -57,6 +57,8 @@ export class SkystonePass {
   cue(){
     const s=this.s,a=this.a,p=s.player;
     if(!a||s.graveRush)return;
+    if(a.phase==='lode')return this.owner.lode.cue();
+    if(s.campaign.lodestone&&this.owner.lode.ready())return {text:a.armed&&s.ui.cutting?'Keep holding both':'Stay low · hold Cut',control:'attack'};
     if(s.campaign.orbitBreak&&this.owner.orbit.marked()){
       const cue=this.owner.orbit.cue();
       if(cue)return cue;
@@ -82,7 +84,7 @@ export class SkystonePass {
       if(this.owner.cairn.ready())return {text:'Cut now · split the stone',control:'attack'};
       if(t>jump+115)return {text:'On gold · Slide + Cut',option:'Or jump, hook or slide'};
     }
-    if(p.sliding)return {text:'Stay low'};
+    if(p.sliding)return {text:s.campaign.lodestone&&this.owner.lode.marked()?'Stay low · Cut on mint':'Stay low'};
     const hook=s.campaign.stoneSling&&!s.lowProfile;
     if(hook&&t>jump+115)return {text:a.practice?'Practice · Cut on mint':'Cut on mint · jump or slide'};
     if(t>jump+115)return {text:a.practice?'Practice · land on gold or slide':a.boss?'Guardian cast · jump or slide':
@@ -92,8 +94,8 @@ export class SkystonePass {
       return {text:'Hold Jump now · Cut on rebound',control:'jump'};
     if(t>=jump-95)return {text:ready?'Hold Jump now · or Cut':'Hold Jump now',control:'jump'};
     if(ready&&t>375)return {text:'Cut to hook · or Slide',control:'attack'};
-    if(t>375)return {text:'Get ready to slide'};
-    return {text:'Hold Slide now',control:'slide'};
+    if(t>375)return {text:s.campaign.lodestone&&this.owner.lode.marked()?'Slide · hold Cut underneath':'Get ready to slide'};
+    return {text:s.campaign.lodestone&&this.owner.lode.marked()?'Hold Slide now · then hold Cut':'Hold Slide now',control:'slide'};
   }
 
   step(){
@@ -109,6 +111,7 @@ export class SkystonePass {
     }
     const a=this.a;
     if(!a)return;
+    if(a.phase==='lode')return this.owner.lode.step();
     if(a.phase==='orbit')return this.owner.orbit.step();
     if(a.phase==='cairn')return this.owner.cairn.step();
     if(a.sling){this.owner.sling.step();return;}
@@ -158,6 +161,9 @@ export class SkystonePass {
         s.takeDamage(1,'skystone');
       }
     }else if(x< -64){
+      // A slow cast can outlast the slide animation. The same frame
+      // that clears the rim can stand the runner up with both keys down.
+      if(a.armed&&p.grounded&&p.holdSlide&&s.ui.cutting&&!s.graveRush)return this.owner.lode.begin();
       if(!s.graveRush)s.trailCounter('stone-skim',p.grounded?'Slipped under':'Cleared the stone');
       delete p.stone;
     }
@@ -194,6 +200,7 @@ export class SkystonePass {
     if(!a)return this.hide();
     const g=this.g??=s.add.graphics().setDepth(8.1);
     g.setVisible(true).clear();
+    if(a.phase==='lode')return this.owner.lode.draw(g);
     if(a.phase==='orbit')return this.owner.orbit.draw(g);
     if(a.phase==='cairn')return this.owner.cairn.draw(g);
     if(a.sling)return this.owner.sling.draw(g);
@@ -206,6 +213,7 @@ export class SkystonePass {
       drawCap(g,x,y,floor,cue,a.paired,t,lead,s.reducedMotion);
       if(s.campaign.orbitBreak&&this.owner.orbit.marked())this.owner.orbit.mark(g,x,y);
       if(s.campaign.stoneSling)this.owner.sling.mark(g,x,y);
+      if(s.campaign.lodestone&&this.owner.lode.marked())this.owner.lode.mark(g,x,y);
       if(s.campaign.cairnBreak&&this.owner.cairn.marked())this.owner.cairn.mark(g,x,y);
       return;
     }

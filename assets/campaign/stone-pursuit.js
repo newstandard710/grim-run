@@ -1,13 +1,14 @@
 import {StoneGuardian as OriginalPursuit} from './stone-guardian.js?v=c24c25040ac2';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=b6e64fc3df2d';
+import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=6f228e5e1875';
 
-import {Gravebreaker} from './gravebreaker.js?v=9f8d107bbd46';
+import {Gravebreaker} from './gravebreaker.js?v=7fb19a01dbc8';
 import {SummitStrike} from './summit-strike.js?v=eba8280e18b6';
 import {OrbitBreak} from './orbit-break.js?v=491cf2e5b983';
 import {CairnBreak} from './cairn-break.js?v=6f9ddc5b8275';
 import {StoneSling} from './stone-sling.js?v=7f3ced27c9fb';
-import {SkystonePass} from './skystone.js?v=60629f564267';
+import {Lodestone} from './lodestone.js?v=8bf325b9ebd0';
+import {SkystonePass} from './skystone.js?v=7b51d5d40d20';
 
 const opposite = action => action === 'ridge' ? 'sweep' : 'ridge';
 const sound = cue => window.GRIM_ACTION_AUDIO?.play('guardian-stone-' + cue);
@@ -19,6 +20,7 @@ export class StoneGuardian {
     this.original = new OriginalPursuit(campaign);
     this.art = new PursuitArt(this.scene);
     this.pass = new SkystonePass(this);
+    this.lode = new Lodestone(this.pass);
     this.orbit = new OrbitBreak(this);
     this.cairn = new CairnBreak(this);
     this.sling = new StoneSling(this.pass);
@@ -129,7 +131,7 @@ export class StoneGuardian {
       if (this.scene.state !== 'playing') return;
     }
     // A captured stone owns the clock until its counter resolves.
-    if (b.phase === 'sling' || b.phase === 'cairn' || b.phase === 'orbit') return;
+    if (b.phase === 'sling' || b.phase === 'cairn' || b.phase === 'orbit' || b.phase === 'lode') return;
     // Preserve the remainder on frame boundaries, including after a slow frame.
     while (dt > 0 && b.phase !== 'cleared') {
       const duration = this.duration(b);

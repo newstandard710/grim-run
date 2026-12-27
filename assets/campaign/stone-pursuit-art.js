@@ -97,13 +97,14 @@ export function pursuitPose(s,b,t) {
         pose=blend(pose,recoil,.24*Math.sin(Math.PI*clamp(b.flash/220)));
       break;
     }
+    case 'lode':
     case 'cairn':
     case 'sling': {
       // Plant the casting hand below the breastplate, in the two sight lines.
       const a=s.player.stone;
       const cast=stance(arm(133,115,span-width*.10,h*.50,-12),-width*.06,h*.04,-12,1);
-      pose=blend(cast,braced(),a.phase==='aim'||a.phase==='cairn'?ease(a.age/210):1);
-      if(b.phase==='cairn'&&b.flash>0&&!s.reducedMotion)
+      pose=blend(cast,braced(),a.phase==='aim'||a.phase==='cairn'||a.phase==='lode'?ease(a.age/210):1);
+      if((b.phase==='cairn'||b.phase==='lode')&&b.flash>0&&!s.reducedMotion)
         pose=blend(pose,recoil,.28*Math.sin(Math.PI*clamp(b.flash/210)));
       break;
     }
