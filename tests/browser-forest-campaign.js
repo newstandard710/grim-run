@@ -4313,6 +4313,10 @@ async function bossFoley(browser, chosen) {
       await require('./bat-recall-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;
     }
+    if(process.argv.includes('--ice-curl')){
+      await require('./ice-curl-browser.js')(browser,{boot,advance,openChapters,touchApproach,resume,controlPoint,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--frost-flip')){
       await require('./frost-flip-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;
