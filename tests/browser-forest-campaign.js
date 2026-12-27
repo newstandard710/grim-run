@@ -4368,6 +4368,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,controlPoint,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--ghost-step')){
+      await require('./ghost-step-browser.js')(browser,{boot,advance,openChapters,touchApproach,resume,
+        controlPoint,holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--ceiling-run')){
       await require('./ceiling-run-browser.js')(browser,{boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,holdControl,wallet});

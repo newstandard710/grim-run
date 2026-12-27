@@ -1,3 +1,28 @@
+# Grim Run — v0.122.0 · Ghost Step
+
+[Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.122.0) · Home → Campaign → **Start The Last Gate** after clearing Lava.
+
+At **155 m**, jump over the sweep and land. Hold **Slide** and tap **Cut** at the mint crescent to send a blade through the gate. Let go. When the skull turns gold, tap **Cut** again to blink to the blade. You slice every gold skull on the line in one swing.
+
+| Where | When to blink |
+| --- | --- |
+| 155 m | Catch one skull as the blade flies out or comes back. |
+| 2,150 m | Take one Gold early or wait for the second skull to join the line. |
+| 4,510 m | Let the red skull cross. Catch all three gold skulls as the blade returns. |
+| Gatekeeper | Slide and Cut at each closed lock. Catch both skulls at the first lock. At the last, take all three **before** red crosses. |
+
+One red skull on the line cancels the strike. A miss costs no hearts. Shoot the exposed seal to keep going. Each gold skull pays **one Gold** on the road. Each complete group breaks **one seal** at the Gatekeeper. Standing Cut still starts Ceiling Run at its marked arrows. Earlier saves keep their original moves.
+
+On a keyboard use **↓ + A** to cast and **A** to blink. Use **F** for the bow.
+
+### Playtest
+
+[Try Ghost Step](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=ghost-step&seed=33) or [compare the earlier route](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=before-ghost&route=ceiling&seed=33) in separate saves. Watch the third crossing and the last lock. Ask **What made you choose when to blink?**
+
+Run `node tests/ghost-step.cjs` for line contact, partial catches, red skulls and missed locks. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --ghost-step --timing` for the player route, save recovery, Rewind snapshots, clears, replays and rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.121.0 · Magma Volley
 
 [Play Lava](https://newstandard710.github.io/grim-run/?release=0.121.0) · Home → Campaign → **Start Lava** after clearing Ashlands.

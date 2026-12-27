@@ -3,8 +3,8 @@ import {advanceKeys,cutKey} from './key-shuffle.js?v=97bcc9e1574f';
 import {plantWire,pullWire,topple} from './tripwire.js?v=d57d60849117';
 import {advanceClock,clockTarget,markCut,stopClock} from './time-fracture.js?v=c5c4607dba74';
 import {haulMs,cutLink} from './bell-drop.js?v=4dd3460d03b7';
-import {Gatekeeper as RoadGate} from './gatekeeper.js?v=fe5c3c5ee0b2';
-import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=a8d4ab90878f';
+import {Gatekeeper as RoadGate} from './gatekeeper.js?v=d9e5cbf399cd';
+import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=c7932eaa9547';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -33,7 +33,7 @@ export class Gatekeeper extends RoadGate {
   startBreach(b) {
     const s=this.scene;
     b.pass++;
-    delete b.triedCeiling;
+    delete b.triedCeiling;delete b.triedGhost;
     if(this.campaign.tripwire)delete b.toppled;
     b.anchor=s.player.x+clamp(s.width*.56,180,280);
     b.standX=b.anchor-113;
@@ -242,6 +242,7 @@ export class Gatekeeper extends RoadGate {
     if (!b.gatehouse) return super.step(dt);
     if (b.phase==='cleared') return;
     b.ms+=dt;
+    if(b.phase==='ghost')return this.ghost.advance(b);
     if(b.phase==='ceiling')return this.ceiling.advance(b,dt);
     if(b.duel)return advanceDuel(this,b,dt);
     if(b.keyPairs)return advanceKeys(this,b);
@@ -380,6 +381,7 @@ export class Gatekeeper extends RoadGate {
   cut(hits) {
     const b=this.campaign.guardian,s=this.scene,p=s.player;
     const g=b||p.gate;
+    if(this.campaign.ghostStep&&g&&this.ghost.cut(g,hits))return;
     if(this.campaign.ceilingRun&&g&&this.ceiling.cut(g,hits))return;
     if(this.campaign.shadowDuel&&g&&recordCut(this,g,hits))return;
     if(this.campaign.keyShuffle&&g&&cutKey(this,g,hits))return;
