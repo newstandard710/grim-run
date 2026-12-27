@@ -4353,6 +4353,11 @@ async function bossFoley(browser, chosen) {
       await require('./skystone-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,defeatStoneGuardian});
       return;
     }
+    if(process.argv.includes('--cliffbound')){
+      await require('./cliffbound-browser.js')(browser,{boot,advance,openChapters,touchApproach,resume,
+        holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--lodestone')){
       await require('./lodestone-browser.js')(browser,{boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,controlPoint,holdControl,wallet});

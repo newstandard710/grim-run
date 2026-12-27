@@ -8,7 +8,7 @@ import {CinderKeeper} from './cinder-hearth.js?v=893cbb9135bc';
 import {PrismSentinel} from './prism-duel.js?v=42e7ed55d6a4';
 import {Broodmother} from './brood-ambush.js?v=a82e8c616988';
 import {FrostCrown} from './frost-duel.js?v=959e4e7952f9';
-import {StoneGuardian} from './stone-pursuit.js?v=b2c8bfa25108';
+import {StoneGuardian} from './stone-pursuit.js?v=b2f00d7a2b22';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=b0c9e9f9a177';
 
@@ -440,6 +440,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Slides in suspended climbs still end at the trailing edge.
             this.lodestone=this.orbitBreak&&(d?d.lodestone===true:
               !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='orbit'));
+            // Don't reinterpret a second Jump in a saved rebound.
+            this.cliffbound=this.lodestone&&(d?d.cliffbound===true:
+              !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='lode'));
             // Keep a suspended Tundra duel on its original controls.
             this.frostwheel=chapter==='tundra'&&(d?d.frostwheel===true:
               !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='classic'));
@@ -1151,6 +1154,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           if(p.skips||p.stoneHits)destination+=' · Rebounds '+(p.skips||0)+' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
         }else destination+=' Stones '+(p.skips||0)+' / '+this.scene.forestRoute.stones.length+
           ' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
+        if(p.cliffGold||p.cliffDamage)destination+=' · Cliffbound '+(p.cliffGold||0)+' Gold · '+(p.cliffDamage||0)+' damage';
         if(p.lodeGold||p.lodeDamage)destination+=' · Lodestone '+(p.lodeGold||0)+' Gold · '+(p.lodeDamage||0)+' damage';
         if(p.orbitGold||p.orbitDamage)destination+=' · Orbit Break '+(p.orbitGold||0)+' Gold · '+(p.orbitDamage||0)+' damage';
         if(p.cairnGold||p.cairnDamage)destination+=' · Cairn Break '+(p.cairnGold||0)+' Gold · '+(p.cairnDamage||0)+' damage';
@@ -1289,6 +1293,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
+        ...(this.cliffbound?{cliffbound:true}:{}),
         ...(this.lodestone?{lodestone:true}:{}),
         ...(this.orbitBreak?{orbitBreak:true}:{}),
         ...(this.cairnBreak?{cairnBreak:true}:{}),

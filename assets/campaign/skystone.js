@@ -57,8 +57,14 @@ export class SkystonePass {
   cue(){
     const s=this.s,a=this.a,p=s.player;
     if(!a||s.graveRush)return;
+    if(a.phase==='cliff')return this.owner.cliff.cue();
+    const climb=s.campaign.cliffbound&&this.owner.cliff.marked(a);
+    if(climb&&this.owner.cliff.ready())return {text:'Jump again · catch the wall',control:'jump',
+      option:a.boss?'Or Cut to orbit · Slide to dive':a.paired?'Or Slide to dive':'Or Cut to orbit'};
     if(a.phase==='lode')return this.owner.lode.cue();
     if(s.campaign.lodestone&&this.owner.lode.ready())return {text:a.armed&&s.ui.cutting?'Keep holding both':'Stay low · hold Cut',control:'attack'};
+    if(climb&&a.phase==='glide'&&!p.grounded&&!p.hovering&&this.approachMs()<=this.takeoff()+110&&
+      !(p.jumpHeld&&p.hoverBudgetMs>0))return {text:'Land on gold · jump again'};
     if(s.campaign.orbitBreak&&this.owner.orbit.marked()){
       const cue=this.owner.orbit.cue();
       if(cue)return cue;
@@ -90,6 +96,7 @@ export class SkystonePass {
     if(t>jump+115)return {text:a.practice?'Practice · land on gold or slide':a.boss?'Guardian cast · jump or slide':
       a.paired?'Jump then dive · or slide':'Land on gold or slide'};
     const ready=hook&&this.owner.sling.ready();
+    if(t>=jump-95&&climb)return {text:'Hold Jump now · tap on rebound',control:'jump'};
     if(t>=jump-95&&s.campaign.orbitBreak&&this.owner.orbit.marked())
       return {text:'Hold Jump now · Cut on rebound',control:'jump'};
     if(t>=jump-95)return {text:ready?'Hold Jump now · or Cut':'Hold Jump now',control:'jump'};
@@ -111,6 +118,7 @@ export class SkystonePass {
     }
     const a=this.a;
     if(!a)return;
+    if(a.phase==='cliff')return this.owner.cliff.step();
     if(a.phase==='lode')return this.owner.lode.step();
     if(a.phase==='orbit')return this.owner.orbit.step();
     if(a.phase==='cairn')return this.owner.cairn.step();
@@ -200,6 +208,7 @@ export class SkystonePass {
     if(!a)return this.hide();
     const g=this.g??=s.add.graphics().setDepth(8.1);
     g.setVisible(true).clear();
+    if(a.phase==='cliff')return this.owner.cliff.draw(g);
     if(a.phase==='lode')return this.owner.lode.draw(g);
     if(a.phase==='orbit')return this.owner.orbit.draw(g);
     if(a.phase==='cairn')return this.owner.cairn.draw(g);
