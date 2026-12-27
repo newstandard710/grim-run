@@ -1,3 +1,23 @@
+# Grim Run — v0.116.0 · Ice Curl
+
+[Play Tundra](https://newstandard710.github.io/grim-run/?release=0.116.0) · Home → Campaign → **Start Tundra** after clearing Foothills.
+
+At the first wisp, **45 m** in, hold **Slide** and press **Cut**. Let go of Slide once the stone appears. Keep holding Cut to sweep the ice. The diamond shows where the stone will stop if you release now. **Release Cut on gold** for two Gold. If you let go early, sweep again while the stone is moving.
+
+- **1,330 m** · Tap Cut during the slide to stop in the blue ring for one Gold. Hold longer to knock the second stone toward the gold ring for three.
+- **2,875 m** · Settle for blue or knock through both stones for four. Miss both rings and the wisp is gone, but you earn nothing.
+- **Frost Crown** · Slide as the Crown winds up and press Cut just as the wave leaves its hand. Blue deals one damage. Gold deals three on Normal or four on Hard. If you miss, the Crown winds up again. Dodge or shoot the returning attack.
+
+Use **Down** and **A** on a keyboard. A standing Cut still starts Snowball. A bolt already on its way keeps its target. Earlier saves keep their original controls.
+
+### Playtest
+
+[Try a separate Tundra save](https://newstandard710.github.io/grim-run/?playtest=tundra&session=ice-curl&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=tundra&session=before-curl&route=flip&seed=33). Ask **What made you stop at blue or go for gold?**
+
+Run `node tests/ice-curl.cjs` for contact, stopping distance, rewards and linked attacks. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --ice-curl --timing` for both difficulties, saves, Rewind, rotation and rematches. Set `GRIM_RENDERER=webgl` to check WebGL.
+
+---
+
 # Grim Run — v0.115.0 · Lodestone
 
 [Play Foothills](https://newstandard710.github.io/grim-run/?release=0.115.0) · Home → Campaign → **Start Foothills** after clearing Forest.
