@@ -1,3 +1,27 @@
+# Grim Run — v0.120.0 · Cinder Skip
+
+[Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.120.0) · Home → Campaign → **Start Ashlands** after clearing Crystals.
+
+After the first gap, stand and **Cut** the mint link. The chain swings around the Reaper. When the arrow turns gold, jump so the coal passes under your boots. Each coal you clear earns **one Gold**. Miss one and you can still take the next.
+
+| Chain | Normal | Hard | How to clear it |
+| --- | --- | --- | --- |
+| One arrow | 824 m | 545 m | Jump on gold. |
+| Two arrows | After the second shop | After the second shop | Hold Jump for both coals. |
+| Red bar, then two arrows | 4,090 m | 4,244 m | Tap Jump under the bar. Land and hold Jump for the pair. |
+
+At the **Cinder Keeper**, jump and **Cut** in the air as the Keeper winds up. Each coal you clear flies back for one damage. On Normal, tap once and hold once. On Hard, hold for the pair first, then make two short hops. A complete miss brings back the throw with a fresh warning.
+
+Use **A** to Cut and **↑** to jump on a keyboard. In the arena, flick the stick up for a short hop or hold it up for a long jump. Shooting the ember, jumping the eruption and the earlier counters still work. Suspended attempts keep their original moves.
+
+### Playtest
+
+[Try a separate Ashlands save](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=cinder-skip&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=before-skip&route=burrow&seed=33). Watch the second chain and the first low bar. Ask **What told you how long to hold Jump?**
+
+Run `node tests/cinder-skip.cjs` for spacing, hit patterns and finishing blows. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --cinder-skip --timing` for touch and keyboard controls, rotation, reloads, Rewind, clears, replays and rematches. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.119.0 · Facet Guard
 
 [Play Crystals](https://newstandard710.github.io/grim-run/?release=0.119.0) · Home → Campaign → **Start Crystals** after clearing Caves.

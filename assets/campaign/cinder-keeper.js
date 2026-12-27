@@ -1,3 +1,4 @@
+import {unhook,swingChain,skipCue,drawChain} from './cinder-skip.js?v=7508df876342';
 import {dig,burrowCue,tunnel,drawSeam} from './ash-burrow.js?v=155c403f3bcb';
 import {advanceBank,bankCue,catchBank,drawBank,fireBank,tilt} from './bank-shot.js?v=b746dc4607a6';
 import {pots,wick,light,burn,clearWild,wildTarget,wildCue,drawWick,drawWild} from './wildfire.js?v=93a11e230674';
@@ -68,7 +69,7 @@ export class CinderKeeper {
   resetWildfire(){clearWild(this.scene.player);}
   wildfireCue(){
     const b=this.campaign.guardian;
-    return burrowCue(this,b)||(this.campaign.bankShot&&bankCue(this,b,b?4:pots(this)))||wildCue(this);
+    return skipCue(this,b)||burrowCue(this,b)||(this.campaign.bankShot&&bankCue(this,b,b?4:pots(this)))||wildCue(this);
   }
   tiltBank(){tilt(this.scene.player);}
   fireBank(){return fireBank(this);}
@@ -85,6 +86,7 @@ export class CinderKeeper {
       window.GRIM_ACTION_AUDIO?.play('fire-warn');
     }
     p.ashMs+=dt;
+    if(p.ashPhase==='skip')return swingChain(this,null,dt);
     if(p.ashPhase==='burrow')return tunnel(this,null,dt);
     if(p.ashPhase==='bank')return advanceBank(this,null);
     if(p.ashPhase==='wildfire')return burn(this,null);
@@ -116,7 +118,7 @@ export class CinderKeeper {
   enter(){
     const s=this.scene;
     this.campaign.guardian={phase:'arrival',ms:0,hp:3,cycle:0,standX:s.player.x+62,musicStart:s.elapsed};
-    delete s.player.burrow;delete s.player.bank;delete s.player.ashVent;clearIce(s.player);clearWild(s.player);
+    delete s.player.skipChain;delete s.player.burrow;delete s.player.bank;delete s.player.ashVent;clearIce(s.player);clearWild(s.player);
     s.player.ashPhase=null;s.obstacles=[];s.enemies=[];s.bullets=[];s.fireballs=[];
     for(const tip of s.tips)tip.label.destroy();
     s.tips=[];
@@ -192,7 +194,7 @@ export class CinderKeeper {
   }
   cut(hits){
     const b=this.campaign.guardian,s=this.scene,p=s.player;
-    if(!b&&dig(this,null,hits))return;
+    if(!b&&(unhook(this,null,hits)||dig(this,null,hits)))return;
     const count=!b&&pots(this);
     if(count&&catchBank(this,null,count,hits))return;
     if(count&&p.grounded&&!p.sliding&&!s.graveRush&&p.ashMs>=480&&p.ashMs<=1100){
@@ -225,7 +227,7 @@ export class CinderKeeper {
     }
     const g=this.ink.clear().setVisible(true),ms=b?.ms??p.ashMs;
     const fuse=!b&&pots(this)&&ms>=400&&ms<=1100&&!p.sliding&&p.grounded;
-    const depth=phase==='bank'||phase==='skate'||phase==='wildfire'||fuse?15.35:!b&&p.ashVent?7.95:7.8;
+    const depth=phase==='skip'||phase==='bank'||phase==='skate'||phase==='wildfire'||fuse?15.35:!b&&p.ashVent?7.95:7.8;
     if(g.depth!==depth)g.setDepth(depth);
     this.body?.setVisible(false);
     const floor=s.terrain.anchorAt(p.x),destination=b?this.brazierAt(1):p.x;
@@ -283,6 +285,7 @@ export class CinderKeeper {
       if(ready)cue='';
     }
     if(!b&&this.campaign.ashBurrow&&drawSeam(g,this,null))cue='';
+    if(!b&&this.campaign.cinderSkip&&drawChain(g,this,null))cue='';
     if(!b&&phase==='bank')drawBank(g,this,null);
     if(!b&&phase==='travel'&&this.campaign.bankShot&&bankCue(this,null,pots(this))){
       const a=this.ember();

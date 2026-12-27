@@ -1,11 +1,12 @@
+import {unhook,swingChain} from './cinder-skip.js?v=7508df876342';
 import {dig,tunnel} from './ash-burrow.js?v=155c403f3bcb';
 import {advanceBank,catchBank} from './bank-shot.js?v=b746dc4607a6';
 import {light,burn,wildTarget} from './wildfire.js?v=93a11e230674';
 import {kick,skidMs,pinTarget,settle,clearPin} from './furnace-pin.js?v=95d746f8f62e';
 import {frostId,freeze,skate,clearIce,impact} from './frost-bolt.js?v=15a99760760d';
 import {draftTarget,launch,cutCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
-import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=c119c6c660d3';
-import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=3bc176508673';
+import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=2d5899c6d0b2';
+import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=ed71df405755';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const mix = (a, b, t) => a + (b-a)*t;
@@ -221,7 +222,7 @@ export class CinderKeeper extends RoadKeeper {
     b.destination=destinations[b.cycle%destinations.length];
     // A redirected coal can finish on the next scripted destination.
     if(b.destination===previous)b.destination=(previous+1)%3;
-    delete b.burrowResult;delete b.bankTried;
+    delete b.skipResult;delete b.burrowResult;delete b.bankTried;
     this.clearJuggle(b);clearIce(b);clearPin(b);
     b.source=3-previous-b.destination;
     b.hot=this.campaign.hard?previous:-1;
@@ -261,6 +262,10 @@ export class CinderKeeper extends RoadKeeper {
   step(dt) {
     const b=this.campaign.guardian;
     if (!b.hearthHunt) return super.step(dt);
+    if(b.phase==='skip'){
+      b.ms+=dt;
+      return swingChain(this,b,dt);
+    }
     if(b.phase==='burrow'){
       b.ms+=dt;
       return tunnel(this,b,dt);
@@ -340,7 +345,7 @@ export class CinderKeeper extends RoadKeeper {
   cut(hits) {
     const b=this.campaign.guardian, s=this.scene;
     if (!b?.hearthHunt) return super.cut(hits);
-    if(b.phase==='stoke'&&(dig(this,b,hits)||catchBank(this,b,4,hits)))return;
+    if(b.phase==='stoke'&&(unhook(this,b,hits)||dig(this,b,hits)||catchBank(this,b,4,hits)))return;
     if(b.phase==='carry'||b.phase==='juggle')return this.bat(b,hits);
     if(b.phase==='lift'){
       if(cutCrest(this,b,hits))this.draftHit(b,2,'struck');
