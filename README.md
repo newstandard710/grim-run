@@ -1,3 +1,23 @@
+# Grim Run — v0.115.0 · Lodestone
+
+[Play Foothills](https://newstandard710.github.io/grim-run/?release=0.115.0) · Home → Campaign → **Start Foothills** after clearing Forest.
+
+At **315 m**, hold **Slide** under the flying stone. When the horseshoe turns mint, hold **Cut** too. Keep both down until the magnet catches. Let go of Slide and keep holding Cut to draw in one Gold.
+
+At **615 m**, watch the spiked rock behind you. **Release Cut** when the magnet turns red. The spike retreats while the Gold stays where you pulled it. Hold Cut again for the second piece. At **2,860 m**, try to bring in all three before the field fades. If the spike hits the magnet, you keep what you caught and lose no hearts.
+
+At the **Stone Guardian**, slide under a thrown stone and hold Cut as it passes overhead. Each shard you pull in flies back at the fist for one damage, up to **three on Normal** or **four on Hard**. A tap on the approaching crack still starts Cairn Break. Sliding without Cut still dodges the stone. Older saves keep their original moves.
+
+On a keyboard, use **Down** to slide and **A** to pull.
+
+### Playtest
+
+[Try a separate Foothills save](https://newstandard710.github.io/grim-run/?playtest=foothills&session=lodestone&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=foothills&session=before-lodestone&route=orbit&seed=33). Ask **What made you let go of Cut?**
+
+Run `node tests/lodestone.cjs` for timing, payouts, interrupted pulls and linked attacks. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --lodestone --timing` for both difficulties, touch, keyboard, Rewind, saves and rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.114.0 · Ceiling Run
 
 [Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.114.0) · Home → Campaign → **Start The Last Gate** after clearing Lava.
