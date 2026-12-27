@@ -1,3 +1,23 @@
+# Grim Run — v0.117.0 · Silk Slice
+
+[Play Caves](https://newstandard710.github.io/grim-run/?release=0.117.0) · Home → Campaign → **Start Caves** after clearing Tundra.
+
+At **65 m**, hold **Slide** under the spider. Wait until it passes behind you, then tap **Cut**. Drag a straight line through both gold cocoons and lift your finger. A mint line shows a clean hit. Each cocoon earns one Gold.
+
+- **157 m on Normal · 267 m on Hard** — Slice diagonally through three cocoons. If your line turns red, steer clear of the thorn before lifting. A thorn costs that stroke.
+- **4,040 m on Normal · 4,020 m on Hard** — Make two cuts in an X to free all four. Each cocoon pays once. Jump the rock when you start running again.
+- **Broodmother** — Hold Down and Cut as she stalks, before the landing mark appears. Slice all three cocoons on Normal or four on Hard to stop her dive. Each hit takes one HP. If any remain, dodge or shoot the knot when she winds up again.
+
+You can use **Cut** alone to aim. Tap when the left arrow reaches the height you want, then tap again when the line turns mint. On a keyboard, use **Down** to slide and **A** to cut. A low Cut before the spider passes still starts Silk Switch. Earlier saves keep their original controls.
+
+### Playtest
+
+[Try a separate Caves save](https://newstandard710.github.io/grim-run/?playtest=caves&session=silk-slice&seed=33) or [compare the earlier route](https://newstandard710.github.io/grim-run/?playtest=caves&session=before-slice&route=recall&seed=33). Watch how the player aims the second stroke. Ask **What did you look at before you let go?**
+
+Run `node tests/silk-slice.cjs` for stroke geometry, hazards and rewards. Run `node tests/browser-forest-campaign.js --silk-slice --timing` with Playwright and Chromium for Campaign entry, touch, keyboard, rotation, reloads, Rewind, clears and rematches. Set `GRIM_RENDERER=webgl` to check WebGL.
+
+---
+
 # Grim Run — v0.116.0 · Ice Curl
 
 [Play Tundra](https://newstandard710.github.io/grim-run/?release=0.116.0) · Home → Campaign → **Start Tundra** after clearing Foothills.
