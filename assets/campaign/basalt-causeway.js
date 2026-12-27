@@ -1,6 +1,6 @@
 import {BasaltColossus as OriginalColossus} from './basalt-colossus.js?v=b14d9dd45e51';
 import {DeathKnell} from './death-knell.js?v=5263f64b3434';
-import {SlabRide} from './slab-ride.js?v=4752724bbf79';
+import {SlabRide} from './slab-ride.js?v=21a597ac5836';
 import {AnvilRun} from './anvil-run.js?v=5abb6d42b65d';
 import {CausewayArt} from './basalt-causeway-art.js?v=18a694645b13';
 
@@ -244,7 +244,7 @@ export class BasaltColossus extends OriginalColossus {
   cut(hits) {
     const b=this.campaign.guardian;
     if (!b?.causeway) return super.cut(hits);
-    if(b.phase==='mark'&&b.brace==='intact'){
+    if(b.phase==='mark'&&b.brace==='intact'&&this.scene.player.stackEdge==null){
       const s=this.scene,p=s.player,t=this.latch(b);
       if(p.grounded&&!p.sliding&&!s.graveRush&&hits({x:t.x-14,y:t.y-21,width:28,height:42})){
         b.brace='cut';s.puff(t.x,t.y,0x8bffdf,10);faultSound('snap');

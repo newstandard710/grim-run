@@ -1,3 +1,25 @@
+# Grim Run — v0.113.0 · Basalt Stack
+
+[Play Lava](https://newstandard710.github.io/grim-run/?release=0.113.0) · Home → Campaign → **Start Lava** after clearing Ashlands.
+
+Look for **two stacked bars** at the first striped gap after the first shop. Hold **Slide** and tap **Cut** before the edge. You can let go of Slide once the stack is ready. A slab moves under your feet. **Cut** again when the white marks line up.
+
+- **Mint** means you can trim the slab. The overhang falls away. The piece you keep sets the width of the next stone.
+- **Gold** restores the full width, even after a narrow catch. Each layer lifts you higher and earns one Gold on landing.
+- Miss a stone and you still cross with the layers you built. Try three layers after the second shop and four after the third.
+
+At the **Basalt Colossus**, slide and Cut **before** the marked split. Ram the fist for up to **three damage on Normal** or **four on Hard**. Wait until you board the ordinary slab to Cut for Forge Wheel or Shoot for Chain Haul. Older attempts keep their original controls.
+
+On a keyboard, use **Down** for Slide and **A** for Cut.
+
+### Playtest
+
+[Try a separate Lava save](https://newstandard710.github.io/grim-run/?playtest=lava&session=basalt-stack&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=lava&session=before-stack&route=haul&seed=33). On seed 33, the first stack is at **1,168 m on Normal** or **1,169 m on Hard**. Ask **What did you try after a narrow cut?**
+
+Run `node tests/basalt-stack.cjs` for route, overlap, recovery and damage checks. Run `node tests/browser-forest-campaign.js --basalt-stack --timing` with Playwright and Chromium for touch, keyboard, Rewind, interrupted attempts, clears and rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.112.0 · Ash Burrow
 
 [Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.112.0) · Home → Campaign → **Start Ashlands** after clearing Crystals.

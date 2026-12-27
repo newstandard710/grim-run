@@ -1,3 +1,4 @@
+import {BasaltStack} from './basalt-stack.js?v=db0fc790c989';
 import {ChainHaul} from './chain-haul.js?v=79daf0086c8c';
 import {ForgeWheel,forgePattern} from './forge-wheel.js?v=e6933ff0fa47';
 
@@ -25,7 +26,7 @@ export function markSlabs(route,origin,unit){
 }
 
 export class SlabRide {
-  constructor(fight){this.fight=fight;this.s=fight.scene;this.forge=new ForgeWheel(fight);this.haul=new ChainHaul(fight);}
+  constructor(fight){this.fight=fight;this.s=fight.scene;this.forge=new ForgeWheel(fight);this.haul=new ChainHaul(fight);this.stack=new BasaltStack(fight);}
 
   // Read the same live gap the feet cross. A Brittle Bones bridge is solid.
   edge(x){
@@ -40,9 +41,20 @@ export class SlabRide {
   // coasts safely across. A clean release drives the rock into the far bank.
   move(from,dt){
     const s=this.s,p=s.player;
-    if(!p.grounded||s.graveRush){delete p.slab;return;}
+    if(!p.grounded||s.graveRush){delete p.slab;delete p.stackEdge;return;}
     let r=p.slab;
     if(!r){
+      if(p.stackEdge!=null&&p.x>=p.stackEdge){
+        const left=p.stackEdge;
+        delete p.stackEdge;
+        r=this.edge(p.x);
+        if(r&&r.left===left&&from<=left&&p.x<r.right){
+          p.x=left;
+          delete p.crossingGapEnd;
+          this.stack.begin(r);
+          return;
+        }
+      }
       if(!p.sliding||!p.holdSlide||p.x<=from)return;
       r=this.edge(p.x);
       if(!r||from>r.left||p.x<r.left||p.x>=r.right)return;
@@ -53,6 +65,7 @@ export class SlabRide {
       delete p.crossingGapEnd;
       play('board');
     }
+    if(r.stack)return this.stack.move(r,dt);
     if(r.haul)return this.haul.move(r,dt);
     if(r.wheel)return this.forge.move(r,dt);
     const t=progress(r,from),next=t+dt/(r.release==='hit'?155:740);
@@ -81,7 +94,7 @@ export class SlabRide {
 
   release(){
     const p=this.s.player,r=p.slab;
-    if(!r||r.release||r.haul)return;
+    if(!r||r.release||r.haul||r.stack)return;
     if(r.wheel)return this.forge.release(r);
     const t=progress(r,p.x);
     // Replace the value so an earlier Rewind frame keeps its held input.
@@ -91,12 +104,14 @@ export class SlabRide {
   floor(){
     const s=this.s,p=s.player,r=p.slab;
     const y=r.boss?this.fight.floor():s.terrain.anchorAt(r.left);
+    if(r.stack)return y-this.stack.lift(r.stack);
     return y+Math.sin(Math.PI*progress(r,p.x))*9;
   }
 
   cue(){
     const p=this.s.player,r=p.slab;
     if(!r)return '';
+    if(r.stack)return this.stack.cue(r.stack);
     if(r.haul)return this.haul.cue(r.haul);
     if(r.wheel)return this.forge.cue(r.wheel);
     const t=progress(r,p.x);
@@ -111,6 +126,7 @@ export class SlabRide {
     if(!p.grounded||p.holdSlide||p.slab||!p.trailWarning||s.campaign.guardian)return '';
     const gap=s.terrain.nextOpenGap(p.x,p.x+s.speed*1.1);
     if(!gap||!s.forestRoute.slabs.has(gap.start))return '';
+    if(this.stack.count(gap.start))return 'Hold Slide · Cut to stack';
     if(forgePattern(s,gap.start,false))return s.campaign.chainHaul&&s.gunCooldownMs<=0?
       'Hold Slide · Shoot on slab':'Hold Slide · Cut on slab';
     return gap.start-p.x>s.speed*.36?'Slide at the stripes':'Or hold Slide to ride';
@@ -127,6 +143,8 @@ export class SlabRide {
         gap&&s.forestRoute.slabs?.has(gap.start)?gap.start:null;
       if(edge!=null&&p.x<=edge){
         const y=b?floor:gap.y0;
+        const n=this.stack.count(edge,b);
+        if(n&&b?.brace!=='cut')this.stack.marker(g,edge+15,y-9,n);
         g.lineStyle(9,ink).lineBetween(edge-54,y,edge,y);
         g.lineStyle(2,jade).lineBetween(edge-54,y-4,edge,y-4);
         for(let i=0;i<4;i++){
@@ -134,6 +152,8 @@ export class SlabRide {
           g.lineStyle(3,jade).lineBetween(x,y-3,x+5,y).lineBetween(x+5,y,x,y+3);
         }
       }
+    }else if(r.stack){
+      this.stack.draw(g,r.stack);
     }else{
       const t=progress(r,p.x),x=p.x,y=p.y;
       const [a,z]=band(r),lit=r.release?r.release==='hit':inside(r,t);
@@ -164,7 +184,7 @@ export class SlabRide {
     const t=(s.elapsed-hit.at)/.38;
     if(t<0||t>=1)return;
     const x=hit.x+8,y=(b?floor:s.terrain.anchorAt(hit.x))-4;
-    for(let i=0;i<(hit.haul||hit.forge||0);i++){
+    for(let i=0;i<(hit.stack||hit.haul||hit.forge||0);i++){
       const radius=16+i*12+(s.reducedMotion?0:30*t);
       g.lineStyle(3,i%2?gold:pale,1-t).beginPath().arc(x,y,radius,Math.PI,2*Math.PI).strokePath();
     }

@@ -4400,6 +4400,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,basaltPosition,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--basalt-stack')){
+      await require('./basalt-stack-browser.js')(browser,{boot,advance,openChapters,touchApproach,resume,
+        basaltPosition,controlPoint,wallet});
+      return;
+    }
     if(process.argv.includes('--chain-haul')){
       await require('./chain-haul-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,basaltPosition,controlPoint,holdControl,wallet});
