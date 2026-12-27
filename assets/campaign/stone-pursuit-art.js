@@ -24,7 +24,7 @@ function track(t,keys) {
 // Heights in the choreography are measured up from the road. The damaging
 // passage and wrist openings use Reaper-sized world units in every orientation.
 export function pursuitPose(s,b,t) {
-  const x=s.player.x,floor=s.terrain.anchorAt(x),ridge=b.attack==='ridge';
+  const x=b.phase==='cliff'?s.player.stone.base:s.player.x,floor=s.terrain.anchorAt(x),ridge=b.attack==='ridge';
   const h=Math.min(438,s.height*.885), width=Math.min(h*.60,s.width*.50);
   const span=Math.min(327,s.width*.38), reach=Math.min(width*.64,span-.15*width);
   const handW=Math.min(98,Math.max(73,width*.45)),handH=handW*.81,foreH=handH*.77;
@@ -87,6 +87,12 @@ export function pursuitPose(s,b,t) {
     case 'summit': {
       // Pull the guarding arm clear of both seals as the climber rises.
       pose=blend(exposed,guard(),b.tier===1?ease(b.ms/210):1);
+      break;
+    }
+    case 'cliff': {
+      const a=s.player.stone;
+      pose=blend(recoil,guard(),a.mode==='catch'?ease(a.age/250):1);
+      if(b.flash>0&&!s.reducedMotion)pose=blend(pose,recoil,.34*Math.sin(Math.PI*clamp(b.flash/230)));
       break;
     }
     case 'orbit': {

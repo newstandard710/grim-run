@@ -1,3 +1,26 @@
+# Grim Run — v0.123.0 · Cliffbound
+
+[Play Foothills](https://newstandard710.github.io/grim-run/?release=0.123.0) · Home → Campaign → **Start Foothills** after clearing Forest.
+
+Hold **Jump** to land on the flying stone at **112 m**. Release and tap **Jump** again on the rebound to catch the wall. Your boots slip down the rock, lowering the dotted arc. When it turns gold, tap **Jump** to kick through the crystal. Use **Space** on a keyboard.
+
+| Where | When to kick |
+| --- | --- |
+| 112 m | Wait for the arc to reach the crystal in the middle. |
+| 1,510 m | Slip low for the first crystal. Kick back high from the opposite wall. |
+| 3,220 m | Start high. Meet the rising crystal on the return, then slip low for the third. |
+| Stone Guardian | Bounce on the thrown slab and catch the wall. Break up to three crystals per throw on Normal or four on Hard. Watch for a low start on the next high throw. |
+
+Each crystal lifts you to the other wall and earns **one Gold** on the climb or **one damage** against the Guardian. Miss or lose your grip and you land safely with the rebound and earlier hits intact. You can still Cut on the rebound to orbit where marked or Slide to dive onto a seal. Saved climbs keep their original controls.
+
+### Playtest
+
+[Try Cliffbound](https://newstandard710.github.io/grim-run/?playtest=foothills&session=cliffbound&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=foothills&session=before-cliff&route=lode&seed=33) in separate saves. Watch what players do when they reach the opposite wall. Ask **How did you decide when to jump back?**
+
+Run `node tests/cliffbound.cjs` for kick timing, misses and damage. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --cliffbound --timing` for the route from Home, rotation, saved kicks, Rewind, clears, replays and rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.122.0 · Ghost Step
 
 [Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.122.0) · Home → Campaign → **Start The Last Gate** after clearing Lava.
