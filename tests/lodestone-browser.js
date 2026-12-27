@@ -125,7 +125,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.114.0':'0.120.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.114.0':'0.121.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       // Give a normal profile the prerequisite wins, then use Home and Campaign.
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({

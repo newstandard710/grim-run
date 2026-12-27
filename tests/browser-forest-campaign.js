@@ -4418,6 +4418,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,basaltPosition,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--magma-volley')){
+      await require('./magma-volley-browser.js')(browser,{boot,advance,openChapters,touchApproach,resume,
+        basaltPosition,controlPoint,wallet});
+      return;
+    }
     if(process.argv.includes('--basalt-stack')){
       await require('./basalt-stack-browser.js')(browser,{boot,advance,openChapters,touchApproach,resume,
         basaltPosition,controlPoint,wallet});
