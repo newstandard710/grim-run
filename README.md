@@ -1,3 +1,23 @@
+# Grim Run — v0.112.0 · Ash Burrow
+
+[Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.112.0) · Home → Campaign → **Start Ashlands** after clearing Crystals.
+
+Watch for the gold diamond with a mint arrow at **374 m on Normal** or **613 m on Hard**. Stand and **Cut** to open the ash. **Hold Slide** to dive through both diamonds for two Gold. The mint bar above the Reaper shows how much air you have left.
+
+At the next marked ember, a bubble floats above a diamond. Stay deep for the diamond and surface early, or **release Slide** to catch the bubble. Hold Slide again for the two diamonds beyond it. The last tunnel has four Gold within reach if you catch the bubble.
+
+Stand and Cut while the **Cinder Keeper** winds up. Each red diamond sends one spark into the furnace when you surface. A full dive deals **three damage on Normal** or **four on Hard**. Miss them all and the Keeper starts the throw again. Slide before cutting to use Bank Shot instead.
+
+On a keyboard use **A** to Cut and **Down** to dive. A bolt in flight keeps its target. Older suspended runs keep their original controls.
+
+### Playtest
+
+[Practice with a separate Ashlands save](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=ash-burrow&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=before-burrow&route=bank&seed=33). Watch what happens when the first bubble appears. Ask **What made you stay deep or come up for air?**
+
+Run `node tests/ash-burrow.cjs` for depth, air, route spacing and finishing hits. Run `node tests/browser-forest-campaign.js --ash-burrow --timing` with Playwright and Chromium for touch and keyboard play, Rewind, reloads, rotation, clears and earned rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.111.0 · Forked Light
 
 [Play Crystals](https://newstandard710.github.io/grim-run/?release=0.111.0) · Home → Campaign → **Start Crystals** after clearing Caves.

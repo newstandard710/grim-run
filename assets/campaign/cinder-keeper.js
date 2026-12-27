@@ -1,3 +1,4 @@
+import {dig,burrowCue,tunnel,drawSeam} from './ash-burrow.js?v=155c403f3bcb';
 import {advanceBank,bankCue,catchBank,drawBank,fireBank,tilt} from './bank-shot.js?v=b746dc4607a6';
 import {pots,wick,light,burn,clearWild,wildTarget,wildCue,drawWick,drawWild} from './wildfire.js?v=93a11e230674';
 import {marked,frostId,freeze,skate,clearIce,snowflake,drawIce} from './frost-bolt.js?v=15a99760760d';
@@ -67,7 +68,7 @@ export class CinderKeeper {
   resetWildfire(){clearWild(this.scene.player);}
   wildfireCue(){
     const b=this.campaign.guardian;
-    return (this.campaign.bankShot&&bankCue(this,b,b?4:pots(this)))||wildCue(this);
+    return burrowCue(this,b)||(this.campaign.bankShot&&bankCue(this,b,b?4:pots(this)))||wildCue(this);
   }
   tiltBank(){tilt(this.scene.player);}
   fireBank(){return fireBank(this);}
@@ -84,6 +85,7 @@ export class CinderKeeper {
       window.GRIM_ACTION_AUDIO?.play('fire-warn');
     }
     p.ashMs+=dt;
+    if(p.ashPhase==='burrow')return tunnel(this,null,dt);
     if(p.ashPhase==='bank')return advanceBank(this,null);
     if(p.ashPhase==='wildfire')return burn(this,null);
     if(p.ashPhase==='skate')return skate(this,null);
@@ -114,7 +116,7 @@ export class CinderKeeper {
   enter(){
     const s=this.scene;
     this.campaign.guardian={phase:'arrival',ms:0,hp:3,cycle:0,standX:s.player.x+62,musicStart:s.elapsed};
-    delete s.player.bank;delete s.player.ashVent;clearIce(s.player);clearWild(s.player);
+    delete s.player.burrow;delete s.player.bank;delete s.player.ashVent;clearIce(s.player);clearWild(s.player);
     s.player.ashPhase=null;s.obstacles=[];s.enemies=[];s.bullets=[];s.fireballs=[];
     for(const tip of s.tips)tip.label.destroy();
     s.tips=[];
@@ -190,6 +192,7 @@ export class CinderKeeper {
   }
   cut(hits){
     const b=this.campaign.guardian,s=this.scene,p=s.player;
+    if(!b&&dig(this,null,hits))return;
     const count=!b&&pots(this);
     if(count&&catchBank(this,null,count,hits))return;
     if(count&&p.grounded&&!p.sliding&&!s.graveRush&&p.ashMs>=480&&p.ashMs<=1100){
@@ -279,6 +282,7 @@ export class CinderKeeper {
       drawWick(g,this,ready);
       if(ready)cue='';
     }
+    if(!b&&this.campaign.ashBurrow&&drawSeam(g,this,null))cue='';
     if(!b&&phase==='bank')drawBank(g,this,null);
     if(!b&&phase==='travel'&&this.campaign.bankShot&&bankCue(this,null,pots(this))){
       const a=this.ember();
