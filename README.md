@@ -1,3 +1,22 @@
+# Grim Run — v0.118.0 · Shell Spike
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.118.0) · Home → Campaign → **Start Forest**
+
+At **30 m**, stay on your feet and tap **Cut** when the beetle’s ring turns gold. The Scythe lifts you both into the air. **Cut again** to drive the shell down on the grub for one Gold. Jump the rock ahead.
+
+- **1,255 m** · A second grub runs in from the right. Take one Gold early or wait for both grubs to turn gold inside the ring.
+- **1,717 m** · Watch the left edge too. When all three crowd together, Cut for a triple. Get ready to cut the tree on landing.
+
+Use **A** on a keyboard. If you miss the second swing, the beetle flies away and you land safely. You can run past all three beetles. New Forest runs and races on Normal and Hard include Shell Spike. Suspended runs keep their original controls.
+
+### Playtest
+
+[Try Shell Spike](https://newstandard710.github.io/grim-run/?playtest=forest&session=shell-spike&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-spike&route=owl&seed=33). Watch whether the player takes the first hit or waits for the group. Ask **What made you swing the second time?**
+
+Run `node tests/shell-spike.cjs` for targets, misses and landings. Run `node tests/browser-forest-campaign.js --shell-spike --timing` with Playwright and Chromium for touch, keyboard, rotation, saves, Rewind, clears and replay. Set `GRIM_RENDERER=webgl` to check WebGL.
+
+---
+
 # Grim Run — v0.117.0 · Silk Slice
 
 [Play Caves](https://newstandard710.github.io/grim-run/?release=0.117.0) · Home → Campaign → **Start Caves** after clearing Tundra.
