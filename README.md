@@ -1,3 +1,27 @@
+# Grim Run — v0.119.0 · Facet Guard
+
+[Play Crystals](https://newstandard710.github.io/grim-run/?release=0.119.0) · Home → Campaign → **Start Crystals** after clearing Caves.
+
+At **52 m**, **Jump** when the brackets appear around the lantern. Tap **Cut** in the air to raise a shield. The stone on the right needs to match the incoming shape when it lands. **Cut** turns the bottom stone forward. **Shoot** brings the top one around. You can turn again to correct a mistake.
+
+| Lantern | Incoming shapes | How to return them |
+| --- | --- | --- |
+| 52 m | Triangle | Tap Cut once more after raising the shield. |
+| 208 m on Normal or 282 m on Hard | Square, triangle | Shoot for the square. Once it flies back, Shoot again for the triangle. |
+| 4,114 m on Normal or 4,075 m on Hard | Triangle, triangle, square | Cut once, leave the shield alone for the second triangle, then Cut for the square. |
+
+Each return earns **one Gold**. Miss one and you can still catch the next. Miss them all and the lantern winds up its beam again. At the **Prism Sentinel**, jump and Cut during the first windup of a volley to reflect up to **three hits on Normal** or **four on Hard**. Watch for repeated shapes.
+
+On a keyboard, use **↑** to jump, **A** to Cut and **F** to Shoot. Standing and sliding cuts still start Forked Light and Light Rail. Suspended attempts keep their original moves.
+
+### Playtest
+
+[Try a separate Crystals save](https://newstandard710.github.io/grim-run/?playtest=crystals&session=facet-guard&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=crystals&session=before-guard&route=fork&seed=33). Watch what the player does when the same shape comes back. Ask **How did you decide whether to turn the shield?**
+
+Run `node tests/facet-guard.cjs` for gallery spacing, shot priority, hit patterns and finishing blows. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --facet-guard --timing` for touch and keyboard play, rotation, reloads, Rewind, clears, replays and rematches. Set `GRIM_RENDERER=webgl` to check WebGL.
+
+---
+
 # Grim Run — v0.118.0 · Shell Spike
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.118.0) · Home → Campaign → **Start Forest**

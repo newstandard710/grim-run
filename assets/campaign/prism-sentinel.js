@@ -1,3 +1,4 @@
+import {FacetGuard} from './facet-guard.js?v=c356d6e7def9';
 import {ForkedLight} from './forked-light.js?v=cbe27febecc1';
 import {LightRail} from './light-rail.js?v=1cb1a55f8ebc';
 import {sweepSpan, sweepStep, finishSweep, drawSweep} from './prism-sweep.js?v=f95bacd77646';
@@ -13,9 +14,15 @@ const edge=0x211b3b,teal=0x7cf4e1,violet=0x9468d9,light=0xffefbb;
 const clamp=t=>Math.min(1,Math.max(0,t));
 
 export class PrismSentinel {
-  constructor(campaign){this.campaign=campaign;this.scene=campaign.scene;this.rail=new LightRail(this);this.fork=new ForkedLight(this);}
+  constructor(campaign){this.campaign=campaign;this.scene=campaign.scene;this.rail=new LightRail(this);this.fork=new ForkedLight(this);this.guard=new FacetGuard(this);}
   get warningMs(){return durations.warning;}
-  hookCue(){return this.fork.cue()||this.rail.cue()||hookCue(this);}
+  hookCue(){
+    const guard=this.guard.cue();
+    if(guard)return guard;
+    const offer=this.fork.cue();
+    if(this.campaign.facetGuard&&offer?.sweep)return {...offer,option:'Jump + Cut to guard'};
+    return offer||this.rail.cue()||hookCue(this);
+  }
   enter(){
     const s=this.scene;
     this.campaign.guardian={phase:'arrival',hp:3,cycle:0,ms:0,musicStart:s.elapsed,
@@ -23,6 +30,7 @@ export class PrismSentinel {
     s.player.prismPhase=null;
     delete s.player.rail;
     delete s.player.fork;
+    delete s.player.facets;
     finishSweep(s.player);
     clearGlass(s.player);
     delete s.player.lightShot;
@@ -36,7 +44,7 @@ export class PrismSentinel {
     const s=this.scene,b=this.campaign.guardian,p=s.player;
     if(this.campaign.routeVersion!==7)return;
     if(b?(!b.mirrorDuel||b.phase!=='align'):p.prismPhase!=='warning')return;
-    if(this.rail.begin()||this.fork.begin())return;
+    if(this.guard.begin()||this.rail.begin()||this.fork.begin())return;
     const holder=b||p,left=b?this.duration(b)-b.ms:durations.warning-p.prismMs;
     if(ready(s,holder,left))holder.lightGuard=true;
   }
@@ -83,6 +91,7 @@ export class PrismSentinel {
   crossing(dt){
     const s=this.scene,p=s.player,index=p.nextPrism??0;
     if(p.hookBreak&&s.elapsed-p.hookBreak.at>.32)delete p.hookBreak;
+    if(p.facets)return this.guard.step(dt);
     if(p.fork)return this.fork.step(dt);
     if(p.rail)return;
     if(!p.prismPhase){
@@ -186,7 +195,7 @@ export class PrismSentinel {
   }
   position(){
     const s=this.scene,b=this.campaign.guardian;
-    const far=Math.min(176,s.width*.33);
+    const far=s.player.facets?Math.min(244,s.width*(s.width>s.height?.42:.56)):Math.min(176,s.width*.33);
     const near=b?.phase==='broken'?clamp(b.ms/320):b?.phase==='struck'?1-clamp(b.ms/500):0;
     const x=s.player.x+far+(61-far)*near;
     return {x,y:s.terrain.anchorAt(s.player.x)-95+44*near+4*Math.sin(s.elapsed*3)};
@@ -350,6 +359,7 @@ export class PrismSentinel {
         color:'#adfff4',stroke:'#19122d',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
       this.glassLabel.setText(text).setPosition(p.x+48,Math.max(s.renderCameraY+89,y-(s.width<610?100:79))).setVisible(true);
     }
+    if(!b&&p.facets)this.guard.draw(g,pos);
     if(!b&&p.fork)this.fork.draw(g,pos);
     if(!b&&p.rail)this.rail.draw(g,pos);
     if(!b&&phase==='sweep')cue=drawSweep(g,this,pos);

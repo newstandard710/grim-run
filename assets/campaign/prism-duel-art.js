@@ -22,9 +22,10 @@ function pose(fight,b) {
   const s=fight.scene, floor=s.terrain.anchorAt(s.player.x);
   // The closed painting occupies 334 of its 384 source pixels. At this scale
   // it stands 161px tall beside the original lantern's 107px silhouette.
-  const size=Math.min(185,s.width*.62,Math.max(150,s.height-84));
+  const guarding=b.phase==='guard';
+  const size=Math.min(185,s.width*(guarding?.40:.62),Math.max(150,s.height-84));
   const reserve=s.width>s.height && s.width<1080 ? Math.min(145,s.width*.176) : 9;
-  const lead=Math.min(310,s.width*.40,s.width*(1-window.GRIM_CONFIG.reaperXRatio)-reserve-size*.415);
+  const lead=Math.min(310,s.width*(guarding?.47:.40),s.width*(1-window.GRIM_CONFIG.reaperXRatio)-reserve-size*.415);
   const t=clamp(b.ms/fight.duration(b)),beat=Math.sin((s.elapsed-b.musicStart)*2.4);
   let x=s.player.x+lead, y=floor-size*.49-12+beat*2.5, angle=beat*1.8, alpha=1,frame='guard';
   switch (b.phase) {
@@ -43,6 +44,13 @@ function pose(fight,b) {
       frame=b.high?'lift':'lower'; angle+=(b.high?9:-12)*(1-ease(t/.6)); break;
     case 'converge':
       frame=t>.75?'hurt':'guard';angle-=t*t*9;break;
+    case 'guard': {
+      const kick=fight.guard.kick();
+      frame=kick?'hurt':'open';
+      // Keep the incoming shape clear of the shield in portrait.
+      if(!s.reducedMotion){x+=kick*6;angle+=kick*11;}
+      break;
+    }
     case 'fork': {
       const a=s.player.fork;
       const kick=a.hits?1-ease((a.ms-a.span)/290):0;
@@ -354,6 +362,8 @@ export class PrismArt {
       if(reel)drawHook(g,s,hook);
       if(ready&&wickDamage(b)===2)for(const side of [-1,1])diamond(g,h.x+side*(h.rx+3),h.y-3,2.5,8,pearl);
     }
+    const guarding=b.phase==='guard';
+    if(guarding)fight.guard.draw(g,r.shell);
     const forking=b.phase==='fork';
     if(forking)fight.fork.draw(g,r.shell);
     const skating=b.phase==='rail';
@@ -375,12 +385,12 @@ export class PrismArt {
     }
     // Leave room for the high arc on portrait screens and for the two
     // lines of action feedback in the middle of a short landscape screen.
-    const volley=forking||skating||sweeping||rally||b.serveShard||b.rallyImpact;
+    const volley=guarding||forking||skating||sweeping||rally||b.serveShard||b.rallyImpact;
     const hudX=s.player.x+p.lead*(volley?1:.71);
     const hudY=Math.max(s.renderCameraY+(s.height<=450?69:95),volley?p.floor-235:p.y-p.size*.49-8);
     const width=b.maxHp*11;
     g.fillStyle(ink,.90*p.alpha).fillRoundedRect(hudX-width/2-5,hudY-5,width+10,11,4);
-    const atRisk=forking?(s.player.fork.hits==null?s.player.fork.count:0):skating||sweeping||rally?1:reel?(hook.air?2:1):b.glassCount&&(offering||b.phase==='converge')?b.glassCount:ready ? wickDamage(b) : (turning||returning?b.stolenLight||0:0);
+    const atRisk=guarding?Number(!s.player.facets.done):forking?(s.player.fork.hits==null?s.player.fork.count:0):skating||sweeping||rally?1:reel?(hook.air?2:1):b.glassCount&&(offering||b.phase==='converge')?b.glassCount:ready ? wickDamage(b) : (turning||returning?b.stolenLight||0:0);
     for(let i=0;i<b.maxHp;i++){
       const x=hudX-width/2+i*11+5;
       diamond(g,x,hudY,4,3.7,i<b.hp?gold:0x574858,p.alpha);
