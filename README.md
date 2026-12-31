@@ -1,3 +1,29 @@
+# Grim Run — v0.126.0 · Twin Wings
+
+[Play Caves](https://newstandard710.github.io/grim-run/?release=0.126.0) · Home → Campaign → **Start Caves** after clearing Tundra.
+
+At **65 m**, stay on your feet and **Shoot** the spider in the brackets. Two bats fly ahead. **Hold Cut** to spread them apart. **Release Cut** to bring them together. Watch the lines from their noses to the two rings. When both lines turn gold, the bats are lined up. Keep them there until they fly through.
+
+| Spider | How to fly |
+| --- | --- |
+| 65 m | Hold Cut through the wide pair. |
+| 861 m on Normal or 724 m on Hard | Spread wide, then release for the close pair. |
+| 4,040 m on Normal or 4,020 m on Hard | Spread wide, fold in, then wait for the half-spread cue before holding Cut again. |
+
+Each pair earns **one Gold**. Miss one and you can still catch the next. Slide and Shoot for Silk Draw or cut the spider to take the Scythe route.
+
+**Broodmother** · Shoot as she stalks. Each pair deals one damage. Catch every pair to stop the dive. The second flight puts the half spread first after the wide pair. On Hard, finish with a fourth pair out wide. A missed pair leaves the queen free to dive, so watch her landing mark.
+
+On a keyboard, press **F** to shoot and hold **A** to spread the bats. Suspended attempts keep their original shots.
+
+### Playtest
+
+[Try Twin Wings](https://newstandard710.github.io/grim-run/?playtest=caves&session=twin-wings&seed=33) or [compare the earlier route](https://newstandard710.github.io/grim-run/?playtest=caves&session=before-wings&route=slice&seed=33) in separate saves. Watch the first close pair. Ask **What told you when to let go?**
+
+Run `node tests/twin-wings.cjs` for crossings, misses and target locks. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --twin-wings --timing` for touch, keyboard, Rewind, recovery, both clears, replay and rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.125.0 · Shell Flip
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.125.0) · Home → Campaign → **Start Forest**

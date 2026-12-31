@@ -56,6 +56,7 @@ export function ambushPose(fight, b, t) {
       if (b.mountAt != null) height = mix(height,96,smooth((b.ms-b.mountAt)/220));
       if (b.flash > 0) { height *= 1.14; angle = -b.facing*8*b.flash/265; }
       break;
+    case 'wings':
     case 'slice': {
       const drop=s.reducedMotion?1:smooth(b.ms/310);
       frame=b.flash>0?'flinch':'watch';
@@ -433,8 +434,14 @@ export class AmbushArt {
       if(phase==='stalk'&&fight.slice.offered())caption='CUT NOW · SILK SLICE';
       if(phase==='slice')caption=fight.slice.cue().toUpperCase();
     }
+    if(fight.campaign.twinWings){
+      if(phase==='arrival')caption='SHOOT AS SHE STALKS';
+      if(phase==='stalk'&&!s.gunCooldownMs&&fight.wings.target())caption='SHOOT · TWIN WINGS';
+      if(phase==='wings')caption=fight.wings.cue().toUpperCase();
+    }
     if(this.title.text!==caption)this.title.setText(caption);
-    const cx=s.width/2, cy=s.height>s.width?(fight.campaign.crossStitch?84:48):8;
+    const wingCue=fight.campaign.twinWings&&['arrival','stalk','wings'].includes(phase);
+    const cx=s.width/2, cy=s.height>s.width?(fight.campaign.crossStitch?84:48):wingCue?s.height-42:8;
     const barY=cy+20;
     this.title.setVisible(true).setPosition(cx,cy);
     const width=Math.min(112,s.width*.23);
