@@ -6483,7 +6483,11 @@ window.GRIM_CONFIG = Object.freeze({
         const cue=this.campaign.encounter.pair.cue();
         return this.ui.showTrailFeedback(cue.text,result,cue.control);
       }
-      if(this.campaign?.active&&this.campaign.airburst&&this.campaign.encounter.ride.burst.prompt())return;
+      // Wing inputs and Death Knell own their cues. A receipt from the
+      // previous split can still be visible at the next launch on Hard.
+      if(this.campaign?.active&&this.campaign.airburst&&
+        (p.slab?.burst||!(p.hovering||p.wingOutcome?.until>this.elapsed||p.knell))&&
+        this.campaign.encounter.ride.burst.prompt())return;
       if(this.campaign?.active&&this.campaign.magmaVolley&&this.campaign.encounter.ride.volley.prompt())return;
       if(this.campaign?.active&&this.campaign.basaltStack&&this.campaign.encounter.ride.stack.prompt(p.slab))return;
       if(p.slab?.targets&&!p.slab.release){
