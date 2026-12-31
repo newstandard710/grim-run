@@ -7,7 +7,7 @@ import {BasaltColossus} from './basalt-causeway.js?v=b9010290c824';
 import {CinderKeeper} from './cinder-hearth.js?v=87de2ea5de7d';
 import {PrismSentinel} from './prism-duel.js?v=c731a0c6c632';
 import {Broodmother} from './brood-ambush.js?v=f1573ae783e1';
-import {FrostCrown} from './frost-duel.js?v=488de07d5b86';
+import {FrostCrown} from './frost-duel.js?v=08af641a58c4';
 import {StoneGuardian} from './stone-pursuit.js?v=3225f3b7cfd0';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=e5354901701a';
@@ -473,6 +473,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // In suspended runs an aerial Cut still leaves the wisp alone.
             this.packHunt=this.iceCurl&&(d?d.packHunt===true:
               !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='curl'));
+            // A shot in a suspended run keeps its original follow-up.
+            this.frostEcho=this.packHunt&&(d?d.frostEcho===true:
+              !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='pack'));
             // A saved spider or anchor keeps the original projectile rules.
             this.silkDraw=chapter==='caves'&&(d?d.silkDraw===true:
               !(meta().chapterPlaytest==='caves'&&trial.get('route')==='classic'));
@@ -867,7 +870,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.crossStitch?'Slide and shoot a spider into a rock. In the nest, cut the web and run to a peg. Cross back for a second hit.':
         this.silkDraw?'Slide and tap Shoot to roll a spider into a rock. In the nest, hold Down and shoot to pull the queen onto her eggs.':
         'A thread trembles in the still air. Something above you lets go.';
-      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':this.packHunt?'PACK HUNT':this.iceCurl?'ICE CURL':this.frostFlip?'FROST FLIP':this.snowball?'SNOWBALL':this.iceQuiver?'ICE QUIVER':this.piercingBolt?'PIERCING BOLT':this.frostwheel?'FROSTWHEEL':'THE BONE CROSSBOW',this.chapter==='finalRealm'?gateLesson:lava?lavaLesson:ash?ashLesson:crystals?crystalLesson:caves?silkLesson:this.packHunt?'Jump and Cut at the first wisp. Jump sends the wolf. Cut sends the blade. Send the farther one first, then the other on gold. Try it as the Crown throws a wave.':this.iceCurl?'Slide and hold Cut at the first wisp. Release Cut when the diamond turns gold. Try the same move as the Crown throws a wave.':this.frostFlip?'Shoot one twin. Dodge the other, then hold Cut on the rebound. Release when your boots point down into gold. Try it after shooting the Crown’s wisp.':this.snowball?'Cut at a lone wisp to roll snow. Shoot for Gold or Cut away layers to fit under ice and grow. At the Crown, Cut as the wave flies.':this.iceQuiver?'Shoot one twin. Stand and Cut on gold to store ice, or dodge and shoot again for Gold. Shoot the Crown’s open heart to fire your shards.':this.crownSaw?'Shoot through gold diamonds. Cut low then Jump to catch twins. At the Crown, dodge and hold Cut. Release and press to keep the needle in gold.':this.piercingBolt?'Shoot through a gold diamond to pierce a wisp. Jump or slide to line up the shot. Against twins, cut low and tap Jump or cut high and tap Slide.':this.frostwheel?'Cut low, then Jump to bend the blade up. Cut in the air, then Slide to bend down. Hit the crowned twin first for double Gold. Shoot still works.':'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
+      this.screen(this.chapter==='finalRealm'?'THE LAST GATE':lava?'THE BASALT CAUSEWAY':ash?'THE CINDER ROAD':crystals?'THE GLASS GALLERY':caves?'BENEATH THE SILK':this.frostEcho?'FROST ECHO':this.packHunt?'PACK HUNT':this.iceCurl?'ICE CURL':this.frostFlip?'FROST FLIP':this.snowball?'SNOWBALL':this.iceQuiver?'ICE QUIVER':this.piercingBolt?'PIERCING BOLT':this.frostwheel?'FROSTWHEEL':'THE BONE CROSSBOW',this.chapter==='finalRealm'?gateLesson:lava?lavaLesson:ash?ashLesson:crystals?crystalLesson:caves?silkLesson:this.frostEcho?'Shoot the first wisp, then Cut to bind it. Hold Jump. The wisp copies you a beat later. Cut when the line through a skull turns gold. Try it after shooting the Crown’s heart.':this.packHunt?'Jump and Cut at the first wisp. Jump sends the wolf. Cut sends the blade. Send the farther one first, then the other on gold. Try it as the Crown throws a wave.':this.iceCurl?'Slide and hold Cut at the first wisp. Release Cut when the diamond turns gold. Try the same move as the Crown throws a wave.':this.frostFlip?'Shoot one twin. Dodge the other, then hold Cut on the rebound. Release when your boots point down into gold. Try it after shooting the Crown’s wisp.':this.snowball?'Cut at a lone wisp to roll snow. Shoot for Gold or Cut away layers to fit under ice and grow. At the Crown, Cut as the wave flies.':this.iceQuiver?'Shoot one twin. Stand and Cut on gold to store ice, or dodge and shoot again for Gold. Shoot the Crown’s open heart to fire your shards.':this.crownSaw?'Shoot through gold diamonds. Cut low then Jump to catch twins. At the Crown, dodge and hold Cut. Release and press to keep the needle in gold.':this.piercingBolt?'Shoot through a gold diamond to pierce a wisp. Jump or slide to line up the shot. Against twins, cut low and tap Jump or cut high and tap Slide.':this.frostwheel?'Cut low, then Jump to bend the blade up. Cut in the air, then Slide to bend down. Hit the crowned twin first for double Gold. Shoot still works.':'Shoot a framed wisp. Aim low on foot or high in the air. Dodge the surviving twin, then shoot again. Hit the crowned twin first for double Gold.',
         ['SKIP',finish]);
       const timer=setTimeout(finish,4200);
     }
@@ -970,6 +973,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(this.frostFlip)delete p.flip;
         if(this.iceCurl)delete p.curl;
         if(this.packHunt)delete p.pack;
+        if(this.frostEcho)delete p.echo;
         if(this.backdraft)delete p.ashVent;
         if(this.frostBolt)clearIce(p);
         if(this.bankShot)delete p.bank;
@@ -1181,6 +1185,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(p.pierceGold||p.pierceDamage)destination+=' · Piercing Bolt '+(p.pierceGold||0)+' Gold, '+(p.pierceDamage||0)+' damage';
         if(p.snowGold||p.snowDamage)destination+=' · Snowball '+(p.snowGold||0)+' Gold, '+(p.snowDamage||0)+' damage';
         if(p.flipGold||p.flipDamage)destination+=' · Frost Flip +'+(p.flipGold||0)+' bonus Gold, '+(p.flipDamage||0)+' damage';
+        if(p.echoGold||p.echoDamage)destination+=' · Frost Echo '+(p.echoGold||0)+' Gold, '+(p.echoDamage||0)+' damage';
         if(p.packGold||p.packDamage)destination+=' · Pack Hunt '+(p.packGold||0)+' Gold, '+(p.packDamage||0)+' damage';
         if(p.curlGold||p.curlDamage)destination+=' · Ice Curl '+(p.curlGold||0)+' Gold, '+(p.curlDamage||0)+' damage';
         if(p.iceDamage)destination+=' · Ice Quiver '+p.iceDamage+' damage';
@@ -1354,6 +1359,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.frostFlip?{frostFlip:true}:{}),
         ...(this.iceCurl?{iceCurl:true}:{}),
         ...(this.packHunt?{packHunt:true}:{}),
+        ...(this.frostEcho?{frostEcho:true}:{}),
         ...(this.silkDraw?{silkDraw:true}:{}),
         ...(this.echoFlock?{echoFlock:true}:{}),
         ...(this.fangShot?{fangShot:true}:{}),

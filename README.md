@@ -1,3 +1,29 @@
+# Grim Run — v0.132.0 · Frost Echo
+
+[Play Tundra](https://newstandard710.github.io/grim-run/?release=0.132.0) · Home → Campaign → **Start Tundra** after clearing Foothills.
+
+**Shoot** the lone wisp at **45 m**, then tap **Cut** to bind it. **Hold Jump.** The wisp follows your jump a beat later. Tap **Cut** when the line through a skull turns gold. Each skull caught earns one Gold.
+
+You get two cuts. The first angle comes from your jump. Land and the wisp rises ahead of you, reversing the slope of the line.
+
+| Wisp | How to catch every skull |
+| --- | --- |
+| 45 m | Cut near the top of your jump. |
+| 1,330 m | Wait for your feet to touch down. Cut when the wisp lifts the line through both skulls. |
+| 2,875 m | Cut high for the first skull. Stay down and cut through the other two as the wisp rises. |
+
+**Frost Crown** · Dodge the volley and **Shoot** the exposed heart. **Cut** as the bolt flies or as the heart cracks. Each skull you catch deals one extra damage, up to three on Normal or four on Hard. A loaded Ice Quiver still fires its shards first and uses that opening.
+
+On a keyboard use **F** to Shoot, **A** to Cut and **Space** to Jump. Skip the binding cut to keep running. A missed slash costs one cut. You keep any skulls you already caught. Suspended attempts keep their original controls.
+
+### Playtest
+
+[Try Frost Echo](https://newstandard710.github.io/grim-run/?playtest=tundra&session=frost-echo&seed=33) or [compare the previous crossing](https://newstandard710.github.io/grim-run/?playtest=tundra&session=before-echo&route=pack&seed=33) on separate saves. Watch what players do after landing at 1,330 m. Ask **How did you choose when to make the second cut?**
+
+Run `node tests/frost-echo.cjs` for aim, timing and damage checks. With Chromium and Playwright run `node tests/browser-forest-campaign.js --frost-echo --timing` for the trail, Crown, reloads and rematches. Replace `--timing` with `--echo-rewind` to interrupt Rewind across the first payout. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.131.0 · Geode Split
 
 [Play Foothills](https://newstandard710.github.io/grim-run/?release=0.131.0) · Home → Campaign → **Start Foothills** after clearing Forest.
