@@ -1,3 +1,4 @@
+import {lockAntlers,lockDuration,placeLock,stepLock} from './antler-lock.js?v=d0e8afbbd0c6';
 import {tendBloom,catchThorn,strikeRoot,strikeMs} from './bloom-trap.js?v=b14de983237e';
 import {passingThorn,stepCut} from './time-step.js?v=194e14488b0b';
 import {stride,ram,planted} from './burr-ram.js?v=ce0fabaab78f';
@@ -8,9 +9,9 @@ import {stringBow,drawString,fireBow,spring,stepBow} from './briar-bow.js?v=03e6
 import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=869251ac87d7';
-import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=9a53d79a74d5';
+import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=248949391a9d';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=789372a046e2';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=a8a1d4ed79ca';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const crossWindow = 700;
@@ -76,6 +77,7 @@ export class ForestGuardian extends EarlierGuardian {
 
   resizeArena(b, p, previousWidth, width) {
     if (b?.overhaul !== 2) return super.resizeArena(b, p, previousWidth, width);
+    if(b.phase==='lock')return placeLock(this,b,p);
     if (previousWidth === width) return;
     const before = this.bounds(b, previousWidth), after = this.bounds(b, width);
     if(b.phase==='bound' && this.campaign.routeVersion===4){
@@ -112,7 +114,7 @@ export class ForestGuardian extends EarlierGuardian {
   move(dt) {
     const b = this.campaign.guardian;
     if (b.overhaul !== 2) return super.move(dt);
-    if (b.phase === 'fall' || b.phase === 'cleared') return;
+    if (b.phase === 'fall' || b.phase === 'cleared' || b.phase === 'lock') return;
     const s = this.scene, p = s.player, direction = s.ui.arenaDirection;
     if (b.ramPlant&&planted(this,b))return;
     if (b.runUp&&direction!==-b.dir)delete b.runUp;
@@ -196,6 +198,7 @@ export class ForestGuardian extends EarlierGuardian {
     const hard = this.campaign.hard;
     switch (b.phase) {
       case 'arrival': return 1450;
+      case 'lock': return lockDuration(this);
       case 'hoof': return b.second ? 760 : hard ? 870 : 1080;
       case 'return': return 510;
       case 'timeStep': return 920;
@@ -370,6 +373,7 @@ export class ForestGuardian extends EarlierGuardian {
     b.flash = Math.max(0, b.flash - dt);
     const previousMs=b.ms;
     b.ms += dt;
+    if(b.phase==='lock')return stepLock(this,b,previousMs);
     if(b.bow){
       stepBow(this,b);
       if(b.phase==='fall'&&b.ms===0)return;
@@ -773,6 +777,7 @@ export class ForestGuardian extends EarlierGuardian {
     this.trail.observe('Charge interrupted');
     s.puff(q.x,q.y,0xffdf8c,18);
     sound('catch',q.u);earnFocus(s);
+    lockAntlers(this,b);
   }
 
   cut(hits) {

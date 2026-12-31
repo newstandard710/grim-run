@@ -1,3 +1,23 @@
+# Grim Run — v0.133.0 · Antler Lock
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.133.0) · Home → Campaign → **Start Forest**
+
+Meet the Forest Guardian head on. Leave the golden vines alone. When the diamond appears on the charging thorn, **hold Cut** through contact. The usual counter deals up to two damage. Once the antlers lock, let go of Cut and use the stick.
+
+1. **Push toward the stag** on the mint arrows. Each new mark you force it across breaks one plate for one extra damage.
+2. **Let go of the stick** when the red shield appears. Stay centered until the kick lands. Keep pushing and the stag drives you back a mark. Broken plates stay broken.
+3. Push again, brace for the second kick and make one last push. You can break three plates before the heart opens. Hard gives you less time to react.
+
+On a keyboard, hold **A** to catch the charge. Use **→** on the first push or **←** when the stag charges from the left. Release the arrow to brace. Slow Time stretches the whole exchange. Tap Cut at the diamond for Thorn Pendulum instead. Suspended runs keep their original counter.
+
+### Playtest
+
+[Try Antler Lock](https://newstandard710.github.io/grim-run/?playtest=forest&session=antler-lock&seed=33) or [compare the earlier counter](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-lock&route=flip&seed=33) with separate saves. Watch the second kick. Ask **What told you when to stop pushing?**
+
+Run `node tests/antler-lock.cjs` for movement, timing, damage and finish checks. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --antler-lock` for both Campaign difficulties, replay and earned rematches. Add `--lock-rewind` to close the page during Rewind and replay the counter. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.132.0 · Frost Echo
 
 [Play Tundra](https://newstandard710.github.io/grim-run/?release=0.132.0) · Home → Campaign → **Start Tundra** after clearing Foothills.

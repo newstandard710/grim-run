@@ -596,9 +596,12 @@
          (p.visualFireMs>0&&attackMs<=0&&!rising))return;
       const distance=s.gaitDistance??p.x-(s.startX||0);
       let name,t,scale=.52,loop=false,rig=null,progress,handoff=null;
-      if(attackMs>0){
-        if(!this.handlesCut())return;
-        name='reaper-cut-body';progress=1-p.attackMs/scope.GRIM_CONFIG.attackDurationMs;
+      // Keep the blade planted during the grapple without extending its hitbox.
+      const boss=s.campaign?.guardian,lock=boss?.phase==='lock';
+      if(attackMs>0||lock){
+        if(!lock&&!this.handlesCut())return;
+        name='reaper-cut-body';
+        progress=lock?(s.ui.arenaDirection===-boss.dir ? .60 : .49):1-p.attackMs/scope.GRIM_CONFIG.attackDurationMs;
         rig=visualCutRig(progress,this.cutWeaponReady);t=rig.frame;scale=DATA.visualCutBody?.scale??.38;
         if(this.cutHandoffReady){
           handoff=cutHandoff(s,p,Math.round(t),runAtlasFrame(distance));
@@ -652,7 +655,7 @@
           .setPosition(p.x,s.feetY+rise).setScale(FORWARD.scale).setAlpha(alpha).setTint(tint).setVisible(true);
         if(grip){
           this.showForwardWeapon(this.carryCutGrip(grip,rise,progress),rise,alpha,tint);
-          drawSwingArc(this.trail,s,progress,alpha);
+          if(!lock)drawSwingArc(this.trail,s,progress,alpha);
         }else if(art===FORWARD.carry){
           this.showRearCarry(frame,s.feetY+rise,alpha,tint,this.body[0]);
         }
@@ -672,7 +675,7 @@
         this.weapon.setPosition(p.x+gripX+rig.bodyX,s.feetY+gripY+rise)
           .setRotation(rig.angle+(this.cutWeaponReady?carryAngle:0))
           .setScale(-WEAPON_SCALE,WEAPON_SCALE).setAlpha(alpha).setTint(tint).setVisible(true);
-        drawSwingArc(this.trail,s,progress,alpha);
+        if(!lock)drawSwingArc(this.trail,s,progress,alpha);
       }
       this.state={name,frame:t,atlasFrame,phase:loop?t/COUNT:null,texture};
     }

@@ -1,3 +1,4 @@
+import {drawLock,rhythm,settle} from './antler-lock.js?v=d0e8afbbd0c6';
 import {drawBloom,strikeMs} from './bloom-trap.js?v=b14de983237e';
 import {drawStep} from './time-step.js?v=194e14488b0b';
 import {drawRam} from './burr-ram.js?v=ce0fabaab78f';
@@ -83,6 +84,18 @@ export function hartPose(fight, b) {
       u = mix(start, end, boundProgress(t));
       lift = 78 + 11*Math.sin(Math.PI*t);
       frame = anim(5, ease((t-.18)/.61)); break;
+    case 'lock': {
+      const r=rhythm(fight,b.ms),land=ease(b.ms/settle);
+      const load=r.i===2?0:ease((b.ms-r.stop)/(r.kick-r.stop))*(1-ease((b.ms-r.kick)/200));
+      u=b.anchor;lift=83*(1-land);
+      frame=land<1?anim(6,land):anim(7,load*.83);
+      if(!fight.scene.reducedMotion){
+        const recoil=b.lock.hitAt==null?0:1-limit((b.ms-b.lock.hitAt)/230);
+        angle=dir*(9*load-11*recoil);
+        stretch=1-.08*load;
+      }
+      break;
+    }
     case 'snag': {
       // A second strike drives the stag down from its current height.
       // Keep the landing pose clock independent of the shortened stun.
@@ -282,7 +295,7 @@ function scytheGuide(fight, b) {
   if (!target) return;
   // Leave time for the blade to arrive before the heart closes or the stag takes off.
   if (fight.duration(b) - b.ms < window.GRIM_CONFIG.attackDurationMs + 50)
-    return {text:heart ? 'Heartwood closing' : 'Stag about to charge'};
+    return {text:heart?'Heartwood closing':fight.campaign.antlerLock?'Hold Cut on the diamond':'Stag about to charge'};
 
   if(b.runIn&&fight.brakeTarget(b,target))return {target,control:'cut',brake:true,
     text:heart?'Tap Cut · Brake at heart':'Tap Cut · Brake at vine'};
@@ -389,7 +402,7 @@ export class GroveArt {
     const controls=document.getElementById('controls');
     if (control) controls.dataset.forestAim=control;
     else controls.removeAttribute('data-forest-aim');
-    const action=dodgePrompts[text.split(' · or Cut')[0]];
+    const action=dodgePrompts[text.split(' · or ')[0]];
     const pad=this.scene.ui.joystick.pad;
     if (action) pad.dataset.dodge=action;
     else pad.removeAttribute('data-dodge');
@@ -706,6 +719,14 @@ export class GroveArt {
       .lineBetween(cx-w/2+w*i/b.maxHp,barY,cx-w/2+w*i/b.maxHp,barY+5);
     fight.trail.drawClock(fx);
     if(s.player.rescues)fight.trail.moths.drawEcho(fight,b,fx);
+    if(b.phase==='lock'){
+      const hint=drawLock(fight,b,fx,p);
+      this.caption.setText('ANTLER LOCK');
+      this.prompt.setPosition(cx,barY+8).setText(hint.text).setVisible(true);
+      if(s.state==='playing')this.setPrompt(hint.text,hint.control);
+      else this.setPrompt('');
+      return;
+    }
     const root=fight.rootTarget(b);
     const low=root&&fight.rootReady(b,root);
     if(root)drawRoot(fx,root,root.thorn,low,-b.dir);
@@ -780,8 +801,9 @@ export class GroveArt {
     // Planting is optional. Keep the incoming jump warning if the player
     // has not started a hold. A planted flower already owns the roll.
     const trap=bloom&&(bloom.control==='plant'?b.bloomMs||!dodgePrompts[warning]:!heart?.text||!bloom.control);
+    const counterCue=fight.campaign.antlerLock?'Hold Cut to lock':'Cut the charging thorn';
     const text=trap?bloom.text:step?.text || ram?.text || pendulum?.text || lure?.text || (show?hint.text:slam || bow?.text || chase || heart?.text || (low?'Stay low · Cut the root':again?'Cut again · Double hit':
-      follow?'Root Rush · −1':b.rooted&&b.phase==='snag'?'Double hit · −2':counter ? (dodgePrompts[warning]?warning+' · or Cut':'Cut the charging thorn')
+      follow?'Root Rush · −1':b.rooted&&b.phase==='snag'?'Double hit · −2':counter ? (dodgePrompts[warning]?warning+(fight.campaign.antlerLock?' · or hold Cut':' · or Cut'):counterCue)
       : b.echoMs>0?'Mothlight · Echo':!guide?.control&&b.echoAt!=null&&s.elapsed-b.echoAt<.32?'Echo hit · −1'
       : warning || guide?.text || ''));
     this.prompt.setPosition(cx,barY+8).setText(text).setVisible(Boolean(text));

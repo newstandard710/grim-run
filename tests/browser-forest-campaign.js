@@ -4608,6 +4608,7 @@ async function bossFoley(browser, chosen) {
     }
     const forestTools={url,boot,openChapters,checkArenaLayout,
       restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult};
+    if(process.argv.includes('--antler-lock')){await require('./antler-lock-browser.js')(browser,{...forestTools,wallet});return;}
     if(process.argv.includes('--shell-flip')){
       await require('./shell-flip-browser.js')(browser,{...forestTools,controlPoint});return;
     }
