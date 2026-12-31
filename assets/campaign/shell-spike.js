@@ -26,7 +26,7 @@ export class ShellSpike {
 
   approach(){
     const s=this.s,p=s.player;
-    if(!s.campaign.shellSpike||s.campaign.guardian||s.graveRush||p.hp<=0||p.spike||
+    if(!s.campaign.shellSpike||s.campaign.guardian||s.graveRush||p.hp<=0||p.spike||p.shellFlip||
        p.heartCrow||p.onSoulPlatform||p.hare||p.hareLand||p.cast)return;
     const pack=packs.find(r=>Math.abs(s.distance-r.m)<15&&r.m!==p.lastShell);
     if(!pack)return;
@@ -42,8 +42,9 @@ export class ShellSpike {
     if(!a){
       const r=this.approach();
       if(!r||!p.grounded||s.lowProfile||p.holdSlide||p.attackMs>0)return;
-      if(r.ready)return {text:'Cut to launch the beetle',control:'attack'};
-      if(s.distance<r.m-5)return {text:'Beetle · Cut on gold'};
+      const option=s.campaign.shellFlip?'Or Slide + hold Cut':'';
+      if(r.ready)return {text:'Cut to launch the beetle',control:'attack',option};
+      if(s.distance<r.m-5)return {text:'Beetle · Cut on gold',option};
       return;
     }
     const t=s.elapsed-a.at;
@@ -126,7 +127,8 @@ export class ShellSpike {
     if(!a){
       const r=this.approach();
       if(!r)return;
-      beetle(g,r.x,r.y,r.ready&&p.grounded&&!s.lowProfile&&!p.holdSlide,0);
+      const low=s.campaign.shellFlip&&p.grounded&&p.sliding;
+      beetle(g,r.x,low?s.terrain.anchorAt(r.x)-34:r.y,r.ready&&p.grounded&&(low||!s.lowProfile&&!p.holdSlide),0);
       return;
     }
     const t=s.elapsed-a.at,x=p.x+reach,floor=s.terrain.anchorAt(x);

@@ -1,3 +1,25 @@
+# Grim Run — v0.125.0 · Shell Flip
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.125.0) · Home → Campaign → **Start Forest**
+
+At **30 m**, hold **Slide** as the beetle approaches. When its ring turns gold, **hold Cut**. The blade pops the shell under your boots. Let go of Slide and watch the shell spin. **Release Cut** when the flat edge turns gold and the needle points up.
+
+| Beetle | When to release | What a full landing does |
+| --- | --- | --- |
+| 30 m | First turn | Earn one Gold and smash the rock at 70 m. |
+| 1,255 m | First or second turn | Land two for two Gold. The shell follows you past the knot and breaks the rock at 1,375 m. |
+| 1,717 m | Any of three turns | Land three for three Gold and break the tree at 1,760 m. Bank one or two to leave the tree standing and cut it yourself for the moth. |
+
+Each turn you land earns one Gold. Spin past the last gold mark or let go between marks and the shell slips away. You land safely, with the next obstacle still ahead. On a keyboard, use Down and A. Standing Cut still launches Shell Spike. Suspended attempts keep their original controls.
+
+### Playtest
+
+[Try Shell Flip](https://newstandard710.github.io/grim-run/?playtest=forest&session=shell-flip&seed=33) or [try the earlier route](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-flip&route=spike&seed=33) in separate saves. Watch the second landing. Ask **What made you decide when to let go?**
+
+Run `node tests/shell-flip.cjs` for turn timing and obstacle checks. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --shell-flip --timing` for touch, keyboard, Rewind, recovery, both clears and replay. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.124.0 · Pack Hunt
 
 [Play Tundra](https://newstandard710.github.io/grim-run/?release=0.124.0) · Home → Campaign → **Start Tundra** after clearing Foothills.
