@@ -1,3 +1,29 @@
+# Grim Run — v0.131.0 · Geode Split
+
+[Play Foothills](https://newstandard710.github.io/grim-run/?release=0.131.0) · Home → Campaign → **Start Foothills** after clearing Forest.
+
+As the cracked rock at **58 m** approaches, stand and **hold Cut**. Release on gold for the usual Gravebreaker smash. **Tap Slide** while the mint ring lasts to kick the geode into the air.
+
+Watch the blade sweep across the stone. **Tap Cut** when the line turns gold between the gems. Each piece with one intact gem earns **one Gold**. The blade sweeps back for a second chance if you wait.
+
+| Rock | How to free every gem |
+| --- | --- |
+| 58 m | Split the two gems down the middle. |
+| 1,910 m | Cut off the lone gem on the left. The blade turns sideways. Split the pair on the right. |
+| 3,110 m | Make two pairs. Cut across both pairs at once for four Gold. On Hard, jump the gap when you land. |
+
+**Stone Guardian** · Break the planted fist the same way, then tap Slide. The layout is mirrored. Each freed gem hits the Guardian for one damage, up to three on Normal and four on Hard. Watch for the exposed wrist afterward.
+
+On a keyboard use **A** for Cut and **↓** for Slide. A red cross marks a gem in the blade’s path. If you crack a piece or run out of time, you keep the gems already freed. Skip Slide to keep moving. Suspended climbs keep their original rules.
+
+### Playtest
+
+[Try Geode Split](https://newstandard710.github.io/grim-run/?playtest=foothills&session=geode-split&seed=33) or [compare the previous climb](https://newstandard710.github.io/grim-run/?playtest=foothills&session=before-geode&route=cliff&seed=33) in separate saves. Watch whether a player changes the first cut at the four-gem rock. Ask **How did you choose where to split the stone?**
+
+Run `node tests/geode-split.cjs` for cuts and rewards. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --geode-split --timing` for both difficulties, reloads, replay and rematches. Substitute `--geode-rewind` for `--timing` to interrupt Rewind across a payout. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.130.0 · Blade Theft
 
 [Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.130.0) · Home → Campaign → **Start The Last Gate** after clearing Lava.

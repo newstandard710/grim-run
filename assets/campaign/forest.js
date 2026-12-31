@@ -8,7 +8,7 @@ import {CinderKeeper} from './cinder-hearth.js?v=87de2ea5de7d';
 import {PrismSentinel} from './prism-duel.js?v=c731a0c6c632';
 import {Broodmother} from './brood-ambush.js?v=f1573ae783e1';
 import {FrostCrown} from './frost-duel.js?v=488de07d5b86';
-import {StoneGuardian} from './stone-pursuit.js?v=b2f00d7a2b22';
+import {StoneGuardian} from './stone-pursuit.js?v=3225f3b7cfd0';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=e5354901701a';
 
@@ -446,6 +446,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Don't reinterpret a second Jump in a saved rebound.
             this.cliffbound=this.lodestone&&(d?d.cliffbound===true:
               !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='lode'));
+            // An interrupted Gravebreaker keeps its original slide and wrist opening.
+            this.geodeSplit=this.cliffbound&&(d?d.geodeSplit===true:
+              !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='cliff'));
             // Keep a suspended Tundra duel on its original controls.
             this.frostwheel=chapter==='tundra'&&(d?d.frostwheel===true:
               !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='classic'));
@@ -980,6 +983,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(route.twins)this.encounter.twins.reset(x);
         if(route.stones)this.encounter.pass.reset(x);
         if(this.gravebreaker)this.encounter.breaker.reset();
+        if(this.geodeSplit)delete p.geode;
         if(this.ceilingRun)delete p.ceiling;
         if(this.ghostStep)delete p.ghost;
         if(this.bladeTheft){delete p.stolenSaw;delete p.sawFlight;}
@@ -1192,6 +1196,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           if(p.skips||p.stoneHits)destination+=' · Rebounds '+(p.skips||0)+' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
         }else destination+=' Stones '+(p.skips||0)+' / '+this.scene.forestRoute.stones.length+
           ' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
+        if(p.geodeGold||p.geodeDamage)destination+=' · Geode Split · '+(p.geodeGold||0)+' Gold · '+(p.geodeDamage||0)+' damage';
         if(p.cliffGold||p.cliffDamage)destination+=' · Cliffbound '+(p.cliffGold||0)+' Gold · '+(p.cliffDamage||0)+' damage';
         if(p.lodeGold||p.lodeDamage)destination+=' · Lodestone '+(p.lodeGold||0)+' Gold · '+(p.lodeDamage||0)+' damage';
         if(p.orbitGold||p.orbitDamage)destination+=' · Orbit Break '+(p.orbitGold||0)+' Gold · '+(p.orbitDamage||0)+' damage';
@@ -1333,6 +1338,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
+        ...(this.geodeSplit?{geodeSplit:true}:{}),
         ...(this.cliffbound?{cliffbound:true}:{}),
         ...(this.lodestone?{lodestone:true}:{}),
         ...(this.orbitBreak?{orbitBreak:true}:{}),

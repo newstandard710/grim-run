@@ -115,7 +115,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.113.0':'0.130.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.113.0':'0.131.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       // Supply only the unlocks. Enter the chapter through the player buttons.
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
