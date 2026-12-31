@@ -1,3 +1,4 @@
+import {StarSnare} from './star-snare.js?v=7d248e1f4975';
 import {FacetGuard} from './facet-guard.js?v=c356d6e7def9';
 import {ForkedLight} from './forked-light.js?v=cbe27febecc1';
 import {LightRail} from './light-rail.js?v=1cb1a55f8ebc';
@@ -14,12 +15,15 @@ const edge=0x211b3b,teal=0x7cf4e1,violet=0x9468d9,light=0xffefbb;
 const clamp=t=>Math.min(1,Math.max(0,t));
 
 export class PrismSentinel {
-  constructor(campaign){this.campaign=campaign;this.scene=campaign.scene;this.rail=new LightRail(this);this.fork=new ForkedLight(this);this.guard=new FacetGuard(this);}
+  constructor(campaign){this.campaign=campaign;this.scene=campaign.scene;this.rail=new LightRail(this);this.fork=new ForkedLight(this);this.guard=new FacetGuard(this);this.star=new StarSnare(this);}
   get warningMs(){return durations.warning;}
   hookCue(){
+    const star=this.star.cue();
+    if(star)return star;
     const guard=this.guard.cue();
     if(guard)return guard;
     const offer=this.fork.cue();
+    if(this.campaign.starSnare&&offer?.sweep)return {...offer,option:'Jump + Shoot for Star Snare'};
     if(this.campaign.facetGuard&&offer?.sweep)return {...offer,option:'Jump + Cut to guard'};
     return offer||this.rail.cue()||hookCue(this);
   }
@@ -30,6 +34,7 @@ export class PrismSentinel {
     s.player.prismPhase=null;
     delete s.player.rail;
     delete s.player.fork;
+    delete s.player.snare;
     delete s.player.facets;
     finishSweep(s.player);
     clearGlass(s.player);
@@ -91,6 +96,7 @@ export class PrismSentinel {
   crossing(dt){
     const s=this.scene,p=s.player,index=p.nextPrism??0;
     if(p.hookBreak&&s.elapsed-p.hookBreak.at>.32)delete p.hookBreak;
+    if(p.snare)return this.star.step(dt);
     if(p.facets)return this.guard.step(dt);
     if(p.fork)return this.fork.step(dt);
     if(p.rail)return;
@@ -202,7 +208,7 @@ export class PrismSentinel {
   }
   target(locked){
     const b=this.campaign.guardian,p=this.scene.player;
-    const id=hookId(this,locked);
+    const id=this.star.target(locked);
     if(id)return {...this.position(),id};
     if((b?.phase??p.prismPhase)!=='open')return null;
     // A late bolt from the first opening cannot collect the second one.
@@ -210,7 +216,7 @@ export class PrismSentinel {
     return {...this.position(),id:b?'facet'+b.cycle:'prism'+p.nextPrism+extra};
   }
   strike(aim){
-    if(latch(this,aim))return;
+    if(this.star.catchBolt(aim)||latch(this,aim))return;
     if(!aim?.id||aim.id!==this.target()?.id)return;
     this.scene.puff(aim.x,aim.y,teal,11);
     const b=this.campaign.guardian;
@@ -359,6 +365,7 @@ export class PrismSentinel {
         color:'#adfff4',stroke:'#19122d',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
       this.glassLabel.setText(text).setPosition(p.x+48,Math.max(s.renderCameraY+89,y-(s.width<610?100:79))).setVisible(true);
     }
+    if(!b&&p.snare)this.star.draw(g,pos);
     if(!b&&p.facets)this.guard.draw(g,pos);
     if(!b&&p.fork)this.fork.draw(g,pos);
     if(!b&&p.rail)this.rail.draw(g,pos);

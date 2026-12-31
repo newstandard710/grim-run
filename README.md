@@ -1,3 +1,29 @@
+# Grim Run — v0.127.0 · Star Snare
+
+[Play Crystals](https://newstandard710.github.io/grim-run/?release=0.127.0) · Home → Campaign → **Start Crystals** after clearing Caves.
+
+At **52 m**, jump and **Shoot** the bracketed lantern. A corner of the triangle slides around the ring. **Tap Cut** when the diamond inside turns gold. The triangle snaps shut and the diamond flies back into the lantern for **one Gold**.
+
+| Lantern | What to watch |
+| --- | --- |
+| 52 m | Two corners are fixed. Pin the moving corner over the diamond. |
+| 208 m on Normal or 282 m on Hard | Pin two corners. If the second edge leaves the first diamond outside, **Shoot** to undo the first pin and try again. |
+| 4,114 m on Normal or 4,075 m on Hard | Place all three corners. Keep the red X outside or the whole catch breaks. |
+
+The outer ring shows how much time remains. Undo costs time. The last Cut commits the catch. Each enclosed diamond pays one Gold on impact. A total miss or timeout brings back the beam, so be ready to dodge.
+
+**Prism Sentinel** · Jump and Shoot as the brackets appear. Each diamond takes one HP. On Hard, wrap the centre diamond as well for a four-hit strike. The next ring turns, so check which corner moves first.
+
+Use **↑**, **F** and **A** on a keyboard. A standing shot still hooks the lantern. Jump and Cut for Facet Guard. Suspended runs keep their original air shots.
+
+### Playtest
+
+[Try Star Snare](https://newstandard710.github.io/grim-run/?playtest=crystals&session=star-snare&seed=33) or [compare the earlier route](https://newstandard710.github.io/grim-run/?playtest=crystals&session=before-snare&route=guard&seed=33) in separate saves. Watch the second corner. Ask **What made you keep the first pin or move it?**
+
+Run `node tests/star-snare.cjs` for geometry, shot locks, timeouts and rewards. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --star-snare --timing` for player controls, Rewind, reload, both clears, replay and rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.126.0 · Twin Wings
 
 [Play Caves](https://newstandard710.github.io/grim-run/?release=0.126.0) · Home → Campaign → **Start Caves** after clearing Tundra.

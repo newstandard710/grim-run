@@ -115,7 +115,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.122.0':'0.126.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.122.0':'0.127.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       // Give the profile only the prerequisite clears. Use the ordinary Home and Campaign buttons.
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({

@@ -41,7 +41,7 @@ module.exports=async(browser,h)=>{
       if(!before&&process.argv.includes('--timing')&&['first','second','last','boss'].includes(name))await timing(page);
       await shot(name+'-entry');
       await press('jump');await frames(7);
-      if(!before)assert.equal((await read()).cue,'Cut in the air to guard');
+      if(!before)assert.equal(await page.locator('#trail-result').innerText(),'Or Cut to guard');
       await shot(name+'-jump');await press('attack');await frames(12);
       if(before){
         assert.equal((await read()).phase,'warning');
@@ -100,7 +100,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.118.0':'0.126.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.118.0':'0.127.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       // Supply the chapter prerequisites only. Enter and replay through the actual buttons.
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
@@ -241,8 +241,8 @@ async function timing(page){
           throw Error('Stalled '+JSON.stringify({hz,lag,mode,shield:shield()}));
         };
         trials++;
+        if(mode==='bolt')s.fireCrossbow(); // Commit a standing hook before the air cut.
         s.jump();tick();s.jumpEnd();
-        if(mode==='bolt')s.fireCrossbow();
         s.attack();s.attackEnd();tick();
         if(mode==='bolt'){
           if(shield())throw Error('Guard stole a committed hook');

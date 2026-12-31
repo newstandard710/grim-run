@@ -1,9 +1,9 @@
 import {sweepSpan, sweepStep, finishSweep} from './prism-sweep.js?v=f95bacd77646';
 import {serve, incomingMs, flightMs, rallyCue, bat, resolveRally} from './prism-rally.js?v=0faf9ea312d3';
-import {hookId, latch, sever, reelMs} from './soul-hook.js?v=dfb8c9a20a1f';
+import {latch, sever, reelMs} from './soul-hook.js?v=dfb8c9a20a1f';
 import {reflect, clearGlass, linkBlades, convergeMs} from './glass-twin.js?v=96a1b849ae0e';
-import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=b7682004f5b8';
-import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=690cfe719ed7';
+import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=1512a8fe700d';
+import {PrismArt, beamLane, mirrorRig, looseHeart, wickReady} from './prism-duel-art.js?v=375eff088bfe';
 import {catchLight,wickDamage} from './light-thief.js?v=91ae74839c9e';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-prism-' + name);
@@ -153,6 +153,7 @@ export class PrismSentinel extends GalleryPrism {
     if (!b.mirrorDuel) return super.step(dt);
     // Distance on the rail owns the phase until the runner touches down.
     if(b.phase==='rail')return;
+    if(b.phase==='snare')return this.star.step(dt);
     if(b.phase==='guard')return this.guard.step(dt);
     if(b.phase==='fork')return this.fork.step(dt);
     while (dt > 0 && b.phase !== 'cleared') {
@@ -180,7 +181,7 @@ export class PrismSentinel extends GalleryPrism {
   target(locked) {
     const b = this.campaign.guardian;
     if (!b?.mirrorDuel) return super.target(locked);
-    const id=hookId(this,locked);
+    const id=this.star.target(locked);
     if(id)return {...mirrorRig(this,b).shell,id};
     if (b.phase !== 'facet') return null;
     return {...mirrorRig(this,b).mirror, id:'prism-mirror-'+b.cycle+'-'+Number(b.twin)};
@@ -189,7 +190,7 @@ export class PrismSentinel extends GalleryPrism {
   strike(aim) {
     const b = this.campaign.guardian;
     if (!b?.mirrorDuel) return super.strike(aim);
-    if(latch(this,aim))return;
+    if(this.star.catchBolt(aim)||latch(this,aim))return;
     if (!aim || aim.id !== this.target()?.id) return;
     clearGlass(b);
     b.turnHeight = this.scene.terrain.anchorAt(this.scene.player.x)-aim.y;
