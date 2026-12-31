@@ -4349,6 +4349,11 @@ async function bossFoley(browser, chosen) {
       await require('./piercing-bolt-browser.js')(browser,{url,controlPoint,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;
     }
+    if(process.argv.includes('--geode-split')){
+      await require('./geode-split-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--gravebreaker')){
       await require('./gravebreaker-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;
