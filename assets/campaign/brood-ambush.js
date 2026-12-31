@@ -1,7 +1,8 @@
+import {TwinWings} from './twin-wings.js?v=b7a71d056dcb';
 import {SilkSlice} from './silk-slice.js?v=62e46ddfe910';
 import {BatRecall} from './bat-recall.js?v=5bec934e92c3';
 import {Broodmother as OldBroodmother} from './broodmother.js?v=4e48ec7dd235';
-import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=f7baac1f55bc';
+import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=2587248c3c62';
 import {EchoFlock,markRoosts} from './echo-flock.js?v=49114a54dd0d';
 import {FangShot} from './fang-shot.js?v=43e827d6b23c';
 import {BroodRider} from './brood-rider.js?v=521acd2eb754';
@@ -21,6 +22,7 @@ export class Broodmother extends OldBroodmother {
     this.flock = new EchoFlock(this.scene);
     this.recall = new BatRecall(this);
     this.slice = new SilkSlice(this);
+    this.wings = new TwinWings(this);
     this.rider = new BroodRider(this);
     this.fang = new FangShot(this);
   }
@@ -33,6 +35,7 @@ export class Broodmother extends OldBroodmother {
     super.crossing(dt);
     if (this.campaign.silkDraw) this.silk.step();
     if (this.campaign.echoFlock) this.flock.step(dt);
+    if (this.scene.player.wings) this.wings.step(dt);
     if (this.scene.player.slice) this.slice.step(dt);
     if (this.scene.player.recall) this.recall.step(dt);
   }
@@ -88,6 +91,7 @@ export class Broodmother extends OldBroodmother {
     delete s.player.flock;
     delete s.player.recall;
     delete s.player.slice;
+    delete s.player.wings;
     delete s.player.silkPair;
     s.enemies = []; s.obstacles = []; s.fireballs = []; s.bullets = []; s.coins = []; s.souls = [];
     for (const tip of s.tips) tip.label.destroy();
@@ -102,7 +106,7 @@ export class Broodmother extends OldBroodmother {
 
   move(dt) {
     const b = this.campaign.guardian, s = this.scene;
-    if (b.phase === 'fall' || b.phase === 'cleared' || b.phase === 'slice' || b.phase === 'silkSwitch' || b.phase === 'broodRide') return;
+    if (b.phase === 'fall' || b.phase === 'cleared' || b.phase === 'wings' || b.phase === 'slice' || b.phase === 'silkSwitch' || b.phase === 'broodRide') return;
     const direction = s.ui.arenaDirection;
     if (!direction) return;
     const {left, right, span} = this.bounds(b);
@@ -118,6 +122,7 @@ export class Broodmother extends OldBroodmother {
       case 'coil': return b.weaveEnd ?? (b.pass === 0 ? 1460 : b.second ? (hard ? 820 : 970) : (hard ? 980 : 1180));
       case 'dive': return b.severed ? 480 : (b.slant ? 475 : 405);
       case 'vault': return 490;
+      case 'wings': return b.wingEnd;
       case 'slice': return b.sliceEnd;
       case 'recall': return b.recallEnd;
       case 'silkSwitch': return b.switchEnd;
@@ -280,6 +285,7 @@ export class Broodmother extends OldBroodmother {
         } else { b.cuts = 0; b.phase = 'pinned'; }
         break;
       }
+      case 'wings': this.wings.finish(b); break;
       case 'slice': this.slice.finish(b); break;
       case 'recall': this.recall.finish(b); break;
       case 'silkSwitch': this.pair.finish(b); break;
@@ -310,6 +316,7 @@ export class Broodmother extends OldBroodmother {
       }
       if (b.phase === 'silkSwitch')
         b.perch = mix(b.from, b.facing === 1 ? .82 : .18, clamp(b.ms/430,0,1));
+      if (b.phase === 'wings') this.wings.step(amount);
       if (b.phase === 'slice') this.slice.step(amount);
       if (b.phase === 'recall') this.recall.step(amount);
       if (b.phase === 'coil') this.weave(b);
@@ -342,6 +349,10 @@ export class Broodmother extends OldBroodmother {
 
   target(lock) {
     const b = this.campaign.guardian;
+    if (this.campaign.twinWings) {
+      const aim = this.wings.target(lock);
+      if (aim) return aim;
+    }
     if (!b && this.campaign.echoFlock && this.scene.player.flock) return this.flock.target(lock);
     if (!b && this.campaign.silkDraw) return this.silk.roadTarget(lock);
     if (!b?.silkArena) return super.target();
@@ -354,6 +365,7 @@ export class Broodmother extends OldBroodmother {
 
   strike(aim) {
     const b = this.campaign.guardian;
+    if (aim?.id?.startsWith('wings-') && this.wings.target(aim.id)) return this.wings.begin(aim);
     if (!b && this.campaign.silkDraw) {
       if (this.campaign.echoFlock && aim && this.flock.target(aim.id)) this.flock.hit(aim);
       else if (aim && this.silk.roadTarget(aim.id)) this.silk.wrap(aim);
@@ -405,6 +417,7 @@ export class Broodmother extends OldBroodmother {
     this.flock.hide();
     this.recall.hide();
     this.slice.hide();
+    this.wings.hide();
     this.pair.hide();
     if (!this.campaign.active || !b?.silkArena) {
       this.art.hide();
@@ -415,14 +428,16 @@ export class Broodmother extends OldBroodmother {
       if (!b && this.campaign.active && this.campaign.silkSlice) this.slice.draw();
       if (!b && this.campaign.active && this.campaign.batRecall) this.recall.draw();
       if (!b && this.campaign.active && this.campaign.silkSwitch) this.pair.draw();
+      if (!b && this.campaign.active && this.campaign.twinWings) this.wings.draw();
       return;
     }
     super.hide();
     this.art.draw(this, b);
+    if (this.campaign.twinWings) this.wings.draw();
     if (this.campaign.silkSlice) this.slice.draw();
     if (this.campaign.batRecall) this.recall.draw();
     if (this.campaign.silkSwitch) this.pair.draw();
   }
 
-  hide() { super.hide(); this.art.hide(); this.silk.hide(); this.flock.hide(); this.recall.hide(); this.slice.hide(); this.pair.hide(); }
+  hide() { super.hide(); this.art.hide(); this.silk.hide(); this.flock.hide(); this.recall.hide(); this.slice.hide(); this.wings.hide(); this.pair.hide(); }
 }
