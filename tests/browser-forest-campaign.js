@@ -4575,6 +4575,9 @@ async function bossFoley(browser, chosen) {
     }
     const forestTools={url,boot,openChapters,checkArenaLayout,
       restoreForest,runForest,touchApproach,advance,holdControl,resume,saved,untilBossPhase,defeatGuardian,soulResult};
+    if(process.argv.includes('--shell-flip')){
+      await require('./shell-flip-browser.js')(browser,{...forestTools,controlPoint});return;
+    }
     if(process.argv.includes('--shell-spike')){await require('./shell-spike-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--owl-flight')){await require('./owl-flight-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--bloom-trap')){await require('./bloom-trap-browser.js')(browser,forestTools);return;}

@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=a82e8c616988';
 import {FrostCrown} from './frost-duel.js?v=488de07d5b86';
 import {StoneGuardian} from './stone-pursuit.js?v=b2f00d7a2b22';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=b0c9e9f9a177';
+import {ForestGuardian} from './forest-hunt.js?v=97e19894e41a';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=39d972975615';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=6f9b51e71b69';
@@ -699,6 +699,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A resumed run must keep its original grounded Cut.
             this.shellSpike=this.owlFlight&&(d?d.shellSpike===true:
               !(meta().forestPlaytest&&trial.get('route')==='owl'));
+            // Preserve the old low swing on resumed runs and comparison profiles.
+            this.shellFlip=this.shellSpike&&(d?d.shellFlip===true:
+              !(meta().forestPlaytest&&trial.get('route')==='spike'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -747,6 +750,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.bloomTrap)this.study.trail+=' · Bloom Trap';
             if(this.study&&!d&&this.owlFlight)this.study.trail+=' · Owl Flight';
             if(this.study&&!d&&this.shellSpike)this.study.trail+=' · Shell Spike';
+            if(this.study&&!d&&this.shellFlip)this.study.trail+=' · Shell Flip';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -1388,6 +1392,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.bloomTrap?{bloomTrap:true}:{}),
         ...(this.owlFlight?{owlFlight:true}:{}),
         ...(this.shellSpike?{shellSpike:true}:{}),
+        ...(this.shellFlip?{shellFlip:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),
