@@ -1,10 +1,11 @@
+import {BladeTheft} from './blade-theft.js?v=ceaa66bbaf13';
 import {advanceDuel,recordCut} from './shadow-duel.js?v=db531f7f2681';
 import {advanceKeys,cutKey} from './key-shuffle.js?v=97bcc9e1574f';
 import {plantWire,pullWire,topple} from './tripwire.js?v=d57d60849117';
 import {advanceClock,clockTarget,markCut,stopClock} from './time-fracture.js?v=c5c4607dba74';
 import {haulMs,cutLink} from './bell-drop.js?v=4dd3460d03b7';
-import {Gatekeeper as RoadGate} from './gatekeeper.js?v=d9e5cbf399cd';
-import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=c7932eaa9547';
+import {Gatekeeper as RoadGate} from './gatekeeper.js?v=25ab7da62cc9';
+import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=fddf2586edf7';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -15,6 +16,7 @@ const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-gate-'+c
 export class Gatekeeper extends RoadGate {
   constructor(campaign) {
     super(campaign);
+    this.theft=new BladeTheft(this);
     this.art=new GatehouseArt(this.scene);
   }
 
@@ -80,8 +82,14 @@ export class Gatekeeper extends RoadGate {
     sound('close');
   }
 
+  crossing(dt){
+    if(this.scene.player.sawFlight?.at!=null)this.theft.advance(dt);
+    super.crossing(dt);
+  }
+
   move(dt,worldFactor=1) {
     const s=this.scene,b=this.campaign.guardian,p=s.player;
+    if(b.phase==='disarm'||b.phase==='saw')return;
     if (b.arena) {
       // While the blades are locked the stick moves both fighters together.
       if (b.duel||b.keyPairs||b.phase==='bind'||b.phase==='lever'||b.phase==='turn') return;
@@ -242,6 +250,7 @@ export class Gatekeeper extends RoadGate {
     if (!b.gatehouse) return super.step(dt);
     if (b.phase==='cleared') return;
     b.ms+=dt;
+    if(b.phase==='disarm'||b.phase==='saw')return this.theft.advance(dt);
     if(b.phase==='ghost')return this.ghost.advance(b);
     if(b.phase==='ceiling')return this.ceiling.advance(b,dt);
     if(b.duel)return advanceDuel(this,b,dt);
@@ -381,6 +390,7 @@ export class Gatekeeper extends RoadGate {
   cut(hits) {
     const b=this.campaign.guardian,s=this.scene,p=s.player;
     const g=b||p.gate;
+    if(this.campaign.bladeTheft&&g&&this.theft.cut(g,hits))return;
     if(this.campaign.ghostStep&&g&&this.ghost.cut(g,hits))return;
     if(this.campaign.ceilingRun&&g&&this.ceiling.cut(g,hits))return;
     if(this.campaign.shadowDuel&&g&&recordCut(this,g,hits))return;
@@ -415,8 +425,10 @@ export class Gatekeeper extends RoadGate {
 
   render() {
     const b=this.campaign.guardian;
-    if (!this.campaign.active||!b?.gatehouse) { this.art.hide(); return super.render(); }
-    super.hide(); this.art.draw(this,b);
+    if (!this.campaign.active||!b?.gatehouse) { this.art.hide(); super.render(); }
+    else { super.hide(); this.art.draw(this,b); }
+    if(this.campaign.active&&this.campaign.bladeTheft)this.theft.draw();
+    else this.theft.hide();
   }
-  hide() { super.hide(); this.art.hide(); }
+  hide() { super.hide(); this.art.hide(); this.theft.hide(); }
 }

@@ -1,3 +1,26 @@
+# Grim Run — v0.130.0 · Blade Theft
+
+[Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.130.0) · Home → Campaign → **Start The Last Gate** after clearing Lava.
+
+At **155 m**, stay on your feet. When the spinning saw turns gold, tap **Cut**. The gate opens and the blade follows you. You can carry one blade, even through a shop.
+
+| Where | How to spend the blade |
+| --- | --- |
+| Branch at 260 m | **Shoot** when the gold brackets appear. The saw breaks the branch for **one Gold**. It works on rocks too. |
+| High sweep at 2,390 m | Steal the blade before sliding. Keep it through the shops and **Shoot** during the warning at 4,250 m. The gate breaks for **two Gold**. |
+| Last sweep at 6,230 m | Cut the saw on the first warning to stop the entire sequence. Jump the gap and slide under the branch to keep the blade for the Keeper. |
+| Gatekeeper | When the lantern is bracketed, **Shoot** to break a seal. Empty-handed? Shoot the lock, Cut the gold saw as the Keeper winds up, then Shoot it back before the ring runs out. |
+
+On a keyboard, use **A** to Cut and **F** to Shoot. Jump low sweeps or slide under high ones if you miss the timing. A regular shot still opens an exposed seal. Suspended attempts keep their original controls.
+
+### Playtest
+
+[Try Blade Theft](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=blade-theft&seed=33) or [compare the previous gates](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=before-theft&route=ghost&seed=33) in separate saves. Watch what players do at the first branch. Ask **What were you saving the blade for?**
+
+Run `node tests/blade-theft.cjs` for gate, obstacle and boss contacts. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --blade-theft --timing` for both difficulties, reloads, Rewind and rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.129.0 · Airburst
 
 [Play Lava](https://newstandard710.github.io/grim-run/?release=0.129.0) · Home → Campaign → **Start Lava** after clearing Ashlands.
