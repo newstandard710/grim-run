@@ -1,8 +1,9 @@
+import {emberId,ignite,skyCue,drawSky,landSky,flySky,shootSky} from './skyfire.js?v=a9235235ac27';
 import {unhook,swingChain,skipCue,drawChain} from './cinder-skip.js?v=7508df876342';
 import {dig,burrowCue,tunnel,drawSeam} from './ash-burrow.js?v=155c403f3bcb';
 import {advanceBank,bankCue,catchBank,drawBank,fireBank,tilt} from './bank-shot.js?v=b746dc4607a6';
 import {pots,wick,light,burn,clearWild,wildTarget,wildCue,drawWick,drawWild} from './wildfire.js?v=93a11e230674';
-import {marked,frostId,freeze,skate,clearIce,snowflake,drawIce} from './frost-bolt.js?v=15a99760760d';
+import {marked,freeze,skate,clearIce,snowflake,drawIce} from './frost-bolt.js?v=15a99760760d';
 import {roadValue,draftTarget,launch,cutCrest,vent,drawCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
 
 // Timers use simulation time. The approach stores its marker and phase on the
@@ -69,8 +70,10 @@ export class CinderKeeper {
   resetWildfire(){clearWild(this.scene.player);}
   wildfireCue(){
     const b=this.campaign.guardian;
-    return skipCue(this,b)||burrowCue(this,b)||(this.campaign.bankShot&&bankCue(this,b,b?4:pots(this)))||wildCue(this);
+    return skyCue(this,b)||skipCue(this,b)||burrowCue(this,b)||(this.campaign.bankShot&&bankCue(this,b,b?4:pots(this)))||wildCue(this);
   }
+  shootSky(){return shootSky(this);}
+  flySky(dt){flySky(this,dt);}
   tiltBank(){tilt(this.scene.player);}
   fireBank(){return fireBank(this);}
   lockWildfire(){
@@ -86,6 +89,7 @@ export class CinderKeeper {
       window.GRIM_ACTION_AUDIO?.play('fire-warn');
     }
     p.ashMs+=dt;
+    if(p.ashPhase==='sky')return landSky(this,null);
     if(p.ashPhase==='skip')return swingChain(this,null,dt);
     if(p.ashPhase==='burrow')return tunnel(this,null,dt);
     if(p.ashPhase==='bank')return advanceBank(this,null);
@@ -118,7 +122,7 @@ export class CinderKeeper {
   enter(){
     const s=this.scene;
     this.campaign.guardian={phase:'arrival',ms:0,hp:3,cycle:0,standX:s.player.x+62,musicStart:s.elapsed};
-    delete s.player.skipChain;delete s.player.burrow;delete s.player.bank;delete s.player.ashVent;clearIce(s.player);clearWild(s.player);
+    delete s.player.sky;delete s.player.skipChain;delete s.player.burrow;delete s.player.bank;delete s.player.ashVent;clearIce(s.player);clearWild(s.player);
     s.player.ashPhase=null;s.obstacles=[];s.enemies=[];s.bullets=[];s.fireballs=[];
     for(const tip of s.tips)tip.label.destroy();
     s.tips=[];
@@ -166,12 +170,13 @@ export class CinderKeeper {
     if(!b&&p.ashPhase==='erupt')return draftTarget(this,lock);
     if((b?.phase??p.ashPhase)!=='travel')return null;
     const id=b?'brazier-'+b.cycle+(b.second?'-second':''):'wraith-'+p.nextEmber;
-    return {...this.ember(),kind:'ember',id:frostId(this,b,id,lock)};
+    return {...this.ember(),kind:'ember',id:emberId(this,b,id,lock)};
   }
   strike(aim){
     if(!aim||aim.id!==this.target(aim.id)?.id)return;
     const p=this.scene.player;
     if(aim.id.startsWith('wild-')){p.wildBurn=p.ashMs;return;}
+    if(aim.id.startsWith('sky-'))return ignite(this,null,aim);
     if(aim.id.startsWith('ice-'))return freeze(this,null,aim);
     if(!this.campaign.guardian&&p.ashPhase==='erupt'){
       p.ashPhase='lift';p.ashMs=0;
@@ -227,7 +232,7 @@ export class CinderKeeper {
     }
     const g=this.ink.clear().setVisible(true),ms=b?.ms??p.ashMs;
     const fuse=!b&&pots(this)&&ms>=400&&ms<=1100&&!p.sliding&&p.grounded;
-    const depth=phase==='skip'||phase==='bank'||phase==='skate'||phase==='wildfire'||fuse?15.35:!b&&p.ashVent?7.95:7.8;
+    const depth=phase==='sky'||phase==='skip'||phase==='bank'||phase==='skate'||phase==='wildfire'||fuse?15.35:!b&&p.ashVent?7.95:7.8;
     if(g.depth!==depth)g.setDepth(depth);
     this.body?.setVisible(false);
     const floor=s.terrain.anchorAt(p.x),destination=b?this.brazierAt(1):p.x;
@@ -273,7 +278,7 @@ export class CinderKeeper {
     }
     if(!b&&marked(this,b)){
       const a=this.ember();
-      if(!fuse)snowflake(g,a.x,a.y-31);
+      if(!fuse&&(p.grounded||!this.campaign.skyfire))snowflake(g,a.x,a.y-31);
       if(p.grounded&&s.gunCooldownMs<=0&&!s.graveRush){
         if(p.sliding)cue='SHOOT  ·  FREEZE';
         else if(ms>=170)cue='SLIDE + SHOOT';
@@ -286,6 +291,7 @@ export class CinderKeeper {
     }
     if(!b&&this.campaign.ashBurrow&&drawSeam(g,this,null))cue='';
     if(!b&&this.campaign.cinderSkip&&drawChain(g,this,null))cue='';
+    if(!b&&this.campaign.skyfire&&drawSky(g,this,null))cue='';
     if(!b&&phase==='bank')drawBank(g,this,null);
     if(!b&&phase==='travel'&&this.campaign.bankShot&&bankCue(this,null,pots(this))){
       const a=this.ember();

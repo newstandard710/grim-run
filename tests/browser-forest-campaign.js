@@ -4461,6 +4461,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,basaltPosition,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--skyfire')){
+      await require('./skyfire-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,untilRoadEmber,holdControl,wallet});
+      return;
+    }
     if(process.argv.includes('--cinder-skip')){
       await require('./cinder-skip-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,untilRoadEmber,holdControl,wallet});
