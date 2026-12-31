@@ -1,3 +1,4 @@
+import {FrostEcho} from './frost-echo.js?v=933ad83475ba';
 import {PackHunt} from './pack-hunt.js?v=ec513e90a2c3';
 import {IceCurl} from './ice-curl.js?v=05ecc7a9ca24';
 import {FrostFlip} from './frost-flip.js?v=b489f800c593';
@@ -30,6 +31,7 @@ export class FrostCrown extends OriginalCrown {
     this.flip = new FrostFlip(this);
     this.curl = new IceCurl(this);
     this.pack = new PackHunt(this);
+    this.echo = new FrostEcho(this);
   }
 
   prepare() {
@@ -38,6 +40,8 @@ export class FrostCrown extends OriginalCrown {
   }
 
   crossing(dt) {
+    if(this.scene.player.echo?.active)return this.echo.step(dt);
+    this.echo.expire(dt);
     if(this.scene.player.pack)return this.pack.step(dt);
     if(this.scene.player.curl)return this.curl.step(dt);
     if(this.scene.player.flip)return;
@@ -56,6 +60,7 @@ export class FrostCrown extends OriginalCrown {
     delete this.scene.player.flip;
     delete this.scene.player.curl;
     delete this.scene.player.pack;
+    delete this.scene.player.echo;
     delete this.scene.player.snowball;
     super.enter();
     const b = this.campaign.guardian;
@@ -100,6 +105,7 @@ export class FrostCrown extends OriginalCrown {
   cast() {
     const s=this.scene,b=this.campaign.guardian;
     if(s.graveRush)return;
+    if(this.campaign.frostEcho&&this.echo.cast())return;
     if(s.player.pack||this.pack.begin())return;
     if(s.player.curl||this.curl.begin())return;
     if(s.player.twins){
@@ -204,6 +210,8 @@ export class FrostCrown extends OriginalCrown {
   step(dt) {
     const b = this.campaign.guardian, s = this.scene;
     if (!b.wispDuel) return super.step(dt);
+    if(b.phase==='echo')return this.echo.step(dt,b);
+    this.echo.expire(dt,b);
     while (dt > 0 && b.phase !== 'cleared') {
       // Only the moving stone can end this parry. A miss restores the
       // full windup with both ice counters spent for this wave.
@@ -237,6 +245,7 @@ export class FrostCrown extends OriginalCrown {
         }
       }
       if (b.ms < duration) return;
+      if(b.phase==='struck')delete s.player.echo;
       b.ms = 0;
       this.transition(b);
     }
@@ -258,7 +267,7 @@ export class FrostCrown extends OriginalCrown {
   bound(b) { return b.phase === 'gather' && b.ms >= this.duration(b)*.32; }
 
   target(lockedId) {
-    if(this.scene.player.pack||this.scene.player.snowball||this.scene.player.curl)return null;
+    if(this.scene.player.echo?.active||this.scene.player.pack||this.scene.player.snowball||this.scene.player.curl)return null;
     if (this.scene.player.twins) return this.twins.target(lockedId);
     const b = this.campaign.guardian;
     if (!b?.wispDuel) return super.target();
@@ -273,10 +282,15 @@ export class FrostCrown extends OriginalCrown {
   }
 
   strike(aim, pierced=false) {
-    if(this.scene.player.pack||this.scene.player.snowball||this.scene.player.curl)return;
+    if(this.scene.player.echo?.active||this.scene.player.pack||this.scene.player.snowball||this.scene.player.curl)return;
     if (this.scene.player.twins) return this.twins.strike(aim);
     const b = this.campaign.guardian, s = this.scene;
     if (pierced && (!this.campaign.piercingBolt||!aim||aim.id!==this.target()?.id))return;
+    if(!b&&!pierced){
+      super.strike(aim);
+      this.echo.offer(aim.id);
+      return;
+    }
     if (!b && pierced) {
       const p=s.player;
       p.wispMs=null;
@@ -284,6 +298,7 @@ export class FrostCrown extends OriginalCrown {
       s.coinCount++;s.goldCollected++;
       s.puff(aim.x,aim.y,0xffcf68,14);
       s.trailCounter('pierce-hit','Piercing Bolt · +1 Gold');
+      this.echo.offer(aim.id);
       return;
     }
     if (!b?.wispDuel) return super.strike(aim);
@@ -305,6 +320,7 @@ export class FrostCrown extends OriginalCrown {
       }
       b.phase = b.hp ? 'struck' : 'fall';
       ice.release(s,b);
+      this.echo.offer(aim.id);
       s.puff(aim.x,aim.y,0xffc269,17);
       sound(b.hp ? 'crack' : 'break');
     }
@@ -313,11 +329,20 @@ export class FrostCrown extends OriginalCrown {
 
   render() {
     this.flipInk?.setVisible(false);
+    this.echoInk?.setVisible(false);
     this.snowInk?.setVisible(false);
     this.packInk?.setVisible(false);
     this.curlInk?.setVisible(false);
     this.quiver.draw();
     const b=this.campaign.guardian,p=this.scene.player;
+    if(this.campaign.active&&p.echo&&!p.echo.queued){
+      this.echoInk??=this.scene.add.graphics().setDepth(12.12);
+      this.echo.draw(this.echoInk.setVisible(true).clear());
+      if(!b){
+        super.hide();this.art.hide();this.twins.hide();
+        return;
+      }
+    }
     if(this.campaign.active&&p.pack){
       this.packInk??=this.scene.add.graphics().setDepth(12.12);
       this.pack.draw(this.packInk.setVisible(true).clear(),b);
@@ -369,5 +394,5 @@ export class FrostCrown extends OriginalCrown {
     if(this.campaign.piercingBolt&&b.phase==='open')this.piercer.draw(this.art.front);
   }
 
-  hide() { this.packInk?.setVisible(false); this.curlInk?.setVisible(false); this.flipInk?.setVisible(false); this.snowInk?.setVisible(false); this.quiver.hide(); super.hide(); this.art.hide(); this.twins.hide(); }
+  hide() { this.echoInk?.setVisible(false); this.packInk?.setVisible(false); this.curlInk?.setVisible(false); this.flipInk?.setVisible(false); this.snowInk?.setVisible(false); this.quiver.hide(); super.hide(); this.art.hide(); this.twins.hide(); }
 }
