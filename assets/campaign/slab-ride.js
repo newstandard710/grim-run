@@ -1,3 +1,4 @@
+import {Airburst} from './airburst.js?v=e3ca4c654f07';
 import {MagmaVolley} from './magma-volley.js?v=a3154541af60';
 import {BasaltStack} from './basalt-stack.js?v=db0fc790c989';
 import {ChainHaul} from './chain-haul.js?v=79daf0086c8c';
@@ -27,7 +28,7 @@ export function markSlabs(route,origin,unit){
 }
 
 export class SlabRide {
-  constructor(fight){this.fight=fight;this.s=fight.scene;this.forge=new ForgeWheel(fight);this.haul=new ChainHaul(fight);this.stack=new BasaltStack(fight);this.volley=new MagmaVolley(fight);}
+  constructor(fight){this.fight=fight;this.s=fight.scene;this.forge=new ForgeWheel(fight);this.haul=new ChainHaul(fight);this.stack=new BasaltStack(fight);this.volley=new MagmaVolley(fight);this.burst=new Airburst(fight);}
 
   // Read the same live gap the feet cross. A Brittle Bones bridge is solid.
   edge(x){
@@ -67,6 +68,7 @@ export class SlabRide {
       delete p.crossingGapEnd;
       play('board');
     }
+    if(r.burst)return this.burst.move(r,dt);
     if(r.volley)return this.volley.move(r,dt);
     if(r.stack)return this.stack.move(r,dt);
     if(r.haul)return this.haul.move(r,dt);
@@ -97,7 +99,7 @@ export class SlabRide {
 
   release(){
     const p=this.s.player,r=p.slab;
-    if(!r||r.release||r.haul||r.stack||r.volley)return;
+    if(!r||r.release||r.haul||r.stack||r.volley||r.burst)return;
     if(r.wheel)return this.forge.release(r);
     const t=progress(r,p.x);
     // Replace the value so an earlier Rewind frame keeps its held input.
@@ -107,6 +109,7 @@ export class SlabRide {
   floor(){
     const s=this.s,p=s.player,r=p.slab;
     const y=r.boss?this.fight.floor():s.terrain.anchorAt(r.left);
+    if(r.burst)return this.burst.floor(r,y);
     if(r.stack)return y-this.stack.lift(r.stack);
     return y+Math.sin(Math.PI*progress(r,p.x))*9;
   }
@@ -114,6 +117,7 @@ export class SlabRide {
   cue(){
     const p=this.s.player,r=p.slab;
     if(!r)return '';
+    if(r.burst)return this.burst.cue(r.burst);
     if(r.volley)return this.volley.cue(r.volley);
     if(r.stack)return this.stack.cue(r.stack);
     if(r.haul)return this.haul.cue(r.haul);
@@ -173,7 +177,8 @@ export class SlabRide {
         const u=(t*3+i/6)%1;
         g.lineStyle(2,i%2?gold:0xff753c,1-u).lineBetween(x-13-u*42,y+7-u*12+i*2,x-21-u*42,y+6-u*12+i*2);
       }
-      if(r.volley)this.volley.draw(g,r.volley);
+      if(r.burst)this.burst.draw(g,r.burst);
+      else if(r.volley)this.volley.draw(g,r.volley);
       else if(r.haul)this.haul.draw(g,r.haul);
       else if(r.wheel)this.forge.draw(g,r.wheel);
       else if(!r.release){
@@ -191,7 +196,7 @@ export class SlabRide {
     const t=(s.elapsed-hit.at)/.38;
     if(t<0||t>=1)return;
     const x=hit.x+8,y=(b?floor:s.terrain.anchorAt(hit.x))-4;
-    for(let i=0;i<(hit.volley||hit.stack||hit.haul||hit.forge||0);i++){
+    for(let i=0;i<(hit.burst||hit.volley||hit.stack||hit.haul||hit.forge||0);i++){
       const radius=16+i*12+(s.reducedMotion?0:30*t);
       g.lineStyle(3,i%2?gold:pale,1-t).beginPath().arc(x,y,radius,Math.PI,2*Math.PI).strokePath();
     }

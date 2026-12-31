@@ -1,6 +1,6 @@
 import {BasaltColossus as OriginalColossus} from './basalt-colossus.js?v=b14d9dd45e51';
 import {DeathKnell} from './death-knell.js?v=5263f64b3434';
-import {SlabRide} from './slab-ride.js?v=c064df449902';
+import {SlabRide} from './slab-ride.js?v=002a40339b3a';
 import {AnvilRun} from './anvil-run.js?v=5abb6d42b65d';
 import {CausewayArt} from './basalt-causeway-art.js?v=d4b6e295f9f5';
 
