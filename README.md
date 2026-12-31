@@ -1,3 +1,29 @@
+# Grim Run — v0.129.0 · Airburst
+
+[Play Lava](https://newstandard710.github.io/grim-run/?release=0.129.0) · Home → Campaign → **Start Lava** after clearing Ashlands.
+
+At the **58 m** split, **Jump** and **Shoot** in the air to ride a cannon across the gap. Tap **Cut** to lob a shell. When the moving ring catches the skull, tap **Cut** again to blow it up for one Gold.
+
+| Split | Aim | When to burst |
+| --- | --- | --- |
+| 58 m | Tap Cut for a low arc. | Catch the lone skull inside the ring. |
+| 164 m on Normal or 174 m on Hard | Hold Cut until the dotted arc reaches the high pair, then release. | Wait for **2 / 2** to take both. |
+| 4,247 m on Normal or 4,120 m on Hard | Release halfway up. If you overshoot, keep holding as the arc comes back down. | Burst early for a partial hit or let all three skulls drift into the ring. |
+
+Each skull earns one Gold when the slab lands. A miss still gets you across. Stand and Shoot for Magma Volley, slide to ride the slab or jump and Cut on landing for Death Knell.
+
+**Basalt Colossus** · Jump and Shoot when the giant breaks the road. Fire low on the first punch and high on the second. Each skull takes one HP, up to three per shot on Normal and four on Hard. On a double break, jump the first split and fire at the second.
+
+On a keyboard use **↑** to jump, **F** to shoot and **A** to aim and burst. Older saves keep their original airborne shot.
+
+### Playtest
+
+[Try Airburst](https://newstandard710.github.io/grim-run/?playtest=lava&session=airburst&seed=33) or [compare the previous shot](https://newstandard710.github.io/grim-run/?playtest=lava&session=before-airburst&route=volley&seed=33) in separate saves. Watch whether players change the arc at the high pair. Ask **What made you tap Cut a second time?**
+
+Run `node tests/airburst.cjs` for targeting, timing and payout checks. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --airburst --timing` for the full route, both difficulties, rematches and interrupted Rewind. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.128.0 · Skyfire
 
 [Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.128.0) · Home → Campaign → **Start Ashlands** after clearing Crystals.

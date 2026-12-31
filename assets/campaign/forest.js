@@ -2,8 +2,8 @@ import {clearIce} from './frost-bolt.js?v=15a99760760d';
 import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3bd';
 import {Gatekeeper} from './gatehouse.js?v=66d0d3ea91c8';
-import {markSlabs} from './slab-ride.js?v=c064df449902';
-import {BasaltColossus} from './basalt-causeway.js?v=9cff549692ac';
+import {markSlabs} from './slab-ride.js?v=002a40339b3a';
+import {BasaltColossus} from './basalt-causeway.js?v=b9010290c824';
 import {CinderKeeper} from './cinder-hearth.js?v=87de2ea5de7d';
 import {PrismSentinel} from './prism-duel.js?v=c731a0c6c632';
 import {Broodmother} from './brood-ambush.js?v=f1573ae783e1';
@@ -546,6 +546,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Earlier attempts keep the ordinary bow shot near the lip.
             this.magmaVolley=this.basaltStack&&(d?d.magmaVolley===true:
               !(meta().chapterPlaytest==='lava'&&trial.get('route')==='stack'));
+            // Suspended Lava runs keep the free airborne shot they began with.
+            this.airburst=this.magmaVolley&&(d?d.airburst===true:
+              !(meta().chapterPlaytest==='lava'&&trial.get('route')==='volley'));
             // A saved gate keeps its original sequence, including a mid-sweep restart.
             this.bellDrop=chapter==='finalRealm'&&(d?d.bellDrop===true:
               !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='classic'));
@@ -817,7 +820,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.shieldTurn?'Jump low blades and slide under high ones. Cut each link for Gold or shoot the seal. In the duel, Cut the shield ring. Push toward it, then pull back on gold.':
         this.bellDrop?'Jump low sweeps and slide under high ones. Cut a link on each dodge to drop the bell for Gold, or shoot the seal afterward.':
         'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.';
-      const lavaLesson=this.magmaVolley?'Stand and Shoot at the first gap. Hold Cut to move the blade right. Release to move left. Catch the coal over the diamond. Try it against the giant’s fist.':
+      const lavaLesson=this.airburst?'Jump and Shoot at the first gap. Tap Cut to fire low. Tap Cut again to burst on gold. Hold Cut for a higher arc. Try it at the giant’s fist.':
+        this.magmaVolley?'Stand and Shoot at the first gap. Hold Cut to move the blade right. Release to move left. Catch the coal over the diamond. Try it against the giant’s fist.':
         this.basaltStack?'Jump or ride the stripes. At stacked bars, hold Slide and Cut before the edge. Cut again as stones overlap. Center a cut to restore the width. Ram the giant with your stack.':
         this.chainHaul?'Hold Slide at the stripes. Shoot on the slab. Release to reel in Gold. Hold Slide as red arrows hit. Cut to take your haul early or fill every slot to ram the fist.':
         this.forgeWheel?'Hold Slide at the stripes. Cut on the slab. Hold Slide to turn the guard, release on gold to catch each stone. Ram the giant’s fist with your catch. Or jump the split.':
@@ -1122,13 +1126,14 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(this.slabRide&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().chapterPlaytest)destination='Separate playtest save.';
+        if(p.burstGold||p.burstDamage)destination+=' Airburst · '+(p.burstGold||0)+' Gold · '+(p.burstDamage||0)+' damage';
         if(p.volleyGold||p.volleyDamage)destination+=' Magma Volley · '+(p.volleyGold||0)+' Gold · '+(p.volleyDamage||0)+' damage';
         if(p.stackGold||p.stackDamage)destination+=' Basalt Stack · '+(p.stackGold||0)+' Gold · '+(p.stackDamage||0)+' damage';
         if(p.haulGold||p.haulDamage)destination+=' Chain Haul · '+(p.haulGold||0)+' Gold · '+(p.haulDamage||0)+' damage';
         if(p.forgeGold||p.forgeDamage)destination+=' Forge Wheel · '+(p.forgeGold||0)+' Gold · '+(p.forgeDamage||0)+' damage';
         if(p.anvilDamage)destination+=' Anvil Run · '+p.anvilDamage+' damage';
         if(p.knellGold||p.knellDamage)destination+=' Death Knell · '+(p.knellGold||0)+' Gold · '+(p.knellDamage||0)+' damage';
-        if(p.slabGold||p.slabDamage||!(p.volleyGold||p.volleyDamage||p.stackGold||p.stackDamage||p.haulGold||p.haulDamage||p.forgeGold||p.forgeDamage||p.anvilDamage||p.faultDamage||p.knellGold||p.knellDamage))
+        if(p.slabGold||p.slabDamage||!(p.burstGold||p.burstDamage||p.volleyGold||p.volleyDamage||p.stackGold||p.stackDamage||p.haulGold||p.haulDamage||p.forgeGold||p.forgeDamage||p.anvilDamage||p.faultDamage||p.knellGold||p.knellDamage))
           destination+=' Slab Ride · '+(p.slabGold||0)+' Gold · '+(p.slabDamage||0)+' fist damage';
         if(this.faultLine&&p.faultDamage)destination+=' Fault Line · '+p.faultDamage+' damage';
       }
@@ -1369,6 +1374,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.chainHaul?{chainHaul:true}:{}),
         ...(this.basaltStack?{basaltStack:true}:{}),
         ...(this.magmaVolley?{magmaVolley:true}:{}),
+        ...(this.airburst?{airburst:true}:{}),
         ...(this.bellDrop?{bellDrop:true}:{}),
         ...(this.shieldTurn?{shieldTurn:true}:{}),
         ...(this.timeFracture?{timeFracture:true}:{}),
