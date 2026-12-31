@@ -411,6 +411,11 @@ export class GatehouseArt {
       fx.setDepth(11.7);
       caption=fight.ceiling.draw(b,fx)||caption;
       if(fight.campaign.ghostStep)caption=fight.ghost.draw(b,fx)||caption;
+      if(fight.campaign.bladeTheft){
+        if(b.phase==='disarm')caption='BLADE STOLEN';
+        else if(fight.theft.target())caption='SHOOT THE LANTERN';
+        else if(fight.theft.hub(b)?.lit)caption=b.high?'CUT OR SLIDE':'CUT OR JUMP';
+      }
     }
     const hud=this.hud.setVisible(true).clear();
     if(fight.campaign.shieldTurn&&b.arena&&!b.rung&&caption){

@@ -4381,6 +4381,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,controlPoint,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--blade-theft')){
+      await require('./blade-theft-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--ghost-step')){
       await require('./ghost-step-browser.js')(browser,{boot,advance,openChapters,touchApproach,resume,
         controlPoint,holdControl,untilBossPhase,wallet});

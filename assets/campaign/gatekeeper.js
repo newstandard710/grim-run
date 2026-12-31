@@ -56,6 +56,7 @@ export class Gatekeeper {
     const s=this.scene,p=s.player;
     if(g.phase==='cleared')return;
     g.ms+=dt;
+    if(!boss&&(g.phase==='disarm'||g.phase==='saw'))return this.theft.advance(dt);
     if(!boss&&g.phase==='ghost')return this.ghost.advance(g);
     if(!boss&&g.phase==='ceiling')return this.ceiling.advance(g,dt);
     if(!boss&&g.duel)return advanceDuel(this,g,dt);
@@ -228,6 +229,9 @@ export class Gatekeeper {
       if(this.campaign.ceilingRun)cue=this.ceiling.draw(state,this.clockFx)||cue;
       if(this.campaign.ghostStep)cue=this.ghost.draw(state,this.clockFx)||cue;
     }
+    // Leave room for the alternative dodge beside the Shoot button.
+    if(!b&&phase==='warning'&&this.campaign.bladeTheft&&this.theft.prompt())
+      cue=high?'OR SLIDE':'OR JUMP';
     if(this.label.text!==cue)this.label.setText(cue);
     const margin=this.label.width/2+8;
     // Keep the instruction above both the pulley and the jumping blade.
