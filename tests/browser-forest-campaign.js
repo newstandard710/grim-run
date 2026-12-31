@@ -4501,6 +4501,10 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,untilRoadEmber,holdControl,moveInArena,wallet});
       return;
     }
+    if(process.argv.includes('--star-snare')){
+      await require('./star-snare-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--facet-guard')){
       await require('./facet-guard-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;
