@@ -1,3 +1,29 @@
+# Grim Run — v0.128.0 · Skyfire
+
+[Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.128.0) · Home → Campaign → **Start Ashlands** after clearing Crystals.
+
+At **52 m**, **Jump** and **Shoot** the ember while the mint arrows are up. The blast throws you above a winged mask. As you fall, watch the dotted line from your bow. **Shoot** when it turns gold. The mask bursts for **one Gold**.
+
+| Ember | What to try |
+| --- | --- |
+| 52 m | Let the line drop to the mask. You have one shot on the way down. |
+| 168 m on Normal or 240 m on Hard | Pick either mask. The hit kicks you back up. Shoot the other on the next drop. |
+| 4,355 m on Normal or 4,312 m on Hard | Let the red X pass. Shoot the key at the bottom to free the top mask. You can take the middle one before or after the key. |
+
+A missed shot, a shield hit or landing ends the flight. Keep the Gold from every mask you broke. Stand and Shoot to quench an ember or slide and Shoot the snowflake to freeze it.
+
+**Cinder Keeper** · Jump and Shoot as the coal leaves the Keeper’s hand. Each mask takes one HP when you land. On the next throw, the key moves to the middle and frees the bottom mask. On Hard, track a fourth moving mask after the other three break. Miss them all and the Keeper winds up again.
+
+On a keyboard use **↑** to jump and **F** to shoot. Suspended runs keep their original shots.
+
+### Playtest
+
+[Try Skyfire](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=skyfire&seed=33) or [compare the earlier shot](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=before-skyfire&route=skip&seed=33) in separate saves. Watch which mask players choose after the first rebound. Ask **What made you fire or wait?**
+
+Run `node tests/skyfire.cjs` for shot selection, shields, recoil and rewards. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --skyfire --timing` for touch, keyboard, Rewind, saves, both clears and rematches. Set `GRIM_RENDERER=webgl` for WebGL.
+
+---
+
 # Grim Run — v0.127.0 · Star Snare
 
 [Play Crystals](https://newstandard710.github.io/grim-run/?release=0.127.0) · Home → Campaign → **Start Crystals** after clearing Caves.

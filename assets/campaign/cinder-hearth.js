@@ -1,12 +1,13 @@
+import {emberId,ignite,landSky} from './skyfire.js?v=a9235235ac27';
 import {unhook,swingChain} from './cinder-skip.js?v=7508df876342';
 import {dig,tunnel} from './ash-burrow.js?v=155c403f3bcb';
 import {advanceBank,catchBank} from './bank-shot.js?v=b746dc4607a6';
 import {light,burn,wildTarget} from './wildfire.js?v=93a11e230674';
 import {kick,skidMs,pinTarget,settle,clearPin} from './furnace-pin.js?v=95d746f8f62e';
-import {frostId,freeze,skate,clearIce,impact} from './frost-bolt.js?v=15a99760760d';
+import {freeze,skate,clearIce,impact} from './frost-bolt.js?v=15a99760760d';
 import {draftTarget,launch,cutCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
-import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=2d5899c6d0b2';
-import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=ed71df405755';
+import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=b01bd82f926c';
+import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=91bae9964303';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const mix = (a, b, t) => a + (b-a)*t;
@@ -65,7 +66,7 @@ export class CinderKeeper extends RoadKeeper {
 
   move(dt) {
     const b=this.campaign.guardian, s=this.scene, direction=s.ui.arenaDirection;
-    if (!direction || b.phase==='burrow' || b.phase==='fall' || b.phase==='cleared') return;
+    if (!direction || b.phase==='sky' || b.phase==='burrow' || b.phase==='fall' || b.phase==='cleared') return;
     const {left,right,span}=this.bounds(b);
     const previousX=s.player.x;
     b.facing=direction;
@@ -222,7 +223,7 @@ export class CinderKeeper extends RoadKeeper {
     b.destination=destinations[b.cycle%destinations.length];
     // A redirected coal can finish on the next scripted destination.
     if(b.destination===previous)b.destination=(previous+1)%3;
-    delete b.skipResult;delete b.burrowResult;delete b.bankTried;
+    delete b.skyTried;delete b.skyHit;delete b.skipResult;delete b.burrowResult;delete b.bankTried;
     this.clearJuggle(b);clearIce(b);clearPin(b);
     b.source=3-previous-b.destination;
     b.hot=this.campaign.hard?previous:-1;
@@ -262,6 +263,7 @@ export class CinderKeeper extends RoadKeeper {
   step(dt) {
     const b=this.campaign.guardian;
     if (!b.hearthHunt) return super.step(dt);
+    if(b.phase==='sky')return landSky(this,b);
     if(b.phase==='skip'){
       b.ms+=dt;
       return swingChain(this,b,dt);
@@ -305,7 +307,7 @@ export class CinderKeeper extends RoadKeeper {
     if (b.phase==='pin'||b.phase==='pinFlight')return pinTarget(this,b,lock);
     if (b.phase==='blast') return draftTarget(this,lock);
     if (b.phase!=='carry') return null;
-    return {...this.coal(b),kind:'ember',id:frostId(this,b,'keeper-coal-'+b.cycle,lock)};
+    return {...this.coal(b),kind:'ember',id:emberId(this,b,'keeper-coal-'+b.cycle,lock)};
   }
 
   strike(aim) {
@@ -314,6 +316,7 @@ export class CinderKeeper extends RoadKeeper {
     if (!aim || aim.id!==this.target(aim.id)?.id) return;
     if(b.phase==='wildfire'){b.wildBurn=b.ms;return;}
     if(b.phase==='pin'||b.phase==='pinFlight')return settle(this,b,true);
+    if(aim.id.startsWith('sky-'))return ignite(this,b,aim);
     if(aim.id.startsWith('ice-'))return freeze(this,b,aim);
     if (b.phase==='blast') {
       const s=this.scene,p=s.player;
