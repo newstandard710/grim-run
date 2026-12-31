@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=a82e8c616988';
 import {FrostCrown} from './frost-duel.js?v=488de07d5b86';
 import {StoneGuardian} from './stone-pursuit.js?v=b2f00d7a2b22';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=97e19894e41a';
+import {ForestGuardian} from './forest-hunt.js?v=e5354901701a';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=39d972975615';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=6f9b51e71b69';

@@ -99,7 +99,11 @@ module.exports=async(browser,h)=>{
             await frames(0);assert.deepEqual(await read(),landed);await shot('roll-'+size.width);
           }
         }
-        await h.touchApproach(page,target-12);
+        await h.touchApproach(page,target-19);
+        const rolling=await read();
+        assert.equal(rolling.cue,n===3?'Shell heading for the tree':'Shell heading for the rock');
+        assert.equal(rolling.shot.hit,undefined);
+        await meters(target-12);
         const smashed=await read();
         assert(smashed.shot.hit!=null&&smashed.hp===3);
         assert(await page.evaluate(m=>{

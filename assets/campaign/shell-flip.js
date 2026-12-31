@@ -24,6 +24,11 @@ export class ShellFlip {
   cue(){
     const s=this.s,p=s.player,a=p.shellFlip;
     if(!a){
+      // Once the shell pulls ahead, the rock or tree is already covered.
+      // Keep the intervening knot's instructions while it trails behind.
+      const b=p.shellShot;
+      if(b&&b.hit==null&&this.shot(b).target-p.x<=418)
+        return {text:b.goal===1760?'Shell heading for the tree':'Shell heading for the rock'};
       if(!p.sliding||!p.grounded||p.attackMs>0)return;
       const r=this.trail.spike.approach();
       if(r?.ready)return {text:'Hold Cut to flip',control:'attack'};
