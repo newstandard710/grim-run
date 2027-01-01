@@ -6,7 +6,7 @@ import {markSlabs} from './slab-ride.js?v=0d39f01353f8';
 import {BasaltColossus} from './basalt-causeway.js?v=16689db22f66';
 import {CinderKeeper} from './cinder-hearth.js?v=cb999069d1e8';
 import {PrismSentinel} from './prism-duel.js?v=48fbcd3a7bf4';
-import {Broodmother} from './brood-ambush.js?v=8a5a2d089a65';
+import {Broodmother} from './brood-ambush.js?v=0185b8b7be7a';
 import {FrostCrown} from './frost-duel.js?v=f013036abbd6';
 import {StoneGuardian} from './stone-pursuit.js?v=53997e05ad6e';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
@@ -126,6 +126,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         scene.events.once('shutdown',()=>node.removeEventListener(event,fn,options));
       };
       this.encounters.caves.slice.bind(listen);
+      this.encounters.caves.sling.bind(listen);
       listen(el('stag-race'),'click',()=>this.enter('forest',this.stagHard,false,true));
       listen(el('shadow-race'),'click',()=>this.enter('forest',this.stagHard,false,true,true));
       this.gallery=new BossGallery(this,progress,listen);
@@ -515,6 +516,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Preserve the air swing that was available when the attempt started.
             this.silkSpool=this.twinWings&&(d?d.silkSpool===true:
               !(meta().chapterPlaytest==='caves'&&trial.get('route')==='wings'));
+            // A saved roll keeps its original follow-up on Cut.
+            this.silkSling=this.silkSpool&&(d?d.silkSling===true:
+              !(meta().chapterPlaytest==='caves'&&trial.get('route')==='spool'));
             // A pre-Backdraft jump or furnace fight keeps its original shots.
             this.backdraft=chapter==='ashlands'&&(d?d.backdraft===true:
               !(meta().chapterPlaytest==='ashlands'&&trial.get('route')==='classic'));
@@ -893,7 +897,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.glassTwin?'Jump low beams and slide under high ones. A glass blade stays where you dodged. Switch height and Cut to strike together, or Shoot the open facet.':
         this.routeVersion===7?'Jump low beams or slide under high ones. To steal either beam, stand and tap Cut at the gold diamond. Shoot it back or risk a second catch.':
         'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.';
-      const silkLesson=this.silkSpool?'Slide under spiders. At the nest, jump and Cut on the landing mark. Circle the stick to wrap the queen. Cut again before the ring empties.':
+      const silkLesson=this.silkSling?'Slide and Shoot the first spider. Cut to catch it. Pull down and left, then release through the gold eggs. Hit them all to keep the roll.':
+        this.silkSpool?'Slide under spiders. At the nest, jump and Cut on the landing mark. Circle the stick to wrap the queen. Cut again before the ring empties.':
         this.twinWings?'Stand and Shoot a marked spider. Hold Cut to spread the bats through gold rings. Release to fold them in. Shoot as the queen stalks.':
         this.silkSlice?'Slide under the spider. Cut just after you pass. Swipe through gold and avoid red, or tap Cut to aim each end. Down + Cut as the queen stalks.':
         this.batRecall?'Cut the spider, then Cut again at the fleeing bat. Remember the signs. When they hide, repeat them with Cut and Shoot. Cut as the queen stalks.':
@@ -994,6 +999,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         }
         if(route.snares){this.encounter.trail.reset(p);delete p.chaseHits;delete p.heartBreaks;delete p.crosscuts;delete p.briarHits;delete p.brakeCuts;delete p.snareSlams;}
         if(this.silkDraw)delete p.silkWrap;
+        if(this.silkSling){delete p.sling;delete p.catchSpider;}
         if(this.echoFlock)delete p.flock;
         if(this.silkSwitch)delete p.silkPair;
         if(this.batRecall)delete p.recall;
@@ -1164,7 +1170,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         const p=this.scene.player;
         if(meta().chapterPlaytest)destination='Separate playtest save.';
         destination+=' Silk Draws '+(p.silkDraws||0)+' · Rocks smashed '+(p.silkSmashes||0)+
-          ' · Egg hits '+(p.silkCrushes||0);
+          (p.slingGold?' · Broodmother egg hits ':' · Egg hits ')+(p.silkCrushes||0);
+        if(p.slingGold)destination+=' · Silk Sling '+p.slingGold+' Gold';
         if(p.spoolDamage)destination+=' · Silk Spool '+p.spoolDamage+' damage';
         if(p.wingGold||p.wingDamage)destination+=' · Twin Wings '+(p.wingGold||0)+' Gold · '+(p.wingDamage||0)+' damage';
         if(p.sliceGold||p.sliceDamage)destination+=' · Silk Slice '+(p.sliceGold||0)+' Gold · '+(p.sliceDamage||0)+' damage';
@@ -1415,6 +1422,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.batRecall?{batRecall:true}:{}),
         ...(this.silkSlice?{silkSlice:true}:{}),
         ...(this.silkSpool?{silkSpool:true}:{}),
+        ...(this.silkSling?{silkSling:true}:{}),
         ...(this.twinWings?{twinWings:true}:{}),
         ...(this.broodRider?{broodRider:true}:{}),
         ...(this.glassTwin?{glassTwin:true}:{}),

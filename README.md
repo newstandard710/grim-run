@@ -1,3 +1,24 @@
+# Grim Run — v0.142.0 · Silk Sling
+
+[Play Caves](https://newstandard710.github.io/grim-run/?release=0.142.0) · Home → Campaign → **Start Caves** after clearing Tundra. No upgrades needed.
+
+At the **65 m** spider, hold **Slide** and tap **Shoot**. Tap **Cut** to catch the roll in a silk sling. Pull down and left anywhere on the web. The dots show where the spider will fly. When the egg lights up, let go.
+
+- At **398 m** (390 m on Hard), pull farther left for a low shot under the thorn and through both eggs.
+- At **4,040 m** (4,020 m on Hard), pull farther down to lob the spider over the thorn and break three eggs.
+
+Each egg earns one Gold. Hit every egg in a shot and the spider keeps rolling into the next rock. Miss one and you keep the Gold you collected, but you’ll need to jump the rock. Leave Cut alone for the original Silk Draw. Earlier saves keep the original controls.
+
+**Buttons or keyboard** · Hold Slide (Down) and Shoot (F), then Cut (A) to catch. Tap Cut to cycle through arcs and Jump (Up) to launch. You have eight seconds to aim.
+
+### Playtest
+
+[Try Silk Sling](https://newstandard710.github.io/grim-run/?playtest=caves&session=silk-sling&seed=33) or [compare the earlier Caves route](https://newstandard710.github.io/grim-run/?playtest=caves&session=before-sling&route=spool&seed=33) in separate saves. After the second shot, ask **How did you decide where to aim?**
+
+Run `node tests/silk-sling.cjs` for shot and recovery checks. Run `node tests/browser-forest-campaign.js --silk-sling` for both difficulties through Home, including interrupted shots, the Broodmother, rewards and replay.
+
+---
+
 # Grim Run — v0.141.0 · Burr Skip
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.141.0) · Home → Campaign → **Start Forest**. No upgrades needed.
