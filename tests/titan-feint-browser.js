@@ -118,8 +118,9 @@ module.exports=async(browser,h)=>{
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
         ashlands:{cleared:true},lavaUnlocked:true,...(hard?{lava:{cleared:true,bonus:3,bonusTotal:3}}:{})
       })),hard);
-      await open();await page.getByRole('button',{name:'SKIP',exact:true}).waitFor();
-      await shot('intro');await page.getByRole('button',{name:'SKIP',exact:true}).tap();
+      // Let the title finish. It can close between locating Skip and
+      // dispatching the tap on a busy software renderer.
+      await open();await shot('intro');
       await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
       if(hard)await page.evaluate(()=>document.getElementById('mute-actions').click());
       await h.touchApproach(page);await tap('vendor-intro-skip');

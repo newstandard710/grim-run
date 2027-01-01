@@ -75,6 +75,10 @@ global.window={GRIM_CONFIG:{attackDurationMs:260}};
           while(b.feint.shift)tick();
           t.jump(b);
         }
+        if(i===2&&hit){
+          assert.equal(t.cue(b).text.includes('2 damage'),b.hp>1);
+          assert.equal(t.cue(b).text.includes('Stay'),hard);
+        }
         // A queued punch is one contact, even if the button is mashed.
         const was=b.hp;
         t.cut(b);t.cut(b);t.jump(b);

@@ -154,7 +154,10 @@ export class TitanFeint {
       case 'track':return {text:d.cross?'Cross guard · Cut to bait':'Cut to bait the guard',control:'attack'};
       case 'open':
         if(d.up===d.block)return {text:'Jump · switch height',control:'jump'};
-        return {text:d.queued?'Punch queued':d.hits===2?(d.cross?'Stay · Cut ×2':'Cut · finish ×2'):'Cut to punch',control:'attack'};
+        if(d.queued)return {text:'Punch queued'};
+        if(d.hits<2)return {text:'Cut to punch',control:'attack'};
+        const finisher=b.hp===1?'Cut to finish':'Cut · 2 damage';
+        return {text:d.cross?'Stay · '+finisher:finisher,control:'attack'};
       case 'punch':return {text:d.up?'High punch':'Low punch'};
       case 'impact':return {text:d.blocked?'Blocked · switch first':'Hit · '+d.damage+' damage'};
       case 'drop':return {text:d.late?'Too late · try again':d.blocked?'Guard held':'Titan Feint · '+d.damage+' damage'};
@@ -215,14 +218,14 @@ export class TitanFeint {
             }
           }
         }else if(!aim){
-          const lit=d.up===up,r=d.hits===2?18:15;
+          const lit=d.up===up,double=d.hits===2&&b.hp>1,r=double?18:15;
           if(lit)for(let a=p.x+43;a<x-r-4;a+=12)
             g.fillStyle(cream).fillCircle(a,y,2);
           g.fillStyle(ink,.9).fillCircle(x,y,r+3);
           g.lineStyle(3,iron).strokeCircle(x,y,r);
           const part=open?1-clamp(b.ms/limit(b,d)):1;
           g.lineStyle(3,lit?gold:mint).beginPath().arc(x,y,r,-Math.PI/2,part*Math.PI*2-Math.PI/2).strokePath();
-          if(d.hits===2)g.lineStyle(2,cream).strokeCircle(x,y,12);
+          if(double)g.lineStyle(2,cream).strokeCircle(x,y,12);
           g.fillStyle(lit?gold:mint).fillTriangle(x-6,y-8,x+7,y,x-6,y+8);
           if(lit)brackets(g,x,y,r+7,cream);
         }
