@@ -1,8 +1,9 @@
-import {TwinWings} from './twin-wings.js?v=b7a71d056dcb';
+import {SilkSpool} from './silk-spool.js?v=e855cebfff7b';
+import {TwinWings} from './twin-wings.js?v=5c7926f4f5dc';
 import {SilkSlice} from './silk-slice.js?v=62e46ddfe910';
 import {BatRecall} from './bat-recall.js?v=5bec934e92c3';
 import {Broodmother as OldBroodmother} from './broodmother.js?v=4e48ec7dd235';
-import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=2587248c3c62';
+import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=49cdec51122a';
 import {EchoFlock,markRoosts} from './echo-flock.js?v=49114a54dd0d';
 import {FangShot} from './fang-shot.js?v=43e827d6b23c';
 import {BroodRider} from './brood-rider.js?v=521acd2eb754';
@@ -22,6 +23,7 @@ export class Broodmother extends OldBroodmother {
     this.flock = new EchoFlock(this.scene);
     this.recall = new BatRecall(this);
     this.slice = new SilkSlice(this);
+    this.spool = new SilkSpool(this);
     this.wings = new TwinWings(this);
     this.rider = new BroodRider(this);
     this.fang = new FangShot(this);
@@ -106,6 +108,7 @@ export class Broodmother extends OldBroodmother {
 
   move(dt) {
     const b = this.campaign.guardian, s = this.scene;
+    if (b.phase === 'spool' || b.phase === 'spoolDrop') return;
     if (b.phase === 'fall' || b.phase === 'cleared' || b.phase === 'wings' || b.phase === 'slice' || b.phase === 'silkSwitch' || b.phase === 'broodRide') return;
     const direction = s.ui.arenaDirection;
     if (!direction) return;
@@ -122,6 +125,8 @@ export class Broodmother extends OldBroodmother {
       case 'coil': return b.weaveEnd ?? (b.pass === 0 ? 1460 : b.second ? (hard ? 820 : 970) : (hard ? 980 : 1180));
       case 'dive': return b.severed ? 480 : (b.slant ? 475 : 405);
       case 'vault': return 490;
+      case 'spool':
+      case 'spoolDrop': return this.spool.duration(b);
       case 'wings': return b.wingEnd;
       case 'slice': return b.sliceEnd;
       case 'recall': return b.recallEnd;
@@ -154,6 +159,7 @@ export class Broodmother extends OldBroodmother {
   }
 
   beginSwing(b) {
+    if (this.campaign.silkSpool) this.spool.arm(b);
     if (b.phase === 'broodRide') return this.rider.arm(b);
     // Sample the marked floor on button-down. The loose end follows the
     // blade during windup, even when both thumbs move on the same frame.
@@ -210,7 +216,7 @@ export class Broodmother extends OldBroodmother {
   }
 
   startCoil(b) {
-    delete b.loopSwing; delete b.coilProgress;
+    delete b.spoolSwing; delete b.loopSwing; delete b.coilProgress;
     delete b.stitch; delete b.weaveEnd; delete b.hookAt; delete b.webHit;
     b.mark = clamp(this.playerFraction(b), .06, .94);
     if (this.campaign.crossStitch && !this.scene.ui.arenaDirection && !this.scene.player.attackMs) {
@@ -285,6 +291,8 @@ export class Broodmother extends OldBroodmother {
         } else { b.cuts = 0; b.phase = 'pinned'; }
         break;
       }
+      case 'spool':
+      case 'spoolDrop': this.spool.finish(b); break;
       case 'wings': this.wings.finish(b); break;
       case 'slice': this.slice.finish(b); break;
       case 'recall': this.recall.finish(b); break;
@@ -316,6 +324,7 @@ export class Broodmother extends OldBroodmother {
       }
       if (b.phase === 'silkSwitch')
         b.perch = mix(b.from, b.facing === 1 ? .82 : .18, clamp(b.ms/430,0,1));
+      if (b.phase === 'spool' || b.phase === 'spoolDrop') this.spool.step(b, b.ms-amount);
       if (b.phase === 'wings') this.wings.step(amount);
       if (b.phase === 'slice') this.slice.step(amount);
       if (b.phase === 'recall') this.recall.step(amount);
@@ -396,6 +405,7 @@ export class Broodmother extends OldBroodmother {
       return;
     }
     if (!b?.silkArena) return super.cut(hits);
+    if (this.campaign.silkSpool && this.spool.catch(b, hits)) return;
     if (b.phase === 'broodRide') return this.rider.cut(b, hits);
     if (this.hooking(b)) return this.hook(b, hits);
     if (b.phase !== 'pinned' || b.lastSwing === s.swingSequence) return;

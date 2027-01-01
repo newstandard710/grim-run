@@ -1,3 +1,23 @@
+# Grim Run — v0.134.0 · Silk Spool
+
+[Play Caves](https://newstandard710.github.io/grim-run/?release=0.134.0) · Home → Campaign → **Start Caves** after clearing Tundra.
+
+At **4,100 m**, wait for the Broodmother to mark the floor under your feet. Push the stick **up** and tap **Cut** in the air. The Scythe catches her silk and pulls her out of the dive.
+
+1. **Circle the stick** either way. Each half-turn wraps another gold band around the queen. Reversing direction unwinds the silk until the last band locks.
+2. **Cut again** to yank her down. Every band deals one damage. Take an early hit or go for all three on Normal and four on Hard.
+3. Watch the shrinking ring. If it runs out, she shakes loose and marks another dive. Dodge or Shoot the ceiling knot. You can try again after she climbs.
+
+On a keyboard, jump with **↑** and press **A**. Roll through **→ ↓ ← ↑** for two bands. Press **A** to slam. Standing and sliding cuts keep their usual counters. Suspended attempts keep the rules they started with.
+
+### Playtest
+
+[Try Silk Spool](https://newstandard710.github.io/grim-run/?playtest=caves&session=silk-spool&seed=33) or [compare the earlier fight](https://newstandard710.github.io/grim-run/?playtest=caves&session=before-spool&route=wings&seed=33) in separate saves. Watch the second dive. Ask **What made you decide when to swing again?**
+
+Run `node tests/silk-spool.cjs` for wrapping, reversals, timeouts and damage. With Chromium and Playwright, run `node tests/browser-forest-campaign.js --silk-spool` for both difficulties, saves, replays and earned rematches. Add `--spool-rewind` to close the page during Rewind. Set `GRIM_RENDERER=webgl` to repeat in WebGL.
+
+---
+
 # Grim Run — v0.133.0 · Antler Lock
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.133.0) · Home → Campaign → **Start Forest**

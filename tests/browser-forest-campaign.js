@@ -4309,6 +4309,10 @@ async function bossFoley(browser, chosen) {
       await require('./summit-strike-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;
     }
+    if(process.argv.includes('--silk-spool')){
+      await require('./silk-spool-browser.js')(browser,{boot,advance,openChapters,touchApproach,resume,controlPoint,untilBossPhase,wallet,checkArenaLayout});
+      return;
+    }
     if(process.argv.includes('--twin-wings')){
       await require('./twin-wings-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;
