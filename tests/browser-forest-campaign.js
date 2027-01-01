@@ -4530,6 +4530,10 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,untilRoadEmber,holdControl,moveInArena,wallet});
       return;
     }
+    if(process.argv.includes('--shardflight')){
+      await require('./shardflight-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,controlPoint,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--star-snare')){
       await require('./star-snare-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;
