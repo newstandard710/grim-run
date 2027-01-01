@@ -174,6 +174,7 @@ export class CausewayArt {
 
   pose(b) {
     const f=this.fight,s=this.s, floor=f.floor(), x=s.player.x;
+    if(b.feint)return f.titan.pose(b);
     const lead=Math.min(190,s.width*.39), pulse=Math.sin(s.elapsed*5.5);
     let frame=0, socketX=x+lead, sole=floor-31+2*Math.abs(pulse), lean=0;
     let elbow={x:socketX-35,y:sole-91}, hand={x:socketX-54,y:sole-14};
@@ -358,6 +359,11 @@ export class CausewayArt {
   }
 
   caption(b) {
+    if(this.fight.campaign.titanFeint){
+      const cue=this.fight.titan.cue(b);
+      if(cue)return cue.text.toUpperCase();
+      if(b.phase==='bridge'&&!b.boarded&&!this.s.player.grounded)return 'LAND AND SHOOT TO RIDE';
+    }
     if(this.s.player.volleyEdge!=null)return 'VOLLEY READY';
     if(this.fight.campaign.anvilRun){
       const cue=this.fight.anvil.cue(b);
@@ -428,9 +434,11 @@ export class CausewayArt {
     if(this.fight.campaign.anvilRun)this.fight.anvil.draw(this.details,b);
     if(this.fight.campaign.slabRide)this.fight.ride.draw(this.details,b);
     if(this.fight.campaign.deathKnell)this.fight.knell.draw(this.details,b);
+    if(this.fight.campaign.titanFeint)this.fight.titan.draw(this.details,b);
     const x=s.width*.50, floorY=this.fight.floor()-s.renderCameraY;
     // Keep release instructions and health below the pickup and hit notices.
-    const y=s.height>s.width?Math.max(this.fight.campaign.slabRide?145:102,floorY-246):this.fight.campaign.slabRide?112:
+    const y=b.feint?(s.height>s.width?Math.max(135,floorY-300):Math.min(s.height-14,floorY-7)):
+      s.height>s.width?Math.max(this.fight.campaign.slabRide?145:102,floorY-246):this.fight.campaign.slabRide?112:
       Math.max(64,Math.min(75,floorY-225));
     const cue=this.caption(b);
     this.label.setText(cue).setPosition(x,y).setVisible(Boolean(cue));
