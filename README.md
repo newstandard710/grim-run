@@ -1,3 +1,23 @@
+# Grim Run — v0.146.0 · Bolt Ladder
+
+[Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.146.0) · Home → Campaign → **Start The Last Gate** after clearing Lava. No upgrades needed.
+
+At **868 m**, hold **Slide** and tap **Shoot** as the second gate closes. The bolt springs you off the ground. **Shoot again** when the ring under your boots turns gold. You’ll land on your own bolt. **Cut** to dive through the seal and earn one Gold per rung.
+
+- **2,390 m** · Take one Gold or **Jump** off the bolt. Wait for the red cross to open and shoot on the way down for two.
+- **6,230 m** · Climb again. The last socket closes at the top of the jump, so shoot on the way up for three.
+- **Gatekeeper** · After the passing Cut, pull the stick **down** and **Shoot** as the arena doors close. Push **up** to jump from each bolt. Climb all the way and Cut to break the shield. The last court takes three rungs on Normal and four on Hard. Read the arrows before jumping.
+
+A mistimed shot or a crumbling foothold costs the climb. Dodge the next sweep or take on the Keeper’s charge. You keep what you earned at earlier gates. Standing shots still hit the hourglass. On keyboard use **↓** for Slide, **F** for Shoot, **↑** for Jump and **A** for Cut.
+
+### Playtest
+
+[Try Bolt Ladder](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=bolt-ladder&seed=33) or [compare the earlier sliding shot](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=before-ladder&route=pinball&seed=33) in separate saves. After the fourth gate, ask **What made you decide when to dive?**
+
+Run `node tests/bolt-ladder.cjs` for timing, recovery and reward checks. Run `node tests/browser-forest-campaign.js --bolt-ladder` for both difficulties, replay, saves and earned rematches. Add `--ladder-rewind` to close the game during Rewind and repeat a dive.
+
+---
+
 # Grim Run — v0.145.0 · Titan Feint
 
 [Play Lava](https://newstandard710.github.io/grim-run/?release=0.145.0) · Home → Campaign → **Start Lava** after clearing Ashlands. After two wins against the Basalt Colossus, go straight to **Bosses → Basalt Colossus → Battle**. A Hard Campaign win unlocks the Hard rematch.

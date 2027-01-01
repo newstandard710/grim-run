@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.145.0</title>
+  <title>GRIM RUN — v0.146.0</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -429,7 +429,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.145.0</div>
+    <div class="home-edition">GRIM RUN · v0.146.0</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -501,7 +501,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Forest playtest</a> · <a href="?playtest=endless" target="_blank" rel="noopener">Endless playtest</a></div>
-      <div class="mini" id="menu-edition">v0.145.0</div>
+      <div class="mini" id="menu-edition">v0.146.0</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -872,7 +872,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.145.0',
+  version: '0.146.0',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -3485,7 +3485,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=36d01c04ebf4');
+        await import('./assets/campaign/forest.js?v=d0b2ea70bea0');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -3742,6 +3742,7 @@ window.GRIM_CONFIG = Object.freeze({
         this.campaign.encounter.resizeArena?.(this.campaign.guardian,this.player,previousWidth,this.width);
         this.cameraX=this.campaign.encounter.cameraX();
       }
+      if(this.ladderGate)this.cameraY=this.campaign.encounter.ladder.cameraY(this.player,this.cameraFloorY(this.width,this.height));
       this.syncWorldScroll();
       this.resizeObstacles(this.obstacles,dy);
       for(const obj of [...this.coins,...this.souls])obj.baseY+=dy;
@@ -3774,6 +3775,8 @@ window.GRIM_CONFIG = Object.freeze({
           campaign.encounter.resizeArena(boss,f.player,previousWidth,this.width);
           f.cameraX=campaign.encounter.cameraX(boss,this.width);
         }else f.cameraX-=dx;
+        if(campaign?.boltLadder&&(boss?.ladder||f.player.gate?.ladder))
+          f.cameraY=campaign.encounter.ladder.cameraY(f.player,this.cameraFloorY(this.width,this.height,boss));
         for(const e of f.enemies){e.y+=dy;e.homeY+=dy;}
         for(const b of [...f.bullets,...f.fireballs,...f.combatViews])b.y+=dy;
         for(const arc of f.chainArcs||[]){arc.y1+=dy;arc.y2+=dy;}
@@ -3796,6 +3799,11 @@ window.GRIM_CONFIG = Object.freeze({
       this.appliedDownhillOffset=this.downhillOffset;
       this.cameras.main.setScroll(this.cameraX,this.cameraY+this.appliedDownhillOffset);
     }
+    get ladderGate(){
+      if(!this.campaign?.active||!this.campaign.boltLadder)return;
+      const gate=this.campaign.guardian||this.player?.gate;
+      if(gate?.ladder)return gate;
+    }
     get pinballGate(){
       if(!this.campaign?.active||!this.campaign.ironPinball)return;
       const gate=this.campaign.guardian||this.player?.gate;
@@ -3806,7 +3814,7 @@ window.GRIM_CONFIG = Object.freeze({
       return phase==='spool'||phase==='spoolDrop';
     }
     get guardianStance(){
-      if(this.windingSilk||this.campaign?.guardian?.feint)return true;
+      if(this.ladderGate||this.windingSilk||this.campaign?.guardian?.feint)return true;
       if(this.player?.slice||this.player?.icefall||this.player?.stone?.phase==='tilt')return true;
       if(this.player?.ceiling)return false;
       if(this.campaign?.guardian?.arena)return this.campaign.guardian.phase==='broodRide'||!this.ui.arenaDirection;
@@ -4388,6 +4396,10 @@ window.GRIM_CONFIG = Object.freeze({
       if(this.pinballGate||this.windingSilk||this.graveRush||this.campaign?.guardian?.phase==='broodRide'||this.campaign?.guardian?.phase==='lock')return;
       if(this.state!=='playing'||this.practiceScale()===0)return;
       const p=this.player;
+      if(this.ladderGate){
+        if(this.ladderGate.ladder.stage==='perch')this.campaign.encounter.ladder.leap(this.ladderGate);
+        return;
+      }
       if(this.campaign?.guardian?.feint)return this.campaign.encounter.titan.jump(this.campaign.guardian);
       if(p.icefall||p.geode?.active||p.stone?.phase==='tilt')return;
       if(p.pack)return this.campaign.encounter.pack.send('wolf');
@@ -4555,6 +4567,7 @@ window.GRIM_CONFIG = Object.freeze({
       const p = this.player;
       if (this.state!=='playing' || this.practiceScale()===0) return;
       if(this.campaign?.guardian?.feint)return this.campaign.encounter.titan.cut(this.campaign.guardian);
+      if(this.ladderGate)return this.campaign.encounter.ladder.cut(this.ladderGate);
       if(this.pinballGate)return this.campaign.encounter.pinball.flip(this.pinballGate);
       if(this.windingSilk)return this.campaign.encounter.spool.pull(this.campaign.guardian);
       if(p.geode?.active)return this.campaign.encounter.geode.cut();
@@ -4683,7 +4696,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.ui.showTimeSlow(remaining,remaining>0?this.powerManager.slowEffect().durationMs:0);
     }
     startSlide() {
-      if(this.campaign?.guardian?.feint)return;
+      if(this.ladderGate||this.campaign?.guardian?.feint)return;
       if(this.pinballGate||this.windingSilk||this.graveRush||this.campaign?.guardian?.phase==='broodRide'||this.campaign?.guardian?.phase==='lock')return;
       const p=this.player;
       if(this.state!=='playing' || this.practiceScale()===0 || p.wall || p.holdSlide) return;
@@ -5623,7 +5636,7 @@ window.GRIM_CONFIG = Object.freeze({
         }
         const platforms=this.soulPlatform||[];
         const currentPlatform=platforms.find(plat=>plat.id===p.onSoulPlatform);
-        if(!rushing&&p.grounded){
+        if(!rushing&&!this.ladderGate&&p.grounded){
           if(p.onSoulPlatform!==false){
             if(currentPlatform&&feetOverlapPlatform(p.x,currentPlatform)){
               p.y=currentPlatform.y;p.velocityY=0;
@@ -5632,7 +5645,7 @@ window.GRIM_CONFIG = Object.freeze({
             p.grounded=false;p.coyoteMs=C.coyoteMs;p.velocityY=0;this.refillFlightHover();
           }else{p.y=localGround;p.velocityY=0;}
         }
-        if(!cliff&&!rushing&&!p.grounded){
+        if(!cliff&&!this.ladderGate&&!rushing&&!p.grounded){
           const priorY=p.y;
           if(p.hovering){
             const spent=Math.min(frameMs,p.hoverBudgetMs);
@@ -5883,7 +5896,8 @@ window.GRIM_CONFIG = Object.freeze({
         this.campaign?.gale&&this.campaign.guardian?.loft?
           Math.min(1,Math.max(0,(510-this.height)/125))*Math.min(1,Math.max(0,(anchor-this.player.y)/84))*72:0;
       const floor=this.cameraFloorY(this.width,this.height);
-      const target=anchor-(this.player.burrow?Math.min(floor,this.height*.57,this.height-174):floor)-lift;
+      const target=this.ladderGate?this.campaign.encounter.ladder.cameraY(this.player,floor):
+        anchor-(this.player.burrow?Math.min(floor,this.height*.57,this.height-174):floor)-lift;
       const delta=target-this.cameraY;
       if(Math.abs(delta)>8){
         const referenceEase=this.state==='portal'?.28:.115;
@@ -6092,6 +6106,9 @@ window.GRIM_CONFIG = Object.freeze({
         if(this.player.sawFlight)return false;
         if(this.campaign.encounter.theft.shoot())return true;
       }
+      if(this.ladderGate)return this.campaign.encounter.ladder.shoot(this.ladderGate);
+      if(this.campaign?.active&&this.campaign.boltLadder&&
+        this.campaign.encounter.ladder.shoot(this.campaign.guardian||this.player.gate))return true;
       if(this.player.sky)return this.campaign.encounter.shootSky();
       if(this.player.relay)return this.campaign.encounter.relay.turn(false);
       if(this.player.fireline||this.player.ravens||this.player.shard)return false;
@@ -6502,7 +6519,8 @@ window.GRIM_CONFIG = Object.freeze({
       if(p.geode)return this.campaign.encounter.geode.prompt(result);
       if(this.campaign?.active&&this.campaign.ceilingRun){
         const fight=this.campaign.encounter;
-        const cue=(this.campaign.ironPinball&&fight.pinball.prompt(this.campaign.guardian||p.gate))||
+        const cue=(this.campaign.boltLadder&&fight.ladder.prompt(this.campaign.guardian||p.gate))||
+          (this.campaign.ironPinball&&fight.pinball.prompt(this.campaign.guardian||p.gate))||
           (this.campaign.bladeTheft&&fight.theft.prompt())||
           (this.campaign.ghostStep&&fight.ghost.prompt())||fight.ceiling.prompt();
         if(cue)return this.ui.showTrailFeedback(cue.text,result,cue.control,false,true);
