@@ -1,7 +1,7 @@
 import {clearIce} from './frost-bolt.js?v=15a99760760d';
 import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3bd';
-import {Gatekeeper} from './gatehouse.js?v=73d4280e6e0b';
+import {Gatekeeper} from './gatehouse.js?v=a0a0051b6832';
 import {markSlabs} from './slab-ride.js?v=0d39f01353f8';
 import {BasaltColossus} from './basalt-causeway.js?v=16689db22f66';
 import {CinderKeeper} from './cinder-hearth.js?v=cb999069d1e8';
@@ -593,6 +593,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // An interrupted warning keeps its original standing Cut and bow.
             this.bladeTheft=this.ghostStep&&(d?d.bladeTheft===true:
               !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='ghost'));
+            // Keep an interrupted airborne swing on its original gate rules.
+            this.ironPinball=this.bladeTheft&&(d?d.ironPinball===true:
+              !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='theft'));
             this.focusEnabled=this.routeVersion===4 && (d?d.focusEnabled!==false:trial.get('tempo')!=='normal');
             // Pre-0.23 attempts have no manualFocus flag. Keep their original clock,
             // even if a different comparison link reopened the save.
@@ -836,7 +839,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       };
       this.finishStory=finish;
       el('campaign-screen').dataset[sceneArt]='1';
-      const gateLesson=this.bladeTheft?'Stand and Cut when the saw turns gold. Shoot it at a branch or rock for one Gold. Save it for two at another sweep or break a Keeper seal.':
+      const gateLesson=this.ironPinball?'Jump and Cut the hanging ball as the gate closes. Tap Cut when the dotted line turns gold. Break the outer locks before the middle. Try it as the arena doors close.':
+        this.bladeTheft?'Stand and Cut when the saw turns gold. Shoot it at a branch or rock for one Gold. Save it for two at another sweep or break a Keeper seal.':
         this.ghostStep?'Dodge the sweep. Slide and Cut at the crescent. Cut again to blink through gold skulls. Wait for red to clear. At the Keeper, catch them all. Or shoot the lock.':
         this.ceilingRun?'Dodge the sweep. Stand and Cut at the mint arrow. Tap Jump to switch between ceiling and floor. Catch the diamonds. At the Keeper, Cut before shooting the lock.':
         this.shadowDuel?'Slide and Cut at the violet shadow. It copies your swings. Jump over low cuts and slide under high ones to hit the gate. Change height for more Gold.':
@@ -1084,6 +1088,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             final.endingPending=hard?'hard':true;
             if(this.bellDrop&&!s.teleportUsed&&!s.forestPracticeUsed)
               final.lastBells={attempt:this.id,gold:s.player.bellGold||0,hits:s.player.bellHits||0,turns:s.player.shieldTurns||0,
+                ...(s.player.pinballGold||s.player.pinballHits?{pinballGold:s.player.pinballGold||0,pinballHits:s.player.pinballHits||0}:{}),
                 ...(s.player.theftGold||s.player.theftHits?{theftGold:s.player.theftGold||0,theftHits:s.player.theftHits||0}:{}),
                 ...(s.player.ghostGold||s.player.ghostHits?{ghostGold:s.player.ghostGold||0,ghostHits:s.player.ghostHits||0}:{}),
                 ...(s.player.ceilingGold||s.player.ceilingHits?{ceilingGold:s.player.ceilingGold||0,ceilingHits:s.player.ceilingHits||0}:{}),
@@ -1308,6 +1313,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           if(bells?.attempt===attempt){
             const fractured=bells.fractureGold||bells.fractureHits;
             if(fractured)result+=' Time Fracture · '+bells.fractureGold+' Gold · '+bells.fractureHits+' Keeper hits';
+            const pinball=bells.pinballGold||bells.pinballHits;
+            if(pinball)result+=' Iron Pinball · '+bells.pinballGold+' Gold · '+bells.pinballHits+(bells.pinballHits===1?' seal':' seals');
             const theft=bells.theftGold||bells.theftHits;
             if(theft)result+=' Blade Theft · '+bells.theftGold+' Gold · '+bells.theftHits+(bells.theftHits===1?' seal':' seals');
             const ghost=bells.ghostGold||bells.ghostHits;
@@ -1318,7 +1325,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(duel)result+=' Shadow Duel · '+bells.duelGold+' Gold · '+bells.duelHits+(bells.duelHits===1?' seal':' seals');
             if(bells.keyGold||bells.keyHits)result+=' Key Shuffle · '+bells.keyGold+' Gold · '+bells.keyHits+(bells.keyHits===1?' seal':' seals');
             if(bells.wireHits)result+=' Tripwire · '+bells.wireHits+(bells.wireHits===1?' seal':' seals');
-            if(bells.gold||bells.hits||(!theft&&!ghost&&!ceiling&&!duel&&!bells.turns&&!fractured&&!bells.wireHits&&!bells.keyGold&&!bells.keyHits))result+=' Bell Drop · '+bells.gold+' Gold · '+bells.hits+' Keeper hits';
+            if(bells.gold||bells.hits||(!pinball&&!theft&&!ghost&&!ceiling&&!duel&&!bells.turns&&!fractured&&!bells.wireHits&&!bells.keyGold&&!bells.keyHits))result+=' Bell Drop · '+bells.gold+' Gold · '+bells.hits+' Keeper hits';
             if(bells.turns)result+=' · Shield Turns '+bells.turns;
           }
           el('campaign-detail').textContent=result;
@@ -1431,6 +1438,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.tripwire?{tripwire:true}:{}),
         ...(this.ghostStep?{ghostStep:true}:{}),
         ...(this.bladeTheft?{bladeTheft:true}:{}),
+        ...(this.ironPinball?{ironPinball:true}:{}),
         ...(this.ceilingRun?{ceilingRun:true}:{}),
         ...(this.shadowDuel?{shadowDuel:true}:{}),
         ...(this.keyShuffle?{keyShuffle:true}:{}),
