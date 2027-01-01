@@ -6,8 +6,8 @@ import {light,burn,wildTarget} from './wildfire.js?v=93a11e230674';
 import {kick,skidMs,pinTarget,settle,clearPin} from './furnace-pin.js?v=95d746f8f62e';
 import {freeze,skate,clearIce,impact} from './frost-bolt.js?v=15a99760760d';
 import {draftTarget,launch,cutCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
-import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=a9cc1b131509';
-import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=0779b5ae273a';
+import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=fdce2c32e282';
+import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=a615adf859b2';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const mix = (a, b, t) => a + (b-a)*t;

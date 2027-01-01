@@ -72,6 +72,11 @@ export class CinderKeeper {
   resetWildfire(){clearWild(this.scene.player);}
   wildfireCue(){
     const b=this.campaign.guardian;
+    // Keep the slide counter in reach. Jumping changes the offer to Fireline.
+    if(b?.phase==='latch'&&this.campaign.fireline){
+      if(this.overHotGrate(b))return;
+      if(this.scene.player.grounded)return wildCue(this)||this.line.cue();
+    }
     return (this.campaign.fireline&&this.line.cue())||(this.campaign.ravenGuard&&this.ravens.cue())||skyCue(this,b)||skipCue(this,b)||burrowCue(this,b)||(this.campaign.bankShot&&bankCue(this,b,b?4:pots(this)))||wildCue(this);
   }
   shootSky(){return shootSky(this);}

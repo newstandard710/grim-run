@@ -39,6 +39,20 @@ for(const [,js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g))
   let attempts=0,routes=0;
   for(const hard of [false,true]){
     const marks=[1,hard?3:2,-1];
+    {
+      const {p,f,b}=setup(hard,33,0);
+      p.grounded=true;p.attackCooldownMs=0;
+      p.x=f.hearth(b,b.destination);
+      assert.equal(f.wildfireCue().control,'jump');
+      p.x-=58;
+      assert.equal(f.wildfireCue().control,'slide');
+      p.sliding=true;
+      assert.equal(f.wildfireCue().text,'Cut · Wildfire');
+      p.sliding=false;p.grounded=false;
+      assert.equal(f.wildfireCue().text,'Cut · Fireline');
+      b.hot=1;p.x=f.hearth(b,1);p.grounded=true;
+      assert.equal(f.wildfireCue(),undefined);
+    }
     for(let seed=1;seed<=128;seed++)for(const i of marks){
       const {p,route,f}=setup(hard,seed,i);
       f.line.cast();assert(p.fireline);
