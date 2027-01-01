@@ -1,3 +1,23 @@
+# Grim Run — v0.137.0 · Furnace Dash
+
+[Play Lava](https://newstandard710.github.io/grim-run/?release=0.137.0) · Home → Campaign → **Start Lava** after clearing Ashlands.
+
+At **58 m**, hold **Slide** and tap **Shoot** before the striped edge. Let go of Slide. Your slab has a spike on its nose. **Hold Cut** to build speed and drive the gold spike through the seal under the raised hammer. **Release Cut** to brake when you see red crosses.
+
+- **164 m on Normal or 174 m on Hard** · Break the first seal, brake, then hold Cut again as the second hammer lifts.
+- **Last marked split** · Start slow. When the arrows turn green, accelerate and keep holding through the close pair.
+- **Basalt Colossus at 4,700 m** · Slide and Shoot before the split. Each seal you break deals one damage when you ram the fist. The giant brings up to three hammers on Normal or four on Hard. The second pass starts closed. On a double break, jump the first split and dash at the second.
+
+A miss costs that seal. You still reach the far bank with one Gold per seal you broke on the way across. On a keyboard use **Down** to slide, **F** to shoot and **A** to boost. Shooting after boarding still starts Chain Haul. Suspended attempts keep their original controls.
+
+### Playtest
+
+[Try Furnace Dash](https://newstandard710.github.io/grim-run/?playtest=lava&session=furnace-dash&seed=33) or [compare the earlier crossing](https://newstandard710.github.io/grim-run/?playtest=lava&session=before-dash&route=airburst&seed=33) in separate saves. At the second crossing, ask **When did you decide to slow down?**
+
+Run `node tests/furnace-dash.cjs` for spacing, timing, recovery and damage. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --furnace-dash` for both difficulties, touch and keyboard controls, saves, replay and earned rematches. Add `--dash-rewind` for interrupted Rewind.
+
+---
+
 # Grim Run — v0.136.0 · Raven Guard
 
 [Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.136.0) · Home → Campaign → **Start Ashlands** after clearing Crystals.

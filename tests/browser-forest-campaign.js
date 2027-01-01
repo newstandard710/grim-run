@@ -4455,6 +4455,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,basaltPosition,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--furnace-dash')){
+      await require('./furnace-dash-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        basaltPosition,holdControl,controlPoint,wallet});
+      return;
+    }
     if(process.argv.includes('--airburst')){
       await require('./airburst-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         basaltPosition,holdControl,wallet});
