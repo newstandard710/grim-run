@@ -1,3 +1,4 @@
+import {drawRavens} from './raven-guard.js?v=0d6fb235758f';
 import {drawSky} from './skyfire.js?v=a9235235ac27';
 import {drawChain} from './cinder-skip.js?v=7508df876342';
 import {drawSeam} from './ash-burrow.js?v=155c403f3bcb';
@@ -30,6 +31,12 @@ export function keeperPose(fight,b,force) {
       show=b.cycle?ease(t/.30):1; frame=t<.22?'idle':'stoke'; angle=-dir*6*ease(t/.74); break;
     case 'carry':
       frame='throw';angle=dir*7*(1-ease(t/.34));show=1-ease((t-.18)/.31);break;
+    case 'ravens': {
+      const a=s.player.ravens;
+      show=ease(t);frame=a.paid&&a.hit?'blast':'open';
+      if(frame==='blast'&&!s.reducedMotion)angle=dir*8;
+      break;
+    }
     case 'sky': case 'skip': frame='open';break;
     case 'burrow':
       frame=s.player.burrow.end!=null?'blast':'stoke';break;
@@ -397,7 +404,8 @@ export class FurnaceArt {
       if(!s.reducedMotion&&b.ms<300)sparks(fg,p.x,floor-65,b.ms/300,ice,15,52);
     }
     if(b.phase==='bank')drawBank(fg,fight,b);
-    if(fight.campaign.skyfire&&drawSky(fg,fight,b))cue='';
+    if(b.phase==='ravens'){drawRavens(fg,fight,b);cue='';}
+    else if(fight.campaign.skyfire&&drawSky(fg,fight,b))cue='';
     else if(fight.campaign.cinderSkip&&drawChain(fg,fight,b))cue='';
     else if(fight.campaign.ashBurrow&&drawSeam(g,fight,b,fg))cue='';
     else if(b.phase==='stoke'&&bankCue(fight,b,4)){
