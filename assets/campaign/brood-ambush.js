@@ -1,3 +1,4 @@
+import {SilkSling} from './silk-sling.js?v=c87e5a2b7245';
 import {SilkSpool} from './silk-spool.js?v=e855cebfff7b';
 import {TwinWings} from './twin-wings.js?v=5c7926f4f5dc';
 import {SilkSlice} from './silk-slice.js?v=62e46ddfe910';
@@ -19,6 +20,7 @@ export class Broodmother extends OldBroodmother {
     super(campaign);
     this.art = new AmbushArt(this.scene);
     this.silk = new SilkDraw(this);
+    this.sling = new SilkSling(this);
     this.pair = new SilkSwitch(this);
     this.flock = new EchoFlock(this.scene);
     this.recall = new BatRecall(this);
@@ -36,6 +38,7 @@ export class Broodmother extends OldBroodmother {
   crossing(dt) {
     super.crossing(dt);
     if (this.campaign.silkDraw) this.silk.step();
+    if (this.scene.player.sling) this.sling.step(dt);
     if (this.campaign.echoFlock) this.flock.step(dt);
     if (this.scene.player.wings) this.wings.step(dt);
     if (this.scene.player.slice) this.slice.step(dt);
@@ -93,6 +96,7 @@ export class Broodmother extends OldBroodmother {
     delete s.player.flock;
     delete s.player.recall;
     delete s.player.slice;
+    delete s.player.sling; delete s.player.catchSpider;
     delete s.player.wings;
     delete s.player.silkPair;
     s.enemies = []; s.obstacles = []; s.fireballs = []; s.bullets = []; s.coins = []; s.souls = [];
@@ -377,7 +381,11 @@ export class Broodmother extends OldBroodmother {
     if (aim?.id?.startsWith('wings-') && this.wings.target(aim.id)) return this.wings.begin(aim);
     if (!b && this.campaign.silkDraw) {
       if (this.campaign.echoFlock && aim && this.flock.target(aim.id)) this.flock.hit(aim);
-      else if (aim && this.silk.roadTarget(aim.id)) this.silk.wrap(aim);
+      else if (aim && this.silk.roadTarget(aim.id)) {
+        this.silk.wrap(aim);
+        const p = this.scene.player;
+        if (this.campaign.silkSling && p.catchSpider === p.nextSpider) this.sling.catch();
+      }
       return;
     }
     if (!b?.silkArena) return super.strike(aim);
@@ -424,6 +432,7 @@ export class Broodmother extends OldBroodmother {
   render() {
     const b = this.campaign.guardian;
     this.silk.hide();
+    this.sling.hide();
     this.flock.hide();
     this.recall.hide();
     this.slice.hide();
@@ -434,6 +443,7 @@ export class Broodmother extends OldBroodmother {
       if (b && this.campaign.active && !b.silkArena) super.prepare();
       super.render();
       if (!b && this.campaign.active && this.campaign.silkDraw) this.silk.draw();
+      if (!b && this.campaign.active && this.campaign.silkSling) this.sling.draw();
       if (!b && this.campaign.active && this.campaign.echoFlock) this.flock.draw();
       if (!b && this.campaign.active && this.campaign.silkSlice) this.slice.draw();
       if (!b && this.campaign.active && this.campaign.batRecall) this.recall.draw();
@@ -449,5 +459,5 @@ export class Broodmother extends OldBroodmother {
     if (this.campaign.silkSwitch) this.pair.draw();
   }
 
-  hide() { super.hide(); this.art.hide(); this.silk.hide(); this.flock.hide(); this.recall.hide(); this.slice.hide(); this.wings.hide(); this.pair.hide(); }
+  hide() { super.hide(); this.art.hide(); this.silk.hide(); this.sling.hide(); this.flock.hide(); this.recall.hide(); this.slice.hide(); this.wings.hide(); this.pair.hide(); }
 }
