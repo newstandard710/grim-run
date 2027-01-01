@@ -4485,6 +4485,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,basaltPosition,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--raven-guard')){
+      await require('./raven-guard-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,untilRoadEmber,controlPoint,wallet});
+      return;
+    }
     if(process.argv.includes('--skyfire')){
       await require('./skyfire-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,untilRoadEmber,holdControl,wallet});

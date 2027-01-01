@@ -1,3 +1,23 @@
+# Grim Run — v0.136.0 · Raven Guard
+
+[Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.136.0) · Home → Campaign → **Start Ashlands** after clearing Crystals.
+
+At **52 m**, stand and **Shoot** the ember. Tap **Cut** as the bolt flies or just as the ember goes out. Point the stick **right** toward the diving raven. Keep pointing and **Cut when its ring turns gold**. The raven drops one Gold on its way back.
+
+- **168 m on Normal or 240 m on Hard** · Aim up for the first dive and left for the second. If you miss one, you can still catch the next.
+- **Last marked ember** · Start left. Watch the second raven turn from the right to overhead before you swing. Finish right.
+- **Cinder Keeper at 4,500 m** · Shoot the flying coal and tap Cut. Each raven you turn strikes the Keeper for one damage, up to three on Normal or four on Hard. The next flock starts from the opposite side.
+
+On a keyboard, use **F** to Shoot, **A** to Cut and the **arrow keys** to aim. A single standing shot still quenches the ember. Suspended runs keep their original controls.
+
+### Playtest
+
+[Try Raven Guard](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=raven-guard&seed=33) or [compare the previous quench](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=before-ravens&route=skyfire&seed=33) in separate saves. At the last flock, ask **What did you watch to decide when to swing?**
+
+Run `node tests/raven-guard.cjs` for timing, spacing, missed dives and damage. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --raven-guard` for both difficulties, replay, saves and earned rematches. Add `--raven-rewind` for interrupted Rewind.
+
+---
+
 # Grim Run — v0.135.0 · Shardflight
 
 [Play Crystals](https://newstandard710.github.io/grim-run/?release=0.135.0) · Home → Campaign → **Start Crystals** after clearing Caves.
