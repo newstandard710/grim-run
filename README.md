@@ -1,3 +1,24 @@
+# Grim Run — v0.147.0 · Millstone
+
+[Play Foothills](https://newstandard710.github.io/grim-run/?release=0.147.0) · Home → Campaign → **Start Foothills** after clearing Forest. No upgrades needed.
+
+At **315 m**, stand and **Cut** the mint loop on the flying stone. While the Sling sight is up, tap **Jump** to ride the stone. Watch the teeth on its left edge.
+
+- **One tooth** · Jump over red. When the gold seam rolls under your boots, **Cut** in the air to lock the wheel. The landing cracks the seam for one Gold. Jump early enough and you can land on gold without braking.
+- **Two teeth** · At **1,175 m**, jump both in one leap. Let the wheel roll until you land. The next tooth comes alone.
+- **Three landings** · At **3,220 m**, alternate a single, a pair and another single. Each good landing pays immediately. A miss ends the ride and leaves your hearts and earlier Gold intact.
+- **Stone Guardian** · Jump the ridge, then hook the throw and Jump. Each gold landing knocks off one HP. A full ride deals four damage on Normal or five on Hard.
+
+On keyboard, press **A** to Cut and **↑** to Jump. You can still Cut at a ring to throw the stone or use Slide at the marked slabs for Shale Tilt. Suspended runs keep the controls they started with.
+
+### Playtest
+
+[Ride the wheel](https://newstandard710.github.io/grim-run/?playtest=foothills&session=millstone&seed=33) or [try the earlier Jump](https://newstandard710.github.io/grim-run/?playtest=foothills&session=before-mill&route=tilt&seed=33) in separate saves. After the second ride, ask **How did you decide when to use the Scythe?**
+
+Run `node tests/millstone.cjs` for timing, contact, clearance and reward checks. Run `node tests/browser-forest-campaign.js --millstone` for both Campaign difficulties and earned rematches. Add `--mill-rewind` for interrupted Rewind and a second landing.
+
+---
+
 # Grim Run — v0.146.0 · Bolt Ladder
 
 [Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.146.0) · Home → Campaign → **Start The Last Gate** after clearing Lava. No upgrades needed.

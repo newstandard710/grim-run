@@ -1,3 +1,4 @@
+import {Millstone} from './millstone.js?v=dc9ae2726068';
 import {ShaleTilt} from './shale-tilt.js?v=2fd746152d06';
 
 // The sight and the projectile share one vertical scale. Keep only numbers
@@ -9,7 +10,7 @@ const low=51,high=144,limit=1850,flight=270;
 const play=name=>window.GRIM_ACTION_AUDIO?.play('sling-'+name);
 
 export class StoneSling {
-  constructor(pass){this.pass=pass;this.s=pass.s;this.tilt=new ShaleTilt(pass.s);}
+  constructor(pass){this.pass=pass;this.s=pass.s;this.tilt=new ShaleTilt(pass.s);this.mill=new Millstone(pass.s);}
   get stone(){return this.s.player.stone;}
 
   ready(){
@@ -62,9 +63,11 @@ export class StoneSling {
   }
   cue(){
     const a=this.stone;
+    if(a.phase==='mill')return this.mill.cue();
     if(a.phase==='tilt')return this.tilt.cue();
     if(a.phase!=='aim')return;
-    const offer=this.tilt.available()?{priority:true,option:'Slide · tip the slab'}:{};
+    const offer=this.tilt.available()&&(!this.mill.offered()||a.age<500)?{priority:true,option:'Slide · tip the slab'}:
+      this.mill.offered()?{priority:true,option:'Jump · ride the wheel'}:{};
     const h=this.target();
     if(h){
       const text=a.boss?(h===low?'Cut · fist ×1':'Cut · heart ×3'):
@@ -83,6 +86,7 @@ export class StoneSling {
   step(){
     const s=this.s,p=s.player,a=this.stone;
     a.age=(s.elapsed-a.start)*1000;
+    if(a.phase==='mill')return this.mill.step();
     if(a.phase==='tilt')return this.tilt.step();
     if(a.phase==='impact'){
       if(a.age>=400)delete p.stone;
@@ -144,6 +148,7 @@ export class StoneSling {
   }
   draw(g){
     const s=this.s,p=s.player,a=this.stone,{x,y,floor}=this.frame();
+    if(a.phase==='mill')return this.mill.draw(g);
     if(a.phase==='tilt')return this.tilt.draw(g);
     if(a.phase==='impact'){
       if(!a.hit)return;
