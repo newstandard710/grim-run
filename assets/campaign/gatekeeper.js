@@ -59,6 +59,7 @@ export class Gatekeeper {
     if(!boss&&(g.phase==='disarm'||g.phase==='saw'))return this.theft.advance(dt);
     if(!boss&&g.phase==='ghost')return this.ghost.advance(g);
     if(!boss&&g.phase==='ceiling')return this.ceiling.advance(g,dt);
+    if(!boss&&g.pin)return this.pinball.advance(g);
     if(!boss&&g.duel)return advanceDuel(this,g,dt);
     if(!boss&&g.keyPairs)return advanceKeys(this,g);
     if(!boss&&(g.phase==='fracture'||g.phase==='shatter'))return advanceClock(this,g);
@@ -238,7 +239,10 @@ export class Gatekeeper {
     const raised=!b&&this.campaign.bellDrop&&(phase==='ceiling'||state.duel||state.keyPairs||['warning','sweep','unhook','drop','fracture','shatter'].includes(phase));
     const side=raised&&floor-s.renderCameraY<328&&s.width>565;
     const lx=Math.max(s.cameraX+margin,Math.min(x+(side?margin+27:0),s.cameraX+s.width-margin));
-    const ly=Math.max(s.renderCameraY+77,floor-(raised&&!side?226:state.duel?138:152));
+    // Keep the other choices clear of the ball hanging above the key.
+    const ball=this.campaign.ironPinball&&this.pinball.offer(state);
+    const lift=ball?(floor-s.renderCameraY>=310?226:140):raised&&!side?226:state.duel?138:152;
+    const ly=Math.max(s.renderCameraY+77,floor-lift);
     this.label.setVisible(Boolean(cue)).setPosition(lx,ly);
     if(b)for(let i=0;i<3;i++)g.fillStyle(i<b.hp?gold:iron).fillRect(lx-22+i*16,ly+3,12,4);
   }

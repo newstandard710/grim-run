@@ -1,11 +1,12 @@
+import {IronPinball} from './iron-pinball.js?v=aa64988da46d';
 import {BladeTheft} from './blade-theft.js?v=ceaa66bbaf13';
 import {advanceDuel,recordCut} from './shadow-duel.js?v=db531f7f2681';
 import {advanceKeys,cutKey} from './key-shuffle.js?v=97bcc9e1574f';
 import {plantWire,pullWire,topple} from './tripwire.js?v=d57d60849117';
 import {advanceClock,clockTarget,markCut,stopClock} from './time-fracture.js?v=c5c4607dba74';
 import {haulMs,cutLink} from './bell-drop.js?v=4dd3460d03b7';
-import {Gatekeeper as RoadGate} from './gatekeeper.js?v=25ab7da62cc9';
-import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=fddf2586edf7';
+import {Gatekeeper as RoadGate} from './gatekeeper.js?v=47b695d43f7f';
+import {GatehouseArt, keeperPose, lanternAt} from './gatehouse-art.js?v=74d520385df0';
 
 const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -16,6 +17,7 @@ const sound = (cue, u = .5) => window.GRIM_ACTION_AUDIO?.play('guardian-gate-'+c
 export class Gatekeeper extends RoadGate {
   constructor(campaign) {
     super(campaign);
+    this.pinball=new IronPinball(this);
     this.theft=new BladeTheft(this);
     this.art=new GatehouseArt(this.scene);
   }
@@ -92,7 +94,7 @@ export class Gatekeeper extends RoadGate {
     if(b.phase==='disarm'||b.phase==='saw')return;
     if (b.arena) {
       // While the blades are locked the stick moves both fighters together.
-      if (b.duel||b.keyPairs||b.phase==='bind'||b.phase==='lever'||b.phase==='turn') return;
+      if (b.pin||b.duel||b.keyPairs||b.phase==='bind'||b.phase==='lever'||b.phase==='turn') return;
       const direction=s.ui.arenaDirection;
       if (!direction||b.phase==='fall'||b.phase==='cleared') return;
       const {left,right,span}=this.bounds(b);
@@ -253,6 +255,7 @@ export class Gatekeeper extends RoadGate {
     if(b.phase==='disarm'||b.phase==='saw')return this.theft.advance(dt);
     if(b.phase==='ghost')return this.ghost.advance(b);
     if(b.phase==='ceiling')return this.ceiling.advance(b,dt);
+    if(b.pin)return this.pinball.advance(b);
     if(b.duel)return advanceDuel(this,b,dt);
     if(b.keyPairs)return advanceKeys(this,b);
     switch (b.phase) {
@@ -390,6 +393,7 @@ export class Gatekeeper extends RoadGate {
   cut(hits) {
     const b=this.campaign.guardian,s=this.scene,p=s.player;
     const g=b||p.gate;
+    if(this.campaign.ironPinball&&g&&(g.pin||this.pinball.cut(g,hits)))return;
     if(this.campaign.bladeTheft&&g&&this.theft.cut(g,hits))return;
     if(this.campaign.ghostStep&&g&&this.ghost.cut(g,hits))return;
     if(this.campaign.ceilingRun&&g&&this.ceiling.cut(g,hits))return;
@@ -427,8 +431,10 @@ export class Gatekeeper extends RoadGate {
     const b=this.campaign.guardian;
     if (!this.campaign.active||!b?.gatehouse) { this.art.hide(); super.render(); }
     else { super.hide(); this.art.draw(this,b); }
+    if(this.campaign.active&&this.campaign.ironPinball)this.pinball.draw(b||this.scene.player?.gate);
+    else this.pinball.hide();
     if(this.campaign.active&&this.campaign.bladeTheft)this.theft.draw();
     else this.theft.hide();
   }
-  hide() { super.hide(); this.art.hide(); this.theft.hide(); }
+  hide() { super.hide(); this.art.hide(); this.theft.hide(); this.pinball.hide(); }
 }

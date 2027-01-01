@@ -120,7 +120,7 @@ module.exports=async(browser,h)=>{
     const marks=hard?[50,166,4112]:[50,156,4239];
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.120.0':'0.137.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.120.0':'0.138.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
         ashlands:{cleared:true},lavaUnlocked:true,...(hard?{lava:{cleared:true,bonus:3,bonusTotal:3}}:{})

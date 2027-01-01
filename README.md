@@ -1,3 +1,23 @@
+# Grim Run — v0.138.0 · Iron Pinball
+
+[Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.138.0) · Home → Campaign → **Start The Last Gate** after clearing Lava.
+
+At **155 m**, jump as the gate closes and **Cut** the hanging iron ball. Watch the dotted line sweep across the lock as the ball rolls down the flipper. Tap **Cut** when the line turns gold. On a keyboard, hold **Space** to jump and tap **A** to swing or flip.
+
+- **2,150 m** · Pick either lock. The ball rebounds to the opposite flipper, so the next shot sweeps the other way.
+- **4,510 m** · Break both outside locks to free the center one. Each broken lock earns one Gold, even if you lose the ball. Miss the first shot and you get a full sweep warning.
+- **Gatekeeper at 6,666 m** · Break the first seal as usual. Jump and Cut as the arena doors close. Clear both locks to crack the second seal. The last board starts on the right with three locks on Normal or four on Hard. Lose the ball and the shield duel resumes.
+
+Standing and sliding cuts still work. Suspended attempts keep their original controls.
+
+### Playtest
+
+[Try Iron Pinball](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=iron-pinball&seed=33) or [play the previous gates](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=before-pinball&route=theft&seed=33) in separate saves. After the second gate, ask **What made you choose when to flip on the rebound?**
+
+Run `node tests/iron-pinball.cjs` for timing, missed shots, chains and recovery. Run `node tests/browser-forest-campaign.js --iron-pinball` in Chromium for both difficulties, touch, keyboard, save recovery, replay and rematches. Add `--pinball-rewind` to test interrupted Rewind.
+
+---
+
 # Grim Run — v0.137.0 · Furnace Dash
 
 [Play Lava](https://newstandard710.github.io/grim-run/?release=0.137.0) · Home → Campaign → **Start Lava** after clearing Ashlands.

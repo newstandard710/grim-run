@@ -378,7 +378,9 @@ export class GatehouseArt {
         fx.fillStyle(i%2?mint:ivory,(1-t)*.95).fillEllipse(l.x+Math.cos(a)*dist,l.y+Math.sin(a)*dist-54*t,3,6);
       }
     }
-    const cx=s.width*.50, cy=s.height>s.width?Math.max(81,(floor-s.renderCameraY-242)*.87):Math.max(23,Math.min(38,s.height*.081));
+    // Portrait HP pips normally sit over the shield. Keep them above the locks.
+    const cx=s.width*.50, cy=s.height>s.width?Math.max(81,b.pin?s.height*.2:(floor-s.renderCameraY-242)*.87):
+      Math.max(23,Math.min(38,s.height*.081));
     let caption=this.caption(b);
     if(fight.campaign.bellDrop&&b.arena){
       if(b.phase==='measure'&&!b.returning)caption=b.rung?'CHAIN ARMED':'SHOOT BELL FOR A TRAP';
