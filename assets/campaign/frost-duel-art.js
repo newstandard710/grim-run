@@ -46,6 +46,12 @@ export function crownPose(fight,b,t) {
     case 'return':
       frame = t < .7 ? b.kind : 'hurt';
       x += ease(t)*7; angle += ease(t)*10; break;
+    case 'icefall': {
+      const kick=s.player.icefall?.recoil||0;
+      frame=kick?'hurt':'open';
+      if(!s.reducedMotion){x+=kick*15;angle+=kick*8;}
+      break;
+    }
     case 'saw': {
       const recoil=1-clamp((b.ms-(b.biteAt??-200))/180);
       frame='open'; x-=18-10*recoil; angle=-3+7*recoil;

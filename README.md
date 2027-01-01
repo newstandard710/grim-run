@@ -1,3 +1,23 @@
+# Grim Run — v0.140.0 · Icefall
+
+[Play Tundra](https://newstandard710.github.io/grim-run/?release=0.140.0) · Home → Campaign → **Start Tundra** after clearing Foothills.
+
+At **238 m** on Normal or **246 m** on Hard, stand and **hold Cut** as the lone wisp appears. An ice spire grows beside you. The dotted arc shows where its tip will land. **Release Cut on gold** to topple the spire onto the wisp for one Gold. On a keyboard, hold and release **A**.
+
+- **2,340 m** · Pick either wisp. Each hit plants the next spire. Reach the far one first and the next spire falls back toward you.
+- **3,350 m** · Hold past the red shield. Hit the far wisp to drop the shield, then strike back to the left. Each hit pays immediately. If you miss them all here or at 2,340 m, the wisp winds up again. Shoot or dodge.
+- **Frost Crown at 3,900 m** · Dodge the volley. At the exposed heart, hold **Slide** (Down) and start growing with **Cut**. Use Cut alone for the rest of the chain. The final wisp deals two damage, for up to four per opening on Normal or five on Hard.
+
+Shoot and the original dodges still work. Hold Cut without Slide at the open heart for Crown Saw. Suspended attempts keep their original controls.
+
+### Playtest
+
+[Try Icefall](https://newstandard710.github.io/grim-run/?playtest=tundra&session=icefall&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=tundra&session=before-icefall&route=echo&seed=33) in separate saves. After the third group, ask **What made you decide which wisp to hit first?**
+
+Run `node tests/icefall.cjs` for timing, targeting, recovery and rewards. Run `node tests/browser-forest-campaign.js --icefall` for both difficulties, touch, keyboard, reloads, rotation, replay and rematches. Add `--icefall-rewind` for interrupted Rewind.
+
+---
+
 # Grim Run — v0.139.0 · Shale Tilt
 
 [Play Foothills](https://newstandard710.github.io/grim-run/?release=0.139.0) · Home → Campaign → **Start Foothills** after clearing Forest.
