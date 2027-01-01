@@ -4409,6 +4409,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,controlPoint,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--bolt-ladder')){
+      await require('./bolt-ladder-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        controlPoint,holdControl,untilBossPhase,breachGate,wallet});
+      return;
+    }
     if(process.argv.includes('--iron-pinball')){
       await require('./iron-pinball-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         controlPoint,holdControl,untilBossPhase,breachGate,wallet});
