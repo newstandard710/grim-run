@@ -1,6 +1,6 @@
 # Grim Run — v0.145.0 · Titan Feint
 
-[Play Lava](https://newstandard710.github.io/grim-run/?release=0.145.0) · Home → Campaign → **Start Lava** after clearing Ashlands. If you’ve already beaten the Basalt Colossus, you can go straight to the fight from **Bosses**.
+[Play Lava](https://newstandard710.github.io/grim-run/?release=0.145.0) · Home → Campaign → **Start Lava** after clearing Ashlands. After two wins against the Basalt Colossus, go straight to **Bosses → Basalt Colossus → Battle**. A Hard Campaign win unlocks the Hard rematch.
 
 At **4,700 m**, jump over the break, then **jump onto the giant’s hand**. When your boots touch stone, **Shoot**. Now you’re riding its fist.
 
