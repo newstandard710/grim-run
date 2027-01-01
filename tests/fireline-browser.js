@@ -132,6 +132,8 @@ module.exports=async(browser,h)=>{
       }
       for(let i=0;i<2;i++){
         const b=await h.untilBossPhase(page,'latch',90);await frames(0);
+        assert.match(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.art.caption.text),
+          /CUT THE COAL.*OR JUMP/,'Grounded players still see the grate counter');
         const shapes=[b.cycle%2?'near':'far'];
         if(b.hp>2)shapes.push(strong?'pivot':'both');
         await play(i?name+'-finish':name,shapes);
@@ -147,7 +149,8 @@ module.exports=async(browser,h)=>{
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
         crystals:{cleared:true},ashlandsUnlocked:true,...(hard?{ashlands:{cleared:true,bonus:3,bonusTotal:3}}:{})
       })),hard);
-      await open();await page.getByRole('button',{name:'SKIP',exact:true}).tap();
+      // Let the timed lesson close naturally, even when WebGL is slow to paint.
+      await open();
       await page.waitForFunction(()=>grimRun.scene.scenes[0].state==='playing');
       if(hard)await page.evaluate(()=>document.getElementById('mute-actions').click());
       assert((await read()).on);

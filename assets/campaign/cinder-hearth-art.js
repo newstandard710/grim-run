@@ -420,7 +420,7 @@ export class FurnaceArt {
     }
     if(b.phase==='wildfire')drawWild(fg,fight,b);
     if(fight.campaign.wildfire&&wildCue(fight)&&!overHotGrate)cue='';
-    if(b.phase==='latch'&&fight.campaign.fireline&&fight.line.cue())cue='';
+    if(b.phase==='latch'&&!s.player.grounded&&fight.campaign.fireline&&fight.line.cue())cue='';
     if(b.pinReady)cue=drawPin(fg,fight,b,p,t)||cue;
     // Keep the instruction close to the fight and clear of Pause on tall phones.
     const cueY=b.pinReady&&s.height>520?Math.max(hy+28,floor-top-p.size-22):hy+10;
