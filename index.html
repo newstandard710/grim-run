@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.136.0</title>
+  <title>GRIM RUN — v0.137.0</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -429,7 +429,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.136.0</div>
+    <div class="home-edition">GRIM RUN · v0.137.0</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -501,7 +501,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Forest playtest</a> · <a href="?playtest=endless" target="_blank" rel="noopener">Endless playtest</a></div>
-      <div class="mini" id="menu-edition">v0.136.0</div>
+      <div class="mini" id="menu-edition">v0.137.0</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -872,7 +872,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.136.0',
+  version: '0.137.0',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -3485,7 +3485,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=d6c4b64cfed0');
+        await import('./assets/campaign/forest.js?v=ab27afac8b11');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -4388,7 +4388,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(p.stone&&this.campaign.cliffbound&&this.campaign.encounter.cliff.jump())return;
       if(p.ghost)return;
       if(p.ceiling)return this.campaign.encounter.ceiling.jump();
-      if(p.slab?.burst||p.slab?.volley||p.burrow||p.flip||p.rail||p.slab?.stack?.launch!=null||p.slab?.haul?.finish!=null)return;
+      if(p.slab?.dash||p.slab?.burst||p.slab?.volley||p.burrow||p.flip||p.rail||p.slab?.stack?.launch!=null||p.slab?.haul?.finish!=null)return;
       if(p.ravens||p.sky||p.wings||p.slice||p.spike||p.shellFlip||p.shard||p.snare||p.facets)return;
       if(p.silkPair)return this.campaign.encounter.pair.swap();
       if(p.owl){this.campaign.encounter.trail.owl.flap();return;}
@@ -4551,7 +4551,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(p.ghost)return this.campaign.encounter.ghost.blink();
       if(p.ceiling||p.burrow||p.wall||p.split||p.fork||p.rail||p.flip)return;
       if(this.campaign?.active&&this.campaign.frostFlip&&this.campaign.encounter.flip.begin())return;
-      if(p.volleyEdge!=null||p.slab?.volley)return;
+      if(p.slab?.dash||p.volleyEdge!=null||p.slab?.volley)return;
       if(p.slab?.burst)return this.campaign.encounter.ride.burst.cut();
       if(p.slab?.haul)return this.campaign.encounter.ride.haul.cut();
       if(p.bank)return this.campaign.encounter.tiltBank();
@@ -4658,7 +4658,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(this.windingSilk||this.graveRush||this.campaign?.guardian?.phase==='broodRide'||this.campaign?.guardian?.phase==='lock')return;
       const p=this.player;
       if(this.state!=='playing' || this.practiceScale()===0 || p.wall || p.holdSlide) return;
-      if(p.ravens||p.sky||p.pack||p.stone?.phase==='cliff'||p.ghost||p.ceiling||p.wings||p.slice||p.spike||p.shellFlip||p.shard||p.snare||p.facets||p.slab?.burst||p.volleyEdge!=null||p.slab?.volley)return;
+      if(p.ravens||p.sky||p.pack||p.stone?.phase==='cliff'||p.ghost||p.ceiling||p.wings||p.slice||p.spike||p.shellFlip||p.shard||p.snare||p.facets||p.slab?.dash||p.slab?.burst||p.volleyEdge!=null||p.slab?.volley)return;
       if(p.geode&&this.campaign.encounter.geode.lift())return;
       if(p.stone?.phase==='cairn'&&this.campaign.encounter.cairn.kick())return;
       // Steering or bracing continues the current slide without reusing Slow Time.
@@ -4702,7 +4702,7 @@ window.GRIM_CONFIG = Object.freeze({
       // Ignore synthetic button releases from a pause/menu transition.
       // A kick spends the tap. Leave the next vine jump upright on release.
       if (this.state==='playing' && wasHolding)
-        p.slideReleaseBufferMs=p.burrow||p.flip||p.rail||p.slab?.wheel||p.slab?.haul||p.kickSlide||p.bounce||p.dive?0:C.slideReleaseComboMs;
+        p.slideReleaseBufferMs=p.burrow||p.flip||p.rail||p.slab?.dash||p.slab?.wheel||p.slab?.haul||p.kickSlide||p.bounce||p.dive?0:C.slideReleaseComboMs;
       delete p.kickSlide;
       // Finish the minimum ground slide duration to prevent flicker.
       // An already activated aerial tuck stays latched until landing.
@@ -5697,7 +5697,7 @@ window.GRIM_CONFIG = Object.freeze({
           // Delay. Finish the low swing on release without changing clearance.
           const backcutSlide=p.wraith?.low&&(this.backSwing||
             p.wraith.duck&&p.holdSlide&&p.wraith.done==null&&this.distance<p.wraith.m+20);
-          if (!p.burrow&&!p.rail&&!p.slab?.wheel&&!p.slab?.haul&&!p.spring&&!p.dive&&!waveSlide&&!backcutSlide&&!p.shave?.tapped&&((!p.holdSlide && !lowSwing && p.slideMs>=C.slideMinMs) || (expired && !p.slab && !this.holdingUnderOverhang()))) {
+          if (!p.burrow&&!p.rail&&!p.slab?.dash&&!p.slab?.wheel&&!p.slab?.haul&&!p.spring&&!p.dive&&!waveSlide&&!backcutSlide&&!p.shave?.tapped&&((!p.holdSlide && !lowSwing && p.slideMs>=C.slideMinMs) || (expired && !p.slab && !this.holdingUnderOverhang()))) {
             p.sliding=false;
             // The first recovery drawing is still low for 22ms. Overhead attacks
             // make contact when the hood starts to rise on the following pose.
@@ -5962,7 +5962,7 @@ window.GRIM_CONFIG = Object.freeze({
     }
     startGraveRush(){
       if(this.windingSilk||this.campaign?.guardian?.phase==='lock')return false;
-      if(this.state!=='playing'||this.practiceScale()===0||this.graveRush||this.player.geode?.active||this.player.stone?.phase==='cliff'||this.player.spike||this.player.shellFlip||this.player.wings||this.player.slice||this.player.flip||this.player.pack||this.player.echo?.active||this.player.curl||this.player.rail||this.player.fork||this.player.shard||this.player.snare||this.player.facets||this.player.bank||this.player.ravens||this.player.sky||this.player.skipChain||this.player.burrow||this.player.slab?.burst||this.player.volleyEdge!=null||this.player.slab?.volley||this.player.slab?.haul||
+      if(this.state!=='playing'||this.practiceScale()===0||this.graveRush||this.player.geode?.active||this.player.stone?.phase==='cliff'||this.player.spike||this.player.shellFlip||this.player.wings||this.player.slice||this.player.flip||this.player.pack||this.player.echo?.active||this.player.curl||this.player.rail||this.player.fork||this.player.shard||this.player.snare||this.player.facets||this.player.bank||this.player.ravens||this.player.sky||this.player.skipChain||this.player.burrow||this.player.slab?.dash||this.player.slab?.burst||this.player.volleyEdge!=null||this.player.slab?.volley||this.player.slab?.haul||
         !this.powerManager.level('graveRush')||this.rushCooldownMs>0)return false;
       const p=this.player,limit=this.rushBoundary(),target=p.x+C.rushMeters*C.pxPerMeter;
       const to=this.rushLanding(target,limit);
@@ -6064,8 +6064,9 @@ window.GRIM_CONFIG = Object.freeze({
       if(this.player.fork)return this.campaign.encounter.fork.shoot();
       if(this.player.recall){this.campaign.encounter.recall.call('S');return true;}
       if(this.player.ghost||this.player.wings||this.player.slice||this.player.ceiling||this.player.burrow||this.player.flip||this.player.pack||this.player.echo?.active||this.player.curl||this.player.rail||this.player.slab?.haul)return false;
-      if(this.player.volleyEdge!=null||this.player.slab?.volley||this.player.slab?.burst)return false;
-      if((this.campaign?.active&&this.campaign.airburst&&this.campaign.encounter.ride.burst.shoot())||
+      if(this.player.slab?.dash||this.player.volleyEdge!=null||this.player.slab?.volley||this.player.slab?.burst)return false;
+      if((this.campaign?.active&&this.campaign.furnaceDash&&this.campaign.encounter.ride.dash.shoot())||
+        (this.campaign?.active&&this.campaign.airburst&&this.campaign.encounter.ride.burst.shoot())||
         (this.campaign?.active&&this.campaign.magmaVolley&&this.campaign.encounter.ride.volley.shoot())||
         (this.player.slab?.targets&&this.campaign.encounter.ride.haul.shoot())){
         this.gunCooldownMs=Combat.SHOT_MS[this.powerManager.level('rapidFire')];
@@ -6526,6 +6527,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(this.campaign?.active&&this.campaign.airburst&&
         (p.slab?.burst||!(p.hovering||p.wingOutcome?.until>this.elapsed||p.knell))&&
         this.campaign.encounter.ride.burst.prompt())return;
+      if(this.campaign?.active&&this.campaign.furnaceDash&&this.campaign.encounter.ride.dash.prompt())return;
       if(this.campaign?.active&&this.campaign.magmaVolley&&this.campaign.encounter.ride.volley.prompt())return;
       if(this.campaign?.active&&this.campaign.basaltStack&&this.campaign.encounter.ride.stack.prompt(p.slab))return;
       if(p.slab?.targets&&!p.slab.release){
