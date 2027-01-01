@@ -1,3 +1,23 @@
+# Grim Run — v0.143.0 · Mirror Relay
+
+[Play Crystals](https://newstandard710.github.io/grim-run/?release=0.143.0) · Home → Campaign → **Start Crystals** after clearing Caves. No upgrades needed.
+
+At **52 m**, stand and **Shoot** the bracketed lantern. Tap **Slide** to catch the beam, then **Cut** to turn the gold mirror. Leave the light on the gem until its ring fills. Each gem shatters for one Gold.
+
+- At **208 m** (282 m on Hard), break the first gem, then **Shoot** to tilt the violet mirror toward the second.
+- At **4,114 m** (4,075 m on Hard), **Cut** switches rows. **Shoot** tilts both violet mirrors together. A red shield blocks one exit at a time. Wait for it to move or switch to another gem.
+- At the **Prism Sentinel** (4,300 m), stand and Shoot during the first beam warning, then tap Slide. Each gem takes one HP. Break up to three on Normal or four on Hard. The layout turns upside down on the next cycle.
+
+You keep each hit when time runs out. Miss every gem and the original beam winds up again. Jump over a low beam or slide under a high one. On keyboard, use **F** to Shoot, **Down** to Slide and **A** to Cut. Shoot twice to keep using Shardflight. Suspended attempts keep their original controls.
+
+### Playtest
+
+[Try Mirror Relay](https://newstandard710.github.io/grim-run/?playtest=crystals&session=mirror-relay&seed=33) or [compare the previous hook](https://newstandard710.github.io/grim-run/?playtest=crystals&session=before-relay&route=flight&seed=33) in separate saves. After the last lantern, ask **How did you decide which gem to hit next?**
+
+Run `node tests/mirror-relay.cjs` for beam timing, shielding, recovery and damage. Run `node tests/browser-forest-campaign.js --mirror-relay` for Normal and Hard through Home, including saved beams, replay and boss rematches. Add `--relay-rewind` to interrupt Rewind across a paid hit.
+
+---
+
 # Grim Run — v0.142.0 · Silk Sling
 
 [Play Caves](https://newstandard710.github.io/grim-run/?release=0.142.0) · Home → Campaign → **Start Caves** after clearing Tundra. No upgrades needed.
