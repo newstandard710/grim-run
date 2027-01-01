@@ -56,6 +56,12 @@ export function ambushPose(fight, b, t) {
       if (b.mountAt != null) height = mix(height,96,smooth((b.ms-b.mountAt)/220));
       if (b.flash > 0) { height *= 1.14; angle = -b.facing*8*b.flash/265; }
       break;
+    case 'spool':
+    case 'spoolDrop': {
+      const pose=fight.spool.pose(b,floor,h,lift);
+      ({frame,x,height,bottom,angle}=pose);
+      break;
+    }
     case 'wings':
     case 'slice': {
       const drop=s.reducedMotion?1:smooth(b.ms/310);
@@ -377,7 +383,9 @@ export class AmbushArt {
       for(const side of [-1,1]) strand(g,at+side*31,top-3,at+side*(22+recoil),socketY-19,12+recoil,ivory,1-t,1.8);
     } else if(phase==='fangAim'||phase==='fangFall') {
       for(const d of [-1,1])strand(g,p.x+d*50,top,p.x+d*18,socketY,7,ivory,.72,1.6);
-    } else if(!['pinned','broodRide','buck','fall','cleared'].includes(phase)) {
+    } else if(phase==='spool') {
+      for(const d of [-1,1])strand(g,p.x+d*32,top,p.x+d*9,socketY,7,ivory,.76,2);
+    } else if(!['spoolDrop','pinned','broodRide','buck','fall','cleared'].includes(phase)) {
       const root=fight.world(b,b.perch);
       strand(g,root-16,top-6,socketX,socketY,11,ivory,.8,2.1);
       strand(g,root+19,top-6,socketX+5,socketY,5,mint,.48);
@@ -439,9 +447,11 @@ export class AmbushArt {
       if(phase==='stalk'&&!s.gunCooldownMs&&fight.wings.target())caption='SHOOT · TWIN WINGS';
       if(phase==='wings')caption=fight.wings.cue().toUpperCase();
     }
+    if(fight.campaign.silkSpool)caption=fight.spool.draw(fg,b,p,caption);
     if(this.title.text!==caption)this.title.setText(caption);
-    const wingCue=fight.campaign.twinWings&&['arrival','stalk','wings'].includes(phase);
-    const cx=s.width/2, cy=s.height>s.width?(fight.campaign.crossStitch?84:48):wingCue?s.height-42:8;
+    const lowCue=fight.campaign.twinWings&&['arrival','stalk','wings','spool','spoolDrop'].includes(phase)||
+      fight.campaign.silkSpool&&coiling;
+    const cx=s.width/2, cy=s.height>s.width?(fight.campaign.crossStitch?84:48):lowCue?s.height-42:8;
     const barY=cy+20;
     this.title.setVisible(true).setPosition(cx,cy);
     const width=Math.min(112,s.width*.23);

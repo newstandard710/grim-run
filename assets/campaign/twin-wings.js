@@ -1,5 +1,5 @@
 import {drawShotBrackets} from './road-cues.js?v=d4452cbbda33';
-import {ambushPose} from './brood-ambush-art.js?v=2587248c3c62';
+import {ambushPose} from './brood-ambush-art.js?v=49cdec51122a';
 
 const ink=0x21152f, mint=0x82ffde, gold=0xffcb63, rose=0xff8388, white=0xfff6d8;
 const sound=name=>window.GRIM_ACTION_AUDIO?.play(name);

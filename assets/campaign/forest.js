@@ -6,7 +6,7 @@ import {markSlabs} from './slab-ride.js?v=002a40339b3a';
 import {BasaltColossus} from './basalt-causeway.js?v=b9010290c824';
 import {CinderKeeper} from './cinder-hearth.js?v=87de2ea5de7d';
 import {PrismSentinel} from './prism-duel.js?v=c731a0c6c632';
-import {Broodmother} from './brood-ambush.js?v=f1573ae783e1';
+import {Broodmother} from './brood-ambush.js?v=afb52a7ba94f';
 import {FrostCrown} from './frost-duel.js?v=08af641a58c4';
 import {StoneGuardian} from './stone-pursuit.js?v=3225f3b7cfd0';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
@@ -503,6 +503,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A standing bolt in a suspended descent keeps its original target.
             this.twinWings=this.silkSlice&&(d?d.twinWings===true:
               !(meta().chapterPlaytest==='caves'&&trial.get('route')==='slice'));
+            // Preserve the air swing that was available when the attempt started.
+            this.silkSpool=this.twinWings&&(d?d.silkSpool===true:
+              !(meta().chapterPlaytest==='caves'&&trial.get('route')==='wings'));
             // A pre-Backdraft jump or furnace fight keeps its original shots.
             this.backdraft=chapter==='ashlands'&&(d?d.backdraft===true:
               !(meta().chapterPlaytest==='ashlands'&&trial.get('route')==='classic'));
@@ -864,7 +867,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.glassTwin?'Jump low beams and slide under high ones. A glass blade stays where you dodged. Switch height and Cut to strike together, or Shoot the open facet.':
         this.routeVersion===7?'Jump low beams or slide under high ones. To steal either beam, stand and tap Cut at the gold diamond. Shoot it back or risk a second catch.':
         'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.';
-      const silkLesson=this.twinWings?'Stand and Shoot a marked spider. Hold Cut to spread the bats through gold rings. Release to fold them in. Shoot as the queen stalks.':
+      const silkLesson=this.silkSpool?'Slide under spiders. At the nest, jump and Cut on the landing mark. Circle the stick to wrap the queen. Cut again before the ring empties.':
+        this.twinWings?'Stand and Shoot a marked spider. Hold Cut to spread the bats through gold rings. Release to fold them in. Shoot as the queen stalks.':
         this.silkSlice?'Slide under the spider. Cut just after you pass. Swipe through gold and avoid red, or tap Cut to aim each end. Down + Cut as the queen stalks.':
         this.batRecall?'Cut the spider, then Cut again at the fleeing bat. Remember the signs. When they hide, repeat them with Cut and Shoot. Cut as the queen stalks.':
         this.silkSwitch?'Slide and Cut the low loop. Jump to swap places. Take Gold and let the spider catch flies. In the nest, use Down + Cut, then flick Up to swap.':
@@ -1131,6 +1135,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(meta().chapterPlaytest)destination='Separate playtest save.';
         destination+=' Silk Draws '+(p.silkDraws||0)+' · Rocks smashed '+(p.silkSmashes||0)+
           ' · Egg hits '+(p.silkCrushes||0);
+        if(p.spoolDamage)destination+=' · Silk Spool '+p.spoolDamage+' damage';
         if(p.wingGold||p.wingDamage)destination+=' · Twin Wings '+(p.wingGold||0)+' Gold · '+(p.wingDamage||0)+' damage';
         if(p.sliceGold||p.sliceDamage)destination+=' · Silk Slice '+(p.sliceGold||0)+' Gold · '+(p.sliceDamage||0)+' damage';
         if(p.recallGold||p.recallDamage)destination+=' · Bat Recall '+(p.recallGold||0)+' Gold · '+(p.recallDamage||0)+' damage';
@@ -1370,6 +1375,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.silkSwitch?{silkSwitch:true}:{}),
         ...(this.batRecall?{batRecall:true}:{}),
         ...(this.silkSlice?{silkSlice:true}:{}),
+        ...(this.silkSpool?{silkSpool:true}:{}),
         ...(this.twinWings?{twinWings:true}:{}),
         ...(this.broodRider?{broodRider:true}:{}),
         ...(this.glassTwin?{glassTwin:true}:{}),
