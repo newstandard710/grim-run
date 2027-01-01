@@ -1,6 +1,6 @@
 import {ShellFlip} from './shell-flip.js?v=d686ea3c497d';
 import {ShellSpike} from './shell-spike.js?v=d5150fc88921';
-import {OwlFlight} from './owl-flight.js?v=71a65a5f0a77';
+import {OwlFlight} from './owl-flight.js?v=fcce90589e03';
 import {WallKick} from './wall-kick.js?v=43ff55aac5c3';
 import {stepWindow,timeStep} from './time-step.js?v=194e14488b0b';
 import {TimeCast} from './time-cast.js?v=16895ba3f46a';
@@ -32,7 +32,7 @@ import {VineLash} from './vine-lash.js?v=b671588ad229';
 import {offerThread,tickThread,threadInput,cutThread,rideThread,threadCue,drawThread} from './last-thread.js?v=316580f9b6dc';
 import {vaultReady,vaultJump,vaultContact,vaultFlight,vaultPace,drawVault} from './thorn-vault.js?v=1583db90dc56';
 import {RootRush} from './root-rush.js?v=b08f04284e29';
-import {GhostStag} from './ghost-stag.js?v=6f9b51e71b69';
+import {GhostStag} from './ghost-stag.js?v=8c9313177346';
 import {Mothlight} from './mothlight.js?v=be36f7c773a3';
 import {Gale} from './gale.js?v=85f8a7ee2590';
 import {Canopy} from './canopy.js?v=ee9b775aea70';
@@ -161,6 +161,7 @@ export class ThornTrail {
     if(p.race)counts.push(this.stag.result());
     if(p.flipGold)counts.push('Shell Flip · '+p.flipGold+' Gold');
     if(p.shellGold)counts.push('Shell Spike · '+p.shellGold+' Gold');
+    if(p.skipGold)counts.push('Burr Skip · '+p.skipGold+' Gold');
     if(p.owlGold)counts.push('Owl Flight · '+p.owlGold+' Gold');
     if(p.wallKicks)counts.push('Wall Kicks '+p.wallKicks);
     if(p.bloomDamage)counts.push('Bloom Trap · '+p.bloomDamage+' damage');
@@ -206,7 +207,7 @@ export class ThornTrail {
   reset(p) {
     delete p.shellFlip;delete p.shellShot;delete p.flipGold;
     delete p.spike;delete p.lastShell;delete p.shellBurst;delete p.shellGold;
-    delete p.owl;delete p.owlGold;
+    delete p.owl;delete p.owlGold;delete p.skipGold;
     delete p.wall;delete p.kick;delete p.wallKicks;
     delete p.antlerDamage;
     delete p.bloomDamage;
@@ -292,7 +293,10 @@ export class ThornTrail {
     if(p.timber)this.timber.advance();
     if(p.reap)this.wave.step();
     if(s.campaign.backcut)this.backcut.advance(previousX);
+    // A triple takes the owl across the last gap. The Gale Cut seed
+    // would invite an air swing the rider cannot make on that crossing.
     this.gale.advance();
+    if(p.owl?.skip?.cross&&p.gale)p.gale.done=true;
     if(s.campaign.stag)this.stag.advance(previousX,ordinary);
     if(s.campaign.mothlight)this.moths.advance();
     const next=s.forestRoute.snares.find(k=>k.x-p.x<=450 &&

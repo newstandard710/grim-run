@@ -1,3 +1,22 @@
+# Grim Run — v0.141.0 · Burr Skip
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.141.0) · Home → Campaign → **Start Forest**. No upgrades needed.
+
+At **406 m**, stand and **hold Cut** as the owl’s tether turns gold. The owl lifts a thorn burr. **Release Cut** when the dotted line touches the first pod and the ring turns gold. On a keyboard, hold and release **A**.
+
+- **1,030 m** · Drop the burr on the first pod. Once it bounces, tap **Jump** (Up) to beat the owl’s wings and blow it farther. Watch the dots move to the second pod.
+- **1,884 m** · Let the first bounce stay short. Tap **Jump** after the second pod breaks. Smash all three and the owl carries you over the ravine at **1,960 m**.
+
+Each broken pod earns one Gold. Miss and keep the Gold you earned. The owl lands in time for the next obstacle. For the original feather route, tap Cut at the tether. Suspended runs from earlier builds keep Owl Flight.
+
+### Playtest
+
+[Try Burr Skip](https://newstandard710.github.io/grim-run/?playtest=forest&session=burr-skip&seed=33) or [compare the previous Forest route](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-skip&route=antler&seed=33) in separate saves. After the last flight, ask **What told you when to flap?**
+
+Run `node tests/burr-skip.cjs` for timing and landing checks. Run `node tests/browser-forest-campaign.js --burr-skip` for both difficulties, rewards, replay and reloads. Add `--skip-rewind` to interrupt Rewind and resume in portrait.
+
+---
+
 # Grim Run — v0.140.0 · Icefall
 
 [Play Tundra](https://newstandard710.github.io/grim-run/?release=0.140.0) · Home → Campaign → **Start Tundra** after clearing Foothills.

@@ -4646,6 +4646,7 @@ async function bossFoley(browser, chosen) {
       await require('./shell-flip-browser.js')(browser,{...forestTools,controlPoint});return;
     }
     if(process.argv.includes('--shell-spike')){await require('./shell-spike-browser.js')(browser,forestTools);return;}
+    if(process.argv.includes('--burr-skip')){await require('./burr-skip-browser.js')(browser,{...forestTools,controlPoint});return;}
     if(process.argv.includes('--owl-flight')){await require('./owl-flight-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--bloom-trap')){await require('./bloom-trap-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--wall-kick')){await require('./wall-kick-browser.js')(browser,forestTools);return;}
