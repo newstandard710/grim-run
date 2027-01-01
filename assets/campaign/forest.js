@@ -10,10 +10,10 @@ import {Broodmother} from './brood-ambush.js?v=8a5a2d089a65';
 import {FrostCrown} from './frost-duel.js?v=f013036abbd6';
 import {StoneGuardian} from './stone-pursuit.js?v=53997e05ad6e';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=af286f876731';
+import {ForestGuardian} from './forest-hunt.js?v=6fdfd71c315a';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=39d972975615';
-import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=6f9b51e71b69';
+import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=8c9313177346';
 import {forestRoute} from './route.js?v=a1fec4cb31df';
 import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8ccc39d';
 
@@ -747,6 +747,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A tap still sets up Thorn Pendulum. Older saves keep that counter even on a hold.
             this.antlerLock=(this.shellFlip||rematch&&this.bloomTrap)&&(d?d.antlerLock===true:
               !(meta().forestPlaytest&&trial.get('route')==='flip'));
+            // The held tether in an older save must still open Owl Flight.
+            this.burrSkip=this.antlerLock&&!rematch&&(d?d.burrSkip===true:
+              !(meta().forestPlaytest&&trial.get('route')==='antler'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -797,6 +800,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.shellSpike)this.study.trail+=' · Shell Spike';
             if(this.study&&!d&&this.shellFlip)this.study.trail+=' · Shell Flip';
             if(this.study&&!d&&this.antlerLock)this.study.trail+=' · Antler Lock';
+            if(this.study&&!d&&this.burrSkip)this.study.trail+=' · Burr Skip';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -1491,6 +1495,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.shellSpike?{shellSpike:true}:{}),
         ...(this.shellFlip?{shellFlip:true}:{}),
         ...(this.antlerLock?{antlerLock:true}:{}),
+        ...(this.burrSkip?{burrSkip:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),

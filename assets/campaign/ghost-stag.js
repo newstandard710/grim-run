@@ -195,7 +195,7 @@ export class GhostStag {
       this.stag(g,a.lead,fade);
     }
     const x=s.startX+leg.bell*unit();
-    if(x-p.x<550&&p.x-x<130)this.bell(x,a);
+    if(!p.owl?.skip&&x-p.x<550&&p.x-x<130)this.bell(x,a);
     if(this.speed()>1.04&&!s.reducedMotion){
       for(let i=0;i<4;i++){
         const d=23+90*((s.elapsed*3+i*.29)%1),y=p.y-13-i*12;

@@ -1,3 +1,4 @@
+import {BurrSkip} from './burr-skip.js?v=83a6f305fe1f';
 // One free stretch before each shop. The last landing leaves the normal
 // run-up for the ravine. On a race the air route trades away the blue bell.
 const flights=[
@@ -66,7 +67,7 @@ function hoop(g,x,y,up,lit){
 }
 
 export class OwlFlight {
-  constructor(trail){this.trail=trail;this.s=trail.s;}
+  constructor(trail){this.trail=trail;this.s=trail.s;this.skip=new BurrSkip(trail);}
 
   nearby(){
     const s=this.s,p=s.player;
@@ -85,7 +86,8 @@ export class OwlFlight {
     if(!a||!p.grounded||s.lowProfile||p.holdSlide||p.onSoulPlatform||p.cast)return;
     const x=world(s,a.perch),y=s.terrain.anchorAt(x)-75;
     if(!hits({x:x-22,y:y-24,width:44,height:48}))return;
-    p.owl={...a,from:s.distance,next:0,hits:0};
+    p.owl={...a,from:s.distance,next:0,hits:0,
+      ...(s.campaign.burrSkip&&s.ui.cutting?{loadAt:s.elapsed+.15}:{})};
     p.grounded=false;p.y-=1;p.velocityY=0;p.coyoteMs=0;p.jumpsUsed=1;
     p.jumpHeld=false;p.hoverPressKind='none';p.bufferJumpMs=0;p.jumpAgeMs=0;
     this.trail.bite.hit({x,y});
@@ -95,6 +97,7 @@ export class OwlFlight {
 
   flap(){
     const s=this.s,p=s.player,a=p.owl;
+    if(a.skip)return this.skip.flap();
     if(a.next===a.rings.length)return;
     // Rewind frames share this record. Never mutate the old flight.
     p.owl={...a,flap:s.distance,lift:Math.max(0,altitude(a,s.distance)-24)};
@@ -105,21 +108,27 @@ export class OwlFlight {
 
   speed(){
     const s=this.s,a=s.player.owl;
+    if(a.skip)return this.skip.speed(a);
     return a.boost==null?1:1+.75*ease((a.boost+9-s.distance)/9);
   }
 
   ride(){
-    const s=this.s,p=s.player,a=p.owl,m=s.distance;
-    const ground=s.terrain.anchorAt(p.x),height=altitude(a,m);
+    const s=this.s,p=s.player,m=s.distance;
+    if(p.owl.loadAt!=null)this.skip.load();
+    if(p.owl.skip)this.skip.step();
+    const a=p.owl,ground=s.terrain.anchorAt(p.x);
+    const height=x=>a.skip?this.skip.height(a,x):altitude(a,x);
+    const lift=height(m);
     // Stay above the terrain sweep’s 1.5 px contact tolerance until dismount.
-    p.y=ground-Math.max(2,height);
-    p.velocityY=(altitude(a,m-.01)-height)*100*s.speed/unit();
-    if(m>=landing(a)){
+    p.y=ground-Math.max(2,lift);
+    p.velocityY=(height(m-.01)-lift)*100*s.speed/unit();
+    if(m>=(a.skip?this.skip.landing(a):landing(a))){
       // Cross the surface so the ordinary landing handles Slide, wing
       // reserves, footfalls and slopes on the same simulation frame.
       delete p.owl;p.velocityY=160;p.y=ground+1;
       return;
     }
+    if(a.skip)return;
     const i=a.next,gate=a.rings[i];
     if(gate==null||m<gate)return;
     const hit=onTarget(a,i);
@@ -139,10 +148,13 @@ export class OwlFlight {
       // Keep the preceding Hard branch and rolling seed warnings visible.
       if((row.perch===417&&s.campaign.hard&&s.distance<398)||
          (p.thorn?.paired&&!p.thorn.burr&&p.thorn.action==='evade'))return;
-      if(this.ready(row))return {text:'Cut to ride the owl',control:'attack'};
-      if(row.perch-s.distance>14)return {text:'Owl tether · Cut on gold'};
+      const offer=s.campaign.burrSkip?{option:'Hold Cut for Burr Skip',priority:true}:{};
+      if(this.ready(row))return {text:'Cut to ride the owl',control:'attack',...offer};
+      if(row.perch-s.distance>14)return {text:'Owl tether · Cut on gold',...offer};
       return;
     }
+    if(a.skip)return this.skip.cue(a);
+    if(a.loadAt!=null)return {text:'Hold for Burr Skip'};
     const i=a.next;
     if(i===a.rings.length)return {text:'Owl Flight · '+a.hits+'/'+i};
     if(!high(i))return {text:'Glide low · wait'};
@@ -166,7 +178,8 @@ export class OwlFlight {
       owl(g,x,y-121,43,beat);
       return;
     }
-    for(let i=a.next;i<a.rings.length;i++){
+    if(a.skip)this.skip.draw(g,a);
+    else for(let i=a.next;i<a.rings.length;i++){
       const x=world(s,a.rings[i]);
       if(x-p.x>s.width)break;
       const lit=onTarget(a,i);
@@ -179,7 +192,8 @@ export class OwlFlight {
       for(let i=-1;i<=1;i++)
         g.lineStyle(3,gold,1-t).lineBetween(x-20,y+9*i,x-(s.reducedMotion?50:60+50*t),y+13*i);
     }
-    const stroke=a.flap!=null&&s.distance-a.flap<6?Math.cos((s.distance-a.flap)*Math.PI/3):beat*.45;
+    const flap=a.skip?.gust??a.flap;
+    const stroke=flap!=null&&s.distance-flap<6?Math.cos((s.distance-flap)*Math.PI/3):beat*.45;
     owl(g,x,y,57,s.reducedMotion?0:stroke);
   }
 }
