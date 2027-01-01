@@ -6,8 +6,8 @@ import {light,burn,wildTarget} from './wildfire.js?v=93a11e230674';
 import {kick,skidMs,pinTarget,settle,clearPin} from './furnace-pin.js?v=95d746f8f62e';
 import {freeze,skate,clearIce,impact} from './frost-bolt.js?v=15a99760760d';
 import {draftTarget,launch,cutCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
-import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=8f4d8848d502';
-import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=384eefe51e6c';
+import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=fdce2c32e282';
+import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=a615adf859b2';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const mix = (a, b, t) => a + (b-a)*t;
@@ -73,7 +73,7 @@ export class CinderKeeper extends RoadKeeper {
       if(direction)b.facing=direction;
       return;
     }
-    if (!direction || b.phase==='sky' || b.phase==='burrow' || b.phase==='fall' || b.phase==='cleared') return;
+    if (!direction || b.phase==='fireline' || b.phase==='sky' || b.phase==='burrow' || b.phase==='fall' || b.phase==='cleared') return;
     const {left,right,span}=this.bounds(b);
     const previousX=s.player.x;
     b.facing=direction;
@@ -87,6 +87,7 @@ export class CinderKeeper extends RoadKeeper {
       case 'arrival': return 1280;
       case 'stoke': return b.cycle===0?1100:hard?810:950;
       case 'carry': return (hard?1240:1480)+(b.via>=0?580:0);
+      case 'fireline': return 320;
       case 'ravens': return 360; // Keeper rises as the first bird enters.
       case 'skate': return 3710; // Two sweeps. An actual crossing ends this phase.
       case 'ricochet': return 320;
@@ -231,7 +232,7 @@ export class CinderKeeper extends RoadKeeper {
     b.destination=destinations[b.cycle%destinations.length];
     // A redirected coal can finish on the next scripted destination.
     if(b.destination===previous)b.destination=(previous+1)%3;
-    delete b.ravenTried;delete b.skyTried;delete b.skyHit;delete b.skipResult;delete b.burrowResult;delete b.bankTried;
+    delete b.lineTried;delete b.ravenTried;delete b.skyTried;delete b.skyHit;delete b.skipResult;delete b.burrowResult;delete b.bankTried;
     this.clearJuggle(b);clearIce(b);clearPin(b);
     b.source=3-previous-b.destination;
     b.hot=this.campaign.hard?previous:-1;
@@ -271,6 +272,7 @@ export class CinderKeeper extends RoadKeeper {
   step(dt) {
     const b=this.campaign.guardian;
     if (!b.hearthHunt) return super.step(dt);
+    if(b.phase==='fireline'){b.ms+=dt;return this.line.step(dt);}
     if(b.phase==='ravens'){b.ms+=dt;return this.ravens.step(dt);}
     if(b.phase==='sky')return landSky(this,b);
     if(b.phase==='skip'){

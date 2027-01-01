@@ -1,3 +1,23 @@
+# Grim Run — v0.144.0 · Fireline
+
+[Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.144.0) · Home → Campaign → **Start Ashlands** after clearing Crystals. No upgrades needed.
+
+At **52 m**, **Jump** as the ember appears and **Cut** in the air. You’ll catch the ember on a line of fire. **Hold Cut** to lift the coal through the first mask. When you see two masks, match the dotted line through both. Gold rings show which masks you’ve caught.
+
+- **168 m** (240 m on Hard) · Let go of Cut, land, then hold Jump. The coal stays down while your end of the line rises.
+- **4,355 m** (4,312 m on Hard) · Stay on foot and hold Cut for the first pair. Keep holding Cut and jump to lift both ends through the second pair.
+- **Cinder Keeper at 4,500 m** · Wait for the thrown coal to land on a grate. Jump and Cut before it explodes. Each mask costs the Keeper one HP, up to four per throw. The first pair tilts the other way next time. On Hard the second pair pivots while you aim.
+
+Each mask on the road pays one Gold. Miss a pair and you can still catch the next one. Miss both in the furnace and the Keeper winds up again. On a keyboard, use **↑** for Jump and **A** for Cut. Jump and Shoot still starts Skyfire. Suspended runs keep their original swings.
+
+### Playtest
+
+[Try Fireline](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=fireline&seed=33) or [compare the previous swing](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=before-fireline&route=ravens&seed=33) in separate saves. After the second ember, ask **How did you decide which end to lift?**
+
+Run `node tests/fireline.cjs` for contact, timing, recovery and damage. Run `node tests/browser-forest-campaign.js --fireline` for both difficulties through Home, including replay, reloads and earned rematches. Add `--line-rewind` to interrupt Rewind across a paid hit.
+
+---
+
 # Grim Run — v0.143.0 · Mirror Relay
 
 [Play Crystals](https://newstandard710.github.io/grim-run/?release=0.143.0) · Home → Campaign → **Start Crystals** after clearing Caves. No upgrades needed.

@@ -4509,6 +4509,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,basaltPosition,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--fireline')){
+      await require('./fireline-browser.js')(browser,{boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,untilRoadEmber,controlPoint,holdControl,wallet});
+      return;
+    }
     if(process.argv.includes('--raven-guard')){
       await require('./raven-guard-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,untilRoadEmber,controlPoint,wallet});

@@ -43,10 +43,10 @@ module.exports=async(browser,h)=>{
       const start=await read();
       if(!before&&process.argv.includes('--timing')&&['first','second','last','boss','finish'].includes(name))
         await timing(page,n);
-      if(name==='first'&&!before)await readable(page,'trail-warning','Jump then Shoot');
+      if(name==='first'&&!before)await readable(page,'trail-warning','Jump · Cut or Shoot');
       if(hard)await press('jump');else await h.holdControl(page,'jump',0);
       await frames(6);await shot(name+'-entry');
-      if(!before)await readable(page,'trail-warning','Shoot · Skyfire');
+      if(!before)await readable(page,'trail-warning',start.boss?'Shoot · Skyfire':'Cut · Fireline or Shoot');
       await press('crossbow');
       if(before){
         assert.match((await read()).lock,/^wraith-/);
@@ -120,7 +120,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.127.0':'0.143.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.127.0':'0.144.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       // Supply the chapter prerequisites only. Enter and replay through the actual buttons.
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({

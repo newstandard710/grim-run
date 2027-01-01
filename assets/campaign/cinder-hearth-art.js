@@ -1,3 +1,4 @@
+import {drawLine} from './fireline.js?v=81a5b8b646d0';
 import {drawRavens} from './raven-guard.js?v=0d6fb235758f';
 import {drawSky} from './skyfire.js?v=a9235235ac27';
 import {drawChain} from './cinder-skip.js?v=7508df876342';
@@ -31,6 +32,8 @@ export function keeperPose(fight,b,force) {
       show=b.cycle?ease(t/.30):1; frame=t<.22?'idle':'stoke'; angle=-dir*6*ease(t/.74); break;
     case 'carry':
       frame='throw';angle=dir*7*(1-ease(t/.34));show=1-ease((t-.18)/.31);break;
+    case 'fireline':
+      x=land;show=ease(t);frame=s.player.fireline.won?'blast':'open';break;
     case 'ravens': {
       const a=s.player.ravens;
       show=ease(t);frame=a.paid&&a.hit?'blast':'open';
@@ -404,7 +407,8 @@ export class FurnaceArt {
       if(!s.reducedMotion&&b.ms<300)sparks(fg,p.x,floor-65,b.ms/300,ice,15,52);
     }
     if(b.phase==='bank')drawBank(fg,fight,b);
-    if(b.phase==='ravens'){drawRavens(fg,fight,b);cue='';}
+    if(b.phase==='fireline'){drawLine(fg,fight);cue='';}
+    else if(b.phase==='ravens'){drawRavens(fg,fight,b);cue='';}
     else if(fight.campaign.skyfire&&drawSky(fg,fight,b))cue='';
     else if(fight.campaign.cinderSkip&&drawChain(fg,fight,b))cue='';
     else if(fight.campaign.ashBurrow&&drawSeam(g,fight,b,fg))cue='';
@@ -415,7 +419,10 @@ export class FurnaceArt {
       cue='';
     }
     if(b.phase==='wildfire')drawWild(fg,fight,b);
-    if(fight.campaign.wildfire&&wildCue(fight)&&!overHotGrate)cue='';
+    // Keep the grate warning above both grounded options until takeoff.
+    if(b.phase==='latch'&&fight.campaign.fireline&&fight.line.cue()){
+      if(!s.player.grounded)cue='';
+    }else if(fight.campaign.wildfire&&wildCue(fight)&&!overHotGrate)cue='';
     if(b.pinReady)cue=drawPin(fg,fight,b,p,t)||cue;
     // Keep the instruction close to the fight and clear of Pause on tall phones.
     const cueY=b.pinReady&&s.height>520?Math.max(hy+28,floor-top-p.size-22):hy+10;

@@ -1,3 +1,4 @@
+import {Fireline,drawLine} from './fireline.js?v=81a5b8b646d0';
 import {RavenGuard,drawRavens} from './raven-guard.js?v=0d6fb235758f';
 import {emberId,ignite,skyCue,drawSky,landSky,flySky,shootSky} from './skyfire.js?v=a9235235ac27';
 import {unhook,swingChain,skipCue,drawChain} from './cinder-skip.js?v=7508df876342';
@@ -49,7 +50,7 @@ function wraith(g,x,y,size,time,boss){
 }
 
 export class CinderKeeper {
-  constructor(campaign){this.campaign=campaign;this.scene=campaign.scene;this.ravens=new RavenGuard(this);}
+  constructor(campaign){this.campaign=campaign;this.scene=campaign.scene;this.ravens=new RavenGuard(this);this.line=new Fireline(this);}
   prepare(){
     const s=this.scene,key='ashlands-keeper';
     if(this.loading||s.textures.exists(key))return;
@@ -71,7 +72,12 @@ export class CinderKeeper {
   resetWildfire(){clearWild(this.scene.player);}
   wildfireCue(){
     const b=this.campaign.guardian;
-    return (this.campaign.ravenGuard&&this.ravens.cue())||skyCue(this,b)||skipCue(this,b)||burrowCue(this,b)||(this.campaign.bankShot&&bankCue(this,b,b?4:pots(this)))||wildCue(this);
+    // Keep the slide counter in reach. Jumping changes the offer to Fireline.
+    if(b?.phase==='latch'&&this.campaign.fireline){
+      if(this.overHotGrate(b))return;
+      if(this.scene.player.grounded)return wildCue(this)||this.line.cue();
+    }
+    return (this.campaign.fireline&&this.line.cue())||(this.campaign.ravenGuard&&this.ravens.cue())||skyCue(this,b)||skipCue(this,b)||burrowCue(this,b)||(this.campaign.bankShot&&bankCue(this,b,b?4:pots(this)))||wildCue(this);
   }
   shootSky(){return shootSky(this);}
   flySky(dt){flySky(this,dt);}
@@ -91,6 +97,7 @@ export class CinderKeeper {
       window.GRIM_ACTION_AUDIO?.play('fire-warn');
     }
     p.ashMs+=dt;
+    if(p.ashPhase==='fireline')return this.line.step(dt);
     if(p.ashPhase==='ravens')return this.ravens.step(dt);
     if(p.ashPhase==='sky')return landSky(this,null);
     if(p.ashPhase==='skip')return swingChain(this,null,dt);
@@ -125,7 +132,7 @@ export class CinderKeeper {
   enter(){
     const s=this.scene;
     this.campaign.guardian={phase:'arrival',ms:0,hp:3,cycle:0,standX:s.player.x+62,musicStart:s.elapsed};
-    delete s.player.ravens;delete s.player.ravenUntil;delete s.player.sky;delete s.player.skipChain;delete s.player.burrow;delete s.player.bank;delete s.player.ashVent;clearIce(s.player);clearWild(s.player);
+    delete s.player.fireline;delete s.player.ravens;delete s.player.ravenUntil;delete s.player.sky;delete s.player.skipChain;delete s.player.burrow;delete s.player.bank;delete s.player.ashVent;clearIce(s.player);clearWild(s.player);
     s.player.ashPhase=null;s.obstacles=[];s.enemies=[];s.bullets=[];s.fireballs=[];
     for(const tip of s.tips)tip.label.destroy();
     s.tips=[];
@@ -235,7 +242,7 @@ export class CinderKeeper {
     }
     const g=this.ink.clear().setVisible(true),ms=b?.ms??p.ashMs;
     const fuse=!b&&pots(this)&&ms>=400&&ms<=1100&&!p.sliding&&p.grounded;
-    const depth=phase==='ravens'||phase==='sky'||phase==='skip'||phase==='bank'||phase==='skate'||phase==='wildfire'||fuse?15.35:!b&&p.ashVent?7.95:7.8;
+    const depth=phase==='fireline'||phase==='ravens'||phase==='sky'||phase==='skip'||phase==='bank'||phase==='skate'||phase==='wildfire'||fuse?15.35:!b&&p.ashVent?7.95:7.8;
     if(g.depth!==depth)g.setDepth(depth);
     this.body?.setVisible(false);
     const floor=s.terrain.anchorAt(p.x),destination=b?this.brazierAt(1):p.x;
@@ -295,6 +302,7 @@ export class CinderKeeper {
     if(!b&&this.campaign.ashBurrow&&drawSeam(g,this,null))cue='';
     if(!b&&this.campaign.cinderSkip&&drawChain(g,this,null))cue='';
     if(!b&&this.campaign.skyfire&&drawSky(g,this,null))cue='';
+    if(!b&&phase==='fireline')drawLine(g,this);
     if(!b&&phase==='ravens')drawRavens(g,this,null);
     if(!b&&phase==='bank')drawBank(g,this,null);
     if(!b&&phase==='travel'&&this.campaign.bankShot&&bankCue(this,null,pots(this))){
@@ -304,6 +312,7 @@ export class CinderKeeper {
     }
     if(!b&&phase==='wildfire')drawWild(g,this,null);
     if(!b&&(phase==='skate'||phase==='thaw'))cue=drawIce(g,this,b);
+    if(!b&&this.campaign.fireline&&this.line.cue())cue='';
     const x=Math.min(s.cameraX+s.width-91,Math.max(s.cameraX+90,p.x+62));
     const y=Math.max(s.renderCameraY+72,floor-(!b&&p.ashVent?251:111));
     this.label.setText(cue).setPosition(x,y).setVisible(!!cue);
