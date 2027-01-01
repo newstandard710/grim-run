@@ -111,13 +111,13 @@ export class SilkSpool {
 
   draw(g,b,p,caption){
     const s=this.s,player=s.player;
-    if(b.phase==='arrival')return 'UP + CUT AT THE MARK';
+    if(b.phase==='arrival')return 'SILK SPOOL · UP + CUT';
     if(this.offered(b)&&!player.attackCooldownMs&&this.f.duration(b)-b.ms>150){
       const x=player.x+b.facing*49,y=p.floor-117;
       g.lineStyle(5,ink,.8).strokeCircle(x,y,12);
       g.lineStyle(2.5,mint,1).strokeCircle(x,y,12);
       g.fillStyle(ivory,1).fillTriangle(x-6,y+3,x,y-6,x+6,y+3);
-      return player.grounded?'UP + CUT · SILK SPOOL':'CUT NOW · CATCH SILK';
+      return player.grounded?'CUT WEB / UP + CUT TO WRAP':'CUT NOW · CATCH SILK';
     }
     if(b.phase!=='spool'&&b.phase!=='spoolDrop')return caption;
     const x=p.x,y=p.bottom-p.h*.5,r=p.h*.62,full=b.bands===this.limit;

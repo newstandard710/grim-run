@@ -39,6 +39,8 @@ module.exports=async(browser,h)=>{
     }
     async function hook(){
       await wait('coil',180);await shot('loop');
+      if(!before)assert.match(await page.evaluate(()=>grimRun.scene.scenes[0].campaign.encounter.art.title.text),
+        /CUT WEB .*UP \+ CUT TO WRAP/);
       if(hard){
         await page.keyboard.down('ArrowUp');await frames(6);await cut();await frames(17);await page.keyboard.up('ArrowUp');
       }else{

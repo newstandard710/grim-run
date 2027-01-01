@@ -1,4 +1,4 @@
-import {SilkSpool} from './silk-spool.js?v=89d1997caf40';
+import {SilkSpool} from './silk-spool.js?v=e855cebfff7b';
 import {TwinWings} from './twin-wings.js?v=5c7926f4f5dc';
 import {SilkSlice} from './silk-slice.js?v=62e46ddfe910';
 import {BatRecall} from './bat-recall.js?v=5bec934e92c3';
