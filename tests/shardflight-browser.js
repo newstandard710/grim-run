@@ -109,7 +109,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.134.0':'0.142.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.134.0':'0.143.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       // Only set the prerequisites. Start from Home and play the chapter on seed 33.
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
