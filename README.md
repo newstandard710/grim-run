@@ -1,3 +1,23 @@
+# Grim Run — v0.145.0 · Titan Feint
+
+[Play Lava](https://newstandard710.github.io/grim-run/?release=0.145.0) · Home → Campaign → **Start Lava** after clearing Ashlands. After two wins against the Basalt Colossus, go straight to **Bosses → Basalt Colossus → Battle**. A Hard Campaign win unlocks the Hard rematch.
+
+At **4,700 m**, jump over the break, then **jump onto the giant’s hand**. When your boots touch stone, **Shoot**. Now you’re riding its fist.
+
+1. **Cut** to land the opening punch.
+2. The red sight follows your fist. **Cut** to bait the guard or wait for the bars to snap shut. Once the cross stays put, **Jump** to switch height and **Cut** to punch the open target.
+3. The last punch hits twice. On **Hard**, the giant guards the opposite height on the last exchange. Stay put and **Cut**.
+
+The gold ring shows how long you have. You can tap Cut during the height switch. If you hit the guard or run out of time, you land on the road and keep the damage you dealt. A full ride takes up to four HP. To keep climbing, leave Shoot alone and Cut the elbow pin or shoulder as usual. On keyboard use **↑** for Jump, **F** for Shoot and **A** for Cut.
+
+### Playtest
+
+[Try Titan Feint](https://newstandard710.github.io/grim-run/?playtest=lava&session=titan-feint&seed=33) or [compare the earlier shot](https://newstandard710.github.io/grim-run/?playtest=lava&session=before-titan&route=dash&seed=33) in separate saves. After the fight, ask **How did you decide when to switch height?**
+
+Run `node tests/titan-feint.cjs` for guard timing, damage limits and recovery. Run `node tests/browser-forest-campaign.js --titan-feint` for both difficulties through Home, reloads, clears and earned rematches. Add `--titan-rewind` to interrupt Rewind after landing the opening punch.
+
+---
+
 # Grim Run — v0.144.0 · Fireline
 
 [Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.144.0) · Home → Campaign → **Start Ashlands** after clearing Crystals. No upgrades needed.

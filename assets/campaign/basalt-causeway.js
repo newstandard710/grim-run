@@ -1,8 +1,9 @@
 import {BasaltColossus as OriginalColossus} from './basalt-colossus.js?v=b14d9dd45e51';
 import {DeathKnell} from './death-knell.js?v=5263f64b3434';
 import {SlabRide} from './slab-ride.js?v=0d39f01353f8';
+import {TitanFeint} from './titan-feint.js?v=dd78c940646d';
 import {AnvilRun} from './anvil-run.js?v=5abb6d42b65d';
-import {CausewayArt} from './basalt-causeway-art.js?v=d4b6e295f9f5';
+import {CausewayArt} from './basalt-causeway-art.js?v=f33ecfdd2c43';
 
 const clamp = t => Math.max(0, Math.min(1, t));
 const mix = (a,b,t) => a+(b-a)*t;
@@ -18,6 +19,7 @@ export class BasaltColossus extends OriginalColossus {
     this.ride=new SlabRide(this);
     this.knell=new DeathKnell(this);
     this.anvil=new AnvilRun(this);
+    this.titan=new TitanFeint(this);
   }
 
   prepare() { this.art.prepare(); }
@@ -94,6 +96,7 @@ export class BasaltColossus extends OriginalColossus {
 
   groundAt(x) {
     const b=this.campaign.guardian, floor=this.floor();
+    if (b.feint) return this.scene.player.y;
     if (b.onArm && this.scene.player.grounded) return this.armY(x);
     if (b.phase==='rescue') return floor+28*(1-clamp((x-b.rescueX)/82));
     if(b.ramp && x>=b.left)return this.deck(b,x);
@@ -211,6 +214,9 @@ export class BasaltColossus extends OriginalColossus {
         break;
       case 'plant':
         if (p.x>=b.handX-60) { b.phase='bridge'; b.ms=0; }
+        break;
+      case 'feint':
+        this.titan.step(b,dt);
         break;
       case 'anvil':
         this.anvil.step(b);
