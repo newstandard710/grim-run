@@ -1,3 +1,4 @@
+import {Shardflight} from './shardflight.js?v=8e7d35da689d';
 import {StarSnare} from './star-snare.js?v=7d248e1f4975';
 import {FacetGuard} from './facet-guard.js?v=c356d6e7def9';
 import {ForkedLight} from './forked-light.js?v=cbe27febecc1';
@@ -15,14 +16,26 @@ const edge=0x211b3b,teal=0x7cf4e1,violet=0x9468d9,light=0xffefbb;
 const clamp=t=>Math.min(1,Math.max(0,t));
 
 export class PrismSentinel {
-  constructor(campaign){this.campaign=campaign;this.scene=campaign.scene;this.rail=new LightRail(this);this.fork=new ForkedLight(this);this.guard=new FacetGuard(this);this.star=new StarSnare(this);}
+  constructor(campaign){
+    this.campaign=campaign;this.scene=campaign.scene;
+    this.rail=new LightRail(this);this.fork=new ForkedLight(this);
+    this.guard=new FacetGuard(this);this.star=new StarSnare(this);
+    this.flight=new Shardflight(this);
+  }
   get warningMs(){return durations.warning;}
   hookCue(){
+    if(this.scene.player.shard)return this.flight.cue();
+    if(this.flight.offered())return {...hookCue(this),option:'Shoot again to fly',priority:true};
     const star=this.star.cue();
-    if(star)return star;
+    if(star){
+      if(this.campaign.shardflight&&!this.scene.player.nextPrism&&!this.campaign.guardian)
+        return {text:'Stand and Shoot to hook',option:'Shoot again to fly',sweep:true};
+      return star;
+    }
     const guard=this.guard.cue();
     if(guard)return guard;
     const offer=this.fork.cue();
+    if(this.campaign.shardflight&&offer?.sweep)return {...offer,option:'Shoot twice to fly',priority:true};
     if(this.campaign.starSnare&&offer?.sweep)return {...offer,option:'Jump + Shoot for Star Snare'};
     if(this.campaign.facetGuard&&offer?.sweep)return {...offer,option:'Jump + Cut to guard'};
     return offer||this.rail.cue()||hookCue(this);
@@ -34,6 +47,8 @@ export class PrismSentinel {
     s.player.prismPhase=null;
     delete s.player.rail;
     delete s.player.fork;
+    delete s.player.shard;
+    delete s.player.shardRecovery;
     delete s.player.snare;
     delete s.player.facets;
     finishSweep(s.player);
@@ -96,6 +111,7 @@ export class PrismSentinel {
   crossing(dt){
     const s=this.scene,p=s.player,index=p.nextPrism??0;
     if(p.hookBreak&&s.elapsed-p.hookBreak.at>.32)delete p.hookBreak;
+    if(p.shard)return this.flight.step(dt);
     if(p.snare)return this.star.step(dt);
     if(p.facets)return this.guard.step(dt);
     if(p.fork)return this.fork.step(dt);
@@ -138,7 +154,7 @@ export class PrismSentinel {
         this.warnRoad(p.prismHigh);
         p.prismMs+=durations.warning-900;
         break;
-      case 'warning':p.prismPhase='beam';this.discharge(p.prismHigh,true);break;
+      case 'warning':delete p.shardRecovery;p.prismPhase='beam';this.discharge(p.prismHigh,true);break;
       case 'beam':
         if(p.stolenLight){
           p.prismPhase='open';
@@ -365,6 +381,7 @@ export class PrismSentinel {
         color:'#adfff4',stroke:'#19122d',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
       this.glassLabel.setText(text).setPosition(p.x+48,Math.max(s.renderCameraY+89,y-(s.width<610?100:79))).setVisible(true);
     }
+    if(!b&&p.shard)this.flight.draw(g,pos);
     if(!b&&p.snare)this.star.draw(g,pos);
     if(!b&&p.facets)this.guard.draw(g,pos);
     if(!b&&p.fork)this.fork.draw(g,pos);

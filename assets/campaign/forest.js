@@ -5,7 +5,7 @@ import {Gatekeeper} from './gatehouse.js?v=73d4280e6e0b';
 import {markSlabs} from './slab-ride.js?v=002a40339b3a';
 import {BasaltColossus} from './basalt-causeway.js?v=b9010290c824';
 import {CinderKeeper} from './cinder-hearth.js?v=87de2ea5de7d';
-import {PrismSentinel} from './prism-duel.js?v=c731a0c6c632';
+import {PrismSentinel} from './prism-duel.js?v=48fbcd3a7bf4';
 import {Broodmother} from './brood-ambush.js?v=8a5a2d089a65';
 import {FrostCrown} from './frost-duel.js?v=08af641a58c4';
 import {StoneGuardian} from './stone-pursuit.js?v=3225f3b7cfd0';
@@ -426,6 +426,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A suspended airborne bolt keeps the launch rules it started with.
             this.starSnare=this.facetGuard&&(d?d.starSnare===true:
               !(meta().chapterPlaytest==='crystals'&&trial.get('route')==='guard'));
+            // A suspended hook keeps the original response to a second shot.
+            this.shardflight=this.starSnare&&(d?d.shardflight===true:
+              !(meta().chapterPlaytest==='crystals'&&trial.get('route')==='snare'));
             // A stone already in flight in an older attempt is still a jump or slide.
             this.stoneSling=chapter==='foothills'&&(d?d.stoneSling===true:
               !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='classic'));
@@ -857,7 +860,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.coalJuggle?'Shoot an ember or jump it. Shoot down at a blue vent and cut the crown for Gold. At the Keeper, cut the flying coal and chase it to each grate.':
         this.backdraft?'Shoot early to quench an ember. At a blue ring, jump and shoot down as it erupts. Ride the blast and cut the crown for Gold.':
         'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.';
-      const crystalLesson=this.starSnare?'Jump and Shoot at the brackets. Tap Cut to pin each moving corner around the diamonds. Keep the red X out. Shoot to undo a pin. Try it on the Sentinel.':
+      const crystalLesson=this.shardflight?'Stand and Shoot at the brackets. Once hooked, Shoot again. Steer the shard through gems. Cut to return early. Avoid red saws at the Sentinel.':
+        this.starSnare?'Jump and Shoot at the brackets. Tap Cut to pin each moving corner around the diamonds. Keep the red X out. Shoot to undo a pin. Try it on the Sentinel.':
         this.facetGuard?'Jump and Cut at a bracketed lantern to raise a shield. Match the shape on the right to the incoming shot. Shoot brings the top stone forward. Cut brings the bottom one forward. Try it on the Sentinel.':
         this.forkedLight?'Stand and Cut at a bracketed lantern. Shoot when both rings turn gold to split the shard. At the next pair, keep two hits or split again. Try it on the Sentinel.':
         this.lightRail?'Slide and Cut at a bracketed lantern. Hold Slide downhill and let go at the bottom. Carry speed uphill to break glass and hit the Sentinel. Jump low beams and slide under high ones.':
@@ -973,6 +977,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(this.batRecall)delete p.recall;
         if(this.silkSlice)delete p.slice;
         if(this.twinWings)delete p.wings;
+        if(this.shardflight){delete p.shard;delete p.shardRecovery;}
         if(this.starSnare)delete p.snare;
         if(this.facetGuard)delete p.facets;
         if(this.forkedLight)delete p.fork;
@@ -1178,13 +1183,14 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(meta().chapterPlaytest)destination='Separate playtest save.';
         if(p.hookGold||p.hookDamage)destination+=' Soul Hook · '+(p.hookGold||0)+' Gold · '+(p.hookDamage||0)+' damage';
         if(p.glassGold||p.glassDamage)destination+=' Glass Twin · '+(p.glassGold||0)+' Gold · '+(p.glassDamage||0)+' shell damage';
+        if(p.flightGold||p.flightDamage)destination+=' Shardflight · '+(p.flightGold||0)+' Gold · '+(p.flightDamage||0)+' damage';
         if(p.snareGold||p.snareDamage)destination+=' Star Snare · '+(p.snareGold||0)+' Gold · '+(p.snareDamage||0)+' damage';
         if(p.facetGold||p.facetDamage)destination+=' Facet Guard · '+(p.facetGold||0)+' Gold · '+(p.facetDamage||0)+' damage';
         if(p.forkGold||p.forkDamage)destination+=' Forked Light · '+(p.forkGold||0)+' Gold · '+(p.forkDamage||0)+' damage';
         if(p.railGold||p.railDamage)destination+=' Light Rail · '+(p.railGold||0)+' Gold · '+(p.railDamage||0)+' damage';
         if(p.sweepGold||p.sweepDamage)destination+=' Prism Sweep · '+(p.sweepGold||0)+' Gold · '+(p.sweepDamage||0)+' damage';
         if(p.rallyDamage)destination+=' Prism Rally · '+p.rallyDamage+' damage';
-        if(p.lightGold||p.lightDamage||!(p.snareGold||p.snareDamage||p.facetGold||p.facetDamage||p.forkGold||p.forkDamage||p.railGold||p.railDamage||p.sweepGold||p.sweepDamage||p.rallyDamage||p.glassGold||p.glassDamage||p.hookGold||p.hookDamage))
+        if(p.lightGold||p.lightDamage||!(p.flightGold||p.flightDamage||p.snareGold||p.snareDamage||p.facetGold||p.facetDamage||p.forkGold||p.forkDamage||p.railGold||p.railDamage||p.sweepGold||p.sweepDamage||p.rallyDamage||p.glassGold||p.glassDamage||p.hookGold||p.hookDamage))
           destination+=' Light Thief · '+(p.lightGold||0)+' Gold · '+(p.lightDamage||0)+' shell damage';
       }
       if(this.routeVersion===5 && !this.scene.teleportUsed && !this.scene.forestPracticeUsed){
@@ -1385,6 +1391,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.lightRail?{lightRail:true}:{}),
         ...(this.forkedLight?{forkedLight:true}:{}),
         ...(this.facetGuard?{facetGuard:true}:{}),
+        ...(this.shardflight?{shardflight:true}:{}),
         ...(this.starSnare?{starSnare:true}:{}),
         ...(this.crossStitch?{crossStitch:true}:{}),
         ...(this.coalJuggle?{coalJuggle:true}:{}),

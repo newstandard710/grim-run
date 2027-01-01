@@ -1,3 +1,23 @@
+# Grim Run — v0.135.0 · Shardflight
+
+[Play Crystals](https://newstandard710.github.io/grim-run/?release=0.135.0) · Home → Campaign → **Start Crystals** after clearing Caves.
+
+At **52 m**, stand and **Shoot** the bracketed lantern. Shoot again while the hook pulls tight to fly the shard. A quick double tap works too. A single shot still lets you Cut the hook as usual.
+
+1. **Steer** with the stick or arrow keys. Go right for two gems at the first lantern. At the second, fly up and turn right. Each gem earns one Gold when the shard returns.
+2. **Cut** to bring back what you have, or fly through every gem to send the shard back automatically. Hitting the red saw or running out of time costs the whole load. Watch for the beam and dodge.
+3. At **4,300 m**, hook the Prism Sentinel. Each gem now deals one damage, up to three on Normal or four on Hard. The shard starts on the opposite side on the next cycle.
+
+On a keyboard, use **F** to Shoot and **A** to Cut. Suspended attempts keep their original controls.
+
+### Playtest
+
+[Try Shardflight](https://newstandard710.github.io/grim-run/?playtest=crystals&session=shardflight&seed=33) or [compare the earlier hook](https://newstandard710.github.io/grim-run/?playtest=crystals&session=before-flight&route=snare&seed=33) in separate saves. At the last lantern, ask **How did you decide when to bring the shard back?**
+
+Run `node tests/shardflight.cjs` for steering, collisions, damage and route spacing. With Playwright and Chromium, run `node tests/browser-forest-campaign.js --shardflight` for both difficulties, saves and earned rematches. Add `--flight-rewind` for interrupted Rewind.
+
+---
+
 # Grim Run — v0.134.0 · Silk Spool
 
 [Play Caves](https://newstandard710.github.io/grim-run/?release=0.134.0) · Home → Campaign → **Start Caves** after clearing Tundra.
