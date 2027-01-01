@@ -1,3 +1,5 @@
+import {ShaleTilt} from './shale-tilt.js?v=2fd746152d06';
+
 // The sight and the projectile share one vertical scale. Keep only numbers
 // on the stone so pause, Rewind and rotation preserve the exact shot.
 const ink=0x21192b,light=0xfff5cf,mint=0x7cffe1,brass=0xffb64c;
@@ -7,7 +9,7 @@ const low=51,high=144,limit=1850,flight=270;
 const play=name=>window.GRIM_ACTION_AUDIO?.play('sling-'+name);
 
 export class StoneSling {
-  constructor(pass){this.pass=pass;this.s=pass.s;}
+  constructor(pass){this.pass=pass;this.s=pass.s;this.tilt=new ShaleTilt(pass.s);}
   get stone(){return this.s.player.stone;}
 
   ready(){
@@ -60,14 +62,16 @@ export class StoneSling {
   }
   cue(){
     const a=this.stone;
+    if(a.phase==='tilt')return this.tilt.cue();
     if(a.phase!=='aim')return;
+    const offer=this.tilt.available()?{priority:true,option:'Slide · tip the slab'}:{};
     const h=this.target();
     if(h){
       const text=a.boss?(h===low?'Cut · fist ×1':'Cut · heart ×3'):
         h===low?'Cut · 1 Gold':'Cut · 2 Gold';
-      return {text,control:'attack'};
+      return {...offer,text,control:'attack'};
     }
-    return {text:a.descending?'Aim falls · Cut on a ring':'Aim rises · Cut on a ring'};
+    return {...offer,text:a.descending?'Aim falls · Cut on a ring':'Aim rises · Cut on a ring'};
   }
   fire(){
     const a=this.stone;
@@ -79,6 +83,7 @@ export class StoneSling {
   step(){
     const s=this.s,p=s.player,a=this.stone;
     a.age=(s.elapsed-a.start)*1000;
+    if(a.phase==='tilt')return this.tilt.step();
     if(a.phase==='impact'){
       if(a.age>=400)delete p.stone;
       return;
@@ -139,6 +144,7 @@ export class StoneSling {
   }
   draw(g){
     const s=this.s,p=s.player,a=this.stone,{x,y,floor}=this.frame();
+    if(a.phase==='tilt')return this.tilt.draw(g);
     if(a.phase==='impact'){
       if(!a.hit)return;
       const t=clamp(a.age/400),r=s.reducedMotion?23:18+t*33;
