@@ -1,3 +1,23 @@
+# Grim Run — v0.139.0 · Shale Tilt
+
+[Play Foothills](https://newstandard710.github.io/grim-run/?release=0.139.0) · Home → Campaign → **Start Foothills** after clearing Forest.
+
+At **112 m**, stand and **Cut** the mint loop on the flying stone. Tap **Slide** while the Sling sight is up. The stone drops onto a slab. Tap **Cut** to tip it right and roll through the gold crystal. On a keyboard, use **A** for Cut and **Down** for Slide.
+
+- **852 m** · The slab starts tilted right. Cut when the line turns gold. The stone keeps rolling uphill for a moment, then comes back for the left crystal.
+- **2,530 m** · Brake before the stone touches each outer crystal. The line above the stone shows where it will turn if you Cut now. Bring it back right for the third crystal.
+- **Stone Guardian at 3,700 m** · Hook the thrown slab and tap Slide. Break up to four crystals on Normal or five on Hard. The next throw starts from the other side.
+
+Each crystal earns one Gold on the trail or deals one damage in the fight. Roll off a red edge and you keep every crystal you broke. For the original Sling shot, Cut on a ring instead of tapping Slide. Suspended runs keep their original controls.
+
+### Playtest
+
+[Try Shale Tilt](https://newstandard710.github.io/grim-run/?playtest=foothills&session=shale-tilt&seed=33) or [compare the previous climb](https://newstandard710.github.io/grim-run/?playtest=foothills&session=before-tilt&route=geode&seed=33) in separate saves. At the third slab, ask **What told you when to reverse the slope?**
+
+Run `node tests/shale-tilt.cjs` for momentum, course spacing, partial rewards and recovery. Run `node tests/browser-forest-campaign.js --shale-tilt` in Chromium for touch, keyboard, both difficulties, saves, replay and earned rematches. Add `--tilt-rewind` for interrupted Rewind.
+
+---
+
 # Grim Run — v0.138.0 · Iron Pinball
 
 [Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.138.0) · Home → Campaign → **Start The Last Gate** after clearing Lava.

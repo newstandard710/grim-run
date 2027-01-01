@@ -100,7 +100,11 @@ export class SkystonePass {
     if(t>=jump-95&&s.campaign.orbitBreak&&this.owner.orbit.marked())
       return {text:'Hold Jump now · Cut on rebound',control:'jump'};
     if(t>=jump-95)return {text:ready?'Hold Jump now · or Cut':'Hold Jump now',control:'jump'};
-    if(ready&&t>375)return {text:'Cut to hook · or Slide',control:'attack'};
+    if(ready&&t>375){
+      const cue={text:'Cut to hook · or Slide',control:'attack'};
+      if(this.owner.sling.tilt.marked())return {...cue,priority:true,option:'Hook then Slide · Shale Tilt'};
+      return cue;
+    }
     if(t>375)return {text:s.campaign.lodestone&&this.owner.lode.marked()?'Slide · hold Cut underneath':'Get ready to slide'};
     return {text:s.campaign.lodestone&&this.owner.lode.marked()?'Hold Slide now · then hold Cut':'Hold Slide now',control:'slide'};
   }

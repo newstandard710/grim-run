@@ -4358,6 +4358,11 @@ async function bossFoley(browser, chosen) {
         controlPoint,holdControl,untilBossPhase,wallet});
       return;
     }
+    if(process.argv.includes('--shale-tilt')){
+      await require('./shale-tilt-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--geode-split')){
       await require('./geode-split-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         holdControl,untilBossPhase,wallet});
