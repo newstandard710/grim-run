@@ -46,6 +46,13 @@ export function crownPose(fight,b,t) {
     case 'return':
       frame = t < .7 ? b.kind : 'hurt';
       x += ease(t)*7; angle += ease(t)*10; break;
+    case 'polar': {
+      const hit=b.polar.shards.some(r=>r.hit&&b.ms-r.at<230);
+      frame=hit?'hurt':'open';
+      x=s.player.x+Math.max(lead,Math.min(s.width*.44,180));
+      if(hit&&!s.reducedMotion){x+=12;angle+=8;}
+      break;
+    }
     case 'frostline': {
       const line=s.player.frostline;
       const kick=line.hit==null?0:1-clamp((line.ride-line.hit)/260);
@@ -308,6 +315,7 @@ export class CrownArt {
       if(!b.hit&&wave.points.some((v,i)=>i%2===0&&v>=runnerLeft))
         caption=b.kind==='halo'?'HIGH SWEEP · HOLD SLIDE':'LOW WAVE · JUMP';
     }
+    if(b.phase==='polar')fight.polar.draw(g,b,heart,p.floor);
     if(b.phase==='snowball')fight.snow.draw(g,b);
     if(b.phase==='return'){
       caption='WISP REFLECTED';

@@ -4423,6 +4423,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,controlPoint,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--polar-shift')){
+      await require('./polar-shift-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--quake-clash')){
       await require('./quake-clash-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         holdControl,untilBossPhase,wallet});

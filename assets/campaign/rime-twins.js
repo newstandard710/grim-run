@@ -1,5 +1,5 @@
 import {mark, option, drawSpindle} from './ice-quiver.js?v=247284102f32';
-import {wisp, waveShape, paintWave, splinters} from './frost-duel-art.js?v=164c6c5cd062';
+import {wisp, waveShape, paintWave, splinters} from './frost-duel-art.js?v=dfcdc83bd593';
 import {drawShotBrackets, dodgeTiming, soundDodge} from './road-cues.js?v=d4452cbbda33';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
 

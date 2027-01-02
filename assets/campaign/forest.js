@@ -7,7 +7,7 @@ import {BasaltColossus} from './basalt-causeway.js?v=b0a73a8b1a8c';
 import {CinderKeeper} from './cinder-hearth.js?v=0e7b055ec254';
 import {PrismSentinel} from './prism-duel.js?v=bccfae852ae9';
 import {Broodmother} from './brood-ambush.js?v=ccbf16e7a0aa';
-import {FrostCrown} from './frost-duel.js?v=0ffdc0bb2729';
+import {FrostCrown} from './frost-duel.js?v=8a390179635b';
 import {StoneGuardian} from './stone-pursuit.js?v=aeb68ad8ddbe';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=dfbc031a1ed8';
@@ -502,6 +502,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Don't turn a sliding shot in a suspended run into an ice rail.
             this.frostline=this.icefall&&(d?d.frostline===true:
               !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='icefall'));
+            // Double taps in an older duel still wait for the Crossbow reload.
+            this.polarShift=this.frostline&&(d?d.polarShift===true:
+              !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='line'));
             // A saved spider or anchor keeps the original projectile rules.
             this.silkDraw=chapter==='caves'&&(d?d.silkDraw===true:
               !(meta().chapterPlaytest==='caves'&&trial.get('route')==='classic'));
@@ -1301,6 +1304,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(p.pierceGold||p.pierceDamage)destination+=' · Piercing Bolt '+(p.pierceGold||0)+' Gold, '+(p.pierceDamage||0)+' damage';
         if(p.snowGold||p.snowDamage)destination+=' · Snowball '+(p.snowGold||0)+' Gold, '+(p.snowDamage||0)+' damage';
         if(p.flipGold||p.flipDamage)destination+=' · Frost Flip +'+(p.flipGold||0)+' bonus Gold, '+(p.flipDamage||0)+' damage';
+        if(p.polarDamage)destination+=' · Polar Shift · '+p.polarDamage+' damage';
         if(p.frostlineGold||p.frostlineDamage)destination+=' · Frostline '+(p.frostlineGold||0)+' Gold, '+(p.frostlineDamage||0)+' damage';
         if(p.icefallGold||p.icefallDamage)destination+=' · Icefall '+(p.icefallGold||0)+' Gold, '+(p.icefallDamage||0)+' damage';
         if(p.echoGold||p.echoDamage)destination+=' · Frost Echo '+(p.echoGold||0)+' Gold, '+(p.echoDamage||0)+' damage';
@@ -1492,6 +1496,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.packHunt?{packHunt:true}:{}),
         ...(this.icefall?{icefall:true}:{}),
         ...(this.frostline?{frostline:true}:{}),
+        ...(this.polarShift?{polarShift:true}:{}),
         ...(this.frostEcho?{frostEcho:true}:{}),
         ...(this.silkDraw?{silkDraw:true}:{}),
         ...(this.echoFlock?{echoFlock:true}:{}),

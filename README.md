@@ -1,3 +1,23 @@
+# Grim Run — v0.157.0 · Polar Shift
+
+[Play Tundra](https://newstandard710.github.io/grim-run/?release=0.157.0) · Home → Campaign → **Start Tundra** after clearing Foothills. No upgrades needed.
+
+At **3,900 m**, stand and **Shoot** the Frost Crown’s wisp. Tap **Shoot** again before the reflected wisp hits the Crown. Its usual hit now splits ice off the Crown. One field controls every shard in flight.
+
+- **Cut** pushes the blue **+** away from you. **Shoot** pushes the violet **−**. Tap once and the field stays on.
+- After the first shard, two come at once. Push the closer one first. The opposite sign gets pulled toward you. Wait for the first hit, then switch buttons to send the second shard back.
+- When the Crown cracks, the signs swap. On Hard, the shard with two arrows deals two damage. Send it first for a quick hit if you’re about to lose the other one.
+
+A shard that reaches your shield breaks harmlessly. A clean return deals up to four damage on Normal or five on Hard, including the wisp. To keep Frost Flip, Shoot once and hold Cut on the rebound. On a keyboard use **F** to Shoot and **A** to Cut. Older suspended fights keep their original controls.
+
+### Playtest
+
+[Try Polar Shift](https://newstandard710.github.io/grim-run/?playtest=tundra&session=polar-shift&seed=33) or [compare the previous reflection](https://newstandard710.github.io/grim-run/?playtest=tundra&session=before-polar&route=line&seed=33) in separate saves. After the pair, ask **What did you watch to decide when to switch?**
+
+Run `node tests/polar-shift.cjs` for shard motion, misses, sign changes and damage limits. Run `node tests/browser-forest-campaign.js --polar-shift` for both Campaign difficulties, reloads, replay and rematches. Add `--polar-rewind` to interrupt Rewind or `--polar-comparison` to try the old reflection.
+
+---
+
 # Grim Run — v0.156.0 · Quake Clash
 
 [Play Foothills](https://newstandard710.github.io/grim-run/?release=0.156.0) · Home → Campaign → **Start Foothills** after clearing Forest. No upgrades needed.
