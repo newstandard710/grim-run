@@ -88,6 +88,7 @@ export class Backcut {
     // for its own input, even if the first swing is still active.
     p.wraith=rear&&a.double?{m:a.m,hit:s.distance,from:p.x-q.x}:
       {...a,done:s.elapsed,dx:q.x-p.x,height:p.y-q.y};
+    if(s.campaign.wraithLoop)this.trail.loop.offer(a);
     if(rear)p.backcuts=(p.backcuts||0)+1;
     else p.maskSplit=true;
     s.coins.push({x:p.x,baseY:p.y,offset:a.low?-27:-46,kind:'backcut',taken:false});
