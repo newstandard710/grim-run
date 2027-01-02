@@ -1,3 +1,23 @@
+# Grim Run — v0.152.0 · Cinder Vise
+
+[Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.152.0) · Home → Campaign → **Start Ashlands** after clearing Crystals. No upgrades needed.
+
+At **4,500 m**, stand and **Shoot** the Cinder Keeper’s flying coal. Let the crossbow reload. **Shoot** the mint ring on the open furnace to bring down the rams.
+
+- **Take two damage off the Keeper.** Run onto the lit plate. Your boots stop on it and the Reaper turns to face the furnace. **Cut** when the ring turns gold to crush the Keeper against the ram.
+- **Go for the return.** Stay on the plate without swinging. The ram shoves the Keeper across the floor. Run through to the opposite plate and **Cut on gold** for three damage on Normal or four on Hard.
+- **Watch for a jam.** At half health or less the returning ram catches. Wait for the gold double ring. A miss costs the opening and leaves your hearts intact.
+
+On a keyboard, use **F** to shoot, **←** or **→** to move and **A** to cut. You can still cut the open core or slide through it for Furnace Pin. Suspended runs keep their original shots.
+
+### Playtest
+
+[Try Cinder Vise](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=cinder-vise&seed=33) or [compare the earlier fight](https://newstandard710.github.io/grim-run/?playtest=ashlands&session=before-vise&route=fireline&seed=33) in separate saves. After the fight, ask **What made you decide when to swing?**
+
+Run `node tests/cinder-vise.cjs` for plate edges, timing and blade contact. Run `node tests/browser-forest-campaign.js --cinder-vise` in Chromium for both difficulties, replay and earned rematches. Add `--vise-rewind` to interrupt Rewind after the first return.
+
+---
+
 # Grim Run — v0.151.0 · Glassfall
 
 [Play Crystals](https://newstandard710.github.io/grim-run/?release=0.151.0) · Home → Campaign → **Start Crystals** after clearing Caves. No upgrades needed.
