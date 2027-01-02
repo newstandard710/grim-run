@@ -1,3 +1,23 @@
+# Grim Run — v0.159.0 · Chain Reaction
+
+[Play Crystals](https://newstandard710.github.io/grim-run/?release=0.159.0) · Home → Campaign → **Start Crystals** after clearing Caves. No upgrades needed.
+
+Jump a low beam or slide under a high one. On Hard, dodge both beams on the trail. Once the lantern opens, **Shoot twice**. The first bolt shatters the facet. The second tap catches its spark, even if the bolt is still flying.
+
+- **52 m** · Watch the gold line. **Cut** when it connects to send a blast through the moving crystal. The hollow diamond shows where the blast will catch it.
+- **208 m on Normal or 282 m on Hard** · Start a chain of two. Each crystal stops where the blast hits, then sends out a blast of its own.
+- **4,114 m on Normal or 4,075 m on Hard** · The third crystal slips away. Tap **Shoot** as the blast reaches the second crystal to hold it there. Let the last crystal move within reach, then **Cut** on gold. You can hold one blast per chain. Each hit earns one Gold, up to six on the trail. A broken chain keeps the Gold already earned.
+
+At **4,300 m**, dodge the Prism Sentinel’s beam and Shoot twice at the open mirror. Chain up to three hits on Normal or four on Hard. With two HP left, look for the gap after the first hit. One shot still turns the mirror for a normal wick strike. On the keyboard, press **F** to Shoot and **A** to Cut.
+
+### Playtest
+
+[Try Chain Reaction](https://newstandard710.github.io/grim-run/?playtest=crystals&session=chain-reaction&seed=33) or [compare the earlier shot](https://newstandard710.github.io/grim-run/?playtest=crystals&session=before-reaction&route=glassfall&seed=33) in separate saves. After the last lantern, ask **What did you watch as the blast moved between crystals?**
+
+Run `node tests/chain-reaction.cjs` to check moving contacts, missed shots, timing and rewards. Run `node tests/browser-forest-campaign.js --chain-reaction` for both difficulties, reloads, replay and rematches. Add `--reaction-rewind` to interrupt Rewind or `--reaction-comparison` to play the earlier route.
+
+---
+
 # Grim Run — v0.158.0 · Silk Spring
 
 [Play Caves](https://newstandard710.github.io/grim-run/?release=0.158.0) · Home → Campaign → **Start Caves** after clearing Tundra. No upgrades needed.

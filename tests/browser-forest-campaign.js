@@ -4618,6 +4618,10 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,checkArenaLayout,moveInArena,wallet});
       return;
     }
+    if(process.argv.includes('--chain-reaction')){
+      await require('./chain-reaction-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--glassfall')){
       await require('./glassfall-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;

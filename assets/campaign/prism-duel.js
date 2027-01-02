@@ -2,8 +2,8 @@ import {sweepSpan, sweepStep, finishSweep} from './prism-sweep.js?v=f95bacd77646
 import {serve, incomingMs, flightMs, rallyCue, bat, resolveRally} from './prism-rally.js?v=0faf9ea312d3';
 import {latch, sever, reelMs} from './soul-hook.js?v=dfb8c9a20a1f';
 import {reflect, clearGlass, linkBlades, convergeMs} from './glass-twin.js?v=96a1b849ae0e';
-import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=53557ead4a07';
-import {PrismArt, beamLane, mirrorRig, mirrorLiftFraction, looseHeart, wickReady} from './prism-duel-art.js?v=a0df2b4604e0';
+import {PrismSentinel as GalleryPrism} from './prism-sentinel.js?v=fca5a9e80ad7';
+import {PrismArt, beamLane, mirrorRig, mirrorLiftFraction, looseHeart, wickReady} from './prism-duel-art.js?v=8b821fb4e34e';
 import {catchLight,wickDamage} from './light-thief.js?v=91ae74839c9e';
 
 const sound = name => window.GRIM_ACTION_AUDIO?.play('guardian-prism-' + name);
@@ -154,6 +154,8 @@ export class PrismSentinel extends GalleryPrism {
     if (!b.mirrorDuel) return super.step(dt);
     // Distance on the rail owns the phase until the runner touches down.
     if(b.phase==='rail')return;
+    if(b.phase==='reaction')return this.reaction.step(dt);
+    this.reaction.fade(dt);
     if(b.phase==='glassfall')return this.fall.step(dt);
     if(b.phase==='relay')return this.relay.step(dt);
     if(b.phase==='flight')return this.flight.step(dt);
@@ -201,6 +203,7 @@ export class PrismSentinel extends GalleryPrism {
     if (!b?.mirrorDuel) return super.strike(aim);
     if(this.star.catchBolt(aim)||latch(this,aim))return;
     if (!aim || aim.id !== this.target()?.id) return;
+    this.reaction.arm();
     clearGlass(b);
     b.turnHeight = this.scene.terrain.anchorAt(this.scene.player.x)-aim.y;
     b.phase = 'turn';
