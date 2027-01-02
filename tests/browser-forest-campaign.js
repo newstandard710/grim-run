@@ -4313,6 +4313,11 @@ async function bossFoley(browser, chosen) {
       await require('./silk-sling-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,controlPoint,defeatBroodmother,wallet});
       return;
     }
+    if(process.argv.includes('--silk-spring')){
+      await require('./silk-spring-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        holdControl,untilBossPhase,wallet,checkArenaLayout});
+      return;
+    }
     if(process.argv.includes('--blindside')){
       await require('./blindside-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet,checkArenaLayout,moveInArena});
       return;

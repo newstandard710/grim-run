@@ -66,6 +66,7 @@ export function ambushPose(fight, b, t) {
       ({frame,x,height,bottom,angle}=pose);
       break;
     }
+    case 'silkSpring':
     case 'wings':
     case 'slice': {
       const drop=s.reducedMotion?1:smooth(b.ms/310);
@@ -366,7 +367,7 @@ export class AmbushArt {
     this.ceiling(g,left,top,s.width,Math.min(s.height*.38,148));
     const shadow=clamp(1-(p.floor-p.bottom)/260);
     g.fillStyle(0x211a2c,.22+shadow*.27).fillEllipse(p.x,p.floor-2,p.w*(.34+.32*shadow),7+7*shadow);
-    if(!hunting)clutch(g,fight.world(b,b.clutch),p.floor,b,pulse);
+    if(!hunting&&phase!=='silkSpring')clutch(g,fight.world(b,b.clutch),p.floor,b,pulse);
     if((coiling||diving)&&!b.severed) {
       const aim=anchorPoint(fight,b), taut=coiling?smooth(t/.55):1;
       strand(g,aim.x-26,top-4,aim.x,aim.y,7*(1-taut),ivory,.8,1.8);
@@ -454,8 +455,12 @@ export class AmbushArt {
     }
     if(fight.campaign.silkSpool)caption=fight.spool.draw(fg,b,p,caption);
     if(fight.campaign.blindside)caption=fight.blindside.draw(fg,b,p,caption);
+    if(fight.campaign.silkSpring){
+      if(phase==='silkSpring')caption=fight.spring.cue()[0].replace('Jump','Up').toUpperCase();
+      else if(fight.spring.offered())caption='SHOOT · SILK SPRING';
+    }
     if(this.title.text!==caption)this.title.setText(caption);
-    const lowCue=hunting||fight.campaign.blindside&&phase==='pinned'||fight.campaign.twinWings&&['arrival','stalk','wings','spool','spoolDrop'].includes(phase)||
+    const lowCue=phase==='silkSpring'||hunting||fight.campaign.blindside&&phase==='pinned'||fight.campaign.twinWings&&['arrival','stalk','wings','spool','spoolDrop'].includes(phase)||
       fight.campaign.silkSpool&&coiling;
     const cx=s.width/2, cy=s.height>s.width?(fight.campaign.crossStitch?84:48):lowCue?s.height-42:8;
     const barY=cy+20;
