@@ -51,7 +51,7 @@ export class Glassfall {
     const s=this.s,p=s.player,c=this.f.campaign,b=c.guardian,h=b||p;
     if(!c.glassfall||!h.glassCount||h.stolenLight||h.hookSpent||s.graveRush||
       s.bullets.some(v=>!v.dead&&v.kind==='prism'&&v.campaignTarget))return false;
-    if(b)return b.mirrorDuel&&b.phase==='facet'&&!b.hit&&b.hp>0;
+    if(b)return b.mirrorDuel&&b.phase==='facet'&&b.chainStart!=null&&!b.hit&&b.hp>0;
     return p.prismPhase==='open'&&!p.prismRepeat&&
       (p.nextPrism<=2||p.nextPrism===s.forestRoute.prisms.length);
   }
@@ -61,7 +61,7 @@ export class Glassfall {
   catch(hits){
     const s=this.s,p=s.player,c=this.f.campaign,b=c.guardian;
     if(!this.offered()||!p.grounded||p.sliding||p.holdSlide||p.onSoulPlatform||
-        !(s.swingSequence>(b||p).glassStart))return false;
+        !(s.swingSequence>(b?b.chainStart:p.glassStart)))return false;
     const x=p.x+66,y=s.terrain.anchorAt(p.x)-73;
     if(!hits({x:x-17,y:y-23,width:34,height:46}))return false;
     const n=b?Math.min(b.hp,c.hard?4:3):p.nextPrism===1?1:p.nextPrism===2?2:3;

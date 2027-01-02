@@ -139,6 +139,9 @@ export function looseHeart(fight,b,p=pose(fight,b)) {
     rx:b.twin?12:10,ry:b.twin?22:18};
 }
 
+// The chain follows the moving mirror. It only reaches the blade when the lift ends.
+export const mirrorLiftFraction=.24;
+
 // All mirrors, guides, live light and bolt targets share these world points.
 export function mirrorRig(fight,b,p=pose(fight,b)) {
   const s=fight.scene, t=clamp(b.ms/fight.duration(b)), floor=p.floor, px=s.player.x;
@@ -147,7 +150,7 @@ export function mirrorRig(fight,b,p=pose(fight,b)) {
   const attackY=bank?floor-(b.inverted?149:117):lane.y;
   const offeredY=floor-(b.twin?(b.inverted?90:137):(b.high?101:62));
   let mirrorY=attackY;
-  if(b.phase==='facet')mirrorY=mix(attackY,offeredY,ease(t/.24));
+  if(b.phase==='facet')mirrorY=mix(attackY,offeredY,ease(t/mirrorLiftFraction));
   if(b.phase==='turn'||b.phase==='return')mirrorY=floor-b.turnHeight;
   const mirror={x:primaryX,y:mirrorY},shell=pin(p,0,3/384);
   const source=pin(p,-.024,-.18);

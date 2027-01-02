@@ -1,4 +1,4 @@
-import {Glassfall} from './glassfall.js?v=77989d972fa1';
+import {Glassfall} from './glassfall.js?v=38ef0d4320d9';
 import {MirrorRelay} from './mirror-relay.js?v=cac95e7c9150';
 import {Shardflight} from './shardflight.js?v=8e7d35da689d';
 import {StarSnare} from './star-snare.js?v=7d248e1f4975';

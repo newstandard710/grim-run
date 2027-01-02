@@ -7,7 +7,7 @@ At **52 m**, jump the low beam. On Hard, slide under the second beam too. Let go
 - **Cut** to swing right. The dots show where the prism will fall. **Cut again** on gold to drop it through the pane for one Gold.
 - **208 m on Normal or 282 m on Hard** · Dodge, stand and Cut. **Shoot** to swing left. Look for two gold rings. Shoot during a swing to hang the prism back up and try again before the timer runs out.
 - **Last lantern** · Swing right and let the prism start coming back. One pane moves. The rings show which panes the falling point will break. Take a partial hit or wait for all three.
-- **Prism Sentinel at 4,300 m** · Dodge the beam and Cut the chain. A pane costs the Sentinel one health. Hit up to three per drop on Normal or four on Hard. Watch for a change of side after a hit.
+- **Prism Sentinel at 4,300 m** · Dodge the beam. When the mirror stops moving, Cut the mint chain. A pane costs the Sentinel one health. Hit up to three per drop on Normal or four on Hard. Watch for a change of side after a hit.
 
 Each broken pane pays at impact. Missing costs the opening and leaves your hearts intact. A standing Cut uses **A** on keyboard and Shoot uses **F**. You can still shoot the open facet or switch height for Glass Twin. Suspended attempts keep their original controls.
 

@@ -28,6 +28,7 @@ for(const file of ['assets/motion/v0180/animation-data.js','assets/visuals/motio
     }
     const b=c.guardian,h=b||p;
     Object.assign(h,{glassCount:hard?2:1,glassStart:7});
+    if(b)b.chainStart=7;
     function cut(hz){
       for(let t=0;t<210;t+=1000/hz){
         const prior=C.attackDurationMs-t;
@@ -56,6 +57,25 @@ for(const file of ['assets/motion/v0180/animation-data.js','assets/visuals/motio
   }
   assert(!setup(false,3).f.fall.offered());
 
+  // Existing mirror play can start with an empty swing while the plate
+  // lifts. The last contact frames of that swing must never grab the chain.
+  for(const hard of [false,true])for(const twin of [false,true])for(const hz of [30,60,90,120]){
+    const {s,p,b,f,cut}=setup(hard,1,5);
+    b.phase='pulse';b.twin=twin;b.ms=0;
+    f.transition(b);
+    f.step(255);
+    assert(!f.fall.offered());
+    s.swingSequence++;
+    f.step(150);
+    assert(f.fall.offered());
+    cut(hz);
+    assert(!p.glassfall);
+    const shot=f.target();
+    assert(shot.id.startsWith('prism-mirror-'));
+    f.strike(shot);
+    assert.equal(b.phase,'turn');
+    assert.equal(b.hp,5);
+  }
   let routes=0;
   for(const hard of [false,true])for(let seed=1;seed<=128;seed++){
     const r=forestRoute(seed,200,12,'crystals',7,hard);
