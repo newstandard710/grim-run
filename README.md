@@ -1,3 +1,25 @@
+# Grim Run — v0.158.0 · Silk Spring
+
+[Play Caves](https://newstandard710.github.io/grim-run/?release=0.158.0) · Home → Campaign → **Start Caves** after clearing Tundra. No upgrades needed.
+
+At **65 m**, slide under the spider. Once the fangs are behind you, **Shoot** to stretch the loose web under your boots. Aim to land on each gold cocoon.
+
+- **Tap Jump as the silk dips** to gain one level of height. At the second spider (157 m on Normal or 267 m on Hard), pump twice in a row to reach the high cocoon.
+- **Skip a tap** to lose one level. At the third spider (398 m on Normal or 390 m on Hard), build twice, then let the web soften for the last cocoon.
+- **Too high?** Cut when the downward arrows turn gold. You can still dive through the cocoon, but the next bounce starts from the lowest level.
+
+Each cocoon pays one Gold, up to six. Missing one costs no health. Leave the strand alone to keep running, or Cut after the first two spiders for Silk Slice.
+
+At **4,100 m**, stand and Shoot the ceiling knot above the Broodmother. Once she lands and the bow is ready, Shoot again. Flick the stick up for each boost. The middle cocoon drops lower after she molts. Each burst takes one HP, up to three per pin on Normal or four on Hard. Keyboard controls are **↓** to Slide, **F** to Shoot, **↑** to boost and **A** to dive.
+
+### Playtest
+
+[Try Silk Spring](https://newstandard710.github.io/grim-run/?playtest=caves&session=silk-spring&seed=33) or [compare the previous slide](https://newstandard710.github.io/grim-run/?playtest=caves&session=before-spring&route=blindside&seed=33) in separate saves. After the third spider, ask **What did you watch to decide how high to bounce?**
+
+Run `node tests/silk-spring.cjs` for bounce timing, damage limits and misses. Run `node tests/browser-forest-campaign.js --silk-spring` for both difficulties, reloads, replay and earned rematches. Add `--spring-rewind` to interrupt Rewind or `--spring-comparison` to check the earlier route.
+
+---
+
 # Grim Run — v0.157.0 · Polar Shift
 
 [Play Tundra](https://newstandard710.github.io/grim-run/?release=0.157.0) · Home → Campaign → **Start Tundra** after clearing Foothills. No upgrades needed.

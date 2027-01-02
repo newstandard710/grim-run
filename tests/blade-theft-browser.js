@@ -113,7 +113,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.129.0':'0.157.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.129.0':'0.158.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
         lava:{cleared:true},...(hard?{finalRealm:{cleared:true,bonus:3,bonusTotal:3}}:{})

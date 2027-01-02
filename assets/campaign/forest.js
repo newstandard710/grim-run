@@ -6,7 +6,7 @@ import {markSlabs} from './slab-ride.js?v=0d39f01353f8';
 import {BasaltColossus} from './basalt-causeway.js?v=b0a73a8b1a8c';
 import {CinderKeeper} from './cinder-hearth.js?v=0e7b055ec254';
 import {PrismSentinel} from './prism-duel.js?v=bccfae852ae9';
-import {Broodmother} from './brood-ambush.js?v=ccbf16e7a0aa';
+import {Broodmother} from './brood-ambush.js?v=194c94c5f529';
 import {FrostCrown} from './frost-duel.js?v=8a390179635b';
 import {StoneGuardian} from './stone-pursuit.js?v=aeb68ad8ddbe';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
@@ -541,6 +541,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Pinned queens in suspended fights keep the previous bow target.
             this.blindside=this.silkSling&&(d?d.blindside===true:
               !(meta().chapterPlaytest==='caves'&&trial.get('route')==='sling'));
+            // Preserve the meaning of a post-slide shot on suspended descents.
+            this.silkSpring=this.blindside&&(d?d.silkSpring===true:
+              !(meta().chapterPlaytest==='caves'&&trial.get('route')==='blindside'));
             // A pre-Backdraft jump or furnace fight keeps its original shots.
             this.backdraft=chapter==='ashlands'&&(d?d.backdraft===true:
               !(meta().chapterPlaytest==='ashlands'&&trial.get('route')==='classic'));
@@ -953,7 +956,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.glassTwin?'Jump low beams and slide under high ones. A glass blade stays where you dodged. Switch height and Cut to strike together, or Shoot the open facet.':
         this.routeVersion===7?'Jump low beams or slide under high ones. To steal either beam, stand and tap Cut at the gold diamond. Shoot it back or risk a second catch.':
         'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.';
-      const silkLesson=this.blindside?'Slide under spiders. Dodge the queen’s dive, then Shoot her eye. Stand still in the red light. Run behind her and Cut on gold.':
+      const silkLesson=this.silkSpring?'Slide past a spider, then Shoot. Tap Jump when the web dips to bounce higher. Skip a tap to go lower. Shoot the ceiling knot, then Shoot again when the queen lands.':
+        this.blindside?'Slide under spiders. Dodge the queen’s dive, then Shoot her eye. Stand still in the red light. Run behind her and Cut on gold.':
         this.silkSling?'Slide and Shoot the first spider. Cut to catch it. Pull down and left, then release through the gold eggs. Hit them all to keep the roll.':
         this.silkSpool?'Slide under spiders. At the nest, jump and Cut on the landing mark. Circle the stick to wrap the queen. Cut again before the ring empties.':
         this.twinWings?'Stand and Shoot a marked spider. Hold Cut to spread the bats through gold rings. Release to fold them in. Shoot as the queen stalks.':
@@ -1059,6 +1063,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(this.silkSling){delete p.sling;delete p.catchSpider;}
         if(this.echoFlock)delete p.flock;
         if(this.silkSwitch)delete p.silkPair;
+        if(this.silkSpring)delete p.silkSpring;
         if(this.batRecall)delete p.recall;
         if(this.silkSlice)delete p.slice;
         if(this.twinWings)delete p.wings;
@@ -1235,6 +1240,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         destination+=' Silk Draws '+(p.silkDraws||0)+' · Rocks smashed '+(p.silkSmashes||0)+
           (p.slingGold?' · Broodmother egg hits ':' · Egg hits ')+(p.silkCrushes||0);
         if(p.slingGold)destination+=' · Silk Sling '+p.slingGold+' Gold';
+        if(p.springGold||p.springDamage)destination+=' · Silk Spring '+(p.springGold||0)+' Gold · '+(p.springDamage||0)+' damage';
         if(p.blindsideDamage)destination+=' · Blindside '+p.blindsideDamage+' damage';
         if(p.spoolDamage)destination+=' · Silk Spool '+p.spoolDamage+' damage';
         if(p.wingGold||p.wingDamage)destination+=' · Twin Wings '+(p.wingGold||0)+' Gold · '+(p.wingDamage||0)+' damage';
@@ -1507,6 +1513,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.silkSpool?{silkSpool:true}:{}),
         ...(this.silkSling?{silkSling:true}:{}),
         ...(this.blindside?{blindside:true}:{}),
+        ...(this.silkSpring?{silkSpring:true}:{}),
         ...(this.twinWings?{twinWings:true}:{}),
         ...(this.broodRider?{broodRider:true}:{}),
         ...(this.glassTwin?{glassTwin:true}:{}),

@@ -1,11 +1,12 @@
+import {SilkSpring} from './silk-spring.js?v=d05628e03ed7';
 import {Blindside} from './blindside.js?v=a30eac3c0663';
 import {SilkSling} from './silk-sling.js?v=c87e5a2b7245';
 import {SilkSpool} from './silk-spool.js?v=e855cebfff7b';
-import {TwinWings} from './twin-wings.js?v=ea4e8cc48b1b';
+import {TwinWings} from './twin-wings.js?v=f5b90f3f32a8';
 import {SilkSlice} from './silk-slice.js?v=62e46ddfe910';
 import {BatRecall} from './bat-recall.js?v=5bec934e92c3';
 import {Broodmother as OldBroodmother} from './broodmother.js?v=4e48ec7dd235';
-import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=c4ef416c4497';
+import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=2180f28af38e';
 import {EchoFlock,markRoosts} from './echo-flock.js?v=49114a54dd0d';
 import {FangShot} from './fang-shot.js?v=43e827d6b23c';
 import {BroodRider} from './brood-rider.js?v=521acd2eb754';
@@ -31,6 +32,7 @@ export class Broodmother extends OldBroodmother {
     this.rider = new BroodRider(this);
     this.fang = new FangShot(this);
     this.blindside = new Blindside(this);
+    this.spring = new SilkSpring(this);
   }
 
   prepare() { this.art.prepare(); }
@@ -101,6 +103,7 @@ export class Broodmother extends OldBroodmother {
     delete s.player.sling; delete s.player.catchSpider;
     delete s.player.wings;
     delete s.player.silkPair;
+    delete s.player.silkSpring;
     s.enemies = []; s.obstacles = []; s.fireballs = []; s.bullets = []; s.coins = []; s.souls = [];
     for (const tip of s.tips) tip.label.destroy();
     s.tips = [];
@@ -116,6 +119,7 @@ export class Broodmother extends OldBroodmother {
     const b = this.campaign.guardian, s = this.scene;
     if (b.phase === 'blindside' || b.phase === 'ambushCut') return this.blindside.move(b,dt*1000*worldFactor);
     if (b.phase === 'spool' || b.phase === 'spoolDrop') return;
+    if (b.phase === 'silkSpring') return;
     if (b.phase === 'fall' || b.phase === 'cleared' || b.phase === 'wings' || b.phase === 'slice' || b.phase === 'silkSwitch' || b.phase === 'broodRide') return;
     const direction = s.ui.arenaDirection;
     if (!direction) return;
@@ -139,6 +143,7 @@ export class Broodmother extends OldBroodmother {
       case 'wings': return b.wingEnd;
       case 'slice': return b.sliceEnd;
       case 'recall': return b.recallEnd;
+      case 'silkSpring': return Infinity; // Ends on touchdown, including an early dive.
       case 'silkSwitch': return b.switchEnd;
       case 'fangAim': return this.fang.duration(b);
       case 'fangFall': return 560;
@@ -450,10 +455,12 @@ export class Broodmother extends OldBroodmother {
     this.slice.hide();
     this.wings.hide();
     this.pair.hide();
+    this.spring.hide();
     if (!this.campaign.active || !b?.silkArena) {
       this.art.hide();
       if (b && this.campaign.active && !b.silkArena) super.prepare();
       super.render();
+      if (!b && this.campaign.active && this.campaign.silkSpring) this.spring.draw();
       if (!b && this.campaign.active && this.campaign.silkDraw) this.silk.draw();
       if (!b && this.campaign.active && this.campaign.silkSling) this.sling.draw();
       if (!b && this.campaign.active && this.campaign.echoFlock) this.flock.draw();
@@ -465,11 +472,12 @@ export class Broodmother extends OldBroodmother {
     }
     super.hide();
     this.art.draw(this, b);
+    if (this.campaign.silkSpring) this.spring.draw();
     if (this.campaign.twinWings) this.wings.draw();
     if (this.campaign.silkSlice) this.slice.draw();
     if (this.campaign.batRecall) this.recall.draw();
     if (this.campaign.silkSwitch) this.pair.draw();
   }
 
-  hide() { super.hide(); this.art.hide(); this.silk.hide(); this.sling.hide(); this.flock.hide(); this.recall.hide(); this.slice.hide(); this.wings.hide(); this.pair.hide(); }
+  hide() { super.hide(); this.art.hide(); this.silk.hide(); this.sling.hide(); this.flock.hide(); this.recall.hide(); this.slice.hide(); this.wings.hide(); this.pair.hide(); this.spring.hide(); }
 }
