@@ -1,3 +1,23 @@
+# Grim Run — v0.148.0 · Frostline
+
+[Play Tundra](https://newstandard710.github.io/grim-run/?release=0.148.0) · Home → Campaign → **Start Tundra** after clearing Foothills. No upgrades needed.
+
+At the first wisp, **45 m** into the run, hold **Slide** and tap **Shoot**. Trace the gold rings from left to right. Lift your finger to skate the rail. You can also tap **Jump** for a high point or **Slide** for a low one. Each ring pays when you reach it.
+
+- **1,330 m** · Start low and climb. When the white arrows close on the red shell, tap **Cut** to crack it.
+- **2,875 m** · The middle fork has two gold rings. Take the open one. You only get one Cut and the last ring needs it. If a shell stops you, you keep your hearts and any Gold already collected.
+- **Frost Crown** · Hold Slide and Shoot the gathering wisp. Every ring hurts the Crown. Hit the whole line for an extra point on the final ring, up to four damage on Normal or five on Hard. The route flips upside down when the Crown cracks.
+
+On keyboard use **↓ + F** to start, **↑** and **↓** to lay the rail and **A** to Cut. While planning, Cut undoes the last point. Standing shots, the low Piercing Bolt diamonds and suspended runs keep their previous controls.
+
+### Playtest
+
+[Draw a rail](https://newstandard710.github.io/grim-run/?playtest=tundra&session=frostline&seed=33) or [try the previous sliding shot](https://newstandard710.github.io/grim-run/?playtest=tundra&session=before-line&route=icefall&seed=33) in separate saves. After the fork, ask **How did you choose which ring to go through?**
+
+Run `node tests/frostline.cjs` for contact, timing, clearance and payouts. Run `node tests/browser-forest-campaign.js --frostline` for both Campaign difficulties and earned rematches. Add `--line-rewind` for a reload during Rewind.
+
+---
+
 # Grim Run — v0.147.0 · Millstone
 
 [Play Foothills](https://newstandard710.github.io/grim-run/?release=0.147.0) · Home → Campaign → **Start Foothills** after clearing Forest. No upgrades needed.
