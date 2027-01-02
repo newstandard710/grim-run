@@ -23,7 +23,11 @@ module.exports=async(browser,h)=>{
     let page=await ctx.newPage();
     const tap=id=>page.locator('#'+id).tap(),frames=n=>h.advance(page,'frames',n);
     const shoot=()=>hard?page.keyboard.press('f'):tap('crossbow-btn');
-    const jump=()=>hard?page.keyboard.press('ArrowUp'):h.holdControl(page,'jump',1);
+    async function jump(){
+      if(!hard)return h.holdControl(page,'jump',1);
+      // The arena caption is painted on the next frame after the key event.
+      await page.keyboard.press('ArrowUp');await frames(1);
+    }
     const cut=()=>hard?page.keyboard.press('a'):tap('attack-btn');
     const wait=(phase,ms)=>h.untilBossPhase(page,phase,ms);
     const shot=async label=>{
