@@ -146,7 +146,10 @@ async function rewind(browser,h){
         hp:p.hp,cooldown:s.rewindCooldownMs,playback:s.rewindPlayback?.elapsedMs};
     });
     async function earn(){
-      await h.touchApproach(page,302);await tap('attack-btn');await frames(10);await tap('attack-btn');await frames(70);
+      await h.touchApproach(page,302);await tap('attack-btn');
+      // The bramble Soul clears the history. Spend two seconds aiming so
+      // a full five seconds of play have elapsed since banking it.
+      await frames(120);await tap('attack-btn');await frames(70);
       const end=await read();assert.deepEqual([end.paid,end.hp],[1,3]);return end;
     }
     await open();await tap('forest-story-skip');
@@ -154,6 +157,7 @@ async function rewind(browser,h){
     await h.touchApproach(page,170);
     await page.evaluate(()=>{grimRun.scene.scenes[0].powerManager.levels.deathsReversal=1;});
     const paid=await earn();
+    assert.equal(await page.locator('#rewind-btn').getAttribute('aria-label'),'Rewind 5 seconds · ready');
     await tap('rewind-btn');await frames(14);
     const mid=await read();assert.equal(mid.mode,'rewinding');assert(mid.playback>0);
     await page.close();page=await ctx.newPage();await page.setViewportSize({width:390,height:844});
