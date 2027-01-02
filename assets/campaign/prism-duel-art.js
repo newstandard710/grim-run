@@ -44,6 +44,12 @@ function pose(fight,b) {
       frame=b.high?'lift':'lower'; angle+=(b.high?9:-12)*(1-ease(t/.6)); break;
     case 'converge':
       frame=t>.75?'hurt':'guard';angle-=t*t*9;break;
+    case 'glassfall': {
+      const a=s.player.glassfall,kick=a.impact==null?0:1-ease((a.ms-a.impact)/230);
+      frame=kick?'hurt':'open';
+      if(!s.reducedMotion){x+=kick*9;angle+=kick*12;}
+      break;
+    }
     case 'relay': {
       const a=s.player.relay,kick=a.last==null?Infinity:a.ms-a.hitAt;
       frame=kick<270?'hurt':'open';
@@ -262,6 +268,8 @@ export class PrismArt {
     }
     if(!this.back.visible)document.getElementById('game').classList.add('prism-duel');
     const back=this.back.setVisible(true).clear(),g=this.front.setVisible(true).clear();
+    const depth=b.phase==='glassfall'?17:7.87;
+    if(g.depth!==depth)g.setDepth(depth);
     const alive=b.phase!=='fall'&&b.phase!=='cleared';
     if(alive){
       back.fillStyle(0x252036,.37).fillEllipse(p.x,p.floor-2,p.size*.48,7);
@@ -374,6 +382,8 @@ export class PrismArt {
       if(reel)drawHook(g,s,hook);
       if(ready&&wickDamage(b)===2)for(const side of [-1,1])diamond(g,h.x+side*(h.rx+3),h.y-3,2.5,8,pearl);
     }
+    const falling=b.phase==='glassfall';
+    if(falling||offering)fight.fall.draw(g,r.shell);
     const relaying=b.phase==='relay';
     if(relaying)fight.relay.draw(g,r.shell);
     const flying=b.phase==='flight';
@@ -403,9 +413,10 @@ export class PrismArt {
     }
     // Leave room for the high arc on portrait screens and for the two
     // lines of action feedback in the middle of a short landscape screen.
-    const volley=relaying||flying||snaring||guarding||forking||skating||sweeping||rally||b.serveShard||b.rallyImpact;
-    const hudX=s.player.x+p.lead*(volley?1:.71);
-    const hudY=Math.max(s.renderCameraY+(s.height<=450?69:95),(relaying||flying||snaring)&&s.height>500?p.floor-188:volley?p.floor-235:p.y-p.size*.49-8);
+    const volley=falling||relaying||flying||snaring||guarding||forking||skating||sweeping||rally||b.serveShard||b.rallyImpact;
+    const chain=offering&&fight.fall.offered();
+    const hudX=chain&&s.height<=450?s.cameraX+s.width*.5:s.player.x+p.lead*(volley?1:.71);
+    const hudY=Math.max(s.renderCameraY+(s.height<=450?(chain?82:69):95),(falling||relaying||flying||snaring)&&s.height>500?p.floor-188:volley?p.floor-235:p.y-p.size*.49-8);
     const width=b.maxHp*11;
     g.fillStyle(ink,.90*p.alpha).fillRoundedRect(hudX-width/2-5,hudY-5,width+10,11,4);
     const atRisk=flying?(s.player.shard.paid?0:s.player.shard.hits):snaring?(s.player.snare.paid?0:s.player.snare.hits||0):guarding?Number(!s.player.facets.done):forking?(s.player.fork.hits==null?s.player.fork.count:0):skating||sweeping||rally?1:reel?(hook.air?2:1):b.glassCount&&(offering||b.phase==='converge')?b.glassCount:ready ? wickDamage(b) : (turning||returning?b.stolenLight||0:0);

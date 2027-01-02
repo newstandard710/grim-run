@@ -1,3 +1,4 @@
+import {Glassfall} from './glassfall.js?v=77989d972fa1';
 import {MirrorRelay} from './mirror-relay.js?v=cac95e7c9150';
 import {Shardflight} from './shardflight.js?v=8e7d35da689d';
 import {StarSnare} from './star-snare.js?v=7d248e1f4975';
@@ -23,9 +24,12 @@ export class PrismSentinel {
     this.guard=new FacetGuard(this);this.star=new StarSnare(this);
     this.flight=new Shardflight(this);
     this.relay=new MirrorRelay(this);
+    this.fall=new Glassfall(this);
   }
   get warningMs(){return durations.warning;}
   hookCue(){
+    const chain=this.fall.cue();
+    if(chain)return chain;
     if(this.scene.player.relay)return this.relay.cue();
     if(this.campaign.mirrorRelay&&this.flight.offered())
       return {...hookCue(this),option:'Slide for Mirror Relay',priority:true};
@@ -54,6 +58,7 @@ export class PrismSentinel {
     s.player.prismPhase=null;
     delete s.player.rail;
     delete s.player.fork;
+    delete s.player.glassfall;
     delete s.player.relay;
     delete s.player.shard;
     delete s.player.shardRecovery;
@@ -119,6 +124,7 @@ export class PrismSentinel {
   crossing(dt){
     const s=this.scene,p=s.player,index=p.nextPrism??0;
     if(p.hookBreak&&s.elapsed-p.hookBreak.at>.32)delete p.hookBreak;
+    if(p.glassfall)return this.fall.step(dt);
     if(p.relay)return this.relay.step(dt);
     if(p.shard)return this.flight.step(dt);
     if(p.snare)return this.star.step(dt);
@@ -265,6 +271,7 @@ export class PrismSentinel {
     if(!b){
       const s=this.scene,p=s.player;
       if(p.prismPhase==='reel')return sever(this,hits);
+      if(p.prismPhase==='open'&&this.fall.catch(hits))return;
       if(p.prismPhase==='open'&&linkBlades(s,p,hits)){
         p.prismPhase='converge';p.prismMs=0;
       }
@@ -293,6 +300,9 @@ export class PrismSentinel {
         color:'#fff5db',stroke:'#19122d',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
     }
     const reel=phase==='reel',pos=reel?hookPoint(s):this.position();
+    // The aiming plane sits above the runner and uncollected coins.
+    const depth=p.glassfall?17:7.8;
+    if(this.ink.depth!==depth)this.ink.setDepth(depth);
     const g=this.ink.setVisible(true).clear(),ms=b?.ms??p.prismMs;
     const high=b?.high??p.prismHigh,open=phase==='open',broken=phase==='broken';
     // Lift the lantern out of the path of a pane on narrow screens.
@@ -390,6 +400,7 @@ export class PrismSentinel {
         color:'#adfff4',stroke:'#19122d',strokeThickness:4}).setOrigin(.5,1).setDepth(12);
       this.glassLabel.setText(text).setPosition(p.x+48,Math.max(s.renderCameraY+89,y-(s.width<610?100:79))).setVisible(true);
     }
+    if(!b&&(open||p.glassfall))this.fall.draw(g,pos);
     if(!b&&p.relay)this.relay.draw(g,pos);
     if(!b&&p.shard)this.flight.draw(g,pos);
     if(!b&&p.snare)this.star.draw(g,pos);
