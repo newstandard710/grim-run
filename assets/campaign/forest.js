@@ -1,7 +1,7 @@
 import {clearIce} from './frost-bolt.js?v=15a99760760d';
 import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3bd';
-import {Gatekeeper} from './gatehouse.js?v=09fcf495be68';
+import {Gatekeeper} from './gatehouse.js?v=15750a901f98';
 import {markSlabs} from './slab-ride.js?v=0d39f01353f8';
 import {BasaltColossus} from './basalt-causeway.js?v=b0a73a8b1a8c';
 import {CinderKeeper} from './cinder-hearth.js?v=0e7b055ec254';
@@ -637,6 +637,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Keep the sliding hourglass shot on an interrupted gate.
             this.boltLadder=this.ironPinball&&(d?d.boltLadder===true:
               !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='pinball'));
+            // A standing shot in a suspended gate must still fire the original bolt.
+            this.soulRescue=this.boltLadder&&(d?d.soulRescue===true:
+              !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='ladder'));
             this.focusEnabled=this.routeVersion===4 && (d?d.focusEnabled!==false:trial.get('tempo')!=='normal');
             // Pre-0.23 attempts have no manualFocus flag. Keep their original clock,
             // even if a different comparison link reopened the save.
@@ -892,7 +895,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       };
       this.finishStory=finish;
       el('campaign-screen').dataset[sceneArt]='1';
-      const gateLesson=this.boltLadder?'At the second gate, hold Slide and Shoot. Shoot again when your boots glow gold. Cut to dive or Jump to climb higher. At the Keeper, hold Down and Shoot as the doors close.':
+      const gateLesson=this.soulRescue?'Stand and Shoot at the third gate. Let the shades cross the chain. Cut before the hound reaches it. For a longer rescue, Shoot the hound on gold to drive it back.':
+        this.boltLadder?'At the second gate, hold Slide and Shoot. Shoot again when your boots glow gold. Cut to dive or Jump to climb higher. At the Keeper, hold Down and Shoot as the doors close.':
         this.ironPinball?'Jump and Cut the hanging ball as the gate closes. Tap Cut when the dotted line turns gold. Break the outer locks before the middle. Try it as the arena doors close.':
         this.bladeTheft?'Stand and Cut when the saw turns gold. Shoot it at a branch or rock for one Gold. Save it for two at another sweep or break a Keeper seal.':
         this.ghostStep?'Dodge the sweep. Slide and Cut at the crescent. Cut again to blink through gold skulls. Wait for red to clear. At the Keeper, catch them all. Or shoot the lock.':
@@ -1156,6 +1160,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             final.endingPending=hard?'hard':true;
             if(this.bellDrop&&!s.teleportUsed&&!s.forestPracticeUsed)
               final.lastBells={attempt:this.id,gold:s.player.bellGold||0,hits:s.player.bellHits||0,turns:s.player.shieldTurns||0,
+                ...(s.player.rescueGold||s.player.rescueHits?{rescueGold:s.player.rescueGold||0,rescueHits:s.player.rescueHits||0}:{}),
                 ...(s.player.ladderGold||s.player.ladderHits?{ladderGold:s.player.ladderGold||0,ladderHits:s.player.ladderHits||0}:{}),
                 ...(s.player.pinballGold||s.player.pinballHits?{pinballGold:s.player.pinballGold||0,pinballHits:s.player.pinballHits||0}:{}),
                 ...(s.player.theftGold||s.player.theftHits?{theftGold:s.player.theftGold||0,theftHits:s.player.theftHits||0}:{}),
@@ -1394,6 +1399,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           if(bells?.attempt===attempt){
             const fractured=bells.fractureGold||bells.fractureHits;
             if(fractured)result+=' Time Fracture · '+bells.fractureGold+' Gold · '+bells.fractureHits+' Keeper hits';
+            const rescue=bells.rescueGold||bells.rescueHits;
+            if(rescue)result+=' Soul Rescue · '+bells.rescueGold+' Gold · '+bells.rescueHits+(bells.rescueHits===1?' seal':' seals');
             const ladder=bells.ladderGold||bells.ladderHits;
             if(ladder)result+=' Bolt Ladder · '+bells.ladderGold+' Gold · '+bells.ladderHits+(bells.ladderHits===1?' seal':' seals');
             const pinball=bells.pinballGold||bells.pinballHits;
@@ -1408,7 +1415,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(duel)result+=' Shadow Duel · '+bells.duelGold+' Gold · '+bells.duelHits+(bells.duelHits===1?' seal':' seals');
             if(bells.keyGold||bells.keyHits)result+=' Key Shuffle · '+bells.keyGold+' Gold · '+bells.keyHits+(bells.keyHits===1?' seal':' seals');
             if(bells.wireHits)result+=' Tripwire · '+bells.wireHits+(bells.wireHits===1?' seal':' seals');
-            if(bells.gold||bells.hits||(!ladder&&!pinball&&!theft&&!ghost&&!ceiling&&!duel&&!bells.turns&&!fractured&&!bells.wireHits&&!bells.keyGold&&!bells.keyHits))result+=' Bell Drop · '+bells.gold+' Gold · '+bells.hits+' Keeper hits';
+            if(bells.gold||bells.hits||(!rescue&&!ladder&&!pinball&&!theft&&!ghost&&!ceiling&&!duel&&!bells.turns&&!fractured&&!bells.wireHits&&!bells.keyGold&&!bells.keyHits))result+=' Bell Drop · '+bells.gold+' Gold · '+bells.hits+' Keeper hits';
             if(bells.turns)result+=' · Shield Turns '+bells.turns;
           }
           el('campaign-detail').textContent=result;
@@ -1535,6 +1542,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.bladeTheft?{bladeTheft:true}:{}),
         ...(this.ironPinball?{ironPinball:true}:{}),
         ...(this.boltLadder?{boltLadder:true}:{}),
+        ...(this.soulRescue?{soulRescue:true}:{}),
         ...(this.ceilingRun?{ceilingRun:true}:{}),
         ...(this.shadowDuel?{shadowDuel:true}:{}),
         ...(this.keyShuffle?{keyShuffle:true}:{}),

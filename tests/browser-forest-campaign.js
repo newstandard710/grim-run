@@ -4423,6 +4423,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,controlPoint,holdControl,wallet});
       return;
     }
+    if(process.argv.includes('--soul-rescue')){
+      await require('./soul-rescue-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,breachGate,wallet});
+      return;
+    }
     if(process.argv.includes('--bolt-ladder')){
       await require('./bolt-ladder-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         controlPoint,holdControl,untilBossPhase,breachGate,wallet});

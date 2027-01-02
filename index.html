@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0a1022">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>GRIM RUN — v0.154.0</title>
+  <title>GRIM RUN — v0.155.0</title>
   <script src="assets/ui/visual-settings.js?v=77f6451a4618"></script>
   <link rel="preload" href="assets/ui/v0160/fonts/cinzel.ttf" as="font" type="font/ttf" crossorigin>
   <style>
@@ -429,7 +429,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   <div id="home-screen" class="home-screen">
     <div class="home-copy"><div class="eyebrow">THE SOULS HAVE ESCAPED</div><div class="game-wordmark" aria-label="Grim Run"><span>GRIM</span><em>RUN</em></div><div class="home-rule" aria-hidden="true">✦</div><p class="home-tagline">Through shadow. Beyond death.</p><button id="home-enter-btn" class="veil-enter">TAP TO CROSS THE VEIL<span>ENTER THE UNDERWORLD</span></button></div>
     <button id="home-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button>
-    <div class="home-edition">GRIM RUN · v0.154.0</div>
+    <div class="home-edition">GRIM RUN · v0.155.0</div>
   </div>
   <div id="game" aria-label="Grim Run playable game"></div>
   <div id="critical-health-halo" class="hidden" aria-hidden="true"></div>
@@ -501,7 +501,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
       </div>
       <div><button id="menu-sound" class="test-save" type="button" aria-haspopup="dialog">Sound</button> <button id="menu-visual" class="test-save" type="button" aria-haspopup="dialog">Visual effects</button> <button id="menu-pacing" class="test-save hidden" type="button" aria-haspopup="dialog">Frame pacing</button> <button id="menu-test-save" class="test-save" type="button" aria-pressed="false" disabled>Admin Mode · Off</button><button id="study-open" class="test-save hidden" type="button">Playtest notebook</button></div>
       <div id="study-entry" class="hidden"><a href="?playtest=forest" target="_blank" rel="noopener">Forest playtest</a> · <a href="?playtest=endless" target="_blank" rel="noopener">Endless playtest</a></div>
-      <div class="mini" id="menu-edition">v0.154.0</div>
+      <div class="mini" id="menu-edition">v0.155.0</div>
       <div class="mini">SOULS BANKED: <span id="banked-souls">0</span></div>
       <div class="instructions">LEFT · Jump &amp; Slide &nbsp; / &nbsp; RIGHT · Cut &amp; Shoot<br>Hold Jump to rise higher. Jump within 0.5s of releasing Slide to tuck.</div>
     </div>
@@ -872,7 +872,7 @@ html[data-flashes="reduced"] .rewind-playback{box-shadow:none}
   </div>
   <script>
 window.GRIM_CONFIG = Object.freeze({
-  version: '0.154.0',
+  version: '0.155.0',
   groundRatio: 0.79,
   reaperXRatio: 0.32,
   initialSpeed: 300,
@@ -3485,7 +3485,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(!bosses)for(const id of ['campaign-primary','campaign-secondary'])document.getElementById(id).classList.add('hidden');
       document.getElementById(bosses?'boss-title':'campaign-title').focus({preventScroll:true});
       try{
-        await import('./assets/campaign/forest.js?v=a0d7ff3353c6');
+        await import('./assets/campaign/forest.js?v=4cfa5d278c91');
         if(this.state!==mode||this.campaign)return;
         this.campaign=new scope.GrimForestCampaign(this);
         document.getElementById('campaign-primary').classList.remove('hidden');
@@ -3803,6 +3803,11 @@ window.GRIM_CONFIG = Object.freeze({
       this.cameras.main.setScroll(this.cameraX,this.cameraY+this.appliedDownhillOffset);
     }
     get ridingMill(){return this.player?.stone?.phase==='mill';}
+    get rescueGate(){
+      if(!this.campaign?.active||!this.campaign.soulRescue)return;
+      const gate=this.campaign.guardian||this.player?.gate;
+      if(gate?.rescue)return gate;
+    }
     get ladderGate(){
       if(!this.campaign?.active||!this.campaign.boltLadder)return;
       const gate=this.campaign.guardian||this.player?.gate;
@@ -3822,7 +3827,7 @@ window.GRIM_CONFIG = Object.freeze({
       return phase==='spool'||phase==='spoolDrop';
     }
     get guardianStance(){
-      if(this.ridingMill||this.ladderGate||this.windingSilk||this.campaign?.guardian?.feint)return true;
+      if(this.ridingMill||this.rescueGate||this.ladderGate||this.windingSilk||this.campaign?.guardian?.feint)return true;
       if(this.player?.hammer||this.player?.frostline||this.player?.slice||this.player?.icefall||this.player?.stone?.phase==='tilt')return true;
       if(this.player?.ceiling)return false;
       if(this.campaign?.guardian?.arena)return this.campaign.guardian.phase==='broodRide'||!this.ui.arenaDirection;
@@ -4401,7 +4406,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.drawScene();this.wakeGameLoop();
     }
     jump() {
-      if(this.huntingQueen||this.pinballGate||this.windingSilk||this.graveRush||this.campaign?.guardian?.phase==='broodRide'||this.campaign?.guardian?.phase==='lock')return;
+      if(this.huntingQueen||this.rescueGate||this.pinballGate||this.windingSilk||this.graveRush||this.campaign?.guardian?.phase==='broodRide'||this.campaign?.guardian?.phase==='lock')return;
       if(this.state!=='playing'||this.practiceScale()===0)return;
       const p=this.player;
       if(this.ladderGate){
@@ -4583,6 +4588,7 @@ window.GRIM_CONFIG = Object.freeze({
       if(this.campaign?.active&&this.campaign.burrBilliards&&this.campaign.encounter.trail.billiards.catch())return;
       if(p.frostline)return this.campaign.encounter.frostline.cut();
       if(this.ridingMill)return this.campaign.encounter.sling.mill.brake();
+      if(this.rescueGate)return this.campaign.encounter.rescue.cut(this.rescueGate);
       if(this.ladderGate)return this.campaign.encounter.ladder.cut(this.ladderGate);
       if(this.pinballGate)return this.campaign.encounter.pinball.flip(this.pinballGate);
       if(this.huntingQueen&&(this.campaign.guardian.phase==='ambushCut'||this.campaign.encounter.blindside.leaping(this.campaign.guardian)))return;
@@ -4715,7 +4721,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.ui.showTimeSlow(remaining,remaining>0?this.powerManager.slowEffect().durationMs:0);
     }
     startSlide() {
-      if(this.huntingQueen||this.ridingMill||this.ladderGate||this.campaign?.guardian?.feint)return;
+      if(this.huntingQueen||this.ridingMill||this.rescueGate||this.ladderGate||this.campaign?.guardian?.feint)return;
       if(this.pinballGate||this.windingSilk||this.graveRush||this.campaign?.guardian?.phase==='broodRide'||this.campaign?.guardian?.phase==='lock')return;
       const p=this.player;
       if(this.state!=='playing' || this.practiceScale()===0 || p.wall || p.holdSlide) return;
@@ -5099,7 +5105,7 @@ window.GRIM_CONFIG = Object.freeze({
       this.puff(ob.x+ob.width/2,ob.y+ob.height-45,0x9bc3a2,13,Boolean(this.worldPolish?.ready['polish-fragments']));
     }
     cutNearby(previousRoot) {
-      if(this.player.hammer)return; // The blade severs only the chain.
+      if(this.player.hammer||this.rescueGate)return; // The blade severs only the chain.
       if(this.campaign?.guardian?.feint)return; // The fist owns contact during a punch.
       const p=this.player,bonus=126*this.powerManager.attackBonus();
       const box=Core.attackBox(p.x,this.feetY,bonus,this.lowProfile);
@@ -6040,7 +6046,7 @@ window.GRIM_CONFIG = Object.freeze({
       return null;
     }
     startGraveRush(){
-      if(this.player.hammer||this.player.billiards||this.player.frostline||this.ridingMill||this.campaign?.guardian?.feint)return false;
+      if(this.player.hammer||this.rescueGate||this.player.billiards||this.player.frostline||this.ridingMill||this.campaign?.guardian?.feint)return false;
       if(this.huntingQueen||this.windingSilk||this.campaign?.guardian?.phase==='lock')return false;
       if(this.state!=='playing'||this.practiceScale()===0||this.graveRush||this.player.geode?.active||this.player.stone?.phase==='tilt'||this.player.stone?.phase==='cliff'||this.player.spike||this.player.shellFlip||this.player.owl?.skip||this.player.sling||this.player.wings||this.player.slice||this.player.flip||this.player.icefall||this.player.pack||this.player.echo?.active||this.player.curl||this.player.rail||this.player.fork||this.player.glassfall||this.player.relay||this.player.shard||this.player.snare||this.player.facets||this.player.bank||this.player.fireline||this.player.ravens||this.player.sky||this.player.skipChain||this.player.burrow||this.player.slab?.dash||this.player.slab?.burst||this.player.volleyEdge!=null||this.player.slab?.volley||this.player.slab?.haul||
         !this.powerManager.level('graveRush')||this.rushCooldownMs>0)return false;
@@ -6136,6 +6142,9 @@ window.GRIM_CONFIG = Object.freeze({
         if(this.player.sawFlight)return false;
         if(this.campaign.encounter.theft.shoot())return true;
       }
+      if(this.rescueGate)return this.campaign.encounter.rescue.repel(this.rescueGate);
+      if(this.campaign?.active&&this.campaign.soulRescue&&
+        this.campaign.encounter.rescue.start(this.campaign.guardian||this.player.gate))return true;
       if(this.ladderGate)return this.campaign.encounter.ladder.shoot(this.ladderGate);
       if(this.campaign?.active&&this.campaign.boltLadder&&
         this.campaign.encounter.ladder.shoot(this.campaign.guardian||this.player.gate))return true;
@@ -6560,9 +6569,17 @@ window.GRIM_CONFIG = Object.freeze({
       if(p.billiards)return this.ui.showTrailFeedback(...this.campaign.encounter.trail.billiards.cue(),false,true);
       if(p.geode)return this.campaign.encounter.geode.prompt(result);
       if(this.campaign?.active&&this.campaign.ceilingRun){
-        const fight=this.campaign.encounter;
-        const cue=(this.campaign.boltLadder&&fight.ladder.prompt(this.campaign.guardian||p.gate))||
-          (this.campaign.ironPinball&&fight.pinball.prompt(this.campaign.guardian||p.gate))||
+        const fight=this.campaign.encounter,gate=this.campaign.guardian||p.gate;
+        if(this.campaign.soulRescue){
+          const rescue=fight.rescue.prompt(gate);
+          if(rescue)return this.ui.showTrailFeedback(rescue.text,'',rescue.control,false,true);
+          if(fight.rescue.offer(gate)){
+            const ball=fight.pinball.prompt(gate);
+            return this.ui.showTrailFeedback(ball?.text||'Shoot · Soul Rescue',ball?'Shoot · Rescue':'',ball?.control||'crossbow',false,true);
+          }
+        }
+        const cue=(this.campaign.boltLadder&&fight.ladder.prompt(gate))||
+          (this.campaign.ironPinball&&fight.pinball.prompt(gate))||
           (this.campaign.bladeTheft&&fight.theft.prompt())||
           (this.campaign.ghostStep&&fight.ghost.prompt())||fight.ceiling.prompt();
         if(cue)return this.ui.showTrailFeedback(cue.text,result,cue.control,false,true);
