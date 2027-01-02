@@ -1,10 +1,11 @@
+import {Blindside} from './blindside.js?v=a30eac3c0663';
 import {SilkSling} from './silk-sling.js?v=c87e5a2b7245';
 import {SilkSpool} from './silk-spool.js?v=e855cebfff7b';
-import {TwinWings} from './twin-wings.js?v=5c7926f4f5dc';
+import {TwinWings} from './twin-wings.js?v=ea4e8cc48b1b';
 import {SilkSlice} from './silk-slice.js?v=62e46ddfe910';
 import {BatRecall} from './bat-recall.js?v=5bec934e92c3';
 import {Broodmother as OldBroodmother} from './broodmother.js?v=4e48ec7dd235';
-import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=49cdec51122a';
+import {AmbushArt, ambushPose, anchorPoint, bellyPoint, webRadius} from './brood-ambush-art.js?v=c4ef416c4497';
 import {EchoFlock,markRoosts} from './echo-flock.js?v=49114a54dd0d';
 import {FangShot} from './fang-shot.js?v=43e827d6b23c';
 import {BroodRider} from './brood-rider.js?v=521acd2eb754';
@@ -29,6 +30,7 @@ export class Broodmother extends OldBroodmother {
     this.wings = new TwinWings(this);
     this.rider = new BroodRider(this);
     this.fang = new FangShot(this);
+    this.blindside = new Blindside(this);
   }
 
   prepare() { this.art.prepare(); }
@@ -110,8 +112,9 @@ export class Broodmother extends OldBroodmother {
 
   pace(span) { return clamp(span * .91, 255, 440); }
 
-  move(dt) {
+  move(dt, worldFactor=1) {
     const b = this.campaign.guardian, s = this.scene;
+    if (b.phase === 'blindside' || b.phase === 'ambushCut') return this.blindside.move(b,dt*1000*worldFactor);
     if (b.phase === 'spool' || b.phase === 'spoolDrop') return;
     if (b.phase === 'fall' || b.phase === 'cleared' || b.phase === 'wings' || b.phase === 'slice' || b.phase === 'silkSwitch' || b.phase === 'broodRide') return;
     const direction = s.ui.arenaDirection;
@@ -131,6 +134,8 @@ export class Broodmother extends OldBroodmother {
       case 'vault': return 490;
       case 'spool':
       case 'spoolDrop': return this.spool.duration(b);
+      case 'blindside':
+      case 'ambushCut': return this.blindside.duration(b);
       case 'wings': return b.wingEnd;
       case 'slice': return b.sliceEnd;
       case 'recall': return b.recallEnd;
@@ -163,6 +168,7 @@ export class Broodmother extends OldBroodmother {
   }
 
   beginSwing(b) {
+    if (b.phase === 'blindside') return this.blindside.arm(b);
     if (this.campaign.silkSpool) this.spool.arm(b);
     if (b.phase === 'broodRide') return this.rider.arm(b);
     // Sample the marked floor on button-down. The loose end follows the
@@ -297,6 +303,8 @@ export class Broodmother extends OldBroodmother {
       }
       case 'spool':
       case 'spoolDrop': this.spool.finish(b); break;
+      case 'blindside': this.blindside.resolve(b,0,'SHE ESCAPED'); break;
+      case 'ambushCut': this.blindside.finish(b); break;
       case 'wings': this.wings.finish(b); break;
       case 'slice': this.slice.finish(b); break;
       case 'recall': this.recall.finish(b); break;
@@ -329,6 +337,7 @@ export class Broodmother extends OldBroodmother {
       if (b.phase === 'silkSwitch')
         b.perch = mix(b.from, b.facing === 1 ? .82 : .18, clamp(b.ms/430,0,1));
       if (b.phase === 'spool' || b.phase === 'spoolDrop') this.spool.step(b, b.ms-amount);
+      if (b.phase === 'blindside') this.blindside.step(b,b.ms-amount);
       if (b.phase === 'wings') this.wings.step(amount);
       if (b.phase === 'slice') this.slice.step(amount);
       if (b.phase === 'recall') this.recall.step(amount);
@@ -362,6 +371,7 @@ export class Broodmother extends OldBroodmother {
 
   target(lock) {
     const b = this.campaign.guardian;
+    if (b?.phase === 'pinned' && this.campaign.blindside) return this.blindside.target(b,lock);
     if (this.campaign.twinWings) {
       const aim = this.wings.target(lock);
       if (aim) return aim;
@@ -378,6 +388,7 @@ export class Broodmother extends OldBroodmother {
 
   strike(aim) {
     const b = this.campaign.guardian;
+    if (aim?.id?.startsWith('eye-') && this.blindside.target(b,aim.id)) return this.blindside.begin(b,aim);
     if (aim?.id?.startsWith('wings-') && this.wings.target(aim.id)) return this.wings.begin(aim);
     if (!b && this.campaign.silkDraw) {
       if (this.campaign.echoFlock && aim && this.flock.target(aim.id)) this.flock.hit(aim);
@@ -403,6 +414,7 @@ export class Broodmother extends OldBroodmother {
 
   cut(hits) {
     const b = this.campaign.guardian, s = this.scene;
+    if (b?.phase === 'ambushCut') return this.blindside.contact(b,hits);
     if (this.campaign.silkSwitch && this.pair.cut(hits)) return;
     if (!b && this.campaign.echoFlock) {
       if (s.player.flock) return this.flock.cut(hits);
