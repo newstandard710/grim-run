@@ -52,7 +52,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.124.0':'0.148.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.124.0':'0.149.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       if(hard)await page.evaluate(()=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,
         JSON.stringify({forest:{cleared:true,attempt:'normal-clear',bonus:3,bonusTotal:3},foothillsUnlocked:true})));

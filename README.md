@@ -1,3 +1,23 @@
+# Grim Run — v0.149.0 · Burr Billiards
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.149.0) · Home → Campaign → **Start Forest**. A fresh save works.
+
+At **294 m**, stand and tap **Cut** when the hanging knot turns gold. As the seeds collide, **Cut again** to catch the two cores. Tap **Cut** once more to drive the amber seed into the green one. A straight shot sends the green seed forward. Clip its edge and both seeds fly.
+
+- **294 m** · Leave the aim centered for a straight shot at one hornet.
+- **853 m** · Tap **Jump** twice to raise the amber seed. Look for two gold rings, then Cut. A steeper shot from below also works.
+- **1,657 m** · Tap **Slide** twice to lower the seed. Take two hits now or wait for the patrolling hornet. A gold ring means a seed will meet it in flight.
+
+Every hornet pays one Gold. A miss costs no hearts. Keep running by skipping the catch, or let the aim bar run out. On keyboard, use **A** to Cut and **↑** or **↓** to adjust the shot. Earlier saves and Race the Stag keep the original swing.
+
+### Playtest
+
+[Try the split shot](https://newstandard710.github.io/grim-run/?playtest=forest&session=burr-billiards&seed=33) or [compare the earlier Forest route](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-billiards&route=skip&seed=33) in separate saves. After the third knot with hornets, ask **What made you decide when to take the shot?**
+
+Run `node tests/burr-billiards.cjs` for collision and payout checks. Run `node tests/browser-forest-campaign.js --burr-billiards` for both Campaign difficulties, then add `--billiards-rewind` to interrupt Rewind and replay the first shot.
+
+---
+
 # Grim Run — v0.148.0 · Frostline
 
 [Play Tundra](https://newstandard710.github.io/grim-run/?release=0.148.0) · Home → Campaign → **Start Tundra** after clearing Foothills. No upgrades needed.

@@ -159,7 +159,7 @@ export class VineLash {
 }
 
 // Copper abdomen, tapered stripes, paired glass wings and a hooked sting.
-function hornet(g,x,y,beat,flung){
+export function hornet(g,x,y,beat,flung){
   const d=flung?-1:1;
   for(const side of [-1,1]){
     const tip=x+d*(7+10*side),top=y-18-5*beat;

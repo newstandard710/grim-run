@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=0185b8b7be7a';
 import {FrostCrown} from './frost-duel.js?v=0ffdc0bb2729';
 import {StoneGuardian} from './stone-pursuit.js?v=749d5cb3aa99';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=6fdfd71c315a';
+import {ForestGuardian} from './forest-hunt.js?v=0f1cd1635432';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=39d972975615';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=8c9313177346';
@@ -773,6 +773,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // The held tether in an older save must still open Owl Flight.
             this.burrSkip=this.antlerLock&&!rematch&&(d?d.burrSkip===true:
               !(meta().forestPlaytest&&trial.get('route')==='antler'));
+            // A second swing in an existing run keeps its old meaning.
+            this.burrBilliards=this.burrSkip&&!this.stag&&(d?d.burrBilliards===true:
+              !(meta().forestPlaytest&&trial.get('route')==='skip'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -824,6 +827,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.shellFlip)this.study.trail+=' · Shell Flip';
             if(this.study&&!d&&this.antlerLock)this.study.trail+=' · Antler Lock';
             if(this.study&&!d&&this.burrSkip)this.study.trail+=' · Burr Skip';
+            if(this.study&&!d&&this.burrBilliards)this.study.trail+=' · Burr Billiards';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -1544,6 +1548,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.shellFlip?{shellFlip:true}:{}),
         ...(this.antlerLock?{antlerLock:true}:{}),
         ...(this.burrSkip?{burrSkip:true}:{}),
+        ...(this.burrBilliards?{burrBilliards:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),
         ...(this.study ? {study:this.study} : {}),
