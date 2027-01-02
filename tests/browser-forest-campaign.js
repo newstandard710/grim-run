@@ -4357,6 +4357,11 @@ async function bossFoley(browser, chosen) {
       await require('./piercing-bolt-browser.js')(browser,{url,controlPoint,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;
     }
+    if(process.argv.includes('--frostline')){
+      await require('./frostline-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        controlPoint,holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--icefall')){
       await require('./icefall-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         controlPoint,holdControl,untilBossPhase,wallet});

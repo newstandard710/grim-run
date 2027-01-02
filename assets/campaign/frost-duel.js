@@ -1,3 +1,4 @@
+import {Frostline} from './frostline.js?v=1ad28586d655';
 import {Icefall} from './icefall.js?v=eb3d18d04367';
 import {FrostEcho} from './frost-echo.js?v=933ad83475ba';
 import {PackHunt} from './pack-hunt.js?v=ec513e90a2c3';
@@ -7,7 +8,7 @@ import {Snowball} from './snowball.js?v=7b197f6a4dbb';
 import * as ice from './ice-quiver.js?v=247284102f32';
 import {FrostCrown as OriginalCrown} from './frost-crown.js?v=6c2146a4f193';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=23a1d6e87c4a';
+import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=48b45624e71c';
 
 import {RimeTwins} from './rime-twins.js?v=12b668b3f401';
 
@@ -34,6 +35,7 @@ export class FrostCrown extends OriginalCrown {
     this.pack = new PackHunt(this);
     this.echo = new FrostEcho(this);
     this.icefall = new Icefall(this);
+    this.frostline = new Frostline(this);
   }
 
   prepare() {
@@ -42,6 +44,7 @@ export class FrostCrown extends OriginalCrown {
   }
 
   crossing(dt) {
+    if(this.scene.player.frostline)return this.frostline.step(dt);
     if(this.scene.player.icefall)return this.icefall.step(dt);
     if(this.scene.player.echo?.active)return this.echo.step(dt);
     this.echo.expire(dt);
@@ -59,6 +62,7 @@ export class FrostCrown extends OriginalCrown {
   }
 
   enter() {
+    delete this.scene.player.frostline;
     delete this.scene.player.twins;
     delete this.scene.player.flip;
     delete this.scene.player.curl;
@@ -108,7 +112,7 @@ export class FrostCrown extends OriginalCrown {
 
   cast() {
     const s=this.scene,b=this.campaign.guardian;
-    if(s.graveRush)return;
+    if(s.graveRush||s.player.frostline)return;
     if(this.campaign.icefall&&this.icefall.begin())return;
     if(this.campaign.frostEcho&&this.echo.cast())return;
     if(s.player.pack||this.pack.begin())return;
@@ -215,6 +219,7 @@ export class FrostCrown extends OriginalCrown {
   step(dt) {
     const b = this.campaign.guardian, s = this.scene;
     if (!b.wispDuel) return super.step(dt);
+    if(b.phase==='frostline')return this.frostline.step(dt,b);
     if(b.phase==='icefall')return this.icefall.step(dt,b);
     if(b.phase==='echo')return this.echo.step(dt,b);
     this.echo.expire(dt,b);
@@ -273,6 +278,7 @@ export class FrostCrown extends OriginalCrown {
   bound(b) { return b.phase === 'gather' && b.ms >= this.duration(b)*.32; }
 
   target(lockedId) {
+    if(this.scene.player.frostline)return null;
     if(this.scene.player.icefall||this.scene.player.echo?.active||this.scene.player.pack||this.scene.player.snowball||this.scene.player.curl)return null;
     if (this.scene.player.twins) return this.twins.target(lockedId);
     const b = this.campaign.guardian;
@@ -288,6 +294,7 @@ export class FrostCrown extends OriginalCrown {
   }
 
   strike(aim, pierced=false) {
+    if(this.scene.player.frostline)return;
     if(this.scene.player.icefall||this.scene.player.echo?.active||this.scene.player.pack||this.scene.player.snowball||this.scene.player.curl)return;
     if (this.scene.player.twins) return this.twins.strike(aim);
     const b = this.campaign.guardian, s = this.scene;
@@ -334,6 +341,7 @@ export class FrostCrown extends OriginalCrown {
   }
 
   render() {
+    this.frostline.hide();
     this.icefallInk?.setVisible(false);
     this.flipInk?.setVisible(false);
     this.echoInk?.setVisible(false);
@@ -342,6 +350,13 @@ export class FrostCrown extends OriginalCrown {
     this.curlInk?.setVisible(false);
     this.quiver.draw();
     const b=this.campaign.guardian,p=this.scene.player;
+    if(this.campaign.active&&p.frostline){
+      this.frostline.draw(b);
+      if(!b){
+        super.hide();this.art.hide();this.twins.hide();
+        return;
+      }
+    }
     if(this.campaign.active&&p.icefall){
       this.icefallInk??=this.scene.add.graphics().setDepth(12.12);
       this.icefall.draw(this.icefallInk.setVisible(true).clear(),b);
@@ -413,5 +428,5 @@ export class FrostCrown extends OriginalCrown {
     if(this.campaign.piercingBolt&&b.phase==='open')this.piercer.draw(this.art.front);
   }
 
-  hide() { this.icefallInk?.setVisible(false); this.echoInk?.setVisible(false); this.packInk?.setVisible(false); this.curlInk?.setVisible(false); this.flipInk?.setVisible(false); this.snowInk?.setVisible(false); this.quiver.hide(); super.hide(); this.art.hide(); this.twins.hide(); }
+  hide() { this.frostline.hide(); this.icefallInk?.setVisible(false); this.echoInk?.setVisible(false); this.packInk?.setVisible(false); this.curlInk?.setVisible(false); this.flipInk?.setVisible(false); this.snowInk?.setVisible(false); this.quiver.hide(); super.hide(); this.art.hide(); this.twins.hide(); }
 }

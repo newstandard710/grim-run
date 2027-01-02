@@ -46,6 +46,14 @@ export function crownPose(fight,b,t) {
     case 'return':
       frame = t < .7 ? b.kind : 'hurt';
       x += ease(t)*7; angle += ease(t)*10; break;
+    case 'frostline': {
+      const line=s.player.frostline;
+      const kick=line.hit==null?0:1-clamp((line.ride-line.hit)/260);
+      frame=kick?'hurt':'open';
+      alpha=line.ride==null?.53:.9;
+      if(!s.reducedMotion){x+=kick*18;angle+=kick*9;}
+      break;
+    }
     case 'icefall': {
       const kick=s.player.icefall?.recoil||0;
       frame=kick?'hurt':'open';
