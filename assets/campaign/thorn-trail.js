@@ -1,3 +1,4 @@
+import {WraithLoop} from './wraith-loop.js?v=63c667c5787e';
 import {BurrBilliards} from './burr-billiards.js?v=c80463895244';
 import {ShellFlip} from './shell-flip.js?v=d686ea3c497d';
 import {ShellSpike} from './shell-spike.js?v=d5150fc88921';
@@ -20,7 +21,7 @@ import {TrunkSplit} from './trunk-split.js?v=6f5090711867';
 import {BranchSpring} from './branch-spring.js?v=0347a8de99bf';
 import {MossRun} from './moss-run.js?v=13e641882181';
 import {TimberKick} from './timber-kick.js?v=01b0508ea7ce';
-import {Backcut} from './backcut.js?v=77c9b13e2d93';
+import {Backcut} from './backcut.js?v=f8ec1841f58f';
 import {BurrGuard} from './burr-guard.js?v=a170df1531e5';
 import {CloseShave} from './close-shave.js?v=e28b84b4fe82';
 import {HeartReap} from './heart-reap.js?v=dcc47738f949';
@@ -63,10 +64,12 @@ export function earnFocus(s) {
 export class ThornTrail {
   constructor(scene) {
     this.s=scene;
+    this.loop=new WraithLoop(this);
     this.billiards=new BurrBilliards(this);
     this.flip=new ShellFlip(this);this.spike=new ShellSpike(this);this.owl=new OwlFlight(this);this.wall=new WallKick(this);this.cast=new TimeCast(this);this.dive=new DiveSlide(this);this.boulder=new BoulderRush(this);this.braid=new GoldBraid(this);this.bridge=new RootBridge(this);this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
+    if(this.s.player.wraithLoop)this.loop.jump();
     if(this.s.campaign.hareStep)this.hare.jump();
     vaultJump(this);
     if(this.s.campaign.mossRun)this.moss.takeoff();
@@ -76,6 +79,7 @@ export class ThornTrail {
   speed(dt=1/60){
     const p=this.s.player;
     if(p.vine?.released&&p.slowMs>0&&p.x<p.vine.coast)return 1/this.s.powerManager.slowEffect().multiplier;
+    if(p.wraithLoop)return this.loop.speed();
     if(p.billiards)return 0;
     if(p.shellFlip)return .14;
     if(p.spike)return .28;
@@ -164,6 +168,7 @@ export class ThornTrail {
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.race)counts.push(this.stag.result());
+    if(p.loopGold)counts.push('Wraith Loop · '+p.loopGold+' Gold');
     if(p.billiardsGold)counts.push('Burr Billiards · '+p.billiardsGold+' Gold');
     if(p.flipGold)counts.push('Shell Flip · '+p.flipGold+' Gold');
     if(p.shellGold)counts.push('Shell Spike · '+p.shellGold+' Gold');
@@ -211,6 +216,7 @@ export class ThornTrail {
   }
 
   reset(p) {
+    delete p.wraithLoop;delete p.loopGold;
     delete p.billiards;delete p.billiardsGold;
     delete p.shellFlip;delete p.shellShot;delete p.flipGold;
     delete p.spike;delete p.lastShell;delete p.shellBurst;delete p.shellGold;
@@ -253,6 +259,7 @@ export class ThornTrail {
   tick(ms,worldMs=ms) {
     const s=this.s,p=s.player;
     if(p.thorn?.braiding||p.thorn?.tied!=null)this.braid.step(p.thorn);
+    if(p.wraithLoop)this.loop.tick();
     if(p.billiards)this.billiards.tick(ms);
     if(p.fallingTree)this.fall.tick(worldMs);
     if(p.shellBurst&&s.elapsed-p.shellBurst.at>=.42)delete p.shellBurst;
@@ -450,6 +457,7 @@ export class ThornTrail {
 
   cue() {
     const s=this.s,p=s.player,a=p.thorn;
+    if(p.wraithLoop&&p.wraithLoop.closed==null)return this.loop.cue();
     if(s.campaign.burrBilliards&&this.billiards.offered())return {text:'Cut again to catch both seeds',control:'attack'};
     if(s.campaign.shellFlip){
       const cue=this.flip.cue();
@@ -683,9 +691,10 @@ export class ThornTrail {
       this.timberInk??=s.add.graphics().setDepth(15.45);
       this.timber.draw(this.timberInk);
     }
-    if(p.wraith){
+    if(p.wraith||p.wraithLoop){
       this.wraithInk??=s.add.graphics().setDepth(16.36);
-      this.backcut.draw(this.wraithInk);
+      if(p.wraith)this.backcut.draw(this.wraithInk);
+      if(p.wraithLoop)this.loop.draw(this.wraithInk);
     }
     if(s.campaign.burrGuard)this.guard.draw();
     if(s.campaign.burrBounce)this.bounce.draw(g);

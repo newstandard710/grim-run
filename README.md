@@ -1,3 +1,23 @@
+# Grim Run — v0.153.0 · Wraith Loop
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.153.0) · Home → Campaign → **Start Forest**. No unlocks or upgrades needed.
+
+After you **Cut** a pursuing mask, the pieces fly ahead. **Jump** to draw a loop with your boots. Each mask inside when you land is worth one extra Gold. Keep the red thorn outside the loop.
+
+- **Near 168 m** — Slide under the branch, stand up and Cut when the mask behind you turns gold. Hold Jump to clear the high mask. Land to catch it.
+- **Near 470 m** — Slide and Cut behind you. Release Slide and tap Jump briefly. The low arc catches both masks under the thorn.
+- **Near 1,410 m** — Cut behind you, then Cut the mask again in front. Hold Jump. When all three are inside, time slows. Cut to close the loop before it reaches the thorn. An earlier Cut keeps just the masks already inside.
+
+A thorn tears the loop. You keep your hearts and the original Backcut Gold. To skip the jump, keep running or Cut again on the ground. Stag races and older saves keep their previous timing. Keyboard controls are **↓** for Slide, **A** for Cut and **↑** for Jump.
+
+### Playtest
+
+[Try Wraith Loop](https://newstandard710.github.io/grim-run/?playtest=forest&session=wraith-loop&seed=33) or [compare the earlier trail](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-loop&route=billiards&seed=33) in separate saves. After the first shop, ask **What did you try when the second mask appeared?**
+
+Run `node tests/wraith-loop.cjs` for jump heights, timing and rewards. Run `node tests/browser-forest-campaign.js --wraith-loop` for Normal and Hard clears, misses, replay and resume. Add `--loop-rewind` to reload during Rewind and catch the pair again.
+
+---
+
 # Grim Run — v0.152.0 · Cinder Vise
 
 [Play Ashlands](https://newstandard710.github.io/grim-run/?release=0.152.0) · Home → Campaign → **Start Ashlands** after clearing Crystals. No upgrades needed.

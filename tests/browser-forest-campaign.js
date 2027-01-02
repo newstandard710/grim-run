@@ -4716,6 +4716,7 @@ async function bossFoley(browser, chosen) {
     if(process.argv.includes('--moss-run')){await require('./moss-run-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--brake-cut')){await require('./brake-cut-browser.js')(browser,{...forestTools,controlPoint});return;}
     if(process.argv.includes('--timber-kick')){await require('./timber-kick-browser.js')(browser,forestTools);return;}
+    if(process.argv.includes('--wraith-loop')){await require('./wraith-loop-browser.js')(browser,{...forestTools,controlPoint});return;}
     if(process.argv.includes('--backcut')){await require('./backcut-browser.js')(browser,{...forestTools,controlPoint});return;}
     if(process.argv.includes('--burr-guard')){await require('./burr-guard-browser.js')(browser,forestTools);return;}
     if(process.argv.includes('--briar-bow')){await require('./briar-bow-browser.js')(browser,forestTools);return;}
