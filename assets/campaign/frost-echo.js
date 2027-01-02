@@ -1,4 +1,4 @@
-import {wisp} from './frost-duel-art.js?v=411b2d6c5332';
+import {wisp} from './frost-duel-art.js?v=dfcdc83bd593';
 
 // Distances along the thread and heights above its resting line. Each
 // diagonal fits the same full jump. A short hop can catch just a low skull.

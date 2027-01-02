@@ -1,6 +1,7 @@
+import {PolarShift} from './polar-shift.js?v=24a44cbc8daf';
 import {Frostline} from './frostline.js?v=1ad28586d655';
-import {Icefall} from './icefall.js?v=eb3d18d04367';
-import {FrostEcho} from './frost-echo.js?v=933ad83475ba';
+import {Icefall} from './icefall.js?v=3cd1e84f5dda';
+import {FrostEcho} from './frost-echo.js?v=0c5fc2dca78b';
 import {PackHunt} from './pack-hunt.js?v=ec513e90a2c3';
 import {IceCurl} from './ice-curl.js?v=05ecc7a9ca24';
 import {FrostFlip} from './frost-flip.js?v=b489f800c593';
@@ -8,9 +9,9 @@ import {Snowball} from './snowball.js?v=7b197f6a4dbb';
 import * as ice from './ice-quiver.js?v=247284102f32';
 import {FrostCrown as OriginalCrown} from './frost-crown.js?v=6c2146a4f193';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=48b45624e71c';
+import {CrownArt, crownPose, heartPoint, wispPoint, waveShape} from './frost-duel-art.js?v=dfcdc83bd593';
 
-import {RimeTwins} from './rime-twins.js?v=12b668b3f401';
+import {RimeTwins} from './rime-twins.js?v=afe31e77df33';
 
 import {launchWheel, steerWheel, stepWheel, wheelMs, impact} from './frostwheel.js?v=da12a0775a21';
 
@@ -36,6 +37,7 @@ export class FrostCrown extends OriginalCrown {
     this.echo = new FrostEcho(this);
     this.icefall = new Icefall(this);
     this.frostline = new Frostline(this);
+    this.polar = new PolarShift(this);
   }
 
   prepare() {
@@ -112,7 +114,7 @@ export class FrostCrown extends OriginalCrown {
 
   cast() {
     const s=this.scene,b=this.campaign.guardian;
-    if(s.graveRush||s.player.frostline)return;
+    if(s.graveRush||s.player.frostline||b?.polar||b?.polarArmed)return;
     if(this.campaign.icefall&&this.icefall.begin())return;
     if(this.campaign.frostEcho&&this.echo.cast())return;
     if(s.player.pack||this.pack.begin())return;
@@ -177,7 +179,7 @@ export class FrostCrown extends OriginalCrown {
     switch (b.phase) {
       case 'arrival':
       case 'fracture': this.beginVolley(b); break;
-      case 'gather': b.phase = 'flight'; sound('cast'); break;
+      case 'gather': delete b.polarArmed; b.phase = 'flight'; sound('cast'); break;
       case 'flight': this.finishCast(b, false); break;
       case 'quiver':
         b.phase=b.hp?'struck':'fall';
@@ -204,6 +206,7 @@ export class FrostCrown extends OriginalCrown {
         const at = heartPoint(crownPose(this,b,1));
         this.scene.puff(at.x,at.y,0xabf3ff,12);
         b.hp--;
+        if(b.polarArmed&&b.hp){this.polar.begin(b);sound('crack');break;}
         if(this.scene.player.flip){b.phase='flip';sound('crack');break;}
         if (b.hp) sound('crack');
         this.finishCast(b, true);
@@ -224,6 +227,7 @@ export class FrostCrown extends OriginalCrown {
     if(b.phase==='echo')return this.echo.step(dt,b);
     this.echo.expire(dt,b);
     while (dt > 0 && b.phase !== 'cleared') {
+      if(b.phase==='polar')return this.polar.step(b,dt);
       // Only the moving stone can end this parry. A miss restores the
       // full windup with both ice counters spent for this wave.
       if(b.phase==='pack'){this.pack.step(dt,b);return;}

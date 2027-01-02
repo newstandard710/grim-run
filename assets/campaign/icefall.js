@@ -1,4 +1,4 @@
-import {wisp} from './frost-duel-art.js?v=23a1d6e87c4a';
+import {wisp} from './frost-duel-art.js?v=dfcdc83bd593';
 
 // Length and distance use the same units. The arc ends exactly where the tip
 // will land, even if the phone turns between letting go and striking the ice.
