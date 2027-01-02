@@ -1,3 +1,4 @@
+import {drawVise,visePose} from './cinder-vise.js?v=295f8b7c58be';
 import {drawLine} from './fireline.js?v=81a5b8b646d0';
 import {drawRavens} from './raven-guard.js?v=0d6fb235758f';
 import {drawSky} from './skyfire.js?v=a9235235ac27';
@@ -32,6 +33,13 @@ export function keeperPose(fight,b,force) {
       show=b.cycle?ease(t/.30):1; frame=t<.22?'idle':'stoke'; angle=-dir*6*ease(t/.74); break;
     case 'carry':
       frame='throw';angle=dir*7*(1-ease(t/.34));show=1-ease((t-.18)/.31);break;
+    case 'vise': case 'viseImpact':
+      x=visePose(fight,b);dir=b.vise.side;
+      frame=b.phase==='vise'?'open':'blast';
+      if(!s.reducedMotion&&b.phase==='viseImpact'&&b.hitValue){
+        angle=-dir*11*Math.sin(Math.PI*t);squash=1-.09*Math.sin(Math.PI*t);
+      }
+      break;
     case 'fireline':
       x=land;show=ease(t);frame=s.player.fireline.won?'blast':'open';break;
     case 'ravens': {
@@ -84,7 +92,7 @@ export function keeperPose(fight,b,force) {
   // The outer grate opens toward the room. Plant the leading boot on its
   // inner lip so the shoulder and thrown coal stay clear of the touch columns.
   const u=fight.fraction(b,x);
-  if(!b.pinPower)x+=Math.max(-1,Math.min(1,(.5-u)*3))*19;
+  if(!b.pinPower&&!b.vise)x+=Math.max(-1,Math.min(1,(.5-u)*3))*19;
   const floor=s.terrain.anchorAt(x), size=bodySize;
   const bottom=floor+2+(1-show)*size*.87;
   // The bottom of the sprite passes behind the grate as the Keeper travels.
@@ -424,8 +432,9 @@ export class FurnaceArt {
       if(!s.player.grounded)cue='';
     }else if(fight.campaign.wildfire&&wildCue(fight)&&!overHotGrate)cue='';
     if(b.pinReady)cue=drawPin(fg,fight,b,p,t)||cue;
+    if(fight.campaign.cinderVise&&(b.vise||b.phase==='open'))cue=drawVise(fg,fight,b,p)||cue;
     // Keep the instruction close to the fight and clear of Pause on tall phones.
-    const cueY=b.pinReady&&s.height>520?Math.max(hy+28,floor-top-p.size-22):hy+10;
+    const cueY=(b.pinReady||b.vise)&&s.height>520?Math.max(hy+28,floor-top-p.size-22):hy+10;
     this.caption.setPosition(cx,cueY).setVisible(!!cue).setText(cue);
   }
 }

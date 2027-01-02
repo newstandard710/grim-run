@@ -4,7 +4,7 @@ import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3
 import {Gatekeeper} from './gatehouse.js?v=09fcf495be68';
 import {markSlabs} from './slab-ride.js?v=0d39f01353f8';
 import {BasaltColossus} from './basalt-causeway.js?v=22a2c9821dd9';
-import {CinderKeeper} from './cinder-hearth.js?v=495ef1377f7c';
+import {CinderKeeper} from './cinder-hearth.js?v=0e7b055ec254';
 import {PrismSentinel} from './prism-duel.js?v=bccfae852ae9';
 import {Broodmother} from './brood-ambush.js?v=ccbf16e7a0aa';
 import {FrostCrown} from './frost-duel.js?v=0ffdc0bb2729';
@@ -566,6 +566,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Keep the old airborne swing on a previously suspended approach.
             this.fireline=this.ravenGuard&&(d?d.fireline===true:
               !(meta().chapterPlaytest==='ashlands'&&trial.get('route')==='ravens'));
+            // A second shot in an older save must still pass through the open furnace.
+            this.cinderVise=this.fireline&&(d?d.cinderVise===true:
+              !(meta().chapterPlaytest==='ashlands'&&trial.get('route')==='fireline'));
             // Preserve the original crossing for an attempt saved before Slab Ride.
             this.slabRide=chapter==='lava'&&(d?d.slabRide===true:
               !(meta().chapterPlaytest==='lava'&&trial.get('route')==='classic'));
@@ -906,7 +909,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.faultLine?'Jump or hold Slide at the stripes. Release on gold to ram the fist. At the giant, Cut the brace to raise a ramp. Slide under the fist and Cut the heart.':
         this.slabRide?'Jump the fracture or hold Slide at a striped edge. Release Slide in the gold band to earn Gold. Ram the giant’s fist the same way.':
         'The crust splits from the near edge. Jump the fracture and land on solid basalt.';
-      const ashLesson=this.fireline?'Jump and Cut at the first ember. Hold Cut to lift the coal. Jump to lift your end. Catch both masks on the line. Try it when the Keeper’s coal lands.':
+      const ashLesson=this.cinderVise?'Jump and Cut at the first ember. At the Keeper, shoot the coal, then the open furnace. Stand on the plate. Cut on gold or wait and switch sides.':
+        this.fireline?'Jump and Cut at the first ember. Hold Cut to lift the coal. Jump to lift your end. Catch both masks on the line. Try it when the Keeper’s coal lands.':
         this.ravenGuard?'Stand and Shoot the first ember. Cut to call ravens. Point the stick at each dive and Cut on gold. Watch for a turn. Try it on the Keeper’s throw.':
         this.skyfire?'Jump and Shoot the first ember. Shoot a gold mask as you fall to bounce back up. Break the key to open the red shield. Try it on the Keeper’s throw.':
         this.cinderSkip?'Cut the hanging chain after the first gap. Jump on gold. Tap under a red bar and hold for two coals. Jump and Cut as the Keeper winds up to steal its chain.':
@@ -1243,6 +1247,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(this.backdraft&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().chapterPlaytest)destination='Separate playtest save.';
+        if(p.viseDamage)destination+=' Cinder Vise · '+p.viseDamage+' Keeper damage';
         if(p.lineGold||p.lineDamage)destination+=' Fireline · '+(p.lineGold||0)+' Gold · '+(p.lineDamage||0)+' Keeper damage';
         if(p.ravenGold||p.ravenDamage)destination+=' Raven Guard · '+(p.ravenGold||0)+' Gold · '+(p.ravenDamage||0)+' Keeper damage';
         if(p.skyGold||p.skyDamage)destination+=' Skyfire · '+(p.skyGold||0)+' Gold · '+(p.skyDamage||0)+' Keeper damage';
@@ -1253,7 +1258,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(p.pinDamage)destination+=' Furnace Pin · '+p.pinDamage+' Keeper damage';
         if(p.juggleDamage)destination+=' Coal Juggle · '+p.juggleDamage+' Keeper damage';
         if(p.iceGold||p.iceDamage)destination+=' Frost Bolt · '+(p.iceGold||0)+' Gold · '+(p.iceDamage||0)+' Keeper damage';
-        if(p.ashGold||p.ashDamage||!(p.lineGold||p.lineDamage||p.ravenGold||p.ravenDamage||p.skyGold||p.skyDamage||p.skipGold||p.skipDamage||p.burrowGold||p.burrowDamage||p.bankGold||p.bankDamage||p.wildGold||p.wildDamage||p.pinDamage||p.juggleDamage||p.iceGold||p.iceDamage))destination+=' Backdraft · '+(p.ashGold||0)+' Gold · '+(p.ashDamage||0)+' Keeper damage';
+        if(p.ashGold||p.ashDamage||!(p.viseDamage||p.lineGold||p.lineDamage||p.ravenGold||p.ravenDamage||p.skyGold||p.skyDamage||p.skipGold||p.skipDamage||p.burrowGold||p.burrowDamage||p.bankGold||p.bankDamage||p.wildGold||p.wildDamage||p.pinDamage||p.juggleDamage||p.iceGold||p.iceDamage))destination+=' Backdraft · '+(p.ashGold||0)+' Gold · '+(p.ashDamage||0)+' Keeper damage';
       }
       if(this.routeVersion===7&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
@@ -1498,6 +1503,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.skyfire?{skyfire:true}:{}),
         ...(this.ravenGuard?{ravenGuard:true}:{}),
         ...(this.fireline?{fireline:true}:{}),
+        ...(this.cinderVise?{cinderVise:true}:{}),
         ...(this.wildfire?{wildfire:true}:{}),
         ...(this.backdraft?{backdraft:true}:{}),
         ...(this.slabRide?{slabRide:true}:{}),

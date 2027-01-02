@@ -1,3 +1,4 @@
+import {viseTarget,startVise,moveVise,armVise,cutVise,passVise,viseDuration} from './cinder-vise.js?v=295f8b7c58be';
 import {emberId,ignite,landSky} from './skyfire.js?v=a9235235ac27';
 import {unhook,swingChain} from './cinder-skip.js?v=7508df876342';
 import {dig,tunnel} from './ash-burrow.js?v=155c403f3bcb';
@@ -7,7 +8,7 @@ import {kick,skidMs,pinTarget,settle,clearPin} from './furnace-pin.js?v=95d746f8
 import {freeze,skate,clearIce,impact} from './frost-bolt.js?v=15a99760760d';
 import {draftTarget,launch,cutCrest,liftMs} from './backdraft.js?v=1a33a83f27fe';
 import {CinderKeeper as RoadKeeper} from './cinder-keeper.js?v=fdce2c32e282';
-import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=a615adf859b2';
+import {FurnaceArt, keeperPose, corePoint, flameShape, blastShapes} from './cinder-hearth-art.js?v=da18542ce4bd';
 
 const clamp = (x, low, high) => Math.max(low, Math.min(high, x));
 const mix = (a, b, t) => a + (b-a)*t;
@@ -48,6 +49,12 @@ export class CinderKeeper extends RoadKeeper {
   resizeArena(b, player, previousWidth, width) {
     if (!b?.hearthHunt || previousWidth===width) return;
     const old=this.bounds(b,previousWidth), next=this.bounds(b,width);
+    if(b.vise){
+      // Preserve the boot-to-pedal distance rather than stretching it with the room.
+      const delta=player.x-(old.left+old.span*.5);
+      player.x=clamp(next.left+next.span*.5+delta,next.left,next.right);
+      return;
+    }
     player.x=next.left+clamp((player.x-old.left)/old.span,0,1)*next.span;
   }
 
@@ -66,6 +73,7 @@ export class CinderKeeper extends RoadKeeper {
 
   move(dt) {
     const b=this.campaign.guardian, s=this.scene, direction=s.ui.arenaDirection;
+    if(b.vise)return moveVise(this,b,dt);
     if(b.phase==='ravens'){
       // Drift to the centre so either wing stays visible at the edge of a grate.
       const delta=this.world(b,.5)-s.player.x;
@@ -87,6 +95,8 @@ export class CinderKeeper extends RoadKeeper {
       case 'arrival': return 1280;
       case 'stoke': return b.cycle===0?1100:hard?810:950;
       case 'carry': return (hard?1240:1480)+(b.via>=0?580:0);
+      case 'vise': return viseDuration(this,b);
+      case 'viseImpact': return 530;
       case 'fireline': return 320;
       case 'ravens': return 360; // Keeper rises as the first bird enters.
       case 'skate': return 3710; // Two sweeps. An actual crossing ends this phase.
@@ -169,6 +179,7 @@ export class CinderKeeper extends RoadKeeper {
 
   // With the stick released, turn into the cut. A held direction always wins.
   faceCoal(b) {
+    if(b.phase==='vise')return armVise(this,b);
     if(this.scene.ui.arenaDirection)return;
     if(this.campaign.wildfire&&b.phase==='latch'&&this.scene.player.sliding){
       b.facing=this.hearth(b,b.destination)<this.scene.player.x?-1:1;
@@ -245,6 +256,12 @@ export class CinderKeeper extends RoadKeeper {
     switch (b.phase) {
       case 'arrival': b.phase='stoke'; sound('bell', hearths[b.source]); break;
       case 'stoke': b.phase='carry'; sound('cast', hearths[b.source]); break;
+      case 'vise': passVise(this,b); break;
+      case 'viseImpact':
+        delete b.vise;
+        if(!b.hp){b.phase='fall';sound('fall',b.landing);}
+        else {this.nextThrow(b);b.phase='withdraw';}
+        break;
       case 'juggle': case 'spike': this.landCoal(b); break;
       case 'skid': case 'pin': case 'pinFlight': settle(this,b); break;
       case 'ricochet': impact(this,b); break;
@@ -314,6 +331,7 @@ export class CinderKeeper extends RoadKeeper {
   target(lock) {
     const b=this.campaign.guardian;
     if (!b?.hearthHunt) return super.target(lock);
+    if(b.phase==='open'&&this.campaign.cinderVise)return viseTarget(this,b,lock,keeperPose(this,b));
     if (b.phase==='wildfire')return wildTarget(this,b,lock);
     if (b.phase==='pin'||b.phase==='pinFlight')return pinTarget(this,b,lock);
     if (b.phase==='blast') return draftTarget(this,lock);
@@ -325,6 +343,7 @@ export class CinderKeeper extends RoadKeeper {
     const b=this.campaign.guardian;
     if (!b?.hearthHunt) return super.strike(aim);
     if (!aim || aim.id!==this.target(aim.id)?.id) return;
+    if(b.phase==='open')return startVise(this,b,aim);
     if(b.phase==='wildfire'){b.wildBurn=b.ms;return;}
     if(b.phase==='pin'||b.phase==='pinFlight')return settle(this,b,true);
     if(aim.id.startsWith('sky-'))return ignite(this,b,aim);
@@ -359,6 +378,7 @@ export class CinderKeeper extends RoadKeeper {
   cut(hits) {
     const b=this.campaign.guardian, s=this.scene;
     if (!b?.hearthHunt) return super.cut(hits);
+    if(b.phase==='vise')return cutVise(this,b,hits);
     if(b.phase==='stoke'&&(unhook(this,b,hits)||dig(this,b,hits)||catchBank(this,b,4,hits)))return;
     if(b.phase==='carry'||b.phase==='juggle')return this.bat(b,hits);
     if(b.phase==='lift'){

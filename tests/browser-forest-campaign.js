@@ -4588,6 +4588,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,untilRoadEmber,holdControl,moveInArena,wallet});
       return;
     }
+    if(process.argv.includes('--cinder-vise')){
+      await require('./cinder-vise-browser.js')(browser,{boot,advance,openChapters,touchApproach,resume,
+        untilBossPhase,checkArenaLayout,moveInArena,wallet});
+      return;
+    }
     if(process.argv.includes('--glassfall')){
       await require('./glassfall-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
       return;
