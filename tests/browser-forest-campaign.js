@@ -4588,6 +4588,10 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,untilRoadEmber,holdControl,moveInArena,wallet});
       return;
     }
+    if(process.argv.includes('--glassfall')){
+      await require('./glassfall-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,holdControl,untilBossPhase,wallet});
+      return;
+    }
     if(process.argv.includes('--mirror-relay')){
       await require('./mirror-relay-browser.js')(browser,{boot,advance,openChapters,touchApproach,resume,untilBossPhase,wallet});
       return;

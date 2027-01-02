@@ -1,3 +1,24 @@
+# Grim Run — v0.151.0 · Glassfall
+
+[Play Crystals](https://newstandard710.github.io/grim-run/?release=0.151.0) · Home → Campaign → **Start Crystals** after clearing Caves. No upgrades needed.
+
+At **52 m**, jump the low beam. On Hard, slide under the second beam too. Let go, land and **Cut the mint chain** while standing. A heavy prism hangs from two links.
+
+- **Cut** to swing right. The dots show where the prism will fall. **Cut again** on gold to drop it through the pane for one Gold.
+- **208 m on Normal or 282 m on Hard** · Dodge, stand and Cut. **Shoot** to swing left. Look for two gold rings. Shoot during a swing to hang the prism back up and try again before the timer runs out.
+- **Last lantern** · Swing right and let the prism start coming back. One pane moves. The rings show which panes the falling point will break. Take a partial hit or wait for all three.
+- **Prism Sentinel at 4,300 m** · Dodge the beam. When the mirror stops moving, Cut the mint chain. A pane costs the Sentinel one health. Hit up to three per drop on Normal or four on Hard. Watch for a change of side after a hit.
+
+Each broken pane pays at impact. Missing costs the opening and leaves your hearts intact. A standing Cut uses **A** on keyboard and Shoot uses **F**. You can still shoot the open facet or switch height for Glass Twin. Suspended attempts keep their original controls.
+
+### Playtest
+
+[Try Glassfall](https://newstandard710.github.io/grim-run/?playtest=crystals&session=glassfall&seed=33) or [compare the previous route](https://newstandard710.github.io/grim-run/?playtest=crystals&session=before-glassfall&route=relay&seed=33) in separate saves. After the last lantern, ask **What made you decide when to let go?**
+
+Run `node tests/glassfall.cjs` for blade contact, physics, timing and payouts. Run `node tests/browser-forest-campaign.js --glassfall` for both Campaign difficulties and earned rematches. Add `--glassfall-rewind` to interrupt Rewind during a throw.
+
+---
+
 # Grim Run — v0.150.0 · Blindside
 
 [Play Caves](https://newstandard710.github.io/grim-run/?release=0.150.0) · Home → Campaign → **Start Caves** after clearing Tundra. No upgrades needed.
