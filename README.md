@@ -1,3 +1,24 @@
+# Grim Run — v0.155.0 · Soul Rescue
+
+[Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.155.0) · Home → Campaign → **Start The Last Gate** after clearing Lava. No upgrades needed.
+
+The hound is chasing a line of captive shades. Stand and **Shoot** the mint face as the gate closes. Each shade turns gold when it crosses the hanging chain. **Cut** once before the hound reaches the chain to save everyone who made it across.
+
+- **2,150 m** · Let the first shade cross, then Cut for one Gold. A miss leaves the usual sweep to dodge.
+- **4,250 m** · Take one Gold now or wait for the hound to enter the gold stretch. **Shoot** to send it all the way back, then Cut after the second shade crosses for two Gold. You have one shot at the hound. The closer it gets, the more time you gain.
+- **4,510 m** · Watch the cage. The third shade leaves late. Wait for the gold ring around the hound before firing and save all three for three Gold.
+- **Gatekeeper at 6,666 m** · Land the passing Cut. Stand and Shoot as each set of doors closes. Save every shade to break a seal. Rescue two in the first room and three in the last, or four in the last on Hard. A miss returns you to the shield duel.
+
+On a keyboard use **F** to shoot and **A** to cut. The six possible Gold are for this run. Rescuing shades leaves the Soul wallet alone. Interrupted attempts keep the rules they started with.
+
+### Playtest
+
+[Try Soul Rescue](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=soul-rescue&seed=33) and [compare the previous gates](https://newstandard710.github.io/grim-run/?playtest=finalRealm&session=before-rescue&route=ladder&seed=33) in separate saves. After the pair, ask **What made you decide when to cut the chain?**
+
+Run `node tests/soul-rescue.cjs` for timing, eligibility, outcomes and rewards. Run `node tests/browser-forest-campaign.js --soul-rescue` for Normal and Hard clears, recovery, replay and rematches. Add `--rescue-rewind` to interrupt Rewind after a rescue and repeat the Cut.
+
+---
+
 # Grim Run — v0.154.0 · Meteor Hammer
 
 [Play Lava](https://newstandard710.github.io/grim-run/?release=0.154.0) · Home → Campaign → **Start Lava** after clearing Ashlands. No upgrades needed.
