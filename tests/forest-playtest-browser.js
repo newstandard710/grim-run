@@ -104,7 +104,8 @@ module.exports = async function forestPlaytest(browser, game) {
     const lockTrail=flipTrail+' · Antler Lock';
     const skipTrail=lockTrail+' · Burr Skip';
     const billiardsTrail=skipTrail+' · Burr Billiards';
-    assert.equal(practicedLoss.trail,billiardsTrail+' · Wraith Loop');
+    const wraithTrail=billiardsTrail+' · Wraith Loop';
+    assert.equal(practicedLoss.trail,wraithTrail+' · Heart Run');
     assert(practicedLoss.choices.some(e=>e.at===260&&e.action==='Slow Time'));
     await retry();
     assert(await page.locator('#crossbow-btn').isHidden());
@@ -115,6 +116,7 @@ module.exports = async function forestPlaytest(browser, game) {
     assert.equal(before.burrSkip,true);
     assert.equal(before.burrBilliards,true);
     assert.equal(before.wraithLoop,true);
+    assert.equal(before.heartRun,true);
     await boot(page);
     await page.locator('#home-enter-btn').tap();
     await page.locator('#study-open').tap();
@@ -203,6 +205,13 @@ module.exports = async function forestPlaytest(browser, game) {
     console.log('No input and skilled clear:',JSON.stringify([loss,practicedLoss,clear]));
 
     const nextSession=new URL(await page.locator('#study-new').getAttribute('href')).searchParams.get('session');
+    url.searchParams.set('session','before-heart');
+    url.searchParams.set('route','wraith');
+    await boot(page);await start(page);
+    const beforeHeart=await active();
+    assert.equal(beforeHeart.study.trail,wraithTrail);
+    assert.equal(beforeHeart.wraithLoop,true);
+    assert.equal(beforeHeart.heartRun,undefined);
     url.searchParams.set('session','before-loop');
     url.searchParams.set('route','billiards');
     await boot(page);await start(page);
