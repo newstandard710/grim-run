@@ -8,7 +8,7 @@ import {CinderKeeper} from './cinder-hearth.js?v=0e7b055ec254';
 import {PrismSentinel} from './prism-duel.js?v=bccfae852ae9';
 import {Broodmother} from './brood-ambush.js?v=ccbf16e7a0aa';
 import {FrostCrown} from './frost-duel.js?v=0ffdc0bb2729';
-import {StoneGuardian} from './stone-pursuit.js?v=749d5cb3aa99';
+import {StoneGuardian} from './stone-pursuit.js?v=aeb68ad8ddbe';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=dfbc031a1ed8';
 
@@ -466,6 +466,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A Jump during an older Sling sight still takes the ordinary arc.
             this.millstone=this.shaleTilt&&(d?d.millstone===true:
               !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='tilt'));
+            // Slide after a wrist hit still dodges in an older pursuit.
+            this.quakeClash=this.millstone&&(d?d.quakeClash===true:
+              !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='mill'));
             // Keep a suspended Tundra duel on its original controls.
             this.frostwheel=chapter==='tundra'&&(d?d.frostwheel===true:
               !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='classic'));
@@ -1310,12 +1313,14 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(this.routeVersion===6 && !this.scene.teleportUsed && !this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().chapterPlaytest)destination='Separate playtest save.';
+        const counterLabel=p.quakeDamage?' · Rebound hits ':' · Guardian counters ';
         if(this.stoneSling&&p.slingCatches){
           destination+=' Sling '+(p.slingHits||0)+' / '+p.slingCatches+
             ' · '+(p.slingGold||0)+' Gold · '+(p.slingDamage||0)+' damage';
-          if(p.skips||p.stoneHits)destination+=' · Rebounds '+(p.skips||0)+' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
+          if(p.skips||p.stoneHits)destination+=' · Rebounds '+(p.skips||0)+' · Dives '+(p.dives||0)+counterLabel+(p.stoneHits||0);
         }else destination+=' Stones '+(p.skips||0)+' / '+this.scene.forestRoute.stones.length+
-          ' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
+          ' · Dives '+(p.dives||0)+counterLabel+(p.stoneHits||0);
+        if(p.quakeDamage)destination+=' · Quake Clash · '+p.quakeDamage+' damage';
         if(p.millGold||p.millDamage)destination+=' · Millstone '+(p.millGold||0)+' Gold · '+(p.millDamage||0)+' damage';
         if(p.tiltGold||p.tiltDamage)destination+=' · Shale Tilt '+(p.tiltGold||0)+' Gold · '+(p.tiltDamage||0)+' damage';
         if(p.geodeGold||p.geodeDamage)destination+=' · Geode Split · '+(p.geodeGold||0)+' Gold · '+(p.geodeDamage||0)+' damage';
@@ -1466,6 +1471,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
+        ...(this.quakeClash?{quakeClash:true}:{}),
         ...(this.millstone?{millstone:true}:{}),
         ...(this.shaleTilt?{shaleTilt:true}:{}),
         ...(this.geodeSplit?{geodeSplit:true}:{}),

@@ -1,9 +1,10 @@
 import {StoneGuardian as OriginalPursuit} from './stone-guardian.js?v=c24c25040ac2';
 import {touchesOutline} from './overhead.js?v=c7e144cc81b0';
-import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=69174f6280d6';
+import {PursuitArt, pursuitPose, ridgeOutline, sweepOutlines} from './stone-pursuit-art.js?v=3c60a8d22485';
 
+import {QuakeClash} from './quake-clash.js?v=ea6453a903d0';
 import {GeodeSplit} from './geode-split.js?v=6cabcae8c08a';
-import {Gravebreaker} from './gravebreaker.js?v=4089ab32a936';
+import {Gravebreaker} from './gravebreaker.js?v=f86887c4cd0c';
 import {SummitStrike} from './summit-strike.js?v=eba8280e18b6';
 import {OrbitBreak} from './orbit-break.js?v=491cf2e5b983';
 import {CairnBreak} from './cairn-break.js?v=6f9ddc5b8275';
@@ -30,6 +31,7 @@ export class StoneGuardian {
     this.breaker = new Gravebreaker(this);
     this.geode = new GeodeSplit(this);
     this.summit = new SummitStrike(this);
+    this.quake = new QuakeClash(this);
   }
 
   prepare() { this.art.prepare(); }
@@ -57,6 +59,7 @@ export class StoneGuardian {
     switch (b.phase) {
       case 'arrival': return 1320;
       case 'summit': return 1700;
+      case 'clash': return 3600;
       case 'stagger': return 910;
       case 'wind': return b.cast ? (hard ? 1260 : 1570) : hard ? (ridge ? 840 : 760) : (ridge ? 1080 : 980);
       case 'strike': return ridge ? 640 : 570;
@@ -130,6 +133,7 @@ export class StoneGuardian {
     if (!b.ridgeVersion) return this.original.step(dt);
     if (b.phase === 'cleared') return;
     b.flash = Math.max(0, b.flash - dt);
+    if (b.clash) return this.quake.step(b,dt,()=>pursuitPose(this.scene,b,0));
     // Keep the wrist opening after the last fragment lands.
     if (this.scene.player.geode && this.geode.step()) return;
     if (this.campaign.summitStrike && this.summit.step(b)) return;
@@ -195,6 +199,7 @@ export class StoneGuardian {
     if (!b.ridgeVersion) return this.original.cut(hits);
     if (b.phase === 'summit') return this.summit.cut(b,hits);
     const s = this.scene;
+    if (b.clash) return this.quake.contact(b,hits,pursuitPose(s,b,0).wrist);
     if (b.phase !== 'open' || b.lastSwing === s.swingSequence) return;
     const {wrist} = pursuitPose(s,b,b.ms / this.duration(b));
     // The fist has dropped away from this bearing. Both standing and sliding
@@ -229,6 +234,7 @@ export class StoneGuardian {
     }
     this.original.hide();
     const pose = this.art.draw(b, b.ms / this.duration(b));
+    if (b.clash) this.quake.draw(this.art.edge,b,pose);
     if (this.campaign.summitStrike) this.summit.draw(b,pose);
     else this.summit.hide();
     this.pass.draw();
