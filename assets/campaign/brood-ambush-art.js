@@ -56,6 +56,10 @@ export function ambushPose(fight, b, t) {
       if (b.mountAt != null) height = mix(height,96,smooth((b.ms-b.mountAt)/220));
       if (b.flash > 0) { height *= 1.14; angle = -b.facing*8*b.flash/265; }
       break;
+    case 'blindside':
+    case 'ambushCut':
+      ({frame,x,height,bottom,angle}=fight.blindside.pose(b,floor,h));
+      break;
     case 'spool':
     case 'spoolDrop': {
       const pose=fight.spool.pose(b,floor,h,lift);
@@ -348,7 +352,8 @@ export class AmbushArt {
     if(!this.back.visible || !this.hud.visible) document.getElementById('game').classList.add('brood-ambush');
     const g=this.back.clear().setVisible(true), fg=this.front.clear().setVisible(true);
     // The floor-mounted fang must remain visible at the Reaper's feet.
-    const depth=b.fang==null?8.1:14;
+    const hunting=b.phase==='blindside'||b.phase==='ambushCut';
+    const depth=b.fang==null&&!hunting?8.1:14;
     if(fg.depth!==depth)fg.setDepth(depth);
     const hud=this.hud.clear().setVisible(true);
     // Stretch the remaining windup without jumping back to an earlier pose.
@@ -361,7 +366,7 @@ export class AmbushArt {
     this.ceiling(g,left,top,s.width,Math.min(s.height*.38,148));
     const shadow=clamp(1-(p.floor-p.bottom)/260);
     g.fillStyle(0x211a2c,.22+shadow*.27).fillEllipse(p.x,p.floor-2,p.w*(.34+.32*shadow),7+7*shadow);
-    clutch(g,fight.world(b,b.clutch),p.floor,b,pulse);
+    if(!hunting)clutch(g,fight.world(b,b.clutch),p.floor,b,pulse);
     if((coiling||diving)&&!b.severed) {
       const aim=anchorPoint(fight,b), taut=coiling?smooth(t/.55):1;
       strand(g,aim.x-26,top-4,aim.x,aim.y,7*(1-taut),ivory,.8,1.8);
@@ -385,7 +390,7 @@ export class AmbushArt {
       for(const d of [-1,1])strand(g,p.x+d*50,top,p.x+d*18,socketY,7,ivory,.72,1.6);
     } else if(phase==='spool') {
       for(const d of [-1,1])strand(g,p.x+d*32,top,p.x+d*9,socketY,7,ivory,.76,2);
-    } else if(!['spoolDrop','pinned','broodRide','buck','fall','cleared'].includes(phase)) {
+    } else if(!hunting&&!['spoolDrop','pinned','broodRide','buck','fall','cleared'].includes(phase)) {
       const root=fight.world(b,b.perch);
       strand(g,root-16,top-6,socketX,socketY,11,ivory,.8,2.1);
       strand(g,root+19,top-6,socketX+5,socketY,5,mint,.48);
@@ -448,8 +453,9 @@ export class AmbushArt {
       if(phase==='wings')caption=fight.wings.cue().toUpperCase();
     }
     if(fight.campaign.silkSpool)caption=fight.spool.draw(fg,b,p,caption);
+    if(fight.campaign.blindside)caption=fight.blindside.draw(fg,b,p,caption);
     if(this.title.text!==caption)this.title.setText(caption);
-    const lowCue=fight.campaign.twinWings&&['arrival','stalk','wings','spool','spoolDrop'].includes(phase)||
+    const lowCue=hunting||fight.campaign.blindside&&phase==='pinned'||fight.campaign.twinWings&&['arrival','stalk','wings','spool','spoolDrop'].includes(phase)||
       fight.campaign.silkSpool&&coiling;
     const cx=s.width/2, cy=s.height>s.width?(fight.campaign.crossStitch?84:48):lowCue?s.height-42:8;
     const barY=cy+20;

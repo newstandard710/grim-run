@@ -6,7 +6,7 @@ import {markSlabs} from './slab-ride.js?v=0d39f01353f8';
 import {BasaltColossus} from './basalt-causeway.js?v=22a2c9821dd9';
 import {CinderKeeper} from './cinder-hearth.js?v=495ef1377f7c';
 import {PrismSentinel} from './prism-duel.js?v=9620900a6894';
-import {Broodmother} from './brood-ambush.js?v=0185b8b7be7a';
+import {Broodmother} from './brood-ambush.js?v=ccbf16e7a0aa';
 import {FrostCrown} from './frost-duel.js?v=0ffdc0bb2729';
 import {StoneGuardian} from './stone-pursuit.js?v=749d5cb3aa99';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
@@ -529,6 +529,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A saved roll keeps its original follow-up on Cut.
             this.silkSling=this.silkSpool&&(d?d.silkSling===true:
               !(meta().chapterPlaytest==='caves'&&trial.get('route')==='spool'));
+            // Pinned queens in suspended fights keep the previous bow target.
+            this.blindside=this.silkSling&&(d?d.blindside===true:
+              !(meta().chapterPlaytest==='caves'&&trial.get('route')==='sling'));
             // A pre-Backdraft jump or furnace fight keeps its original shots.
             this.backdraft=chapter==='ashlands'&&(d?d.backdraft===true:
               !(meta().chapterPlaytest==='ashlands'&&trial.get('route')==='classic'));
@@ -924,7 +927,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.glassTwin?'Jump low beams and slide under high ones. A glass blade stays where you dodged. Switch height and Cut to strike together, or Shoot the open facet.':
         this.routeVersion===7?'Jump low beams or slide under high ones. To steal either beam, stand and tap Cut at the gold diamond. Shoot it back or risk a second catch.':
         'A line of light crosses the gallery. Jump a low beam. Slide beneath a high one.';
-      const silkLesson=this.silkSling?'Slide and Shoot the first spider. Cut to catch it. Pull down and left, then release through the gold eggs. Hit them all to keep the roll.':
+      const silkLesson=this.blindside?'Slide under spiders. Dodge the queen’s dive, then Shoot her eye. Stand still in the red light. Run behind her and Cut on gold.':
+        this.silkSling?'Slide and Shoot the first spider. Cut to catch it. Pull down and left, then release through the gold eggs. Hit them all to keep the roll.':
         this.silkSpool?'Slide under spiders. At the nest, jump and Cut on the landing mark. Circle the stick to wrap the queen. Cut again before the ring empties.':
         this.twinWings?'Stand and Shoot a marked spider. Hold Cut to spread the bats through gold rings. Release to fold them in. Shoot as the queen stalks.':
         this.silkSlice?'Slide under the spider. Cut just after you pass. Swipe through gold and avoid red, or tap Cut to aim each end. Down + Cut as the queen stalks.':
@@ -1203,6 +1207,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         destination+=' Silk Draws '+(p.silkDraws||0)+' · Rocks smashed '+(p.silkSmashes||0)+
           (p.slingGold?' · Broodmother egg hits ':' · Egg hits ')+(p.silkCrushes||0);
         if(p.slingGold)destination+=' · Silk Sling '+p.slingGold+' Gold';
+        if(p.blindsideDamage)destination+=' · Blindside '+p.blindsideDamage+' damage';
         if(p.spoolDamage)destination+=' · Silk Spool '+p.spoolDamage+' damage';
         if(p.wingGold||p.wingDamage)destination+=' · Twin Wings '+(p.wingGold||0)+' Gold · '+(p.wingDamage||0)+' damage';
         if(p.sliceGold||p.sliceDamage)destination+=' · Silk Slice '+(p.sliceGold||0)+' Gold · '+(p.sliceDamage||0)+' damage';
@@ -1463,6 +1468,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.silkSlice?{silkSlice:true}:{}),
         ...(this.silkSpool?{silkSpool:true}:{}),
         ...(this.silkSling?{silkSling:true}:{}),
+        ...(this.blindside?{blindside:true}:{}),
         ...(this.twinWings?{twinWings:true}:{}),
         ...(this.broodRider?{broodRider:true}:{}),
         ...(this.glassTwin?{glassTwin:true}:{}),

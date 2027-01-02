@@ -1,3 +1,23 @@
+# Grim Run — v0.150.0 · Blindside
+
+[Play Caves](https://newstandard710.github.io/grim-run/?release=0.150.0) · Home → Campaign → **Start Caves** after clearing Tundra. No upgrades needed.
+
+At **4,100 m**, let the Broodmother mark the floor. Run clear of the mark. When she lands, **Shoot the mint eye** before you Cut. She leaps away and searches the floor for movement.
+
+- **Freeze** when the red stripes reach your boots. Let go of the stick. Once the light passes, run toward her.
+- **Cut on mint** in front of her for two damage, or keep running past her. **Cut on gold** behind her for three damage on Normal or four on Hard. The Scythe turns to meet her.
+- **Watch the return sweep.** After she molts, she doubles back. The ring around her eye shows the time left. If she sees you move or swing in the light, she escapes and starts her next attack. Getting spotted costs no hearts.
+
+On keyboard, dodge with **←** or **→**, shoot with **F** and Cut with **A**. You can still walk up and Cut after a dodge. Suspended runs keep their original shots.
+
+### Playtest
+
+[Try Blindside](https://newstandard710.github.io/grim-run/?playtest=caves&session=blindside&seed=33) or [compare the previous fight](https://newstandard710.github.io/grim-run/?playtest=caves&session=before-blindside&route=sling&seed=33) in separate saves. After the second dive, ask **What made you choose where to stop?**
+
+Run `node tests/blindside.cjs` for movement, detection and blade contact. Run `node tests/browser-forest-campaign.js --blindside` for both Campaign difficulties and earned rematches. Add `--blindside-rewind` to interrupt Rewind and repeat the strike.
+
+---
+
 # Grim Run — v0.149.0 · Burr Billiards
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.149.0) · Home → Campaign → **Start Forest**. A fresh save works.
