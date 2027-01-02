@@ -8,7 +8,7 @@ import {CinderKeeper} from './cinder-hearth.js?v=495ef1377f7c';
 import {PrismSentinel} from './prism-duel.js?v=9620900a6894';
 import {Broodmother} from './brood-ambush.js?v=0185b8b7be7a';
 import {FrostCrown} from './frost-duel.js?v=f013036abbd6';
-import {StoneGuardian} from './stone-pursuit.js?v=53997e05ad6e';
+import {StoneGuardian} from './stone-pursuit.js?v=749d5cb3aa99';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
 import {ForestGuardian} from './forest-hunt.js?v=6fdfd71c315a';
 
@@ -459,6 +459,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A suspended Sling shot still owns Slide until the shot has resolved.
             this.shaleTilt=this.geodeSplit&&(d?d.shaleTilt===true:
               !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='geode'));
+            // A Jump during an older Sling sight still takes the ordinary arc.
+            this.millstone=this.shaleTilt&&(d?d.millstone===true:
+              !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='tilt'));
             // Keep a suspended Tundra duel on its original controls.
             this.frostwheel=chapter==='tundra'&&(d?d.frostwheel===true:
               !(meta().chapterPlaytest==='tundra'&&trial.get('route')==='classic'));
@@ -1273,6 +1276,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
           if(p.skips||p.stoneHits)destination+=' · Rebounds '+(p.skips||0)+' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
         }else destination+=' Stones '+(p.skips||0)+' / '+this.scene.forestRoute.stones.length+
           ' · Dives '+(p.dives||0)+' · Guardian counters '+(p.stoneHits||0);
+        if(p.millGold||p.millDamage)destination+=' · Millstone '+(p.millGold||0)+' Gold · '+(p.millDamage||0)+' damage';
         if(p.tiltGold||p.tiltDamage)destination+=' · Shale Tilt '+(p.tiltGold||0)+' Gold · '+(p.tiltDamage||0)+' damage';
         if(p.geodeGold||p.geodeDamage)destination+=' · Geode Split · '+(p.geodeGold||0)+' Gold · '+(p.geodeDamage||0)+' damage';
         if(p.cliffGold||p.cliffDamage)destination+=' · Cliffbound '+(p.cliffGold||0)+' Gold · '+(p.cliffDamage||0)+' damage';
@@ -1420,6 +1424,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
     snapshot(){
       const s=this.scene,r=s.graveRush,clip=s.rewindPlayback;
       return {version:1,chapter:this.chapter,...(this.hard?{difficulty:'hard'}:{}),routeVersion:this.routeVersion,id:this.id,seed:s.seed,mode:this.frozen?this.resumeMode:s.state,
+        ...(this.millstone?{millstone:true}:{}),
         ...(this.shaleTilt?{shaleTilt:true}:{}),
         ...(this.geodeSplit?{geodeSplit:true}:{}),
         ...(this.cliffbound?{cliffbound:true}:{}),

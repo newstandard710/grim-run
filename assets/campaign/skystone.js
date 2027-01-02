@@ -102,6 +102,8 @@ export class SkystonePass {
     if(t>=jump-95)return {text:ready?'Hold Jump now · or Cut':'Hold Jump now',control:'jump'};
     if(ready&&t>375){
       const cue={text:'Cut to hook · or Slide',control:'attack'};
+      if(this.owner.sling.mill.marked())return {...cue,priority:true,
+        option:a.boss?'Jump to ride · Slide to tilt':'Hook then Jump · Millstone'};
       if(this.owner.sling.tilt.marked())return {...cue,priority:true,option:'Hook then Slide · Shale Tilt'};
       return cue;
     }

@@ -110,7 +110,7 @@ export function pursuitPose(s,b,t) {
       const a=s.player.stone;
       const cast=stance(arm(133,115,span-width*.10,h*.50,-12),-width*.06,h*.04,-12,1);
       pose=blend(cast,braced(),a.phase==='aim'||a.phase==='cairn'||a.phase==='lode'?ease(a.age/210):1);
-      if((b.phase==='cairn'||b.phase==='lode'||a.phase==='tilt')&&b.flash>0&&!s.reducedMotion)
+      if((b.phase==='cairn'||b.phase==='lode'||a.phase==='tilt'||a.phase==='mill')&&b.flash>0&&!s.reducedMotion)
         pose=blend(pose,recoil,.28*Math.sin(Math.PI*clamp(b.flash/210)));
       break;
     }
