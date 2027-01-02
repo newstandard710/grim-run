@@ -31,7 +31,7 @@ export class DeathKnell {
 
   step(from){
     const s=this.s,p=s.player,b=s.campaign.guardian;
-    if(p.knellWave&&s.elapsed-p.knellWave.at>.52)delete p.knellWave;
+    if(p.knellWave&&s.elapsed-p.knellWave.at>(s.campaign.meteorHammer?.66:.52))delete p.knellWave;
     if(s.graveRush||p.slab){delete p.knell;return;}
     if(!p.knell&&!p.grounded&&p.jumpsUsed>0){
       const k=b?split(b):road(s,s.terrain.sectionAt(p.x));

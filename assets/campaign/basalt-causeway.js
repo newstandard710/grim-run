@@ -1,9 +1,10 @@
 import {BasaltColossus as OriginalColossus} from './basalt-colossus.js?v=b14d9dd45e51';
-import {DeathKnell} from './death-knell.js?v=5263f64b3434';
+import {MeteorHammer} from './meteor-hammer.js?v=9ff222d7f371';
+import {DeathKnell} from './death-knell.js?v=49b890c1c09c';
 import {SlabRide} from './slab-ride.js?v=0d39f01353f8';
 import {TitanFeint} from './titan-feint.js?v=dd78c940646d';
 import {AnvilRun} from './anvil-run.js?v=5abb6d42b65d';
-import {CausewayArt} from './basalt-causeway-art.js?v=f33ecfdd2c43';
+import {CausewayArt} from './basalt-causeway-art.js?v=ae83b2fc45d0';
 
 const clamp = t => Math.max(0, Math.min(1, t));
 const mix = (a,b,t) => a+(b-a)*t;
@@ -18,6 +19,7 @@ export class BasaltColossus extends OriginalColossus {
     this.art=new CausewayArt(this);
     this.ride=new SlabRide(this);
     this.knell=new DeathKnell(this);
+    this.hammer=new MeteorHammer(this);
     this.anvil=new AnvilRun(this);
     this.titan=new TitanFeint(this);
   }
@@ -280,6 +282,7 @@ export class BasaltColossus extends OriginalColossus {
       super.render();
       if(!b&&this.campaign.slabRide)this.ride.draw(this.ink,null);
       if(!b&&this.campaign.deathKnell)this.knell.draw(this.ink,null);
+      if(!b&&this.campaign.meteorHammer)this.hammer.draw(this.ink);
       return;
     }
     super.hide(); this.art.draw(b);
