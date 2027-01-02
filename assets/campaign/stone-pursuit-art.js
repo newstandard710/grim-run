@@ -84,6 +84,17 @@ export function pursuitPose(s,b,t) {
       }
       break;
     }
+    case 'clash': {
+      // Brace the wrist within blade reach and lift the elbow to show the
+      // path to the socket. Let the shoulder take the force of each hit.
+      const q=b.clash,age=q.end==null?0:b.ms-q.end;
+      const kick=q.damage&&!s.reducedMotion?Math.sin(Math.PI*clamp(age/310)):0;
+      const brace=stance(arm(wrist.x-20,wrist.y-11,span*.61+30,h*(.46+.06*kick),18),
+        width*(.04+.1*kick),h*.025,6+12*kick,1,1);
+      const settle=q.end!=null&&(q.second||!b.hp)?ease((age-270)/270):0;
+      pose=blend(exposed,brace,(q.second?1:ease(b.ms/310))*(1-settle));
+      break;
+    }
     case 'summit': {
       // Pull the guarding arm clear of both seals as the climber rises.
       pose=blend(exposed,guard(),b.tier===1?ease(b.ms/210):1);

@@ -1,3 +1,23 @@
+# Grim Run — v0.156.0 · Quake Clash
+
+[Play Foothills](https://newstandard710.github.io/grim-run/?release=0.156.0) · Home → Campaign → **Start Foothills** after clearing Forest. No upgrades needed.
+
+At **3,700 m**, jump the Stone Guardian’s ridge. Land and **Cut** the glowing wrist once. Cut again for a quick second hit, or tap **Slide** to brace the arm for two shockwaves.
+
+- **First wave** · Watch the hollow diamond. It shows where a wave from your Scythe would meet the red wave coming down the arm. **Cut** when the diamond turns gold to crack the seam for one damage.
+- **Second wave** · The seam near the elbow is worth one damage. Wait for the diamond to reach the double mark near the wrist for two.
+- **Pin the wave** · If you swung early, tap **Slide** as your mint arrow passes over a seam. Your wave stops there and the red wave runs into it. On Hard, pinning the double mark deals three damage.
+
+With the opening wrist hit, that’s up to four damage on Normal or five on Hard. A miss costs only that wave. On a keyboard, use **↑** to Jump, **A** to Cut and **↓** to Slide. Earned rematches include Quake Clash. Suspended climbs keep their original controls.
+
+### Playtest
+
+[Try Quake Clash](https://newstandard710.github.io/grim-run/?playtest=foothills&session=quake-clash&seed=33) or [compare the previous wrist opening](https://newstandard710.github.io/grim-run/?playtest=foothills&session=before-quake&route=mill&seed=33) in separate saves. After the second wave, ask **What did you watch to decide when to swing?**
+
+Run `node tests/quake-clash.cjs` for collision timing, contact and damage limits. Run `node tests/browser-forest-campaign.js --quake-clash` for Normal and Hard clears, recovery, replay and rematches. Add `--quake-rewind` to reopen the fight during Rewind and repeat both hits.
+
+---
+
 # Grim Run — v0.155.0 · Soul Rescue
 
 [Play The Last Gate](https://newstandard710.github.io/grim-run/?release=0.155.0) · Home → Campaign → **Start The Last Gate** after clearing Lava. No upgrades needed.
