@@ -149,7 +149,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.158.0':'0.159.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.158.0':'0.160.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       if(!resume&&!comparison&&!rewind)await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
         caves:{cleared:true},crystalsUnlocked:true,...(hard?{crystals:{cleared:true,bonus:3,bonusTotal:3}}:{})

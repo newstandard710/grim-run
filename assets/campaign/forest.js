@@ -10,7 +10,7 @@ import {Broodmother} from './brood-ambush.js?v=194c94c5f529';
 import {FrostCrown} from './frost-duel.js?v=8a390179635b';
 import {StoneGuardian} from './stone-pursuit.js?v=aeb68ad8ddbe';
 import {gameScore, chapterTracks as tracks} from '../audio/forest-score.js?v=2f5a61014c31';
-import {ForestGuardian} from './forest-hunt.js?v=dfbc031a1ed8';
+import {ForestGuardian} from './forest-hunt.js?v=8ffca24827e5';
 
 import {validShadow,meters,margin,total} from './shadow-run.js?v=39d972975615';
 import {sprints, raceScore, beats, scoreText} from './ghost-stag.js?v=8c9313177346';
@@ -806,6 +806,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A suspended Backcut keeps its original exit speed and jump.
             this.wraithLoop=this.burrBilliards&&(d?d.wraithLoop===true:
               !(meta().forestPlaytest&&trial.get('route')==='billiards'));
+            // A held Chase Cut on an earlier attempt still ends at the stag.
+            this.heartRun=(this.wraithLoop||this.stag&&this.burrSkip||rematch&&this.antlerLock)&&(d?d.heartRun===true:
+              !(meta().forestPlaytest&&trial.get('route')==='wraith'));
             // Only fresh, full races record. Load the exact opponent from the
             // attempt, so resuming never switches to a newer personal best.
             const capture=this.stag&&this.rootRush&&(d?Array.isArray(d.recording):
@@ -859,6 +862,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             if(this.study&&!d&&this.burrSkip)this.study.trail+=' · Burr Skip';
             if(this.study&&!d&&this.burrBilliards)this.study.trail+=' · Burr Billiards';
             if(this.study&&!d&&this.wraithLoop)this.study.trail+=' · Wraith Loop';
+            if(this.study&&!d&&this.heartRun)this.study.trail+=' · Heart Run';
             s.startRun(d?.seed);
             // Items and preplaced obstacles in later biomes never enter this chapter.
             const limit=this.entranceX+1500;
@@ -1611,6 +1615,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.antlerLock?{antlerLock:true}:{}),
         ...(this.burrSkip?{burrSkip:true}:{}),
         ...(this.wraithLoop?{wraithLoop:true}:{}),
+        ...(this.heartRun?{heartRun:true}:{}),
         ...(this.burrBilliards?{burrBilliards:true}:{}),
         ...(this.routeVersion===4 ? {focusEnabled:this.focusEnabled,manualFocus:this.manualFocus,canopy:this.canopy,gale:this.gale,mothlight:this.mothlight,rootRush:this.rootRush,chaseCut:this.chaseCut,thornVault:this.thornVault,heartwoodBreak:this.heartwoodBreak,lastThread:this.lastThread,...(this.stag?{stag:true}:{})} : {}),
         ...(this.recording?{recording:this.recording,...(this.shadow?{shadow:this.shadow}:{})}:{}),

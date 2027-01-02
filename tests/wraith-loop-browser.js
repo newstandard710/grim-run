@@ -81,7 +81,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),'0.159.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),'0.160.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       if(hard)await page.evaluate(clear=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,clear),clear);
       await h.openChapters(page);

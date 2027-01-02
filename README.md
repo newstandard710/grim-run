@@ -1,3 +1,23 @@
+# Grim Run — v0.160.0 · Heart Run
+
+[Play Forest](https://newstandard710.github.io/grim-run/?release=0.160.0) · Home → Campaign → **Start Forest**. No upgrades needed.
+
+At **2,460 m**, leave the golden vines alone. Slide under the Forest Guardian’s charge. When the stag lands, **hold Cut** through the hit to steal its glowing heartwood. You can let go as soon as the heart lifts. A quick tap still gives you the original two-damage Chase Cut.
+
+- **Run through the gold arch.** Follow the lit arrow away from the stag. Each crossing takes one more HP.
+- **Jump back over the thorn.** Push the stick diagonally up toward the other arch. The thorn rolls after you if you wait too long.
+- **On Hard, slide back under it.** The second arch lifts the thorn. Push diagonally down toward the last arch.
+
+The first charge takes the stag to the left, so go right, up-left and, on Hard, down-right. Reverse the directions for a charge from the other side. On a keyboard use **A** and the arrow keys. A full run including the Chase Cut deals **four damage on Normal or five on Hard**. Getting caught or running out of time ends the run across the clearing. You keep your hearts and every hit you earned.
+
+### Playtest
+
+[Try Heart Run](https://newstandard710.github.io/grim-run/?playtest=forest&session=heart-run&seed=33) or [compare the original Chase Cut](https://newstandard710.github.io/grim-run/?playtest=forest&session=before-heart&route=wraith&seed=33) in separate saves. After the fight, ask **What made you decide when to turn back?**
+
+Run `node tests/heart-run.cjs` to check both directions, missed crossings, slow time, finishing blows and moths. Run `node tests/browser-forest-campaign.js --heart-run` for both difficulties, rotation, reloads, replay and earned rematches. Add `--heart-rewind` to interrupt Rewind. Older attempts keep their original Chase Cut.
+
+---
+
 # Grim Run — v0.159.0 · Chain Reaction
 
 [Play Crystals](https://newstandard710.github.io/grim-run/?release=0.159.0) · Home → Campaign → **Start Crystals** after clearing Caves. No upgrades needed.

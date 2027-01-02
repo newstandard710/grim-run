@@ -1,3 +1,4 @@
+import {stealHeart,moveHeart,stepHeart} from './heart-run.js?v=88bc2776d3bc';
 import {lockAntlers,lockDuration,placeLock,stepLock} from './antler-lock.js?v=d0e8afbbd0c6';
 import {tendBloom,catchThorn,strikeRoot,strikeMs} from './bloom-trap.js?v=b14de983237e';
 import {passingThorn,stepCut} from './time-step.js?v=194e14488b0b';
@@ -9,9 +10,9 @@ import {stringBow,drawString,fireBow,spring,stepBow} from './briar-bow.js?v=03e6
 import {recoil,rootBox} from './root-rush.js?v=b08f04284e29';
 import {airborne, galeBox} from './gale.js?v=d584f2851629';
 import {ForestGuardian as EarlierGuardian} from './guardian.js?v=869251ac87d7';
-import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=248949391a9d';
+import {GroveArt, crossing, hartPose, chargeBurr, rollingBurr, vineU} from './forest-hunt-art.js?v=559d97137d22';
 
-import {ThornTrail, earnFocus} from './thorn-trail.js?v=b4a251e0e0d4';
+import {ThornTrail, earnFocus} from './thorn-trail.js?v=cd8b7208b51e';
 const chaseDuration = .115;
 const pulseDelay = 500, pulseWindow = 400;
 const crossWindow = 700;
@@ -115,6 +116,7 @@ export class ForestGuardian extends EarlierGuardian {
     const b = this.campaign.guardian;
     if (b.overhaul !== 2) return super.move(dt);
     if (b.phase === 'fall' || b.phase === 'cleared' || b.phase === 'lock') return;
+    if(b.phase==='heartRun')return moveHeart(this,b,dt);
     const s = this.scene, p = s.player, direction = s.ui.arenaDirection;
     if (b.ramPlant&&planted(this,b))return;
     if (b.runUp&&direction!==-b.dir)delete b.runUp;
@@ -298,6 +300,10 @@ export class ForestGuardian extends EarlierGuardian {
       case 'fall': b.phase = 'cleared'; break;
     }
     b.ms = 0;
+    if(b.chaseQueued){
+      delete b.chaseQueued;
+      if(this.chaseReady(b))this.scene.attack();
+    }
     if(b.phase==='wind'&&b.bowPending){
       delete b.bowPending;
       stringBow(this,b);
@@ -384,6 +390,8 @@ export class ForestGuardian extends EarlierGuardian {
       if(b.phase==='fall')return;
     }
     if(b.echoMs>0)this.trail.moths.stepEcho(this,b,dt);
+    if(b.phase==='heartRun')return stepHeart(this,b,dt);
+    if(b.carry)delete b.carry; // A moth finished the stag before the first post.
     if(b.phase==='open' && b.pulseAt!=null && b.crossTravel==null && b.crossUntil==null &&
        previousMs < b.pulseAt+pulseDelay && b.ms >= b.pulseAt+pulseDelay)
       window.GRIM_ACTION_AUDIO?.play('heart-pulse');
@@ -670,7 +678,10 @@ export class ForestGuardian extends EarlierGuardian {
     sound(b.hp ? 'split' : 'release', b.anchor);
     if(blade&&b.hp>0&&this.campaign.mothlight)this.trail.moths.echo(b);
     if (!b.hp) { b.phase = 'fall'; b.ms = 0; }
-    else if (b.cuts === (b.caught ? 2 : 1)) { b.phase = 'rise'; b.ms = 0; }
+    else if (b.cuts === (b.caught ? 2 : 1)) {
+      b.phase = 'rise'; b.ms = 0;
+      if(chase)stealHeart(this,b);
+    }
   }
 
   chargePath(b) {
