@@ -4478,6 +4478,11 @@ async function bossFoley(browser, chosen) {
         untilBossPhase,breachGate,controlPoint,wallet});
       return;
     }
+    if(process.argv.includes('--meteor-hammer')){
+      await require('./meteor-hammer-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
+        basaltPosition,holdControl,wallet});
+      return;
+    }
     if(process.argv.includes('--titan-feint')){
       await require('./titan-feint-browser.js')(browser,{url,boot,advance,openChapters,touchApproach,resume,
         untilBossPhase,basaltPosition,holdControl,wallet});

@@ -3,7 +3,7 @@ import {forgetEndingPosition, playPassage} from './passage.js?v=43e4122e46e0';
 import {BossGallery, canBattle, recordBossResult} from './bosses.js?v=8e862804b3bd';
 import {Gatekeeper} from './gatehouse.js?v=09fcf495be68';
 import {markSlabs} from './slab-ride.js?v=0d39f01353f8';
-import {BasaltColossus} from './basalt-causeway.js?v=22a2c9821dd9';
+import {BasaltColossus} from './basalt-causeway.js?v=b0a73a8b1a8c';
 import {CinderKeeper} from './cinder-hearth.js?v=0e7b055ec254';
 import {PrismSentinel} from './prism-duel.js?v=bccfae852ae9';
 import {Broodmother} from './brood-ambush.js?v=ccbf16e7a0aa';
@@ -602,6 +602,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // Keep a saved shot from the arm on its original trajectory.
             this.titanFeint=this.furnaceDash&&(d?d.titanFeint===true:
               !(meta().chapterPlaytest==='lava'&&trial.get('route')==='dash'));
+            // Preserve the ordinary shot after a saved Death Knell.
+            this.meteorHammer=this.titanFeint&&(d?d.meteorHammer===true:
+              !(meta().chapterPlaytest==='lava'&&trial.get('route')==='titan'));
             // A saved gate keeps its original sequence, including a mid-sweep restart.
             this.bellDrop=chapter==='finalRealm'&&(d?d.bellDrop===true:
               !(meta().chapterPlaytest==='finalRealm'&&trial.get('route')==='classic'));
@@ -901,7 +904,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.shieldTurn?'Jump low blades and slide under high ones. Cut each link for Gold or shoot the seal. In the duel, Cut the shield ring. Push toward it, then pull back on gold.':
         this.bellDrop?'Jump low sweeps and slide under high ones. Cut a link on each dodge to drop the bell for Gold, or shoot the seal afterward.':
         'The Souls are waiting behind three gates. Jump a low sweep, slide under a high one, then shoot the seal.';
-      const lavaLesson=this.titanFeint?'Jump the splits or ride the stripes. At the giant, jump onto its hand and Shoot. Cut to punch. When the guard closes, Jump to switch height and Cut again.':
+      const lavaLesson=this.meteorHammer?'Jump the split. Cut as you land, then Shoot to hook a hot stone. Cut on gold to throw it. Each turn lets you smash one more seal on the giant’s arm.':
+        this.titanFeint?'Jump the splits or ride the stripes. At the giant, jump onto its hand and Shoot. Cut to punch. When the guard closes, Jump to switch height and Cut again.':
         this.furnaceDash?'Slide and Shoot before the first gap. Hold Cut to speed through green arrows. Release Cut at red crosses. Each seal you break can crack the giant’s fist.':
         this.airburst?'Jump and Shoot at the first gap. Tap Cut to fire low. Tap Cut again to burst on gold. Hold Cut for a higher arc. Try it at the giant’s fist.':
         this.magmaVolley?'Stand and Shoot at the first gap. Hold Cut to move the blade right. Release to move left. Catch the coal over the diamond. Try it against the giant’s fist.':
@@ -1072,7 +1076,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(this.cinderSkip)delete p.skipChain;
         if(this.wildfire)this.encounter.resetWildfire();
         if(this.slabRide){delete p.volleyEdge;delete p.stackEdge;delete p.slab;delete p.slabImpact;}
-        if(this.deathKnell){delete p.knell;delete p.knellWave;}
+        if(this.deathKnell){delete p.knell;delete p.knellWave;delete p.hammer;}
         if(this.routeVersion===7){delete p.lightShot;delete p.lightGuard;delete p.stolenLight;delete p.glassCount;delete p.glassStart;delete p.glassHigh;}
         if(route.twins)this.encounter.twins.reset(x);
         if(route.stones)this.encounter.pass.reset(x);
@@ -1235,6 +1239,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
       if(this.slabRide&&!this.scene.teleportUsed&&!this.scene.forestPracticeUsed){
         const p=this.scene.player;
         if(meta().chapterPlaytest)destination='Separate playtest save.';
+        if(p.hammerGold||p.hammerDamage)destination+=' Meteor Hammer · '+(p.hammerGold||0)+' Gold · '+(p.hammerDamage||0)+' damage';
         if(p.dashGold||p.dashDamage)destination+=' Furnace Dash · '+(p.dashGold||0)+' Gold · '+(p.dashDamage||0)+' damage';
         if(p.burstGold||p.burstDamage)destination+=' Airburst · '+(p.burstGold||0)+' Gold · '+(p.burstDamage||0)+' damage';
         if(p.volleyGold||p.volleyDamage)destination+=' Magma Volley · '+(p.volleyGold||0)+' Gold · '+(p.volleyDamage||0)+' damage';
@@ -1520,6 +1525,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.magmaVolley?{magmaVolley:true}:{}),
         ...(this.airburst?{airburst:true}:{}),
         ...(this.furnaceDash?{furnaceDash:true}:{}),
+        ...(this.meteorHammer?{meteorHammer:true}:{}),
         ...(this.titanFeint?{titanFeint:true}:{}),
         ...(this.bellDrop?{bellDrop:true}:{}),
         ...(this.shieldTurn?{shieldTurn:true}:{}),

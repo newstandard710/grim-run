@@ -174,6 +174,7 @@ export class CausewayArt {
 
   pose(b) {
     const f=this.fight,s=this.s, floor=f.floor(), x=s.player.x;
+    if(b.phase==='hammer')return f.hammer.pose();
     if(b.feint)return f.titan.pose(b);
     const lead=Math.min(190,s.width*.39), pulse=Math.sin(s.elapsed*5.5);
     let frame=0, socketX=x+lead, sole=floor-31+2*Math.abs(pulse), lean=0;
@@ -249,7 +250,7 @@ export class CausewayArt {
       hand=between(hand,{x:b.right+11,y:floor-6},brace);
       elbow=between(elbow,{x:b.right+58,y:floor-75},brace);
     }
-    if((b.hitPart==='fist'||b.hitPart==='knell')&&b.phase==='fall'){
+    if((b.hitPart==='fist'||b.hitPart==='knell'||b.hitPart==='hammer')&&b.phase==='fall'){
       const u=ease(b.ms/1150);
       frame=5;sole+=u*51;lean=7*u;
       hand={x:x+48,y:floor-35+53*u};elbow={x:x+92,y:floor-92+95*u};
@@ -359,6 +360,11 @@ export class CausewayArt {
   }
 
   caption(b) {
+    if(this.fight.campaign.meteorHammer){
+      if(b.phase==='fall'&&b.hitPart==='hammer')return 'METEOR HAMMER';
+      const cue=this.fight.hammer.cue();
+      if(cue)return cue.text.toUpperCase();
+    }
     if(this.fight.campaign.titanFeint){
       const cue=this.fight.titan.cue(b);
       if(cue)return cue.text.toUpperCase();
@@ -434,6 +440,7 @@ export class CausewayArt {
     if(this.fight.campaign.anvilRun)this.fight.anvil.draw(this.details,b);
     if(this.fight.campaign.slabRide)this.fight.ride.draw(this.details,b);
     if(this.fight.campaign.deathKnell)this.fight.knell.draw(this.details,b);
+    if(this.fight.campaign.meteorHammer)this.fight.hammer.draw(this.details);
     if(this.fight.campaign.titanFeint)this.fight.titan.draw(this.details,b);
     const x=s.width*.50, floorY=this.fight.floor()-s.renderCameraY;
     // Keep release instructions and health below the pickup and hit notices.

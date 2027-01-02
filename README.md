@@ -1,3 +1,23 @@
+# Grim Run — v0.154.0 · Meteor Hammer
+
+[Play Lava](https://newstandard710.github.io/grim-run/?release=0.154.0) · Home → Campaign → **Start Lava** after clearing Ashlands. No upgrades needed.
+
+Jump the split at **58 m** and **Cut** as you land. When the stone pops up, **Shoot** to hook it. The chain swings it overhead. **Cut again** when the dotted arc turns gold to throw the stone through the skull.
+
+- **164 m on Normal or 174 m on Hard** · Take one Gold on the first swing or let the stone wind around again. The second swing can smash both seals. On Hard, be ready to jump another gap as soon as you start running again.
+- **4,482 m on Normal or 4,558 m on Hard** · The last seal moves. Wait for the third swing and all three gold arrows. The dots show where the stone will go, so you can throw before the seal gets there.
+- **Basalt Colossus at 4,700 m** · Cut on landing for up to two damage. Jump onto the hand as before, or Shoot the stone and aim for the seals along the arm. Each seal takes off one more HP. On Hard the shoulder seal slides.
+
+You have three swings before the stone cools. A miss costs the throw. You keep your hearts and the original Death Knell reward. On a keyboard use **↑** to jump, **A** to cut and **F** to shoot. Suspended runs keep their original controls.
+
+### Playtest
+
+[Try Meteor Hammer](https://newstandard710.github.io/grim-run/?playtest=lava&session=meteor-hammer&seed=33) or [try the previous crossing](https://newstandard710.github.io/grim-run/?playtest=lava&session=before-hammer&route=titan&seed=33) in separate saves. After the second gap, ask **What made you decide when to let go of the stone?**
+
+Run `node tests/meteor-hammer.cjs` for flight paths, timing and rewards. Run `node tests/browser-forest-campaign.js --meteor-hammer` for both Campaign clears, misses, replay, reload and rematches. Add `--hammer-rewind` to interrupt Rewind and repeat the first throw.
+
+---
+
 # Grim Run — v0.153.0 · Wraith Loop
 
 [Play Forest](https://newstandard710.github.io/grim-run/?release=0.153.0) · Home → Campaign → **Start Forest**. No unlocks or upgrades needed.

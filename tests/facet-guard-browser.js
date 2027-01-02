@@ -100,7 +100,7 @@ module.exports=async(browser,h)=>{
     }
     try{
       await h.boot(page);
-      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.118.0':'0.153.0');
+      assert.equal(await page.evaluate(()=>GRIM_CONFIG.version),before?'0.118.0':'0.154.0');
       assert.equal(await page.evaluate(()=>grimRun.renderer.type),process.env.GRIM_RENDERER==='webgl'?2:1);
       // Supply the chapter prerequisites only. Enter and replay through the actual buttons.
       await page.evaluate(hard=>localStorage.setItem(GRIM_META.CAMPAIGN_PROGRESS,JSON.stringify({
