@@ -207,6 +207,7 @@ export class ThornTrail {
     if(p.returnsHit)counts.push('Thorns returned '+p.returnsHit);
     if(p.rescues)counts.push('Moths saved '+p.rescues+'/3','Echo hits '+(p.echoHits||0));
     if(p.lures)counts.push('Moth Lures '+(p.lureHits||0)+'/'+p.lures);
+    if(p.heartRunDamage)counts.push('Heart Run · '+p.heartRunDamage+' damage');
     if(p.antlerDamage)counts.push('Antler Lock · '+p.antlerDamage+' damage');
     if(p.pendulumHits)counts.push('Thorn Pendulum · '+p.pendulumDamage+' damage');
     if(p.chargesBroken)counts.push('Charges broken '+p.chargesBroken);
@@ -222,7 +223,7 @@ export class ThornTrail {
     delete p.spike;delete p.lastShell;delete p.shellBurst;delete p.shellGold;
     delete p.owl;delete p.owlGold;delete p.skipGold;
     delete p.wall;delete p.kick;delete p.wallKicks;
-    delete p.antlerDamage;
+    delete p.heartRunDamage;delete p.antlerDamage;
     delete p.bloomDamage;
     delete p.timeSteps;delete p.stepDamage;
     delete p.pendulumHits;delete p.pendulumDamage;

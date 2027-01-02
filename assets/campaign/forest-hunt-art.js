@@ -1,3 +1,4 @@
+import {drawHeart} from './heart-run.js?v=88bc2776d3bc';
 import {drawLock,rhythm,settle} from './antler-lock.js?v=d0e8afbbd0c6';
 import {drawBloom,strikeMs} from './bloom-trap.js?v=b14de983237e';
 import {drawStep} from './time-step.js?v=194e14488b0b';
@@ -114,6 +115,10 @@ export function hartPose(fight, b) {
     case 'land':
       u = b.anchor; lift = 78*(1-ease(t));
       frame = anim(10, ease(t)); break;
+    case 'heartRun':
+      u=b.anchor;frame=key.kneel;
+      if(!fight.scene.reducedMotion)angle=-dir*9*b.flash/190;
+      break;
     case 'open':
       u = b.anchor; frame = b.caught ? anim(7, ease(t/.15)) : key.kneel;
       stretch = 1 + .012*Math.sin(b.ms*.009);
@@ -719,9 +724,9 @@ export class GroveArt {
       .lineBetween(cx-w/2+w*i/b.maxHp,barY,cx-w/2+w*i/b.maxHp,barY+5);
     fight.trail.drawClock(fx);
     if(s.player.rescues)fight.trail.moths.drawEcho(fight,b,fx);
-    if(b.phase==='lock'){
-      const hint=drawLock(fight,b,fx,p);
-      this.caption.setText('ANTLER LOCK');
+    if(b.phase==='heartRun'||b.phase==='lock'){
+      const hint=b.carry?drawHeart(fight,b,this):drawLock(fight,b,fx,p);
+      this.caption.setText(b.carry?'HEART RUN · '+b.carry.hits+'/'+(fight.campaign.hard?3:2):'ANTLER LOCK');
       this.prompt.setPosition(cx,barY+8).setText(hint.text).setVisible(true);
       if(s.state==='playing')this.setPrompt(hint.text,hint.control);
       else this.setPrompt('');
@@ -756,6 +761,10 @@ export class GroveArt {
     if(pendulum?.caption)this.caption.setText(pendulum.caption);
     const gale=fight.campaign.gale&&this.gale(fight,b,t);
     const chase=fight.campaign.chaseCut&&this.chase(fight,b,cx-w/2,barY,w);
+    if(fight.campaign.heartRun&&b.hp>2&&b.slipped){
+      if(b.phase==='bound')this.caption.setText('HOLD CUT ON LANDING');
+      if(b.phase==='land'||fight.chaseReady(b))this.caption.setText('HOLD CUT · HEART RUN');
+    }
     const shave=fight.campaign.closeShave?fight.trail.shave:null;
     shave?.draw(fx);
     const warning=shave?.cue()?.text || (gale?(s.player.jumpAgeMs<window.GRIM_CONFIG.jumpCutWindowMs?
