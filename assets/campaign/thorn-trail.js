@@ -1,3 +1,4 @@
+import {BurrBilliards} from './burr-billiards.js?v=c80463895244';
 import {ShellFlip} from './shell-flip.js?v=d686ea3c497d';
 import {ShellSpike} from './shell-spike.js?v=d5150fc88921';
 import {OwlFlight} from './owl-flight.js?v=fcce90589e03';
@@ -28,7 +29,7 @@ import {ScytheBite} from './scythe-bite.js?v=d88f1fc419cd';
 import {LeafSail} from './leaf-sail.js?v=94eb6b87e678';
 import {ReapingWave} from './reaping-wave.js?v=312e93e52bb5';
 import {VineSwing,drawVines} from './vine-swing.js?v=87799b5937bf';
-import {VineLash} from './vine-lash.js?v=b671588ad229';
+import {VineLash} from './vine-lash.js?v=69410b5ce269';
 import {offerThread,tickThread,threadInput,cutThread,rideThread,threadCue,drawThread} from './last-thread.js?v=316580f9b6dc';
 import {vaultReady,vaultJump,vaultContact,vaultFlight,vaultPace,drawVault} from './thorn-vault.js?v=1583db90dc56';
 import {RootRush} from './root-rush.js?v=b08f04284e29';
@@ -60,7 +61,10 @@ export function earnFocus(s) {
 }
 
 export class ThornTrail {
-  constructor(scene) {this.s=scene;this.flip=new ShellFlip(this);this.spike=new ShellSpike(this);this.owl=new OwlFlight(this);this.wall=new WallKick(this);this.cast=new TimeCast(this);this.dive=new DiveSlide(this);this.boulder=new BoulderRush(this);this.braid=new GoldBraid(this);this.bridge=new RootBridge(this);this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
+  constructor(scene) {
+    this.s=scene;
+    this.billiards=new BurrBilliards(this);
+    this.flip=new ShellFlip(this);this.spike=new ShellSpike(this);this.owl=new OwlFlight(this);this.wall=new WallKick(this);this.cast=new TimeCast(this);this.dive=new DiveSlide(this);this.boulder=new BoulderRush(this);this.braid=new GoldBraid(this);this.bridge=new RootBridge(this);this.fall=new Timberfall(scene);this.bounce=new BurrBounce(this);this.split=new TrunkSplit(this);this.spring=new BranchSpring(this);this.moss=new MossRun(this);this.timber=new TimberKick(this);this.backcut=new Backcut(this);this.guard=new BurrGuard(this);this.shave=new CloseShave(this);this.heartReap=new HeartReap(this);this.hare=new HareStep(this);this.bite=new ScytheBite(scene);this.sail=new LeafSail(this);this.wave=new ReapingWave(this);this.vines=new VineSwing(this);this.lash=new VineLash(this);this.canopy=new Canopy(this);this.gale=new Gale(this);this.moths=new Mothlight(this);this.stag=new GhostStag(this);this.roots=new RootRush(this);}
 
   jump(){
     if(this.s.campaign.hareStep)this.hare.jump();
@@ -72,6 +76,7 @@ export class ThornTrail {
   speed(dt=1/60){
     const p=this.s.player;
     if(p.vine?.released&&p.slowMs>0&&p.x<p.vine.coast)return 1/this.s.powerManager.slowEffect().multiplier;
+    if(p.billiards)return 0;
     if(p.shellFlip)return .14;
     if(p.spike)return .28;
     if(p.owl)return this.owl.speed();
@@ -123,7 +128,7 @@ export class ThornTrail {
 
   available() {
     const s=this.s,p=s.player,b=s.campaign.guardian;
-    return p.focusReady && !p.split && !(p.focusMs>0||p.slowMs>0||s.graveRush||s.lowProfile||
+    return p.focusReady && !p.billiards && !p.split && !(p.focusMs>0||p.slowMs>0||s.graveRush||s.lowProfile||
       p.holdSlide||!p.grounded||b?.phase==='arrival'||b?.phase==='fall'||b?.phase==='cleared');
   }
 
@@ -159,6 +164,7 @@ export class ThornTrail {
     if(!s.forestRoute?.snares||s.teleportUsed||s.forestPracticeUsed)return '';
     const counts=[];
     if(p.race)counts.push(this.stag.result());
+    if(p.billiardsGold)counts.push('Burr Billiards · '+p.billiardsGold+' Gold');
     if(p.flipGold)counts.push('Shell Flip · '+p.flipGold+' Gold');
     if(p.shellGold)counts.push('Shell Spike · '+p.shellGold+' Gold');
     if(p.skipGold)counts.push('Burr Skip · '+p.skipGold+' Gold');
@@ -205,6 +211,7 @@ export class ThornTrail {
   }
 
   reset(p) {
+    delete p.billiards;delete p.billiardsGold;
     delete p.shellFlip;delete p.shellShot;delete p.flipGold;
     delete p.spike;delete p.lastShell;delete p.shellBurst;delete p.shellGold;
     delete p.owl;delete p.owlGold;delete p.skipGold;
@@ -246,6 +253,7 @@ export class ThornTrail {
   tick(ms,worldMs=ms) {
     const s=this.s,p=s.player;
     if(p.thorn?.braiding||p.thorn?.tied!=null)this.braid.step(p.thorn);
+    if(p.billiards)this.billiards.tick(ms);
     if(p.fallingTree)this.fall.tick(worldMs);
     if(p.shellBurst&&s.elapsed-p.shellBurst.at>=.42)delete p.shellBurst;
     if(p.kick)this.wall.tick();
@@ -442,6 +450,7 @@ export class ThornTrail {
 
   cue() {
     const s=this.s,p=s.player,a=p.thorn;
+    if(s.campaign.burrBilliards&&this.billiards.offered())return {text:'Cut again to catch both seeds',control:'attack'};
     if(s.campaign.shellFlip){
       const cue=this.flip.cue();
       if(cue)return cue;
@@ -557,6 +566,8 @@ export class ThornTrail {
       if(s.lowProfile&&p.holdSlide)return {text:'Stay low'};
       if(p.attackMs>0)return {text:s.campaign.thornVault&&p.grounded?'Tap Jump to vault':'Thorn snare'};
       if(this.ready(a)){
+        if(s.campaign.burrBilliards&&a.meters===294)
+          return {text:'Cut now or hold Slide',option:'Cut again after the seeds hit',control:'attack',priority:true};
         if(this.braid.marked(a)&&!a.practice)return {text:'Hold Cut for 3 Gold',control:'attack'};
         return {text:'Cut now or hold Slide',control:'attack',
           ...(this.braid.marked(a)?{option:'Hold Cut for 3 Gold'}:{})};
@@ -623,6 +634,7 @@ export class ThornTrail {
 
   hide(redraw=false) {
     if(!redraw)this.stag.hide();
+    this.billiards.hide();
     this.wallInk?.clear();
     this.bite.hide();
     this.fall.hide();
@@ -657,6 +669,7 @@ export class ThornTrail {
     // Keep the tree rooted as the cut vine recoils, including at wide aspect ratios.
     const g=this.ink;
     this.drawClock(g);
+    if(s.campaign.burrBilliards)this.billiards.draw();
     if(p.shellFlip||p.shellShot)this.flip.draw(g);
     if(s.campaign.shellSpike)this.spike.draw(g);
     if(s.campaign.owlFlight)this.owl.draw(g);
