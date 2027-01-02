@@ -1,3 +1,4 @@
+import {ChainReaction} from './chain-reaction.js?v=a3572932c577';
 import {Glassfall} from './glassfall.js?v=38ef0d4320d9';
 import {MirrorRelay} from './mirror-relay.js?v=cac95e7c9150';
 import {Shardflight} from './shardflight.js?v=8e7d35da689d';
@@ -25,9 +26,12 @@ export class PrismSentinel {
     this.flight=new Shardflight(this);
     this.relay=new MirrorRelay(this);
     this.fall=new Glassfall(this);
+    this.reaction=new ChainReaction(this);
   }
   get warningMs(){return durations.warning;}
   hookCue(){
+    const spark=this.campaign.chainReaction&&this.reaction.cue();
+    if(spark)return spark;
     const chain=this.fall.cue();
     if(chain)return chain;
     if(this.scene.player.relay)return this.relay.cue();
@@ -59,6 +63,8 @@ export class PrismSentinel {
     delete s.player.rail;
     delete s.player.fork;
     delete s.player.glassfall;
+    delete s.player.reaction;
+    delete s.player.facetSpark;
     delete s.player.relay;
     delete s.player.shard;
     delete s.player.shardRecovery;
@@ -124,6 +130,8 @@ export class PrismSentinel {
   crossing(dt){
     const s=this.scene,p=s.player,index=p.nextPrism??0;
     if(p.hookBreak&&s.elapsed-p.hookBreak.at>.32)delete p.hookBreak;
+    if(p.reaction)return this.reaction.step(dt);
+    this.reaction.fade(dt);
     if(p.glassfall)return this.fall.step(dt);
     if(p.relay)return this.relay.step(dt);
     if(p.shard)return this.flight.step(dt);
@@ -256,6 +264,7 @@ export class PrismSentinel {
       b.phase='broken';b.ms=0;
     }else{
       const s=this.scene,p=s.player,n=p.stolenLight;
+      this.reaction.arm();
       p.prismPhase=null;clearGlass(p);
       if(n){
         delete p.stolenLight;
@@ -288,6 +297,10 @@ export class PrismSentinel {
     const s=this.scene,b=this.campaign.guardian,p=s.player,phase=b?.phase??p.prismPhase;
     if(!this.campaign.active||!phase){
       this.hide();
+      if(this.campaign.active&&this.reaction.offered()){
+        this.ink??=s.add.graphics().setDepth(7.8);
+        this.reaction.spark(this.ink.setVisible(true).clear(),this.position());
+      }
       if(this.campaign.active&&p.hookBreak){
         this.ink??=s.add.graphics().setDepth(7.8);
         drawBreak(this.ink.setVisible(true).clear(),s,p.hookBreak);
@@ -301,7 +314,7 @@ export class PrismSentinel {
     }
     const reel=phase==='reel',pos=reel?hookPoint(s):this.position();
     // The aiming plane sits above the runner and uncollected coins.
-    const depth=p.glassfall?17:7.8;
+    const depth=p.reaction||p.glassfall?17:7.8;
     if(this.ink.depth!==depth)this.ink.setDepth(depth);
     const g=this.ink.setVisible(true).clear(),ms=b?.ms??p.prismMs;
     const high=b?.high??p.prismHigh,open=phase==='open',broken=phase==='broken';
@@ -310,6 +323,14 @@ export class PrismSentinel {
     const x=pos.x,y=pos.y+(phase==='fall'?ms*.035:0);
     const fade=phase==='fall'?1-clamp(ms/durations.fall):1;
     g.setAlpha(fade);
+    // The shattered lantern is now the moving chain. Clear its old labels
+    // and keep the emitter out of the path, especially in portrait.
+    if(!b&&p.reaction){
+      this.label.setVisible(false);
+      this.glassLabel?.setVisible(false);
+      this.reaction.draw(g);
+      return;
+    }
     // A hinged, six-bladed lantern. The shell opens radially for a shot,
     // then splinters outward while the exposed heart falls into scythe range.
     const size=b?1.0:.52;

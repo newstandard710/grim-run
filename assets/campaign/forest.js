@@ -5,7 +5,7 @@ import {Gatekeeper} from './gatehouse.js?v=15750a901f98';
 import {markSlabs} from './slab-ride.js?v=0d39f01353f8';
 import {BasaltColossus} from './basalt-causeway.js?v=b0a73a8b1a8c';
 import {CinderKeeper} from './cinder-hearth.js?v=0e7b055ec254';
-import {PrismSentinel} from './prism-duel.js?v=bccfae852ae9';
+import {PrismSentinel} from './prism-duel.js?v=e3dca3c0eb11';
 import {Broodmother} from './brood-ambush.js?v=194c94c5f529';
 import {FrostCrown} from './frost-duel.js?v=8a390179635b';
 import {StoneGuardian} from './stone-pursuit.js?v=aeb68ad8ddbe';
@@ -437,6 +437,9 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
             // A suspended volley keeps its original standing swing.
             this.glassfall=this.mirrorRelay&&(d?d.glassfall===true:
               !(meta().chapterPlaytest==='crystals'&&trial.get('route')==='relay'));
+            // Preserve the original follow-up to an open facet in suspended attempts.
+            this.chainReaction=this.glassfall&&(d?d.chainReaction===true:
+              !(meta().chapterPlaytest==='crystals'&&trial.get('route')==='glassfall'));
             // A stone already in flight in an older attempt is still a jump or slide.
             this.stoneSling=chapter==='foothills'&&(d?d.stoneSling===true:
               !(meta().chapterPlaytest==='foothills'&&trial.get('route')==='classic'));
@@ -943,7 +946,8 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         this.coalJuggle?'Shoot an ember or jump it. Shoot down at a blue vent and cut the crown for Gold. At the Keeper, cut the flying coal and chase it to each grate.':
         this.backdraft?'Shoot early to quench an ember. At a blue ring, jump and shoot down as it erupts. Ride the blast and cut the crown for Gold.':
         'An ember moves beneath the ash. Shoot it, or jump as the ring at your feet closes.';
-      const crystalLesson=this.glassfall?'Jump low beams and slide under high ones. Stand and Cut the chain after a dodge. Cut to swing right or Shoot to swing left. Cut again when the path turns gold.':
+      const crystalLesson=this.chainReaction?'Jump low beams and slide under high ones. Shoot twice after dodging. Cut on gold to start a chain. Shoot once to hold a blast, then Cut to release it.':
+        this.glassfall?'Jump low beams and slide under high ones. Stand and Cut the chain after a dodge. Cut to swing right or Shoot to swing left. Cut again when the path turns gold.':
         this.mirrorRelay?'Stand and Shoot at the brackets, then tap Slide. Cut to turn the gold mirror. Shoot to tilt violet mirrors. Keep the beam on each gem until it breaks.':
         this.shardflight?'Stand and Shoot at the brackets. Once hooked, Shoot again. Steer the shard through gems. Cut to return early. Avoid red saws at the Sentinel.':
         this.starSnare?'Jump and Shoot at the brackets. Tap Cut to pin each moving corner around the diamonds. Keep the red X out. Shoot to undo a pin. Try it on the Sentinel.':
@@ -1067,6 +1071,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(this.batRecall)delete p.recall;
         if(this.silkSlice)delete p.slice;
         if(this.twinWings)delete p.wings;
+        if(this.chainReaction){delete p.reaction;delete p.facetSpark;}
         if(this.glassfall)delete p.glassfall;
         if(this.mirrorRelay)delete p.relay;
         if(this.shardflight){delete p.shard;delete p.shardRecovery;}
@@ -1291,6 +1296,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(meta().chapterPlaytest)destination='Separate playtest save.';
         if(p.hookGold||p.hookDamage)destination+=' Soul Hook · '+(p.hookGold||0)+' Gold · '+(p.hookDamage||0)+' damage';
         if(p.glassGold||p.glassDamage)destination+=' Glass Twin · '+(p.glassGold||0)+' Gold · '+(p.glassDamage||0)+' shell damage';
+        if(p.reactionGold||p.reactionDamage)destination+=' Chain Reaction · '+(p.reactionGold||0)+' Gold · '+(p.reactionDamage||0)+' damage';
         if(p.glassfallGold||p.glassfallDamage)destination+=' Glassfall · '+(p.glassfallGold||0)+' Gold · '+(p.glassfallDamage||0)+' damage';
         if(p.relayGold||p.relayDamage)destination+=' Mirror Relay · '+(p.relayGold||0)+' Gold · '+(p.relayDamage||0)+' damage';
         if(p.flightGold||p.flightDamage)destination+=' Shardflight · '+(p.flightGold||0)+' Gold · '+(p.flightDamage||0)+' damage';
@@ -1300,7 +1306,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         if(p.railGold||p.railDamage)destination+=' Light Rail · '+(p.railGold||0)+' Gold · '+(p.railDamage||0)+' damage';
         if(p.sweepGold||p.sweepDamage)destination+=' Prism Sweep · '+(p.sweepGold||0)+' Gold · '+(p.sweepDamage||0)+' damage';
         if(p.rallyDamage)destination+=' Prism Rally · '+p.rallyDamage+' damage';
-        if(p.lightGold||p.lightDamage||!(p.glassfallGold||p.glassfallDamage||p.relayGold||p.relayDamage||p.flightGold||p.flightDamage||p.snareGold||p.snareDamage||p.facetGold||p.facetDamage||p.forkGold||p.forkDamage||p.railGold||p.railDamage||p.sweepGold||p.sweepDamage||p.rallyDamage||p.glassGold||p.glassDamage||p.hookGold||p.hookDamage))
+        if(p.lightGold||p.lightDamage||!(p.reactionGold||p.reactionDamage||p.glassfallGold||p.glassfallDamage||p.relayGold||p.relayDamage||p.flightGold||p.flightDamage||p.snareGold||p.snareDamage||p.facetGold||p.facetDamage||p.forkGold||p.forkDamage||p.railGold||p.railDamage||p.sweepGold||p.sweepDamage||p.rallyDamage||p.glassGold||p.glassDamage||p.hookGold||p.hookDamage))
           destination+=' Light Thief · '+(p.lightGold||0)+' Gold · '+(p.lightDamage||0)+' shell damage';
       }
       if(this.routeVersion===5 && !this.scene.teleportUsed && !this.scene.forestPracticeUsed){
@@ -1526,6 +1532,7 @@ import {pruneRewindSlot, RewindHistoryStore} from './rewind-history.js?v=6c48d8c
         ...(this.shardflight?{shardflight:true}:{}),
         ...(this.mirrorRelay?{mirrorRelay:true}:{}),
         ...(this.glassfall?{glassfall:true}:{}),
+        ...(this.chainReaction?{chainReaction:true}:{}),
         ...(this.starSnare?{starSnare:true}:{}),
         ...(this.crossStitch?{crossStitch:true}:{}),
         ...(this.coalJuggle?{coalJuggle:true}:{}),
